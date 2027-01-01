@@ -1,0 +1,25 @@
+✔ older optional columns disable only the affected aggregates online and offline (154.440546ms)
+✔ only a missing optional schema can trigger a retry and the mandatory cursor must still match (55.02486ms)
+✔ one persisted head, player-only ownership, one unit per listing and no personal contents or writes (196.776511ms)
+✔ C38 initial income and conserved job model are independent of admissions, wages and active job applications (106.082876ms)
+✔ duplicate or invalid titles fail closed and a birth reservation cannot consume an existing unit twice (40.302679ms)
+✔ registered and legacy enterprises, positive and negative net, no use of budgets or cash (18.513421ms)
+✔ employment and applications exclude revoked identity evidence and conflicting live character IDs (2574.849572ms)
+✔ a reused assignment cannot fall back to an earlier appointment after a leave or damaged evidence (2404.426882ms)
+✔ actual job choices, current appointment and banked wages are separately evidenced and deduplicated (2275.734014ms)
+✔ independent public registry projection counts assigned homes, not members or physical presence (16.936432ms)
+✔ large population has indexed point reads and over-limit ledgers do not return partial totals (27.00536ms)
+✔ no identity index means unknown employment without a people table scan (29.042395ms)
+✔ workerd D1 executes the full read-only aggregate batch (14151.910315ms)
+✔ offline reader requires the caller’s read-only transaction, rejects stale heads and leaves it open (16.028131ms)
+✔ offline full totals after online cutoff, including one job history longer than a page and sparse distant ordinals (4528.284218ms)
+✔ bound SQLite clock numbers can be whole REALs, never fractional milliseconds or strings (47.360825ms)
+✔ bounded proofs recover exact current totals across old event, application and payroll histories (5135.700168ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 31793.640109

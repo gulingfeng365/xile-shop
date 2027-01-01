@@ -1,0 +1,10 @@
+{"signedHttp":true,"signedOwnerReplayOnly":true,"frontendDom":true,"checked":600000,"generatedRange":600000,"materialized":1,"events":1,"sourceBytesEqual":true,"identityRestarted":true,"unauthorizedWrites":0}
+✔ real native SQLite 600k scope: authenticated-source read bridge zero writes; owner lazy materialization once; domain event restart, stale/outside guard (10915.066287ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10923.058157

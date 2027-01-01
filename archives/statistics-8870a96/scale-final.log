@@ -1,0 +1,14 @@
+✔ trusted expansion requires exact district coverage and retains each R641 approval (5.377904ms)
+✔ a changed world, schema, connection or revocation at the same clock discards the entire run (137.238642ms)
+✔ sparse receipts and unavailable activity stay sparse across all pages (1079.639896ms)
+✔ committed activity on one page and pending actors on the next reconcile once (3612.56433ms)
+✔ full 25M compact ledger over 296 districts, using guarded in-memory SQLite (72509.234019ms)
+ℹ {"synthetic":true,"node":"v24.22.3","districts":296,"approvedRanges":931,"partitions":49291,"pages":33,"pageLimit":1536,"active":25000000,"defaultActive":600000,"seedMs":46289,"checkMs":790,"rollupMs":24703,"totalMs":72448,"sqliteBytes":209711104,"peakRssKiB":533524}
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 77354.836787

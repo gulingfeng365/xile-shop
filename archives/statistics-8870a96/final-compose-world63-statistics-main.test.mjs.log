@@ -1,0 +1,11 @@
+✔ strict closed-main composer preserves other routes, cache chain and unrelated assets (837.518683ms)
+ℹ {"name":"world63-statistics-runtime.mjs","bytes":402483,"gzipBytes":130054,"sha":"9419b30b003cab7a0b4a54b5900c8b7a1c0a501931fcc7bf6eb1be81c51a50af"}
+✔ unverified base, active writer, panel drift, duplicate anchors or already edited main abort composition (134.12918ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 982.129821

@@ -1,0 +1,10 @@
+✔ a long selection archive preserves the present shift and rejects the first excess key (10664.864663ms)
+ℹ {"synthetic":true,"selections":655360,"onDuty":1,"seedMs":9608,"readMs":332,"peakRssKiB":856472}
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10674.903897

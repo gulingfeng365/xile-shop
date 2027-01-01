@@ -1,0 +1,26 @@
+Merge made by the 'ort' strategy.
+ .../WORLD63_COMMITTED_LOCAL_SCENE_DENSITY.md       |  20 +++
+ ...orld63-committed-scene-density-browser.test.mjs |  37 +++++
+ ...rld63-committed-scene-density-geometry.test.mjs |  28 ++++
+ .../society/world63-pop-committed-local-scene.mjs  |  48 +++++-
+ .../world63-pop-committed-local-scene.test.mjs     |  11 ++
+ .../world63-pop-formal-local-scene-feed.mjs        |   4 +-
+ .../society/world63-pop-formal-local-scene.mjs     |  52 +++++--
+ ...3-pop-national-activity-rollout-native.test.mjs |  15 ++
+ site/city2d-committed-scene-density.js             |  20 +++
+ site/city2d-formal-local-scene-overlay.js          |  18 ++-
+ site/city2d-formal-local-scene-render.js           |  20 ++-
+ site/city2d.js                                     |   8 +-
+ tools/build-city2d-worker.py                       |   2 +-
+ ...build-world63-committed-local-scene-runtime.mjs |   2 +-
+ ...mpose-world63-committed-local-scene-density.mjs |  47 ++++++
+ ...ted-local-scene-density-r643-rollout-proof.json | 164 +++++++++++++++++++++
+ ...ommitted-local-scene-density-runtime.mjs.gz.b64 |   1 +
+ 17 files changed, 453 insertions(+), 44 deletions(-)
+ create mode 100644 development/society/WORLD63_COMMITTED_LOCAL_SCENE_DENSITY.md
+ create mode 100644 development/society/world63-committed-scene-density-browser.test.mjs
+ create mode 100644 development/society/world63-committed-scene-density-geometry.test.mjs
+ create mode 100644 site/city2d-committed-scene-density.js
+ create mode 100644 tools/compose-world63-committed-local-scene-density.mjs
+ create mode 100644 tools/world63-committed-local-scene-density-r643-rollout-proof.json
+ create mode 100644 tools/world63-committed-local-scene-density-runtime.mjs.gz.b64

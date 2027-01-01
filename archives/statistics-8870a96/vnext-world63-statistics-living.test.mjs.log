@@ -1,0 +1,11 @@
+✔ formal moves retire original allocations, not physical occupancies, and require consumed evidence (411.378359ms)
+✔ formal adult vehicle slots require banking, unique title, and explicit empty records (387.628648ms)
+✔ only approved whole-unit surveys at the exact head establish physical vacancy (290.307111ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1101.60121

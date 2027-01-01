@@ -1,0 +1,22 @@
+verified 2353246 IDs in 2 districts
+verified 4015903 IDs in 4 districts
+verified 6358573 IDs in 5 districts
+verified 8298571 IDs in 8 districts
+verified 10012588 IDs in 12 districts
+verified 12184935 IDs in 19 districts
+verified 14054188 IDs in 29 districts
+verified 16023162 IDs in 48 districts
+verified 18015921 IDs in 74 districts
+verified 20035934 IDs in 113 districts
+verified 22005966 IDs in 164 districts
+verified 24004176 IDs in 237 districts
+✔ all 25M walkers and 50M synthetic receipts through the owner count, isolated per district (314012.600973ms)
+ℹ {"synthetic":true,"isolatedDistricts":296,"covered":25000000,"travelled":25000000,"moving":12500000,"receipts":50000000,"parts":391,"elapsedMs":314008,"peakRssKiB":7813212}
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 314020.435828

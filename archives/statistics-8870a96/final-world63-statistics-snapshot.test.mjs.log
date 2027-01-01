@@ -1,0 +1,11 @@
+✔ all offline views are read-only, disjoint and equal to authenticated report aggregates (2058.473828ms)
+✔ hour and day stay disjoint by person across the approved cohort and every 25M page boundary (704.228142ms)
+✔ local snapshot export neither changes its source nor overwrites a report nor includes private fields (618.472772ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3396.422428

@@ -1,0 +1,21 @@
+✔ verified housing, shifts and distinct walk receipts stay inside admitted ordinals, read-only (283.919087ms)
+✔ move, family change, resignation and end-of-shift supersede old evidence (261.129606ms)
+✔ off-duty and incapacitation clear presence without cancelling employment (264.698917ms)
+✔ a registration or household label cannot substitute for a confirmed bed or shift site (191.501112ms)
+✔ a duplicate legacy CID invalidates the same person in registration and walk counts (242.341325ms)
+✔ an anchor, hold, unconfirmed intent, wrong CID, invalid direction or future record never proves travel (205.104464ms)
+✔ omitted sources are null independently of valid zeros, with no migration on read (204.470943ms)
+✔ an older optional table only disables the affected metrics, without a migration (321.598362ms)
+✔ large historical ledgers suppress only incomplete online totals; a read-only copy remains exact (847.426011ms)
+✔ an empty verified sample reports zero rather than drawing from modeled schedules (117.829627ms)
+✔ invalid, overlapping and cross-district scopes, stale heads and unknown windows fail closed (209.330874ms)
+✔ full approved set and the entire frozen index use range searches and the same query count (1160.425616ms)
+✔ TEXT motion keys are range checked at every change in decimal width up to 25 million (127.893825ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4452.480167

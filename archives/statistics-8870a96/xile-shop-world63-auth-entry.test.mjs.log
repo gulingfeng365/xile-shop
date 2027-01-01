@@ -1,0 +1,41 @@
+Traceback (most recent call last):
+  File "/workspace/xile-shop/tools/build-city2d-worker.py", line 152, in <module>
+    raise ValueError(f'{asset}: map module missing from release asset manifest: {needed}')
+ValueError: /city2d.js: map module missing from release asset manifest: /city2d-rural-parcel-mount.js
+✖ authenticated 63-city package resolves isolated map assets and rejects legacy routes and mutations (476.001126ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 488.680493
+
+✖ failing tests:
+
+test at development/society/world63-auth-entry.test.mjs:14:1
+✖ authenticated 63-city package resolves isolated map assets and rejects legacy routes and mutations (476.001126ms)
+  Error: Command failed: python /workspace/xile-shop/tools/build-city2d-worker.py --world63-auth-readonly
+  Traceback (most recent call last):
+    File "/workspace/xile-shop/tools/build-city2d-worker.py", line 152, in <module>
+      raise ValueError(f'{asset}: map module missing from release asset manifest: {needed}')
+  ValueError: /city2d.js: map module missing from release asset manifest: /city2d-rural-parcel-mount.js
+  
+      at genericNodeError (node:internal/errors:986:15)
+      at wrappedFn (node:internal/errors:540:14)
+      at checkExecSyncError (node:child_process:943:11)
+      at execFileSync (node:child_process:979:15)
+      at source (file:///workspace/xile-shop/development/society/world63-auth-entry.test.mjs:10:18)
+      at TestContext.<anonymous> (file:///workspace/xile-shop/development/society/world63-auth-entry.test.mjs:15:18)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    status: 1,
+    signal: null,
+    output: [ null, '', `Traceback (most recent call last):\n  File "/workspace/xile-shop/tools/build-city2d-worker.py", line 152, in <module>\n    raise ValueError(f'{asset}: map module missing from release asset manifest: {needed}')\nValueError: /city2d.js: map module missing from release asset manifest: /city2d-rural-parcel-mount.js\n` ],
+    pid: 19279,
+    stdout: '',
+    stderr: `Traceback (most recent call last):\n  File "/workspace/xile-shop/tools/build-city2d-worker.py", line 152, in <module>\n    raise ValueError(f'{asset}: map module missing from release asset manifest: {needed}')\nValueError: /city2d.js: map module missing from release asset manifest: /city2d-rural-parcel-mount.js\n`
+  }

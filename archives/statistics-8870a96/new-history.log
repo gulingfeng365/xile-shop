@@ -1,0 +1,10 @@
+✔ game calendar buckets use the latest verified stock, preserve missing dates and reject stale replacements (399.400959ms)
+✔ explicit opt-in, independent database, all-or-nothing writes and read-only game (1310.794766ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1719.065048

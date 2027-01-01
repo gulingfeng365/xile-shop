@@ -1,0 +1,157 @@
+✔ verified official enrollment, employment, shift and attendance remain separate counts including actual zero (2.423709ms)
+✔ legacy, cross-city, cross-namespace, excessive or unverified snapshots must not show real workforce (0.499675ms)
+✔ unknown numbers and duplicate occupation rows remain unknown; isolated records are tagged (0.291706ms)
+✔ occupation search covers current role catalogues and names candidate cleaner without fabricating its availability (6.85255ms)
+✔ national district census counted once while model sector work remains distinct (8.866167ms)
+✖ checked-in changes have narrow single-use patch anchors and keep legacy recruitment actions (5.631403ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 5
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 33.237775
+
+✖ failing tests:
+
+test at tools/world63-occupation-ui.test.mjs:61:1
+✖ checked-in changes have narrow single-use patch anchors and keep legacy recruitment actions (5.631403ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /loadOccupation\?\?=import\('\.\/city2d-occupation-panel\.js\?v=world63-pop-ui-v4'\)/. Input:
+  
+  "import {titleLabel} from './city2d-registered-owner.js';\n" +
+    "import {connections} from './city2d-hubs.js';\n" +
+    "import {createStrideSync} from './city2d-stride-sync.js';\n" +
+    "import {createTrafficClock,departureIssue} from './city2d-traffic-clock.js';\n" +
+    "import {courtReviewGuide,createJournalReader,formatLegalJournalRow} from './city2d-personal-journal.js';\n" +
+    "import {createWorldSceneClock,readPublicClock,renderWorldCalendar,rentalTerms,rentalTimeText,homeLeaseTiming,homeLeaseTimingText} from './city2d-world-calendar.js';\n" +
+    "import {trafficDesk} from './city2d-traffic-desk.js';\n" +
+    "import {associationPanel} from './city2d-associations.js';\n" +
+    "import {figure} from './city2d-art.js?v=r71';\n" +
+    "import {residentProfile,npcAgeElapsed,heightBand,builds,genders,hairstyles,outfits,profileLine,showHeights,toggleHeights} from './city2d-avatar.js';\n" +
+    "import {farmPanel} from './city2d-farm-panel.js';\n" +
+    "import {municipalPanel} from './city2d-municipal-panel.js';\n" +
+    "import {marketCard} from './city2d-market.js';\n" +
+    "import {organization,requirements,schoolPanel} from './city2d-schools.js';\n" +
+    "import {totals,registryPanel,byCity,scaleOf} from './city2d-employment.js';\n" +
+    "import {habits,lights} from './city2d-habits.js';\n" +
+    "import {illegalGoods,qualities} from './city2d-law.js';\n" +
+    "import {eventAt} from './city2d-life.js';\n" +
+    "import {capitals,cityNames} from './city2d-cities.js';\n" +
+    "import {residentLocation} from './city2d-crowd.js';\n" +
+    "import {describe} from './city2d-sport.js';\n" +
+    "import {challenges,createEffortDisplay} from './city2d-body.js';\n" +
+    "import {incidentDialog} from './city2d-incident.js';\n" +
+    "import {groups} from './city2d-catalog.js';\n" +
+    "import {automobile} from './city2d-vehicles.js';\n" +
+    "import {permitted,specialPermit,modelGroup,fleet,colors,stockPaint,quoteCar,usedValue,secondHand,yuan,parseFleetPlate} from './city2d-fleet.js';\n" +
+    "import {branches,calls,post} from './city2d-service.js';\n" +
+    "import {resident} from './city2d-jobs.js';\n" +
+    "import {wards,villages,apartment} from './city2d-atlas.js';\n" +
+    "import {jobAt,industries,standby,towns,cities,fixedWorkers,shiftMs,address,frontage,isMarketStock} from './city2d-jobs.js';\n" +
+    "import {createOwnerEquipmentRead,createOwnerEquipmentLease,createOwnerEquipmentForeground} from './city2d-owner-equipment-refresh.js';\n" +
+    "const endpoint='/api/world/society';\n" +
+    "const world63ReadOnly=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-auth-readonly');\n" +
+    "const world63OwnerPlay=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-owner-play');\n" +
+    "const pendingCommandWarning='操作结果未确认，请先刷新记录核对，勿重复提交。';\n" +
+    'function responseFormat(response){\n' +
+    " const mime=response?.headers?.get?.('content-type')?.split(';')[0].trim().toLowerCase()??'';\n" +
+    " return mime==='application/json'||mime.endsWith('+json')?'JSON':mime==='text/html'?'HTML':\n" +
+    "  mime==='text/plain'?'纯文本':mime?'其他类型':'未知类型';\n" +
+    '}\n' +
+    '// A malformed/redirected edge response is not a gameplay restriction.\n' +
+    '// Never log its body, URL, headers or credentials, and do not retry a write.\n' +
+    'export async function readSocietyResponse(response,command=false){\n' +
+    ' try{\n' +
+    '  const data=await response.json();\n' +
+    "  if(!data||typeof data!=='object'||Array.isArray(data))throw Error('unexpected response shape');\n" +
+    '  return data\n' +
+    ' }catch{\n' +
+    "  const status=Number.isInteger(response?.status)&&response.status>=0&&response.status<=599?String(response.status):'未知';\n" +
+    "  const format=responseFormat(response),redirect=response?.redirected===true?'，发生跳转':'';\n" +
+    "  throw Error('共享生活服务返回无法读取的响应（HTTP '+status+'，'+format+redirect+'）。'+\n" +
+    "   (command?pendingCommandWarning:'未确认新的角色状态，请刷新记录。'))\n" +
+    ' }\n' +
+    '}\n' +
+    '\n' +
+    '// Use the clock from the same society response as its exertion record.\n' +
+    '// A missing or rejected packet must not inherit an old/default 50× rate.\n' +
+    'function strideClockAnchor(snapshot,clockAccepted){\n' +
+    ' const processedMs=snapshot.now,clock=clockAccepted?readPublicClock(snapshot.trafficClock):null;\n' +
+    ' // A successful read-only GET projects persisted society state without\n' +
+    ' // advancing it. Its processed instant may correctly lag the live clock.\n' +
+    ' return clock&&Number.isSafeInteger(processedMs)&&processedMs>=0&&processedMs<=clock.worldMs&&clock.paused===snapshot.paused\n' +
+    '  ?{worldMs:clock.worldMs,rate:clock.rate,...(clock.epoch?{motionMs:clock.phase,revision:clock.revision}:{})}:{worldMs:processedMs,rate:0}\n' +
+    '}\n' +
+    'function strideMotionClock(anchor,receivedAt,now){\n' +
+    ' if(!Number.isSafeInteger(anchor?.motionMs))return null;\n' +
+    ' const dt=anchor.rate?Math.min(30000,Math.max(0,Math.floor(now-receivedAt))):0;\n' +
+    " return {protocol:'world63-dual-phase-v1',revision:anchor.revision,motionMs:anchor.motionMs+dt}\n" +
+    '}\n' +
+    'function strideWorldTime(serverNow,receivedAt,now,rate){\n' +
+    ' // The routine society read runs every 30 seconds. If it cannot refresh,\n' +
+    ' // hold at one polling interval instead of simulating offline recovery.\n' +
+    ' return serverNow+Math.min(30_000,Math.max(0,now-receivedAt))*rate\n' +
+    '}\n' +
+    '\n' +
+    '// Keep one admitted-only target mounted across ordinary society refreshes.\n' +
+    '// The card itself is recreated on every sync; a detached target can otherwise\n' +
+    '// lose an in-flight lazy GET and leave the replacement target empty.\n' +
+    'export function createPopulationLifecycleHost({doc,admitted,load}){\n' +
+    ' let wrapper=null,status=null,target=null,retry=null,panel=null,loading=null,hasContext=false,mounted=false;\n' +
+    ' function report(event){\n' +
+    '  if(!admitted()||!wrapper?.isConnected)return;\n' +
+    '  const phase=event?.phase,code=Number.isInteger(event?.status)?event.status:0;\n' +
+    "  status.textContent=phase==='ready'?'独立人口试点已连接（HTTP 200）。':phase==='reading'?'正在读取独立人口试点服务器状态…':\n" +
+    "   phase==='submitting'?'正在提交已批准的独立试点阶段…':code?'独立人口试点读取失败（HTTP '+code+'）。请重试。':'独立人口试点连接失败。请重试。';\n" +
+    "  retry.hidden=phase==='ready'||phase==='reading'||phase==='submitting';\n" +
+    ' }\n' +
+    ' function create(){\n' +
+    "  wrapper=doc.createElement('section');wrapper.dataset.lifecyclePilotHost='';wrapper.style.cssText='margin-top:.7rem;min-width:0;max-width:100%;overflow-wrap:anywhere';\n" +
+    "  status=doc.createElement('p');status.dataset.lifecyclePilotStatus='';status.setAttribute('role','status');status.textContent='正在加载独立人口试点…';wrapper.append(status);\n" +
+    "  retry=doc.createElement('button');retry.type='button';retry.textContent='重新连接独立人口试点';retry.hidden=true;wrapper.append(retry);\n" +
+    "  target=doc.createElement('div');wrapper.append(target);\n" +
+    '  retry.onclick=()=>{mounted=false;void start()};\n' +
+    ' }\n' +
+    ' function start(){\n' +
+    '  if(mounted||loading||!admitted()||!wrapper?.isConnected)return loading;\n' +
+    "  status.textContent='正在加载独立人口试点…';retry.hidden=true;\n" +
+    '  loading=(async()=>{\n' +
+    '   try{\n' +
+    '    panel??=await load(report);\n' +
+    '    if(!admitted()||!wrapper.isConnected)return;\n' +
+    '    if(hasContext)await panel.refresh();else {hasContext=true;await panel.mount(target)}\n' +
+    '    mounted=admitted()&&wrapper.isConnected;\n' +
+    '   }catch{\n' +
+    "    if(admitted()&&wrapper.isConnected){status.textContent='独立人口试点组件加载失败。请重新连接。';retry.hidden=false;mounted=true}\n" +
+    '   }finally{loading=null}\n' +
+    '  })();\n' +
+    '  return loading;\n' +
+    ' }\n' +
+    ' return {\n' +
+    '  append(host){\n' +
+    '   if(!admitted()){wrapper?.remove();return}\n' +
+    '   if(!wrapper)create();\n' +
+    '   if(wrapper.parentNode!==host)host.append(wrapper);\n' +
+    '   void start();\n' +
+    '  },\n' +
+    '  detach(){wrapper?.remove();mounted=false}\n' +
+    ' };\n' +
+    '}\n' +
+    '\n' +
+    'const _incomeDistricts=[["YD-XL-XLC-D05","YD-XL-XLC-D06","YD-XL-XLC-DH","YD-XL-XLC-NW","YD-XL-XLC-SQ","YD-XL-XLC-YX"],["YD-XL-02-D01","YD-XL-02-D02","YD-XL-02-D03","YD-XL-02-D04","YD-XL-02-D05"],["YD-XL-03-D01","YD-XL-03-D02","YD-XL-03-D03","YD-XL-03-D04","YD-XL-03-D05"],["YD-XL-04-D01","YD-XL-04-D02","YD-XL-04-D03","YD-XL-04-D04"],["YD-XL-05-D01","YD-XL-05-D02","YD-XL-05-D03","YD-XL-05-D04"],["YD-XL-06-D01","YD-XL-06-D02","YD-XL-06-D03"],["YD-HT-01-D01","YD-HT-01-D02","YD-HT-01-D03","YD-HT-01-D04","YD-HT-01-D05","YD-HT-01-D06"],["YD-HT-02-D01","YD-HT-02-D02","YD-HT-02-D03","YD-HT-02-D04","YD-HT-02-D05"],["YD-HT-03-D01","YD-HT-03-D02","YD-HT-03-D03","YD-HT-03-D04","YD-HT-03-D05"],["YD-HT-04-D01","YD-HT-04-D02","YD-HT-04-D03","YD-HT-04-D04"],["YD-HT-05-D01","YD-HT-05-D02","YD-HT-05-D03","YD-HT-05-D04"],["YD-HT-06-D01","YD-HT-06-D02","YD-HT-06-D03"],["YD-QL-01-D01","YD-QL-01-D02","YD-QL-01-D03","YD-QL-01-D04","YD-QL-01-D05","YD-QL-01-D06"],["YD-QL-02-D01","YD-QL-02-D02","YD-QL-02-D03","YD-QL-02-D04","YD-QL-02-D05"],["YD-QL-03-D01","YD-QL-03-D02","YD-QL-03-D03","YD-QL-03-D04","YD-QL-03-D05"],["YD-QL-04-D01","YD-QL-04-D02","YD-QL-04-D03","YD-QL-04-D04"],["YD-QL-05-D01","YD-QL-05-D02","YD-QL-05-D03","YD-QL-05-D04"],["YD-YL-01-D01","YD-YL-01-D02","YD-YL-01-D03","YD-YL-01-D04","YD-YL-01-D05","YD-YL-01-D06"],["YD-YL-02-D01","YD-YL-02-D02","YD-YL-02-D03","YD-YL-02-D04","YD-YL-02-D05"],["YD-YL-03-D01","YD-YL-03-D02","YD-YL-03-D03","YD-YL-03-D04","YD-YL-03-D05"],["YD-YL-04-D01","YD-YL-04-D02","YD-YL-04-D03","YD-YL-04-D04"],["YD-YL-05-D01","YD-YL-05-D02","YD-YL-05-D03","YD-YL-05-D04"],["YD-JH-01-D01","YD-JH-01-D02","YD-JH-01-D03","YD-JH-01-D04","YD-JH-01-D05","YD-JH-01-D06"],["YD-JH-02-D01","YD-JH-02-D02","YD-JH-02-D03","YD-JH-02-D04","YD-JH-02-D05"],["YD-JH-03-D01","YD-JH-03-D02","YD-JH-03-D03","YD-JH-03-D04","YD-JH-03-D05"],["YD-JH-04-D01","YD-JH-04-D02","YD-JH-04-D03","YD-JH-04-D04"],["YD-JH-05-D01","YD-JH-05-D02","YD-JH-05-D03","YD-JH-05-D04"],["YD-JC-01-D01","YD-JC-01-D02","YD-JC-01-D03","YD-JC-01-D04","YD-JC-01-D05","YD-JC-01-D06"],["YD-JC-02-D01","YD-JC-02-D02","YD-JC-02-D03","YD-JC-02-D04","YD-JC-02-D05"],["YD-JC-03-D01","YD-JC-03-D02","YD-JC-03-D03","YD-JC-03-D04","YD-JC-03-D05"],["YD-JC-04-D01","YD-JC-04-D02","YD-JC-04-D03","YD-JC-04-D04"],["YD-JC-05-D01","YD-JC-05-D02","YD-JC-05-D03","YD-JC-05-D04"],["YD-JC-06-D01","YD-JC-06-D02","YD-JC-06-D03"],["YD-BC-01-D01","YD-BC-01-D02","YD-BC-01-D03","YD-BC-01-D04","YD-BC-01-D05","YD-BC-01-D06"],["YD-BC-02-D01","YD-BC-02-D02","YD-BC-02-D03","YD-BC-02-D04","YD-BC-02-D05"],["YD-BC-03-D01","YD-BC-03-D02","YD-BC-03-D03","YD-BC-03-D04","YD-BC-03-D05"],["YD-BC-04-D01","YD-BC-04-D02","YD-BC-04-D03","YD-BC-04-D04"],["YD-SY-01-D01","YD-SY-01-D02","YD-SY-01-D03","YD-SY-01-D04","YD-SY-01-D05","YD-SY-01-D06"],["YD-SY-02-D01","YD-SY-02-D02","YD-SY-02-D03","YD-SY-02-D04","YD-SY-02-D05"],["YD-SY-03-D01","YD-SY-03-D02","YD-SY-03-D03","YD-SY-03-D04","YD-SY-03-D05"],["YD-SY-04-D01","YD-SY-04-D02","YD-SY-04-D03","YD-SY-04-D04"],["YD-SY-05-'... 129368 more characters
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/base-802fceb/tools/world63-occupation-ui.test.mjs:70:9)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: "import {titleLabel} from './city2d-registered-owner.js';\nimport {connections} from './city2d-hubs.js';\nimport {createStrideSync} from './city2d-stride-sync.js';\nimport {createTrafficClock,departureIssue} from './city2d-traffic-clock.js';\nimport {courtReviewGuide,createJournalReader,formatLegalJournalRow} from './city2d-personal-journal.js';\nimport {createWorldSceneClock,readPublicClock,renderWorldCalendar,rentalTerms,rentalTimeText,homeLeaseTiming,homeLeaseTimingText} from './city2d-world-calendar.js';\nimport {trafficDesk} from './city2d-traffic-desk.js';\nimport {associationPanel} from './city2d-associations.js';\nimport {figure} from './city2d-art.js?v=r71';\nimport {residentProfile,npcAgeElapsed,heightBand,builds,genders,hairstyles,outfits,profileLine,showHeights,toggleHeights} from './city2d-avatar.js';\n...",
+    expected: /loadOccupation\?\?=import\('\.\/city2d-occupation-panel\.js\?v=world63-pop-ui-v4'\)/,
+    operator: 'match',
+    diff: 'simple'
+  }

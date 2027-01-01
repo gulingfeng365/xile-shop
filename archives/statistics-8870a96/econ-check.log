@@ -1,0 +1,18 @@
+✔ one persisted head, player-only ownership, one unit per listing and no personal contents or writes (170.54189ms)
+✔ C38 initial income and conserved job model are independent of admissions, wages and active job applications (38.62191ms)
+✔ duplicate or invalid titles fail closed and a birth reservation cannot consume an existing unit twice (22.462307ms)
+✔ registered and legacy enterprises, positive and negative net, no use of budgets or cash (15.059738ms)
+✔ actual job choices, current appointment and banked wages are separately evidenced and deduplicated (2357.254179ms)
+✔ independent public registry projection counts assigned homes, not members or physical presence (20.816446ms)
+✔ large population has indexed point reads and over-limit ledgers do not return partial totals (24.789551ms)
+✔ offline reader requires the caller’s read-only transaction, rejects stale heads and leaves it open (17.066592ms)
+✔ offline full totals after online cutoff, including one job history longer than a page and sparse distant ordinals (4403.07461ms)
+✔ bound SQLite clock numbers can be whole REALs, never fractional milliseconds or strings (39.473149ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7118.167353

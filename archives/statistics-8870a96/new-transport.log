@@ -1,0 +1,12 @@
+✔ an actual passenger is counted once across transfers, and once in each observed mode (1410.452746ms)
+✔ rejects user claims, missing proofs, stale identities, mismatched shifts and duplicate records (206.022754ms)
+✔ all twelve sectors require active appointments and station-matched duty (260.001637ms)
+﹣ the transport reader and owner append run on isolated D1 (0.116941ms) # SKIP
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 1885.966086

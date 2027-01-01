@@ -1,0 +1,10 @@
+✔ landing uses the shared account, includes preserved service entrances and drops four stops (156.021043ms)
+✔ old map aliases point at owner authorization, and service routes are not served here (3.043183ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 167.536792

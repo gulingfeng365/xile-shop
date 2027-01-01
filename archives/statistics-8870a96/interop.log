@@ -1,0 +1,22 @@
+anchored {"materialized":1,"excluded":0,"recordedHomes":0,"housed":0,"appointed":1,"checkedIn":0,"onDuty":0,"travelled":0,"moving":0,"commuted":0,"commuting":0,"covered":1,"period":"day"}
+street {"materialized":1,"excluded":0,"recordedHomes":0,"housed":0,"appointed":1,"checkedIn":0,"onDuty":0,"travelled":1,"moving":1,"commuted":1,"commuting":1,"covered":1,"period":"day"}
+on-duty {"materialized":1,"excluded":0,"recordedHomes":0,"housed":0,"appointed":1,"checkedIn":1,"onDuty":1,"travelled":1,"moving":0,"commuted":1,"commuting":0,"covered":1,"period":"day"}
+off-duty {"materialized":1,"excluded":0,"recordedHomes":0,"housed":0,"appointed":1,"checkedIn":0,"onDuty":0,"travelled":1,"moving":0,"commuted":1,"commuting":0,"covered":1,"period":"day"}
+world {
+  worldVersion: 53,
+  worldMs: 1800014461000,
+  tick: 12,
+  epochId: 'national-initial-world.formal.v2',
+  epochAt: 1800000000000
+} { clockStorage: 'real', tickStorage: 'integer' }
+wage {"scope":"近 7 游戏日正式 NPC 领薪账户的平均实领工资。按账户合并到账回执，仅含与雇主扣款相符的正额工资。","unit":"联邦币","value":12,"numerator":12,"denominator":1,"recipients":1,"payments":1,"total":12,"groups":[{"name":"1–11","count":0},{"name":"12–23","count":1},{"name":"24–47","count":0},{"name":"48–95","count":0},{"name":"96–191","count":0},{"name":"192 及以上","count":0}],"reason":null}
+✔ actual Workerd approved canonical generated commute, attendance, original bakery task and wage (10938.272172ms)
+ℹ {"actualWorkerd":true,"actualCanonicalMotionAndAttendance":true,"actualNorthCityBakery":true,"actualOriginalProductionHelper":true,"actualInputs1Outputs2":true,"cost32":true,"supplierCredit30":true,"treasury2":true,"singleTask":true,"immutableTaskAcrossClockAdvance":true,"realInteriorWalk":true,"wrongTopologyDenied":true,"callbackBypassDenied":true,"reservedCashProductionRollback":true,"wrongMotionConsentRejected":true,"earlyCompletionRejected":true,"oneWage12":true,"oldPlayerBalancesUnchanged":true,"productionWrites":0}
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10945.995742

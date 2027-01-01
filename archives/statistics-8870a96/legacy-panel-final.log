@@ -1,0 +1,3 @@
+Chrome/156.0.8078.79
+PASS native Chromium: 8 requests; viewport 1280; inactive/active/revoked, no overflow
+PASS native Chromium: 8 requests; viewport 390; inactive/active/revoked, no overflow

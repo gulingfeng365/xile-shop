@@ -1,0 +1,21 @@
+✔ R641 full union counts latest committed actors once, never adds registered members or the 25M design baseline (1445.282685ms)
+✔ R643 and R645 reconcile the whole 599,999 + 1 cohort down to every district (1773.507543ms)
+✔ latest activity excludes only newly materialized actors in partitions with verified ticks (103.827744ms)
+✔ a valid tick can cover every initialized actor with no remaining simulated activity (81.999451ms)
+✔ administrative hierarchy follows the existing directory, including XL and XL2 (129.956923ms)
+✔ different stages, zero receipts, missing schemas and unreadable authority are distinct (143.36523ms)
+✔ no ticks means pending, corrupt ticks keep only proven coverage and cannot imply a gap (117.089152ms)
+✔ revocations and district drift affect only the relevant authorized receipts (90.7982ms)
+✔ an invalid latest tick, revoked initialization or source change cannot reuse old data (87.343506ms)
+✔ a revoked tranche, invalid world, wrong epoch or duplicate source cannot yield admitted windows (117.713546ms)
+✔ arbitrary and duplicate windows are rejected, disjoint pages can reach ordinal 25,000,000 (95.289713ms)
+✔ an incomplete optional schema preserves upstream results, transient storage failure is not retried (88.600112ms)
+✔ tampered bitmaps cannot become valid initialization or legal join evidence (83.938972ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4369.907619

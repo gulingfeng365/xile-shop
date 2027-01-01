@@ -1,0 +1,10 @@
+✔ dense receipt window over all 600k approved ordinals counts people, not steps (85520.93853ms)
+ℹ {"synthetic":true,"batches":5,"aggregateMs":{"hour":17419,"day":12940},"heads":600000,"receipts":1800000,"seedMs":33902,"guardedMs":35,"hourMs":8743,"dayMs":9895,"peakRssKiB":1857464}
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 85530.341964

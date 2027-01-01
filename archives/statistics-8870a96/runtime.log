@@ -1,0 +1,14 @@
+✔ official map route, authenticated document, no public cache and no embedded records (287.987657ms)
+✔ rejects writes, conflicting query strings, arbitrary ranges, untrusted origins and unknown feeds before any SQL (202.267694ms)
+✔ population scopes and geographic rollups are public only to authenticated sessions and expose no identities (1976.982585ms)
+✔ economy is on demand, restricted to the existing owner and never includes balances, accounts or company details (184.178422ms)
+✔ paused time is readable, absent sources stay unknown and no report can mix world cursors (233.364555ms)
+✔ a same-clock admission revocation between cohort and event batches cannot leak old totals (245.78753ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3138.616964

@@ -1,0 +1,17 @@
+✔ only an authenticated owner can request server-sized count parts with a valid continuation (304.969899ms)
+✔ correctly placed terminal IDs, several steps and unmaterialized walkers match the regular report (1666.192508ms)
+✔ all 191 live parts cover 25M IDs once, including both ends of every page and all district rollups (1552.333008ms)
+ℹ {"synthetic":true,"people":25000000,"parts":191,"walkers":382,"ms":1327}
+✔ no mix across appends or revocations made at the same world version and tick (279.732837ms)
+✔ client accepts only matching contiguous complete counts and never exposes partial results (214.207779ms)
+✔ exact motion points ignore other widths and guard the maximum per-SQL subject count (190.185016ms)
+✔ dense histories split only between people and an oversized single person prevents a total (1175.928209ms)
+✔ an owner part isolates current shifts from long histories without exposing selection keys (869.099789ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6266.588688

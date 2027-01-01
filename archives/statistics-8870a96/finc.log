@@ -1,0 +1,14 @@
+✔ trusted expansion requires exact district coverage and retains each R641 approval (9.4707ms)
+✔ a changed world, schema, connection or revocation at the same clock discards the entire run (174.234501ms)
+✔ sparse receipts and unavailable activity stay sparse across all pages (758.402782ms)
+✔ committed activity on one page and pending actors on the next reconcile once (1813.872021ms)
+﹣ full 25M compact ledger over 296 districts, using guarded in-memory SQLite (0.309552ms) # SKIP
+✔ 25M incremental reader checks the new lane and rebuilds on revocation (2328.211ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 5096.414028

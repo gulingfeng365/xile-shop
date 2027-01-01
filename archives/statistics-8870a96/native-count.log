@@ -1,0 +1,10 @@
+✔ packed source router verifies the session and returns all statistics from Workerd and D1 (15508.518331ms)
+ℹ {"bytes":3363004,"compressedBytes":1186562,"requestMs":368,"status":"ok","events":{"materialized":5,"excluded":0,"recordedHomes":2,"housed":2,"appointed":3,"checkedIn":1,"onDuty":1,"travelled":2,"moving":1,"commuted":1,"commuting":1,"covered":600000,"period":"hour"}}
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15514.269523

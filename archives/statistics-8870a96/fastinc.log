@@ -1,0 +1,18 @@
+✔ world63-statistics-batches.test.mjs (6379.187626ms)
+✖ world63-statistics-cohort-scale.test.mjs (3942.900537ms)
+✔ world63-statistics-cohort.test.mjs (8247.970813ms)
+✔ world63-statistics-runtime.test.mjs (3718.331568ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22306.57764
+
+✖ failing tests:
+
+test at world63-statistics-cohort-scale.test.mjs:1:1
+✖ world63-statistics-cohort-scale.test.mjs (3942.900537ms)
+  'test failed'

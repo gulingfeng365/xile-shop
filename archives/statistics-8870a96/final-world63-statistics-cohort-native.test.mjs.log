@@ -1,0 +1,10 @@
+✔ Workerd uses the compact D1 receipts and never returns the server join window (16348.067319ms)
+ℹ {"runtimeBytes":174416,"ms":300.63858400000026,"status":"ok","issues":[]}
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16356.427534

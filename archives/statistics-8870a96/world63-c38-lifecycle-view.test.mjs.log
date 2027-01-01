@@ -1,0 +1,10 @@
+✔ C38 true UTC+8 anniversary and leap-year age, no default public read or implicit eligibility (28.085323ms)
+﹣ actual C38 catalog + exact approved 600k source mirror, new-domain signed allocation, 25M historical read, alias before lazy, revoke (0.174868ms) # SKIP
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 42.648895
