@@ -7,6 +7,7 @@ import {measureFloor} from '../../../../site/city2d-rebuild-area.js';
 import {floorClear} from '../../../../site/city2d-rebuild-physics.js';
 
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' != '+b);
+// Run static source assertions with CITY_NATIONAL=1; no game is launched.
 test('every retained airport has unactivated physical candidate, old gate and route identity unchanged',()=>{
   assert.equal(airPin.revision,'xl-map-02-05f56dbbb7a3b6f9ac5af2f9');
   assert.equal(airports.length,20);
@@ -27,7 +28,12 @@ test('every retained airport has unactivated physical candidate, old gate and ro
       assert.equal(link.code,door.code);
       assert.equal(link.actualPath,null);assert.equal(link.entryAuthorized,false);
     }
-    assert.equal(c.mayActivate,false);assert.equal(c.formalWriteAuthorized,false);
+    assert.equal(c.mayActivate,false);assert.equal(c.siteReview.mayActivate,false);
+    assert.equal(c.siteReview.actualGroundClearance,null);assert.equal(c.siteReview.actualLandRights,null);
+    assert.deepEqual(c.sourcePin,airPin);
+    const conflicts={'metro-161210542':[2,1,2],'metro-355390876':[3,2,3]}[old.id];
+    assert.equal(c.siteReview.state,conflicts?'blocked-known-measured-block-overlap':'candidate-pending-full-protected-source-screen');
+    assert.deepEqual(c.siteReview.knownCoreBlockConflicts,conflicts??null);assert.equal(c.formalWriteAuthorized,false);
     for(const k of ['actualTitle','actualCapacity','actualPlacement','signedRevision','actualStructuralSupport'])assert.equal(c[k],null);
     assert.equal(c.landside.actualPublicEntry,null);
     assert.equal(c.landside.actualVerticalConnection,null);
