@@ -85,6 +85,72 @@ export async function prepareRebuildGame(binding) {
   const retailModels=createRetailModelVisitors(session,{enabled:binding.mode==='approved',mode:()=>population.snapshot().mode});
   if(binding.mode==='approved')population.watch(info=>{if(info.mode!=='live-v1'){retailModels.clear();first?.clearRetailModels?.();}});
   const gatePreview=createGatePreview();
+  // Fetch only from the authenticated street owner. The browser supplies
+  // no position, district, member number or house. Expire the whole view
+  // on authorization loss or map revision, including an outstanding read.
+  let rosterJob=null,roster=null,nextRoster=0;
+  function clearRoster(){
+    rosterJob?.controller.abort();rosterJob=null;roster=null;nextRoster=0;
+  }
+  if(binding.mode==='approved'){
+    population.watch(s=>{if(s.mode!=='live-v1')clearRoster()});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)clearRoster()});
+    addEventListener('pagehide',clearRoster);
+  }
+  const closeTo=(a,b)=>Array.isArray(a)&&a.length===2&&a.every(Number.isFinite)&&Math.hypot(a[0]-b[0],a[1]-b[1])<=420;
+  async function requestRoster(job){
+    const limit=setTimeout(()=>job.controller.abort(),8000);
+    try{
+      const q=await session.population(job.driving?'register-driver-v1':'register-v1',job.controller.signal);
+      if(rosterJob!==job)return;
+      if(!q?.ok||q.source!=='street-resident-v1'||q.viewerScope!==job.scope||q.formalPresence!==false||
+         q.driving!==job.driving||q.district!==job.district||!sameRevision(q.pin,job.pin)||!closeTo(q.viewport,job.point)||
+         !Array.isArray(q.rows)||q.rows.length>96||document.hidden||job.controller.signal.aborted){
+        roster=null;return;
+      }
+      const cards=new Map(),codes=new Set();
+      for(const row of q.rows){
+        if(!row||typeof row.code!=='string'||typeof row.a!=='string'||typeof row.b!=='string'||!row.a||!row.b||
+           row.a===row.b||cards.has(row.a)||cards.has(row.b)||!/^[a-f0-9]{24}$/.test(row.code)||codes.has(row.code)){
+          roster=null;return;
+        }
+        cards.set(row.a,row);cards.set(row.b,row);codes.add(row.code);
+      }
+      roster={...job,point:q.viewport,cards};
+      nextRoster=performance.now()+20000;
+    }catch{if(rosterJob===job)roster=null}
+    finally{clearTimeout(limit);if(rosterJob===job)rosterJob=null}
+  }
+  function attachRoster(people,person,driver){
+    if(binding.mode!=='approved')return people;
+    const point=driver?[driver.x,driver.y]:context.point(),pin=session.pin,scope=session.scope,view=session.map.view();
+    if(document.hidden||!scope||!view?.pin||!pin||!sameRevision(view.pin,pin)||!world.pin()||!sameRevision(world.pin(),pin)||
+       !Array.isArray(point)||point.length!==2||!point.every(Number.isFinite)||current()!=='street'||
+       population.snapshot().mode!=='live-v1'||session.locked()){
+      clearRoster();return people;
+    }
+    const district=view.districtAt(...point),now=performance.now();
+    if(!district){clearRoster();return people}
+    if((rosterJob??roster)?.driving!==undefined&&(rosterJob??roster).driving!==!!driver)clearRoster();
+    const currentCard=v=>v.scope===scope&&v.district===district&&sameRevision(pin,v.pin)&&closeTo(v.point,point);
+    if(rosterJob&&!currentCard(rosterJob))clearRoster();
+    if(roster&&(!currentCard(roster)||now-roster.at>=30000))roster=null;
+    if(!rosterJob&&now>=nextRoster){
+      nextRoster=now+12000;
+      rosterJob={driving:!!driver,scope,pin,district,point:point.slice(),at:now,controller:new AbortController()};
+      void requestRoster(rosterJob);
+    }
+    if(!roster)return people;
+    for(const p of people){
+      const row=roster.cards.get(p.originDoor);
+      if(!row||roster.cards.get(p.destinationDoor)!==row||p.originDoor===p.destinationDoor)continue;
+      const art=person(parseInt(row.code.slice(0,8),16),0,'stroll',p.x,p.y,p.dir,p.step);
+      // Keep the transient trip and a durable resident distinct. Only this
+      // cosmetic palette follows the resident across departures.
+      Object.assign(p,{residentKey:row.code,color:art.color,hat:art.hat,hair:art.hair,bag:art.bag});
+    }
+    return people;
+  }
   function walkers(tile,person,frame,scale,driver=null) {
     // A fresh sealed sample stops NEW local trips, not people already on
     // screen. Historical/off and ineligible scenes must still hide immediately.
@@ -117,7 +183,7 @@ export async function prepareRebuildGame(binding) {
       ground=currentGround;samplerPin=pin;
       if(!retained){sampler?.invalidate();sampler=createRebuildWalkers({ground,person,pin});}
     }
-    return sampler.sample(tile,frame?.artMs,frame?.hour,scale,admission);
+    return attachRoster(sampler.sample(tile,frame?.artMs,frame?.hour,scale,admission),person,driver);
   }
   function bind(ui){
     context=ui;frameCurrent=()=>context===ui&&!document.hidden;

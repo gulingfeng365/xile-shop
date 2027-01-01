@@ -257,3 +257,13 @@ export function readAnonymousStreetOrdinalCandidates(scene,authority){if(authori
 export function filterMaterializedAnonymousStreet(scene,materialized,authority){if(authority!==anonymousCurrentStreetAuthority||!Array.isArray(materialized)||!materialized.every(x=>N(x,1)))return null;const x=candidateOrdinals.get(scene);if(!x)return scene?.available===false?scene:null;const seen=new Set(materialized);const plans=scene.plans.filter(p=>!seen.has(x.get(p.modelId)));const retailStays=scene.retailStays?.filter(p=>!seen.has(x.get(p.modelId)));return {...scene,plans,...(retailStays?{retailStays}:{}),reason:plans.length?'verified-model-plans':'no-verified-local-travel-path',materializedOmitted:scene.plans.length-plans.length+(scene.retailStays?.length??0)-(retailStays?.length??0)}}
 
 export function inspectAnonymousStreetSamplingOffsets(origin,place,authority){if(authority!==anonymousCurrentStreetAuthority)return null;const r=rangeFor(origin,place);return r?probes(r,place.id+'/'+origin.index+'/'+origin.count+'/'+origin.partition+'/'+origin.slot+'/'+origin.slots):[]}
+
+// Reuse the verified immutable national index, independent of stale travel
+// frames. The live caller must prove current database admission separately.
+export async function streetRosterOrigin(archive,input,district,epochId,epochAt){
+ if(epochId!==P.epochId||epochAt!==P.epochAt)return null;
+ const st=state(archive,input),rows=await readStatics(archive,input,st),row=rows.get(district);
+ if(!row)return null;
+ const places=await readSourcePlaces(input,st,row);
+ return {first:row.ordinalFirst,last:row.ordinalLast,places:new Map(places.map(p=>[p.id,p])),range:rangeFor};
+}
