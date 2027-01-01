@@ -19,6 +19,11 @@ CREATE TABLE world63_official_release_gate_v1 (
  CHECK((phase='external-observed')=(observed_json IS NOT NULL)),
  CHECK(phase NOT IN ('external-pending','external-observed') OR operation IN ('activate','rollback'))
 );
+-- SQLite recursive_triggers may be OFF; BEFORE INSERT must independently
+-- reject every replacement of the initialized singleton before conflict handling.
+CREATE TRIGGER world63_official_release_gate_insert_once_v1 BEFORE INSERT ON world63_official_release_gate_v1
+ WHEN EXISTS(SELECT 1 FROM world63_official_release_gate_v1)
+ BEGIN SELECT RAISE(ABORT,'official_release_gate_initialization_once'); END;
 CREATE TRIGGER world63_official_release_gate_no_delete_v1 BEFORE DELETE ON world63_official_release_gate_v1 BEGIN
  SELECT RAISE(ABORT,'official_release_gate_delete_forbidden');
 END;
