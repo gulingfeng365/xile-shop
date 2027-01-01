@@ -2107,7 +2107,13 @@ function interact(preferStall=false){
   refresh()
 }
 
-$('action').onclick=interact;
+$('action').onclick=()=>{
+ // An explicit stop-and-exit tap must not open a nearby shop.
+ if(world63OwnerPlay&&car&&$('action').textContent==='停车下车'&&!paused()&&!path.length&&!inDetention()){
+  setCar(false);return
+ }
+ interact()
+};
 $('guide').onclick=()=>{
  if(world63OwnerPlay&&($('guide').hidden||car||rebuilt?.inside()))return;
  if(car){setCar(false);return}if(path.length||world63OwnerPlay&&waypoint?.transit){
@@ -5196,6 +5202,11 @@ function pad(){
  if(silverRide){quick.disabled=true;if(quick.textContent!=='乘车中')quick.textContent='乘车中';return}
  const label=!stage&&$('action').dataset.roadCheck?'查看情况':rally?'集会':byStall?'摊位':warning?'收手':rail?'停车':car?'下车':bridgeRide?'折返':$('action').dataset.silverPlatform&&!$('action').disabled?'候车':$('action').dataset.roadInspection==='1'&&!$('action').disabled?(nearbyPerson?'互动':'查看车辆'):nearbyPerson?'交谈':'互动';
  if(quick.textContent!==label)quick.textContent=label;
+ const exit=!!car&&!stage&&label==='下车'&&!path.length&&!registeredDriveGap&&
+  !registeredDepartureAwaitingCurrent()&&$('action').textContent==='停车下车';
+ $('vehicle').toggleAttribute('data-car-exit',exit&&$('vehicle').textContent==='下车');
+ quick.toggleAttribute('data-car-exit',exit);
+ $('action').toggleAttribute('data-car-exit',exit);
  quick.disabled=!passage&&!(rally||byStall||warning||rail||bridgeRide||nearbyPerson||!$('action').disabled&&!path.length)
 }
 let leverChoice='';
@@ -7668,6 +7679,7 @@ function setWaypoint(next){
   $('bearing').title='';
   $('bearing').hidden=!next||!!indoor();
   $('bearing').toggleAttribute('data-walking',!!(next?.walking||next?.transit||next?.pickup));
+  $('bearing').toggleAttribute('data-pickup',!!next?.pickup);
   if(next&&!indoor())compass()
 }
 $('bearing').onclick=()=>{
@@ -7688,11 +7700,23 @@ $('bearing').onclick=()=>{
 function compass(){
   const dx=waypoint.x-x,dy=waypoint.y-y;
   const metres=metresFor(Math.hypot(dx,dy));
-  if(waypoint.pickup&&Math.hypot(dx,dy)<=16&&vehicleDoor(waypoint.depotKey?registeredParked?.spot:garage.parked,x,y,pickupGuard(waypoint.depotKey?registeredParked?.model:garage.selected))){
+  // The original arrow names one side, but either accessible door
+  // of the same vehicle can already admit the player.
+  const officialPickup=world63OwnerPlay&&waypoint.pickup&&waypoint.depotKey;
+  const ownDoor=officialPickup&&
+   waypoint.depotKey===registeredParked?.key&&!!registeredParked.scope&&registeredParked.scope===society?.visualReturnScope()&&
+   (waypoint.depotKey.startsWith('combat:')?combatParkedVehicles.get(waypoint.depotKey.slice(7))?.key===waypoint.depotKey:
+    registeredTitle(registeredParked.model)?.key===waypoint.depotKey)&&
+   Math.hypot(dx,dy)<180&&readyOfficialVehicleDoor();
+  if(waypoint.pickup&&(officialPickup?ownDoor:Math.hypot(dx,dy)<=16)&&vehicleDoor(waypoint.depotKey?registeredParked?.spot:garage.parked,x,y,pickupGuard(waypoint.depotKey?registeredParked?.model:garage.selected))){
     const pickupKind=registeredPickupKind(waypoint.depotKey);
-    const arrivedCopy='已到'+pickupKind+'车门 · 点上车';
+    const arrivedCopy=ownDoor?'已到车门':'已到'+pickupKind+'车门 · 点上车';
+    if(waypoint.depotKey){
+     const target=$('bearing'),label='已到'+pickupKind+'车门。点上车，或点此取消导航。';
+     if(target.title!==label){target.title=label;target.setAttribute('aria-label',label)}
+    }
     if(!waypoint.depotKey||$('bearingCopy').textContent!==arrivedCopy)
-     tell('已到'+waypoint.name+'。点「'+(waypoint.depotKey?'上车':'开车')+'」上车。');
+     tell(ownDoor?'已到'+pickupKind+'车门，点「上车」。':'已到'+waypoint.name+'。点「'+(waypoint.depotKey?'上车':'开车')+'」上车。');
     if(!waypoint.depotKey)setWaypoint(null);
     else $('bearingCopy').textContent=arrivedCopy;
     return
@@ -7714,13 +7738,16 @@ function compass(){
   const projected=segment??screenBearing(dx,dy,view);
   const distanceLabel=world63OwnerPlay?(metres===0?'当前位置':'直线 '+destinationDistanceLabel(metres)):
    metres>1000?(metres/1000).toFixed(1)+' km':metres<1?'不足 1 m':Math.round(metres)+' m';
-  const display=(projected?.arrow??'●')+' '+waypoint.name+' · '+distanceLabel;
+  // Keep distance and cancellation visible even when the full depot
+  // label contains the city, vehicle type, road and registration.
+  const pickup=world63OwnerPlay&&waypoint.pickup&&window.innerWidth<=640;
+  const display=(projected?.arrow??'●')+' '+(pickup?'车门 '+distanceLabel.replace(/^直线 /,''):waypoint.name+' · '+distanceLabel);
   const bearing=$('bearing'),copy=$('bearingCopy');
   const direction=projected?(segment?'按当前路线向':'画面')+projected.direction+'方，':'';
   const label=waypoint.name+'，'+direction+distanceLabel+'。点击取消导航。';
   if(copy.textContent!==display)copy.textContent=display;
   if(bearing.getAttribute('aria-label')!==label)bearing.setAttribute('aria-label',label);
-  const hint=segment?'箭头跟随当前步行路段，距离为到目的地的直线距离。':'';
+  const hint=pickup?label:segment?'箭头跟随当前步行路段，距离为到目的地的直线距离。':'';
   if(bearing.title!==hint)bearing.title=hint;
 }
 function toggleRace(){
@@ -9104,6 +9131,8 @@ function guideParkedCar(p,index=garage.selected,depotKey){
  const kind=registeredPickupKind(depotKey);
  const name=(depotKey?(cityNames[registeredParked.city]||'')+' · '+kind+' · ':'')+location+' · '+(point.side<0?'左':'右')+'侧车门'+(plate?' · '+plate:'');
  setWaypoint({...point,name,pickup:true,depotKey});
+ if(depotKey&&registeredParked?.key===depotKey&&registeredParked.scope===society?.visualReturnScope()&&
+    vehicleDoor(p,x,y,pickupGuard(index))&&readyOfficialVehicleDoor())return true;
  const vehicleLabel=depotKey?'上车':'开车';
  tell(waypoint?name+'。按箭头步行到车门，再点「'+vehicleLabel+'」。':'已在'+name+'旁。点「'+vehicleLabel+'」上车。');return true
 }
@@ -9406,6 +9435,7 @@ function readyOfficialVehicleDoor(){
 function syncOfficialVehicleAction(){
  const control=$('vehicle'),label=registeredDriveGap?(registeredDriveGap.stage==='offered'?'恢复核实位置':registeredDriveGap.stage==='held'?'核对车辆位置':'核对中…'):registeredDepartureAwaitingCurrent()?'核对出发':car?'下车':'上车';
  control.hidden=!car&&!readyOfficialVehicleDoor();
+ if(label!=='下车')control.removeAttribute('data-car-exit');
  if(control.textContent!==label)control.textContent=label;
 }
 function useOfficialMapVehicleAction(){
