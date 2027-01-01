@@ -1,0 +1,26 @@
+# Eight additional original city station hosts: preserve entrances and develop physical annex envelopes
+
+The #2469 blocker review (exact commit 3be306f97ed74ea865f43a39b30c7a193f7deb8b, canonical 13-row digest 0d4a0d16096caa1d67f5930e3dd0ac6a01daf86337b44b9c574f9dff482f44cd) showed 13 affected hosts/16 gates. Five were already covered independently in #2468/#2470. This work proves exact original native cityEntrance success, actual unsigned candidate failure and changed platform for the *additional eight*, not relocation permission.
+
+| Original host | Original station | Native planning envelope q | Door distance (straight line m, not walk) | Candidate status |
+| --- | --- | --- | ---: | --- |
+| 枫原市综合医院 498号 | xlu-yd-fy-01-main-0001-s2 | [12074,17744,2,4] | 309.54 | new / 800 m planning |
+| 枫原市商场 4816号 | xlu-yd-fy-01-main-0001-s9 | [12124,17784,2,4] | 333.05 | new / 800 m planning |
+| 枫原市商场 4752号 | xlu-yd-fy-01-main-0001-s25 | [12124,17798,2,4] | 230.84 | new / 800 m planning |
+| 喜乐城综合医院 780号 | xlu-yd-xl-xlc-main-0001-s5 | [9395,11556,3,2] | 324.83 | new / 800 m planning |
+| 喜乐城综合医院 1152号 | xlu-yd-xl-xlc-main-0001-s8 | [9397,11640,3,2] | 340.81 | new / 800 m planning |
+| 喜乐城综合医院 1191号 | xlu-yd-xl-xlc-main-0001-s46 | [9403,11634,3,2] | 196.20 | new / 800 m planning |
+| 云岭市商场 5813号 | xlu-yd-yl-01-main-0001-s27 | [10295,6706,2,4] | 1132.37 | new / 2,000 m planning |
+| 喜乐城商场 10153号 | xlu-yd-xl-xlc-main-0001-s20 | [9376,11396,4,3] | 3558.82 | existing same-owner 148 reservation / no new land |
+
+The first source-only execution inspected only the eight additional exact original hosts under 800 m physical planning distance, after re-reading the signed original and actual supplemental candidate bytes, keeping 2,455 former reservations, 11 prior five-host annex parcels, all 63 freight, 7,123 factory with its exact west-city replacement, and 200 additional school component reservations. Six new geometry shells fit; two did not. The second execution inherited those exact six after validating against current freight V2 63 / factory V3 7,119 and the same school components, and searched only the two unresolved cases in an expanded **2,000 m physical planning range**. Yunling fit, Xile s20 did not (zero full envelopes, one of four partial geometry shapes). No operational 800 m access policy, subway schedule, or transport eligibility has been relaxed.
+
+The third execution checked only Xile s20 against its own original #2461/148 *already reserved* exact target parcel [9376,11396,4,3]. It is for the same original host, same old institution ID and same settlement, one existing reserved parcel, no competing fixed parcel or original signed block, and the full measured native expanded envelope fits. The original station and host therefore can remain while this prior reserved physical geometry is retained only as a **possible remote annex** approximately 3.56 km straight-line from the old door. This is not a direct public passage, connected walk, permission to move the station, legal land transfer or actual operating mall. It requires a specific institutional / transport / MAP owner's real connected programme and approval; it may remain unimplemented if users cannot move between the sites legitimately.
+
+The eight original station hosts, existing buildings and old bay IDs, all original station IDs, original gates (including interchanges), exact track and return-track hashes, and original legal gameplay remain unchanged. Every source-only proposal has `actualLandRights:null`, `actualPlacement:null`, `actualRoadAccess:null`, `actualStationConnection:null`, `actualOperatingCapacity:null`, `mayActivate:false`, `formalWriteAuthorized:false`. No extra customer places, beds, ownership, official capacity or revenue. Existing industrial/school draft conflicts are not certified disjoint; the current whole union was protected, and shared-yard developer separately confirmed the seven new envelopes do not intersect 1,537 actual planned shared-yard reservations. There are **seven new provisional envelopes and one already reserved original same-owner envelope**, not eight newly allocated plots.
+
+Actual Node 24.24.0 static source-only exact runs and evidence:
+- 800 m, six selected: `development/map-versioning/rebuild/evidence/eight-city-station-host-annex-radius800-v1.json`, `127be8b804d8c6b0b4ddcc45a03410b231cc6349656addac72eb6dea05a77e09`, original Git blob `389f16096415f1f8bb3b2dac689eaed67a511cd6`.
+- Targeted 2,000 m, one further selected: `development/map-versioning/rebuild/evidence/final-two-city-station-host-annex-2000m-v1.json`, `299de9a3b57cc10aabbd837fa0e28b2112080e53fe73c38d88dd91015670e96b`, original Git blob `01546a12f725b44049f90bc66b56bb881d934e2d`.
+- Last actual own-reservation geometry: `development/map-versioning/rebuild/evidence/last-city-station-host-own-reservation-v1.json`, `5dbec5b58b335ca81311bd843181297be163e1890b563fc4b69a23dd16f1e23c`, original Git blob `3e634b9748c628ae14f169731f08c7847d7eab22`.
+All three modules passed Node syntax. The same native layout and land/rail/airport helpers are reused; no alternate game environment or official runtime was launched. These are three exact provenance levels, not a fabricated nationwide legal map. The original city-station accessibility and operating-service source owners must still sign before a real map change.
