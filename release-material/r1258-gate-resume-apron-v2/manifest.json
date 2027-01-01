@@ -1,0 +1,121 @@
+{
+  "format": "xile-exact-source-release-material-v1",
+  "sourcePR": 2445,
+  "sourceCommit": "8968609938ac0fd77dad942765b65aa713d56ba9",
+  "originalEntry": "6a05aefb13e0d5bd66da86878aaf6baf8f90a89efe8cdba1faaa86201cd4906a",
+  "candidateEntry": "934cc74447c125ac6b771522aaf3608f40e41df7a362f71bc3a0d6c1c047d116",
+  "originalEntryReverseExact": true,
+  "originalUnchangedGroundHelper": "4ca305be7c11e3fef5e1626b2a936af874a338159360bb64cf52f7f83d228241",
+  "actualReleaseDigest": "5c8d9e546dd733d029746c6be235a41b31e35e1c3a45fd2aac5d6b1df2bd990e",
+  "assetOccurrences": "four named JSON keys unique; all other packed source bytes unchanged",
+  "textEncoding": "UTF-8 ASCII base64 string, no newline; SHA over exact string, not decoded bytes",
+  "readbackRef": "5937115d31395f5096f1c6b1ae0a8815e4b626ee",
+  "nodeCheck": {
+    "version": "24.24.0",
+    "mode": "node --check --input-type=module stdin only, no game execution",
+    "allFour": true,
+    "completePackedEntry": true
+  },
+  "records": [
+    {
+      "name": "city2d-rebuild-guide.js",
+      "oldTextSha": "095844c714a7eada28f78dfde6348c9dcfaeebcd5334d61fb0a7184a90a17340",
+      "newTextSha": "2154184758803d885ba9403299aa03b088f98a20432e4bcb19e2d3c3c612edf4",
+      "oldLeafSha": "5c2fa3a1b0c610cc5dae0c312cd858f23134fdc248d96429477afc0d856fd7d9",
+      "newLeafSha": "8b71c31fc81c93cd332e2b70db4ab6c829ecafe14968f1ae91bc99dbd837a7e3",
+      "files": [
+        {
+          "side": "old",
+          "path": "release-material/r1258-gate-resume-apron-v2/city2d-rebuild-guide.js.old.gzip.b64",
+          "blob": "2ec8c6ec40144e80018fa000e91b82d418eaa662",
+          "exact": true,
+          "chars": 13868,
+          "error": null
+        },
+        {
+          "side": "new",
+          "path": "release-material/r1258-gate-resume-apron-v2/city2d-rebuild-guide.js.new.gzip.b64",
+          "blob": "d7e0843859400b3b6ff2f3165f8a25400999553d",
+          "exact": true,
+          "chars": 15212,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "city2d-rebuild-session.js",
+      "oldTextSha": "b37d83d501fea0d3b608cd82e6eb71faa422386bae8f3a20e44afd2820ccfeb8",
+      "newTextSha": "7732b0abd2bfc041b023c4a53fe031c359c5e932036f1b4ef2b9bb289e8cd769",
+      "oldLeafSha": "91b8a3348437bf626064b3e1c744ba18aa53cac235bf569ecb3a109e24ed8f7e",
+      "newLeafSha": "17209e2dcfdb56a1e7bc9315f33da8811df5f86f77a1ae980a7f910dd3a544e9",
+      "files": [
+        {
+          "side": "old",
+          "path": "release-material/r1258-gate-resume-apron-v2/city2d-rebuild-session.js.old.gzip.b64",
+          "blob": "106012348cb87aeb20ee21d0374c658bf7efa843",
+          "exact": true,
+          "chars": 59500,
+          "error": null
+        },
+        {
+          "side": "new",
+          "path": "release-material/r1258-gate-resume-apron-v2/city2d-rebuild-session.js.new.gzip.b64",
+          "blob": "d51de4458a18a900725995903055273c9f9f3406",
+          "exact": true,
+          "chars": 59504,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "city2d-rebuild-game.js",
+      "oldTextSha": "f659ee38afd9512b4c214b68de9744a25a2f0f0d0ff8642e06ef65bc718daea1",
+      "newTextSha": "1ee9a2dcd166385534b456f2dfe35fe7772a7276c5a3b0aef0405ba951d8e585",
+      "oldLeafSha": "b83e342d8c12b1f9f9b1d5ac9fb847fb85913a7e22a930f7208c16df47fbc2de",
+      "newLeafSha": "30345c248f22c9ab1c9885a75d735aaf9482a6fe7363df3cba9774869865f026",
+      "files": [
+        {
+          "side": "old",
+          "path": "release-material/r1258-gate-resume-apron-v2/city2d-rebuild-game.js.old.gzip.b64",
+          "blob": "d10f0bf8739b072099f403cc4e151ba2bd42a124",
+          "exact": true,
+          "chars": 26584,
+          "error": null
+        },
+        {
+          "side": "new",
+          "path": "release-material/r1258-gate-resume-apron-v2/city2d-rebuild-game.js.new.gzip.b64",
+          "blob": "082cb2fb96f2936e316ba44c4745227b326c850a",
+          "exact": true,
+          "chars": 26720,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "city2d.js",
+      "oldTextSha": "86c531dfc024b6cc052a3043591e928bc37629a5a5611263f089000a70e40758",
+      "newTextSha": "738c5f5a9c451c7e1f97c74bc37a398c4a510f06841a15a4c1d7626f9dfec13f",
+      "oldLeafSha": "ac71d0f3c13141aee1040503586c4c85fc00aa6c7293f12bfcf4c1f910800765",
+      "newLeafSha": "65bb25f30f57ec8f3a6edae89fd3ceec1243993950b84bfea01bb9f2bfe19c9e",
+      "files": [
+        {
+          "side": "old",
+          "path": "release-material/r1258-gate-resume-apron-v2/city2d.js.old.gzip.b64",
+          "blob": "2afc5c44d5c080d4748b9f17692c4aabf6675e96",
+          "exact": true,
+          "chars": 414696,
+          "error": null
+        },
+        {
+          "side": "new",
+          "path": "release-material/r1258-gate-resume-apron-v2/city2d.js.new.gzip.b64",
+          "blob": "4bda95c9dd4075b9e4083f66d5e4bb62e3d51201",
+          "exact": true,
+          "chars": 414696,
+          "error": null
+        }
+      ]
+    }
+  ]
+}
