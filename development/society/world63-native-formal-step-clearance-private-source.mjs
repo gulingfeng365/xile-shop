@@ -102,8 +102,24 @@ function __xileFormalNativeStepClearanceFactory({openSigned,readActive,authorize
    if(Array.isArray(v)){if(Object.getPrototypeOf(v)!==Array.prototype||v.length>cap.localBodies)throw Error('dynamic proof array');return Object.freeze(Array.from({length:v.length},(_,i)=>{const d=Object.getOwnPropertyDescriptor(v,String(i));if(!d||!Object.hasOwn(d,'value'))throw Error('dynamic proof item');return rec(d.value,depth+1)}))}
    if(!v||Object.getPrototypeOf(v)!==Object.prototype&&Object.getPrototypeOf(v)!==null)throw Error('dynamic proof object');
    return Object.freeze(Object.fromEntries(Object.keys(v).sort().map(k=>[k,rec(own(v,k),depth+1)])))};
-  const out=rec(raw,0);if(!out||Object.keys(out).join(',')!=='bridges,solids,vehicles,water'||!Object.values(out).every(Array.isArray)||
-   out.vehicles.some(x=>!Array.isArray(x.motion)||x.motion.length!==2||!x.motion.every(Number.isFinite)||!w2(x.rect))||out.solids.some(x=>!w2(x.rect)))throw Error('dynamic proof categories');return out;
+  const out=rec(raw,0);if(!out||Object.keys(out).join(',')!=='bridges,solids,vehicles,water'||!Object.values(out).every(Array.isArray))throw Error('dynamic proof categories');
+  // Y7 intentionally ignores other physical levels. A missing/malformed
+  // level or an asserted nonzero level could therefore hide a collision.
+  // In this narrow ground source every body MUST carry literal numeric 0;
+  // no grade-separation authority exists here, so do not filter other levels.
+  const exact=(x,ks)=>!!x&&Object.getPrototypeOf(x)===Object.prototype&&Object.keys(x).sort().join(',')===ks.slice().sort().join(',');
+  const number=v=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=Number.MAX_SAFE_INTEGER;
+  const vector=v=>Array.isArray(v)&&v.length===2&&v.every(number);
+  const geometry=v=>Array.isArray(v)&&v.length===4&&v.every(number)&&v[2]>0&&v[3]>0&&number(v[0]+v[2])&&number(v[1]+v[3]);
+  const angle=x=>number(x.angle)&&Math.abs(x.angle)<=Math.PI*2;
+  const rect=x=>geometry(x.rect)&&w2(x.rect)&&angle(x)&&x.level===0;
+  const solid=x=>exact(x,['rect','angle','level'])&&rect(x);
+  const moving=x=>exact(x,['rect','angle','level','motion'])&&rect(x)&&vector(x.motion);
+  const water=x=>exact(x,['rect','angle','level'])?rect(x):
+   exact(x,['ellipse','angle','level'])&&x.level===0&&x.angle===0&&geometry(x.ellipse)&&number(x.ellipse[0]-x.ellipse[2])&&number(x.ellipse[1]-x.ellipse[3]);
+  const bridge=x=>exact(x,['rect','angle','level','open'])&&rect(x)&&typeof x.open==='boolean';
+  if(!out.solids.every(solid)||!out.vehicles.every(moving)||!out.water.every(water)||!out.bridges.every(bridge))throw Error('unknown physical level or invalid dynamic geometry');
+  return out;
  }
  function freezeDynamic(d){const r=own(d,'coverage');if(!Array.isArray(r)||r.length!==4)throw Error('coverage');const coverage=Object.freeze(Array.from({length:4},(_,i)=>{const x=Object.getOwnPropertyDescriptor(r,String(i));if(!x||!Object.hasOwn(x,'value')||!Number.isFinite(x.value))throw Error('coverage');return x.value}));
   return Object.freeze({...copy(d,dynKeys),pin:copy(own(d,'pin'),fields),coverage,bodies:copyBodies(own(d,'bodies'))});
@@ -113,9 +129,12 @@ function __xileFormalNativeStepClearanceFactory({openSigned,readActive,authorize
     d.complete===true&&d.coversAllTraffic===true&&d.coversAllPedestrians===true&&d.coversTemporaryClosures===true&&d.scene==='street'&&d.district===g.district&&
     eq(d.pin,pin,fields)&&eq(d,q,['epochId','epochAt','worldVersion','worldMs','motionMs','clockRevision','releaseDigest','subjectKind','ordinal','cid','generation','priorReceiptId','candidateRequestId','candidatePayloadHash'])&&
     text(d.receiptId)&&pos(d.revision)&&hex(d.receiptHash)&&fresh(d.issuedRealMs,t)&&nat(d.expiresRealMs)&&d.expiresRealMs>t&&d.expiresRealMs-d.issuedRealMs<=cap.fresh&&
-    w2(d.coverage)&&X0(d.coverage,...q.from,cap.radius)&&X0(d.coverage,...q.to,cap.radius)&&
-    // Existing swept native collision algorithm; no invented traffic data.
-    Y7(d.bodies,q.from,q.to,{radius:cap.radius,level:0})===true;
+    w2(d.coverage)&&d.coverage.every(v=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=Number.MAX_SAFE_INTEGER)&&d.coverage[2]>0&&d.coverage[3]>0&&X0(d.coverage,...q.from,cap.radius)&&X0(d.coverage,...q.to,cap.radius)&&
+    // Narrow signed ground path: never allow a bridge to cover water or use
+    // a bridge exception; even a valid bridge intersecting the swept disk
+    // is unsupported. Every water, solid and moving-body shape was validated.
+    !d.bodies.bridges.some(x=>Mn(x,q.from,q.to,cap.radius))&&
+    Y7({solids:d.bodies.solids,vehicles:d.bodies.vehicles,water:d.bodies.water,bridges:[]},q.from,q.to,{radius:cap.radius,level:0})===true;
  }
  return async function privateNativeStepClearance(env,request){
   try{
@@ -146,10 +165,10 @@ function __xileFormalNativeStepClearanceFactory({openSigned,readActive,authorize
    const final=await cfg.confirmExact(db,view,Object.freeze({...req,dynamic,proofDigest})),fo=copy(own(final,'operator'),ownerKeys),
     fq=freezeStep(own(final,'step')),fh=copy(own(final,'head'),rowKeys),fd=freezeDynamic(own(final,'dynamic')),wall=now();
    if(!bound()||own(final,'verifiedCurrentOwner')!==true||own(final,'geometryDigest')!==g.geometryDigest||!eq(fo,last,ownerKeys)||
-      JSON.stringify(fq)!==JSON.stringify(q)||!eq(fh,h,rowKeys)||JSON.stringify(fd)!==JSON.stringify(dynamic)||!validStep(fq,fo,pin,wall)||!validHead(fh,fq,wall)||!validDynamic(fd,fq,pin,g,wall))return null;
+      !eq(fq,q,['operatorAuthProofId','operatorAuthProofRevision','operatorAuthProofHash','operatorAuthCheckedRealMs','operatorAuthExpiresRealMs'])||JSON.stringify(fq)!==JSON.stringify(q)||!eq(fh,h,rowKeys)||JSON.stringify(fd)!==JSON.stringify(dynamic)||!validStep(fq,fo,pin,wall)||!validHead(fh,fq,wall)||!validDynamic(fd,fq,pin,g,wall))return null;
    // A private precommit proof CANDIDATE, not a signature, movement receipt,
    // persisted world position, current public presence or permission.
-   const expiresRealMs=Math.min(q.expiresRealMs,dynamic.expiresRealMs,q.priorRealMs+cap.fresh);if(expiresRealMs<=wall)return null;
+   const expiresRealMs=Math.min(q.expiresRealMs,q.operatorAuthExpiresRealMs,q.operatorAuthCheckedRealMs+cap.fresh,dynamic.expiresRealMs,q.priorRealMs+cap.fresh);if(expiresRealMs<=wall)return null;
    return Object.freeze({source:'private-native-formal-step-clearance-candidate-v1',precommit:true,formalMovementPersisted:false,formalPresence:false,formalWrites:0,
     pin,releaseDigest,epochId:q.epochId,epochAt:q.epochAt,worldVersion:q.worldVersion,worldMs:q.worldMs,subjectKind:q.subjectKind,subjectKey:String(q.ordinal),cid:q.cid,generation:q.generation,
     priorReceiptId:q.priorReceiptId,priorReceiptHash:q.priorReceiptHash,priorSeq:q.priorSeq,candidateRequestId:q.candidateRequestId,candidatePayloadHash:q.candidatePayloadHash,
