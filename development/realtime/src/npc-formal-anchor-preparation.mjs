@@ -35,8 +35,8 @@ const compactEligible=(p,o)=>{const i=o-p.firstOrdinal;return N(i,0,p.count-1)&&
 const rawOK=(x,c)=>x?.source==='explicit-new-generated-scene-spawn-candidate-v1'&&x.actualPresence===false&&x.formalMotionPersisted===false&&x.receiptIssued===false&&x.writes===0&&x.generation===1&&N(x.ordinal,1,25000000)&&K(x.cid)&&K(x.originDistrict)&&eq(x,c,['epochId','epochAt','worldVersion','topologyHash']);
 const nearOther=(p,chosen)=>chosen.some(x=>Math.abs(x.preview.position[0]-p[0])<=8&&Math.abs(x.preview.position[1]-p[1])<=8);
 
-export function createNpcAnchorApprovalPreparation({loadOriginalScene,loadOriginalEncounter,loadOriginalPopulationState,readAuthority,authorize,readApprovedPreparation,verifyApprovedPreparation,readVerifiedIdentity=createVerifiedGeneratedNpcMotionIdentity(),now=Date.now}={}){
- const ready=[loadOriginalScene,loadOriginalEncounter,loadOriginalPopulationState,readAuthority,authorize,readApprovedPreparation,verifyApprovedPreparation,readVerifiedIdentity,now].every(f=>typeof f==='function');
+export function createNpcAnchorApprovalPreparation({loadOriginalScene,loadOriginalEncounter,readOriginalInitializedPartitions,readAuthority,authorize,readApprovedPreparation,verifyApprovedPreparation,readVerifiedIdentity=createVerifiedGeneratedNpcMotionIdentity(),now=Date.now}={}){
+ const ready=[loadOriginalScene,loadOriginalEncounter,readOriginalInitializedPartitions,readAuthority,authorize,readApprovedPreparation,verifyApprovedPreparation,readVerifiedIdentity,now].every(f=>typeof f==='function');
  return Object.freeze({async read(request,env,authority){
   if(authority!==npcAnchorPreparationAuthority||!ready||request?.method!=='GET'||!env?.XILE_DB?.prepare)return none('preparation-private-owner-required');
   try{
@@ -46,13 +46,14 @@ export function createNpcAnchorApprovalPreparation({loadOriginalScene,loadOrigin
    // verified existing separate owner approval supplies exact refs in-private.
    const approval=await readApprovedPreparation(env,s);
    if(!prepOK(approval,s,now())||await verifyApprovedPreparation(env,approval,s)!==true)return none('separate-preview-approval-unavailable');
-   const [scene,motion,pop]=await Promise.all([loadOriginalScene(),loadOriginalEncounter(),loadOriginalPopulationState()]);
-   if(typeof scene?.readFormalMotionContext!=='function'||typeof scene.readFixedInitialSceneCandidate!=='function'||typeof scene.listInitialSceneCandidates!=='function'||typeof scene.formalMotionContextAuthority!=='symbol'||typeof motion?.readVerifiedFormalObserver!=='function'||typeof motion.formalMotionEncounterAuthority!=='symbol'||typeof pop?.initializer?.readInitializedPartition!=='function'||approval.refs.length>1&&typeof pop.initializer.readInitializedPartitions!=='function'||typeof pop.formalPopulationStateAuthority!=='symbol')return none('original-owners-unavailable');
-   // Load existing actual capabilities, not a second initializer or fake
-   // authority Symbol. The packed current owner supplies its own read seam.
+   const [scene,motion]=await Promise.all([loadOriginalScene(),loadOriginalEncounter()]);
+   if(typeof scene?.readFormalMotionContext!=='function'||typeof scene.readFixedInitialSceneCandidate!=='function'||typeof scene.listInitialSceneCandidates!=='function'||typeof scene.formalMotionContextAuthority!=='symbol'||typeof motion?.readVerifiedFormalObserver!=='function'||typeof motion.formalMotionEncounterAuthority!=='symbol')return none('original-owners-unavailable');
+   // The packed current owner supplies a private, bounded read closure;
+   // the raw initializer, its private authority Symbol and write methods never
+   // leave the lexical current-segment owner.
    const db=env.XILE_DB,ctx=async()=>scene.readFormalMotionContext(env,s.uid,await readAuthority(env,s.uid),scene.formalMotionContextAuthority),ob=(c,preview)=>motion.readVerifiedFormalObserver(db,s.uid,c,motion.formalMotionEncounterAuthority,preview),
-    parts=async c=>{const refs=approval.refs.map(r=>Object.fromEntries([...pins,'receiptId'].map(k=>[k,r[k]]))),a=pop.formalPopulationStateAuthority,src=pop.initializer;
-     const rows=refs.length===1?[await src.readInitializedPartition(env,refs[0],a)]:await src.readInitializedPartitions(env,refs,a);
+    parts=async c=>{const refs=approval.refs;
+     const rows=await readOriginalInitializedPartitions(env,refs,c);
      if(!Array.isArray(rows)||rows.length!==refs.length||!rows.every((p,i)=>partitionOK(p,approval.refs[i],c)))return null;
      const ranges=rows.slice().sort((x,y)=>x.firstOrdinal-y.firstOrdinal);return ranges.every((r,i)=>!i||ranges[i-1].lastOrdinal<r.firstOrdinal)?rows:null;
     },head=o=>one(db,existingFormalTargetHeadSQL,s.epochId,s.epochAt,o),overlap=p=>one(db,originalTargetPointOverlapSQL,s.epochId,s.epochAt,...p),
@@ -97,4 +98,19 @@ export function createNpcAnchorApprovalPreparation({loadOriginalScene,loadOrigin
    return Object.freeze({ok:true,code:'bounded-original-target-authorization-preparation-only',readOnly:true,writes:0,authorizesAnyWrite:false,authorizesPlacement:false,authorizesMovement:false,authorizesAttendance:false,actualPresence:false,completeRegionalClearance:false,candidateOnly:true,originalPlacementScopeUnchanged:true,moreRequiresSeparateReview:true,candidates:Object.freeze(candidates)});
   }catch{return none('original-preparation-source-unavailable')}
  }});
+}
+
+// The host's original current-segment factory can be composed once with this
+// private binding. A failed/missing bind never substitutes a different owner;
+// no raw read function or token is exposed on the consumer. The existing
+// preparation still enforces its own separate exact preview authorization.
+// This is a private source composition API, not a route registration.
+export function createNpcAnchorPreparationPrivateBinding(options={}){
+ if(!options||Object.hasOwn(options,'readOriginalInitializedPartitions')||!['loadOriginalScene','loadOriginalEncounter','readAuthority','authorize','readApprovedPreparation','verifyApprovedPreparation'].every(k=>typeof options[k]==='function'))throw TypeError('private composition requires original scene, session and separate approval owner');
+ let readOriginal=null;
+ const owner=createNpcAnchorApprovalPreparation({...options,readOriginalInitializedPartitions:(env,refs,frame)=>readOriginal?readOriginal(env,refs,frame):null});
+ return Object.freeze({
+  bindPrivateNpcAnchorPreparation(read){if(readOriginal||typeof read!=='function')return false;readOriginal=read;return true;},
+  read(request,env,authority){return readOriginal?owner.read(request,env,authority):Promise.resolve(none('original-current-owner-not-bound'));}
+ });
 }
