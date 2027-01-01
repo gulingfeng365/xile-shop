@@ -33,3 +33,9 @@
 | 50× narrow | 300 / ~1.19M / ~5.4M | 9000 / ~35.54M / ~162M | 类似 |
 
 若共用免费量充足，1.5×正常wide R2+queue可能$0/月（现有其他资源消耗另计）；50×wide R2+可选queue粗算约$91–95/月（存储平均递增，非月底全占），窄约$218/月，均不含Workers CPU、超时重试、额外模型经济等。50×每4游戏小时仅4m48s现实，尚未证明wide生产能够实时追齐，**不要开启50×无限期任务**。初次保留所有输出，不自动删历史。后续如需降低留存，单独核实并批准仅模型输出的检查点压缩/归档规则；保留原开点、最新完整全国seal、可重演原事件顺序和audit digest；不删任何正式存档、收入、历史队列或尚待seal的模型证据。
+
+
+## 2027-01-02：现役 wide 封存完整性接续（仅源码候选）
+- 只读实际制品：`xile-national-current-phase-wide-v1` version `697547be-46fb-4d0c-9508-9d1f915951db` 100%。本分支 11 个当前模块核对中 10 个 SHA 完全一致；runtime 只由 release builder 将原 roster/careers/worksites imports 合并为 original-roster（实际 SHA `23c22e158c1f0e6d08cda4e4a3e6708675932426872bf4349526f96fa94a0868`）。特别是现役 `current-phase-seal.mjs` 与本候选父版本 SHA `e8566734224916c27b1302b5d22b6acbf81e15621f25e28674e3f39123df307d` 完全一致；不是重建 #1482 全部 Worker。历史 owner `xile-national-life-owner-v17` 已独立演化，不移植/覆盖。
+- 复用 #1652 匿名当前活动读取器已有的严格计数和 lane 形状判别：非负安全整数、精确全部 phase 类别、分片和全国人口守恒，296 正确且唯一地区，lane 长度/边界/序号/digest。封存生成端核对 inspect 返回的区、起始 lane、实际大小、同目标时长、model-only 和无交易。国封验证传入的回执和 SHA 检查后的实际 district seal 计数一致，避免仅 hash 和总和就接受错配、负数或坏形状。既有 national head 指向的父 seal 不仅校验 digest，还对应同一 manifest/sequence/target、完整 296 区、计数和 provenance；重放必须与已封 counts 和 districts 一致，且当前 scope 未失效。读取/写入次数、R2 key、CAS、事件顺序、规模、时钟和金额模型全部不变；仅做内存校验，未读或修改任何生产 R2 数据对象。
+- 现行官网唯一运行环境规则下，以上历史隔离实验不得用于放行。候选仅以现役脚本静态比对与 Node 模块语法检查预检，尚未部署、运行、触发 queue 或修改任何现役绑定/模型对象。实际验收需另获当前模型 owner 授权和同版接入，正常原 private owner 的真实封存/重放/摘要核对；对已实际保存的历史完整 seal 只读验证兼容，过期授权保持停用，不模拟正式活动或制造测试记录。现役 Worker 处于部署状态不等于当前任务有启用触发器或已完成一轮自主生活。
