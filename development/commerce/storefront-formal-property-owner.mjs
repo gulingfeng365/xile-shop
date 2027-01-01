@@ -123,7 +123,7 @@ function spaceFor(lot,r){
 // readScope() comes from the original committed world+elapsed owner; no
 // display-calendar settlement or wall clock. mapOwner.view() is the original
 // verified immutable signed reader. sourceOwner is the future real property registrar (readHead, readEvidence,
-// currentHead, resolveCursor, sealCursor; no caller-created echo). Its head
+// currentHead, verifyEvidenceFence, resolveCursor, sealCursor; no caller-created echo). Its head
 // namespace is immutable, revisions/sequence/head digest never reused, and
 // cross-epoch or map identity continuity is original legal evidence only.
 // Only the same-DB/readScope/mapOwner branded original registry factory may
@@ -147,7 +147,7 @@ function spaceFor(lot,r){
 export async function readCommercialPropertyPage(db,{scope,readScope,mapOwner,sourceOwner,cursor=null}={},authority){
  if(authority!==commercialPropertyReadAuthority||!db?.prepare||!validScope(scope)||
     typeof readScope!=='function'||!Object.isFrozen(mapOwner)||typeof mapOwner?.view!=='function'||
-    !Object.isFrozen(sourceOwner)||!isOriginalCommercialRegistrySourceOwner(sourceOwner,db,readScope,mapOwner)||typeof sourceOwner?.readHead!=='function'||typeof sourceOwner?.readEvidence!=='function'||typeof sourceOwner?.currentHead!=='function'||typeof sourceOwner?.resolveCursor!=='function'||typeof sourceOwner?.sealCursor!=='function'||
+    !Object.isFrozen(sourceOwner)||!isOriginalCommercialRegistrySourceOwner(sourceOwner,db,readScope,mapOwner)||typeof sourceOwner?.readHead!=='function'||typeof sourceOwner?.readEvidence!=='function'||typeof sourceOwner?.verifyEvidenceFence!=='function'||typeof sourceOwner?.currentHead!=='function'||typeof sourceOwner?.resolveCursor!=='function'||typeof sourceOwner?.sealCursor!=='function'||
     cursor!==null&&!cursorToken(cursor))
    return deny('commercial-property-authority-unavailable');
  try{
@@ -184,15 +184,14 @@ export async function readCommercialPropertyPage(db,{scope,readScope,mapOwner,so
    // only references; its legal evidence must be independently established.
    const requested=Object.freeze(eligible.map(r=>Object.freeze({rightId:r.rightId,unitId:r.unitId,offerId:r.offerId,
      occupancyRevision:r.occupancyRevision})));
-   let evidence=new Map();
-   if(requested.length){
-     const proof=await sourceOwner.readEvidence(requested,snapshot,source);
-     if(!proof||!sameSourceHead(proof.source,source)||!sameScope(proof.scope,snapshot)||!stillCurrent()||
-        !Array.isArray(proof.rows)||proof.rows.length>requested.length)return deny('title-source-unverified');
-     // Copy scalar legal evidence before any subsequent await; a mutable
-     // registrar result cannot change approval or public IDs mid-page.
-     evidence=uniqueBy(proof.rows.map(e=>Object.freeze({...e})),'offerId');
-   }
+   // Even an empty page requires the exact private original registry
+   // evidence proof; the final reader will recheck its viewer/head grants.
+   const proof=await sourceOwner.readEvidence(requested,snapshot,source);
+   if(!proof||!sameSourceHead(proof.source,source)||!sameScope(proof.scope,snapshot)||!stillCurrent()||
+      !Array.isArray(proof.rows)||proof.rows.length>requested.length)return deny('title-source-unverified');
+   // Copy scalar legal evidence before later awaits. Retain the original
+   // opaque proof object by identity for the registry-only final fence.
+   const evidence=uniqueBy(proof.rows.map(e=>Object.freeze({...e})),'offerId');
    const attested=eligible.filter(r=>matchesEvidence(r,evidence.get(r.offerId)));
    const doors=Object.freeze([...new Set(attested.map(r=>r.buildingId))]);
    // The registrar must enforce global cross-type key disjointness, not
@@ -248,10 +247,14 @@ export async function readCommercialPropertyPage(db,{scope,readScope,mapOwner,so
      if(!stillCurrent()||!sealed||!sameSourceHead(sealed.source,source)||!sameScope(sealed.scope,snapshot)||!cursorToken(sealed.token)||allInternal.has(sealed.token)||publicOwner.has(sealed.token))return deny('cursor-unverified');
      nextCursor=sealed.token;
    }
-   const lastSource=await sourceOwner.readHead(snapshot);
-   if(!sameSourceHead(lastSource,source)||!sameScope(lastSource.scope,snapshot)||!stillCurrent())return deny('head-changed');
    const lastHead=await db.prepare(HEADER).first();
    if(!stillCurrent()||!await sameHead(lastHead,snapshot)||!stillCurrent())return deny('head-changed');
+   // LAST await. Preserve all page-specific original legal/finance/history,
+   // alias/public-key allocations and viewer authority revisions verified
+   // before site/map/header/cursor awaits. A head-only read cannot prove
+   // that those grants survived the later asynchronous work.
+   const pageFence=await sourceOwner.verifyEvidenceFence(proof,snapshot,source,requested);
+   if(pageFence!==true||!stillCurrent())return deny('title-source-changed');
    return {ok:true,source:'verified-commercial-offer-read-v1',district:snapshot.district,mapRevision:pin.revision,
      worldVersion:snapshot.worldVersion,elapsedMs:snapshot.elapsedMs,rows,cursor:nextCursor,fromStart:cursor===null,
      // There is no approved completeness census. Do not call even a
