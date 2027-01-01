@@ -20,8 +20,9 @@ export const verifiedNpcIdentitySQL=`SELECT r.origin_district originDistrict,r.r
  AND EXISTS(SELECT 1 FROM society_world w WHERE w.singleton=1 AND w.version=?11 AND json_extract(w.body,'$.format')=2)
  AND EXISTS(SELECT 1 FROM world63_c38_allocation_manifest m WHERE m.manifest_id=r.manifest_id AND m.epoch_id=r.epoch_id AND m.epoch_at=r.epoch_at AND json_extract(m.manifest_json,'$.sourceIdentityRoot')=r.source_identity_root AND m.allocation_hash=r.allocation_hash AND m.range_plan_hash=r.base_range_plan_hash AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations z WHERE z.manifest_id=m.manifest_id))
  AND EXISTS(SELECT 1 FROM society_pop_append_tranche_activations v WHERE v.tranche_id=r.append_tranche_id AND v.epoch_id=r.epoch_id AND v.epoch_at=r.epoch_at AND NOT EXISTS(SELECT 1 FROM society_pop_append_tranche_revocations z WHERE z.approval_id=v.approval_id OR z.tranche_id=v.tranche_id))
- AND NOT EXISTS(SELECT 1 FROM society_pop_members m WHERE (m.epoch_id=r.epoch_id AND m.epoch_at=r.epoch_at AND m.ordinal=?5) OR m.cid=?12)
- AND NOT EXISTS(SELECT 1 FROM society_pop_legacy_identity l WHERE l.cid=?12)
+ AND NOT EXISTS(SELECT 1 FROM society_pop_members m WHERE m.epoch_id=r.epoch_id AND m.epoch_at=r.epoch_at AND m.ordinal=?5)
+ AND NOT EXISTS(SELECT 1 FROM society_pop_members m WHERE m.epoch_id=r.epoch_id AND m.epoch_at=r.epoch_at AND m.cid=?12)
+ AND NOT EXISTS(SELECT 1 FROM society_pop_legacy_identity l WHERE l.epoch_id=r.epoch_id AND l.epoch_at=r.epoch_at AND l.cid=?12)
  AND NOT EXISTS(SELECT 1 FROM society_entities s WHERE s.kind IN ('people','npcs') AND json_type(s.body,'$.cid')='text' AND json_extract(s.body,'$.cid')=?12)`;
 export function createVerifiedGeneratedNpcMotionIdentity({readAdmission=readUnifiedGeneratedAdmission,readC38=readFormalC38Bridge}={}){
  return async function read(env,q){
@@ -33,7 +34,9 @@ export function createVerifiedGeneratedNpcMotionIdentity({readAdmission=readUnif
    if(!exactC38(original,b,a))return null;
    // Re-fence after the asynchronous signed original identity read. A changed
    // world, revoked compact/append/manifest scope, or new overlay is never
-   // admitted to the generated motion path. Read only, no index creation.
+   // admitted to the generated motion path. The original unified append owner
+   // and C38 lookup also check global CID conflicts; this final current-epoch
+   // fence uses existing exact ordinal/CID indexes. No index creation or writes.
    const row=await env.XILE_DB.prepare(verifiedNpcIdentitySQL).bind(q.receiptId,q.stateId,q.epochId,q.epochAt,q.ordinal,...pins.slice(2).map(k=>q[k]),q.worldVersion,a.registeredCid).first();
    if(row?.originDistrict!==q.originDistrict||row.receiptId!==q.receiptId||row.stateId!==q.stateId)return null;
    return Object.freeze({verified:true,source:'formal-generated-motion-identity-v1',active:true,canonicalOverlay:false,epochId:q.epochId,epochAt:q.epochAt,originDistrict:q.originDistrict,ordinal:q.ordinal,cid:a.registeredCid,generation:1,receiptId:q.receiptId,stateId:q.stateId,worldVersion:q.worldVersion});
