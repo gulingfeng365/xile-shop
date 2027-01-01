@@ -1,0 +1,51 @@
+{
+  "scope": "source-only exact currently deployed statistics module composition; no deployment, no runtime execution or data access",
+  "actual": {
+    "worker": "xile-world63-official",
+    "deployment": "5b32db3a-718c-48f4-8d37-fdc4d27ad3fe",
+    "version": "127ab292-267d-41a2-9dad-19140f3ecfc3",
+    "trafficPercent": 100,
+    "moduleParts": 71,
+    "statisticsModule": "world63-statistics-runtime.mjs",
+    "statisticsChars": 535671,
+    "statisticsUtf8Bytes": 545453,
+    "statisticsSha256": "5e7d60aac5a957d399ced2612570feb89b66e52e88726afeccd4d7453295a34e",
+    "repoRuntimeChars": 4171,
+    "repoRuntimeBlob": "b02cf0f0a969fbe83c331f93b8a97d30d481b5e9"
+  },
+  "sources": {
+    "regionalCommit": "f56bc4a6551ed4656abe451ee4fe0200dccb59af",
+    "regionalEvidenceBlob": "7802f0ab57616e95d955956a5fcd630816ed3edb",
+    "farmHarvestBlob": "8cc6534298f06ccac723575e4f8d26f420135538",
+    "modelCommit": "fb219199c42f1464e743cfcba53465b525555a20",
+    "modelCoreBlob": "0754bc8c112f78b85d6e657640239a3581d63b66",
+    "publishedMonthOriginalBlob": "5a629389900e8b81479a1f3a64f09790a852df49"
+  },
+  "candidate": {
+    "statisticsChars": 540117,
+    "statisticsUtf8Bytes": 550003,
+    "statisticsSha256": "f757cdd4fa8f1bf9f36e1d4b18596c32b9b3ca5d4ab9b08d70560f808736e85e",
+    "sourceBlocks": 3,
+    "actualConsumerEdits": 12,
+    "changedModuleCandidates": 1
+  },
+  "checks": {
+    "actualCloudflareReadBeforeAfter": "same deployment, 100% traffic, no writes",
+    "priorBlocksExactAfterImportExportStrip": true,
+    "mergedSourceReadbackExact": true,
+    "fullCandidateModuleNodeSyntax": true,
+    "composerNodeSyntax": true,
+    "staticComposerExactParent": true,
+    "staticComposerChangedParentRejected": true,
+    "staticComposerExactInverse": true,
+    "staticComposerCandidateHashMatched": true,
+    "isolatedGameRun": false,
+    "officialSiteAcceptance": false
+  },
+  "limitations": [
+    "No Worker publishing performed.",
+    "Release coordinator must re-read actual deployment and full module/binding manifest; candidate is restricted to the pinned parent.",
+    "Official authenticated statistics owner and public population panel readback are required after authorized release; verify no changes to financial or other gameplay.",
+    "Recorded coordinate difference is not proven cumulative elapsed clock; no month settlement or GDP implied."
+  ]
+}
