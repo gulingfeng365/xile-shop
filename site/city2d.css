@@ -1512,7 +1512,18 @@ body[data-world63-owner-play]:not(.case-admin,.handling,.competing,.driving-tram
  }
  #mapCityToggle[aria-expanded=true]::after{transform:translateY(-2px) rotate(135deg)}
  body[data-world63-owner-play] #play:has(#mapCityToggle:not([hidden])) .act{min-width:0}
- body[data-world63-owner-play] #play:has(#mapCityToggle:not([hidden])) .act #status{min-width:0}
+ /* Use the whole dock for city actions. The transit row stays mounted
+    and restores its prior scroll when the player closes these actions. */
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) > main:has(#mapCityToggle[aria-expanded=true]:not([hidden])) > .directions[data-street-choice-dock] > #routes:not([hidden]){
+  min-width:100%;grid-template-columns:repeat(3,minmax(max-content,1fr))
+ }
+ body[data-world63-owner-play] #play:has(#mapCityToggle:not([hidden])) .act #status{min-width:0;text-wrap:balance}
+ @media(max-width:319px){
+  body[data-world63-owner-play] #play:has(#mapCityToggle:not([hidden])) .act #status:not([hidden]){
+   display:block;height:44px;line-height:15px;overflow-y:auto;touch-action:pan-y;
+   overscroll-behavior-y:contain;overflow-wrap:anywhere;-webkit-line-clamp:unset
+  }
+ }
  body[data-world63-owner-play] #play:has(#mapCityToggle:not([hidden])) .act #action{
   max-width:min(104px,56%);white-space:normal;overflow-wrap:anywhere;padding-inline:7px;line-height:1.25;
   text-wrap:balance;font-size:13px
