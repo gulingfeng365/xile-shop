@@ -1,0 +1,508 @@
+{
+  "release": "R1245",
+  "version": "5ffff109-81d1-4ef8-ab65-66f38e1db248",
+  "sourceOnly": true,
+  "releaseAuthorized": false,
+  "officialQa": false,
+  "dependencies": {
+    "recruitment2375": {
+      "head": "1ed81f11d2d4b04d6ecb8cf5109b51475dc8a504",
+      "composer": "tools/fixtures/r1245-recruitment-choice-owner-pack.mjs",
+      "function": "composeR1245RecruitmentPack"
+    },
+    "stride2376": {
+      "head": "cedb796f3c337ebbcde4e54bc84b3cf4bff81a4b",
+      "composer": "tools/compose-r1245-stride-recovery.mjs",
+      "function": "composeR1245StrideRecoveryAsset",
+      "note": "Fixed malformed null cache-import edit in previous source composer; actual previously proven asset digest remains unchanged."
+    }
+  },
+  "source": "Actual Cloudflare read-only content/v2, exact 71 modules, no source upload, writes or game runtime.",
+  "scope": "Only modern map entry society/consumer gzip slots and separate old main Worker HTML cache gzip. Excludes #2373 and #2374 and all other modules.",
+  "proof": {
+    "modules": 71,
+    "changedModules": [
+      "world63-map296-entry.mjs",
+      "worker.js"
+    ],
+    "unchangedModules": 69,
+    "ownerParent": "f48e90d64d898927a56792f3eb9cbcddac342ec4261a5c84042b813e018cd655",
+    "ownerCandidate": "792efd54a81412da5f091d797db30e015755af9d5f6d86db511b0de8556bf33f",
+    "ownerBytes": 2861945,
+    "workerParent": "b8c8801bcace89bee8c5ea1eb0d5f56861cd3e85edec88a35aefc9b9ce25b97f",
+    "workerCandidate": "87885ab80db40205b7a14d8dccc6b8926f0dfc0b2c89070d2cf52b5476ea2471",
+    "workerBytes": 5823218,
+    "assets": [
+      {
+        "path": "/city2d-society.js",
+        "assetParent": "88000c2b301efe19edfecde37bc7bce66b4fd3f91976e5183019eb2b3fdb2581",
+        "assetCandidate": "74ccdeee30442d44c9b37d7b3e05922055aa9fa889bfafd9bd9d952ad6c1a989",
+        "gzipParent": "43cc8ed5ece8bf428a920a7f3a059d75138e00403de0c3bb63dd1e7752c351f8",
+        "gzipCandidate": "ac8908be951a5836475f6591ca3b1cfd54ea6eb06c7936e7942461f6ec074dc3",
+        "assetBytes": 384213,
+        "encoded": [
+          161428,
+          162804
+        ]
+      },
+      {
+        "path": "/city2d.js",
+        "assetParent": "ea4f54dd6b11afc9d87e6b861889d80e07e24849e17c1135bed5536cf17ebbd4",
+        "assetCandidate": "b32dcc7e6c2e39e4f7515d4e8f32e37dc28e6568d185329109e56391988dfe33",
+        "gzipParent": "ba60abdf13a3c07969cc971893b1c41d7e619ef6ebb546c94decf3fd4b05be53",
+        "gzipCandidate": "f9a71569774449db393be540ba04b34757cb42d7936e7acb0611a40322f8d587",
+        "assetBytes": 944590,
+        "encoded": [
+          407728,
+          407776
+        ]
+      },
+      {
+        "path": "/open-world.html",
+        "assetParent": "fc8a6999cf4678dfe5526925d3d189d4ae927c67f5d39f118dc1e04424e9d1f5",
+        "assetCandidate": "e3b303e914bad79adf52cfb3ee39a9aeb213018639e2b9343a6a0931a2758ad2",
+        "gzipParent": "c7befd8458af0943df4b73ec177d89912e11103a7ddd54094e8e7dd7ece7a140",
+        "gzipCandidate": "37525e5b4e236d82b92148e5232dfe401d0e17b2f1672aed54ebdcaee2229270",
+        "assetBytes": 21251,
+        "encoded": [
+          11656,
+          11668
+        ]
+      }
+    ],
+    "recruit": "41138ac6d0030b342b87bacc0db01794f8bf4e263c840182ed604c70716cf4cb",
+    "stride": "4ac61c55e0f436d7b5e2b5fbb03e17a850de207803216375172f300b5fa0255d",
+    "combinedSocietyCommutative": true,
+    "combinedSocietyInverse": true,
+    "hostInverse": true,
+    "htmlInverse": true,
+    "ownerInverse": true,
+    "workerInverse": true,
+    "multipartInverse": true,
+    "patchedSlots": 185,
+    "untouchedSlots": 183,
+    "unchangedSlots": true,
+    "unchangedBundle": true,
+    "unchangedSignedHeader": true,
+    "edge": [
+      "city2d-society.js?v=case-clock-1180-retail-88000c2b301e",
+      "city2d-society.js?v=case-clock-1180-retail-74ccdeee3044-recruitment-stride-v1"
+    ],
+    "workerHtmlInterval": [
+      3721499,
+      3733155
+    ],
+    "ownerSlotIntervals": [
+      [
+        2518446,
+        2679874
+      ],
+      [
+        1930983,
+        2338711
+      ]
+    ]
+  },
+  "originalModulePins": [
+    {
+      "name": "world63-initial-housing-runtime.mjs",
+      "sha": "ed625dbe4eaacf6dec33c090948a3b7df226eb370594c57e0e334d50228d8fcb",
+      "bytes": 1368471
+    },
+    {
+      "name": "pop-formal-append-scene-runtime.mjs",
+      "sha": "2486bbb8933ce312313adafb2d7bcfc4b6c0b1305c3403f19dbe588ad926eb6c",
+      "bytes": 7664
+    },
+    {
+      "name": "public-services-runtime.mjs",
+      "sha": "6f5e3e4304ef53b38dd743de7cc810897868a056b0fc9c3c9fc23c5a7e9843e4",
+      "bytes": 1247061
+    },
+    {
+      "name": "vehicle-parking-runtime.mjs",
+      "sha": "651649fe98336be5f6d1fb426c64adb7973b8f9d85644098711dce681a25bc1a",
+      "bytes": 990575
+    },
+    {
+      "name": "world63-address-inventory-current-frame.mjs",
+      "sha": "48115f45eac9aed939ec2653f5a8c99385b7c1d1dea22867cd8acc6b62438252",
+      "bytes": 5162
+    },
+    {
+      "name": "pop-c38-formal-runtime.mjs",
+      "sha": "134c8f38baa05e1607362fcf28170a64f4c176e65a1c44e855e528c3971dd8d3",
+      "bytes": 89729
+    },
+    {
+      "name": "pop-compact-simulation-admission-pilot-runtime.mjs",
+      "sha": "0f8b2db1d79c08ed9bb7851916aaa9cff3f9e36551a4abc4e090ed2bf379c3bb",
+      "bytes": 175850
+    },
+    {
+      "name": "pop-formal-local-scene-runtime.mjs",
+      "sha": "b9f1594e29a85f1250cc05cbc19d861c6fd66d14dcfe1ed52b79259768c7b395",
+      "bytes": 1231272
+    },
+    {
+      "name": "world63-pop-first-continuous-national-plan.mjs",
+      "sha": "44e70c08fe2af72c18f6152025e28462939871682bea7a9534357b90f3c6dcba",
+      "bytes": 5703
+    },
+    {
+      "name": "world63-rural-rights-catalogue-data.mjs",
+      "sha": "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6",
+      "bytes": 1704533
+    },
+    {
+      "name": "formal-household-economy.mjs",
+      "sha": "a8661ac830fca47b806710d0b14f12779f106c72faa8248115b8e348ee55d244",
+      "bytes": 155068
+    },
+    {
+      "name": "pop-formal-workforce-capacity-runtime.mjs",
+      "sha": "ee24bbd82bab70b391d5f843ba703dc47c1e4904c77d0912b55037e7088801aa",
+      "bytes": 34338
+    },
+    {
+      "name": "pop-pilot-runtime.mjs",
+      "sha": "82b46042f445bd91e19b715b8090a9acb5fc88016063e537d47ff19d3dde57a4",
+      "bytes": 1290042
+    },
+    {
+      "name": "world63-residential-inventory-preflight-core.mjs",
+      "sha": "b8c3167050eca22ca3ceaf6d8e0c8a0cae3f4a5466ace156314cdeb00e2f5fc2",
+      "bytes": 9147
+    },
+    {
+      "name": "world63-rural-rights-extension-data.mjs",
+      "sha": "54216e6b7ac79dc1b1deca50da6a33590e4960205a0156ef0d8b73d802d11cca",
+      "bytes": 2182667
+    },
+    {
+      "name": "world63-vehicle-water-map-shared.mjs",
+      "sha": "34c1f055b2a40fce55c7ef2936a298aa1d7cbc55750574f08d9be5b29cb94fcc",
+      "bytes": 442533
+    },
+    {
+      "name": "xlrt-observed-host.mjs",
+      "sha": "518bd0b915e5e5ef5bc6ce6332731aa28455aee77246dd9d4abddb696dcc91d8",
+      "bytes": 4498
+    },
+    {
+      "name": "pop-formal-national-activity-owner-runtime.mjs",
+      "sha": "5e68ea8e48e57e2651d411a2dfcb413a1dfaafb5fb1bf822d80ff7ddc96e2c6e",
+      "bytes": 321854
+    },
+    {
+      "name": "world63-pop-approved-national-jobset.mjs",
+      "sha": "04abe67f8a998e3f92a1f1ac0d446a7a8ca2f3db3c7aee61777b9975e4dc4eed",
+      "bytes": 23272
+    },
+    {
+      "name": "world63-pop-first-pilot-completion-read.mjs",
+      "sha": "6644ab522623390b2e78f4211df6c24d33420cf51c14780d8e43a6334b6126c9",
+      "bytes": 8712
+    },
+    {
+      "name": "world63-pop-post-pilot-remaining-plan.mjs",
+      "sha": "9bbe5b889c57a06002bc2ef40d6e13ddea73b888d2e10435b0a731dfb60995d3",
+      "bytes": 6775
+    },
+    {
+      "name": "xlrt-observed-stream.mjs",
+      "sha": "c5ef3fcdc89f610a61d8a8007a1562a8f4c74e0f98cf5c58f06c06633a3eb786",
+      "bytes": 13088
+    },
+    {
+      "name": "pop-formal-initial-simulation-runtime.mjs",
+      "sha": "fcd141a0ecdd979f250f8b11cf793ce9f68b2424cd6a3793ade5710e4d4b7970",
+      "bytes": 195344
+    },
+    {
+      "name": "pop-service-pilot-runtime.mjs",
+      "sha": "88bc6e6c07bc6c5afa6d6a52b84b5b336f4ec60d924560a372b1d4000aa0e02d",
+      "bytes": 1360991
+    },
+    {
+      "name": "world63-address-inventory-owner-core.mjs",
+      "sha": "af60cf0efc1ebda20385d03cf7164598f630cda1ee3430fbaba305c6f41ca3f1",
+      "bytes": 23208
+    },
+    {
+      "name": "world63-farm-cost-owner-read.mjs",
+      "sha": "8ff570751a4d48284e0677a673976cf6be08ad3a7d092bffd185f1a050c01c99",
+      "bytes": 15821
+    },
+    {
+      "name": "world63-map296-entry.mjs",
+      "sha": "f48e90d64d898927a56792f3eb9cbcddac342ec4261a5c84042b813e018cd655",
+      "bytes": 2860521
+    },
+    {
+      "name": "world63-pop-historical-national-due-directory.mjs",
+      "sha": "df0dbb30fc89c52c2af517afeed866dd475059c896bc8688ba964161e97a5b44",
+      "bytes": 5985
+    },
+    {
+      "name": "world63-pop-national-historical-clock-fence.mjs",
+      "sha": "118b90763187a89bfb3b254808df21f100366ce68e88ae2ba169b77f3b5c3fc3",
+      "bytes": 2281
+    },
+    {
+      "name": "pop-formal-income-runtime.mjs",
+      "sha": "8bdd5abe82799f453d1673c47d85a3a9799bd8a5473f966fb83a2274e4af4190",
+      "bytes": 376748
+    },
+    {
+      "name": "world63-map296-runtime.mjs",
+      "sha": "bfe1c8b48906de58c6fb66ba8af9b4d4e0bc6a7b6fe08406b57113b202609562",
+      "bytes": 2212509
+    },
+    {
+      "name": "world63-statistics-runtime.mjs",
+      "sha": "f757cdd4fa8f1bf9f36e1d4b18596c32b9b3ca5d4ab9b08d70560f808736e85e",
+      "bytes": 550003
+    },
+    {
+      "name": "pop-formal-bulk-scheduler-pilot-runtime.mjs",
+      "sha": "ec3529aef9147141329eeba8aa8416261515f007e90592d2d72b46ff2e18db49",
+      "bytes": 197614
+    },
+    {
+      "name": "pop-formal-motion-encounter-runtime.mjs",
+      "sha": "cc510c9380202d7c427d90457927dede2185c70f4dbc49d3180b508525c40c1b",
+      "bytes": 56040
+    },
+    {
+      "name": "world63-address-inventory-control.mjs",
+      "sha": "326a50b37df5eb2a5bf64999a736ef9082a934cabb60e19477a50d97b292265e",
+      "bytes": 22837
+    },
+    {
+      "name": "world63-residential-inventory-manifest.mjs",
+      "sha": "91a9962dc4e43dc8171bd95aad4977d9e9ecdd0fd4a52118b89108fce1c4799c",
+      "bytes": 11244
+    },
+    {
+      "name": "pop-formal-current-activity-scene-readout-runtime.mjs",
+      "sha": "5384f46f7c1e33dfe539657a8944bb1b9ffdfcaa7006a28ee24eff19e2234386",
+      "bytes": 30033
+    },
+    {
+      "name": "pop-formal-national-600k-runtime.mjs",
+      "sha": "77f7e7640cbdb1aebd57bcb2affd46d5885e577feff19b0eb90ce0176e753173",
+      "bytes": 201868
+    },
+    {
+      "name": "pop-formal-national-activation-private.mjs",
+      "sha": "7ebdec7b15682ad9608fa3009d4b93eacc225fec01808cb4af43b037b366f61d",
+      "bytes": 797876
+    },
+    {
+      "name": "pop-national-runtime.mjs",
+      "sha": "6663b6b5e64decc2c7ab77ef7cad4ee9fe2447a06e9b621c3598969deb5d108f",
+      "bytes": 970760
+    },
+    {
+      "name": "xlrt-observed-access.mjs",
+      "sha": "e753c31ccda1fc2903f620e531de10148d011c52d73b75eb12cbcb7505ca7f29",
+      "bytes": 1924
+    },
+    {
+      "name": "pop-named-market-runtime.mjs",
+      "sha": "f4305db56e8bb4fb24de853cacfa1e39bd7a821783b2ea3a680e8b56866b126d",
+      "bytes": 926241
+    },
+    {
+      "name": "world63-history-mobility-owner-read.mjs",
+      "sha": "aa1d2eb0109b4700888f8f7b1b6bb050c377d537506e381623c844d2c1322ee3",
+      "bytes": 10470
+    },
+    {
+      "name": "national-opening-r2-reader.mjs",
+      "sha": "6964c392a21d434454506e9a48961b11ebae879713bc193c3655d6e99aa3c62e",
+      "bytes": 11676
+    },
+    {
+      "name": "pop-formal-physical-worksites-runtime.mjs",
+      "sha": "c25d568ccf094abef4e88801be43beaef20c3c566d31515f175e8f5f5cb73660",
+      "bytes": 13407
+    },
+    {
+      "name": "pop-lifecycle-pilot-runtime.mjs",
+      "sha": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+      "bytes": 967904
+    },
+    {
+      "name": "xlrt-qa-formal-proof.mjs",
+      "sha": "2f2e0cf3a3ab51443955707c6c28100891e779108f2c64003a6b83790614f0b6",
+      "bytes": 7551
+    },
+    {
+      "name": "current-household-coverage-reader.mjs",
+      "sha": "f47f680ede60a3b05a00b718f007a058cbb6400bed6dc8e07516449eb505eb19",
+      "bytes": 10777
+    },
+    {
+      "name": "pop-catalog-demand-runtime.mjs",
+      "sha": "1fe5cdbfc837015688ed7596e39cda54760de912a34cbf0abc1be3bb561f8c63",
+      "bytes": 39181
+    },
+    {
+      "name": "rescue-depot-bays-runtime.mjs",
+      "sha": "e4c50765ba2120abed0fc952b2285ca7ec9eb2ce05c95412030c2823076df412",
+      "bytes": 312386
+    },
+    {
+      "name": "pop-catalog-staffing-runtime.mjs",
+      "sha": "4b27037c729d6e0e8004ea8089eecd1b8ed90a4da76ef9ef0c12e3de83431e18",
+      "bytes": 1191078
+    },
+    {
+      "name": "pop-formal-generated-runtime.mjs",
+      "sha": "9e3d465bee577c852747a48f0b8fa8444d8ed6d6c2d12ec8ddacf020a9ae7352",
+      "bytes": 122595
+    },
+    {
+      "name": "worker.js",
+      "sha": "b8c8801bcace89bee8c5ea1eb0d5f56861cd3e85edec88a35aefc9b9ce25b97f",
+      "bytes": 5823206
+    },
+    {
+      "name": "world63-reviewed-park-handoff.mjs",
+      "sha": "3b82db957b13af72142a01cddef290fd0bbb06b8f74fae9804123d894fd47510",
+      "bytes": 30190
+    },
+    {
+      "name": "world63-owner-rural-rights-runtime.mjs",
+      "sha": "b6088703e897500a8cfb9b1ec36b56a2e21da5e63b40fd161eeb8038ed57fd9a",
+      "bytes": 1632113
+    },
+    {
+      "name": "xlrt-npc-static-reverify-owner.mjs",
+      "sha": "960a4dcb6841e8a767d2b0a363eb214ccb893352ecc016853d44cebf9ad43f8c",
+      "bytes": 14104
+    },
+    {
+      "name": "pop-formal-population-review-inspection-runtime.mjs",
+      "sha": "2762b0daa21857ddf988cb50697d4b63ffc04cf110886ec22bb8f926d83fb3ad",
+      "bytes": 38256
+    },
+    {
+      "name": "pop-campus-vocational-runtime.mjs",
+      "sha": "393c3fbbf82dfaa5eba7a9364cf370afffc64a395ce2288b080a896719dab846",
+      "bytes": 1042672
+    },
+    {
+      "name": "pop-formal-legacy-runtime.mjs",
+      "sha": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+      "bytes": 18898
+    },
+    {
+      "name": "world63-pop-frozen-continuation-preflight.mjs",
+      "sha": "2e69e7278351a32f1c2225a27194a6f73987f9239eb956aee70a65a0ae213478",
+      "bytes": 10537
+    },
+    {
+      "name": "xlrt-observed-protocol.mjs",
+      "sha": "a999cc1b9b035565144661cb38add90c973d9a9289548228925dc13b8f321d01",
+      "bytes": 2423
+    },
+    {
+      "name": "xlrt-qa-formal-write-gate.mjs",
+      "sha": "92d83bc68a2dc7f0aef42d642271355fe0e6d960abdc4fa354d3ae467a7d0064",
+      "bytes": 6611
+    },
+    {
+      "name": "pop-formal-current-activity-owner-runtime.mjs",
+      "sha": "5098abc8db9eb8680cfc7492f8ea5f44ddfa427750e76e5bee80a03055f50ed7",
+      "bytes": 369905
+    },
+    {
+      "name": "pop-formal-current-activity-private.mjs",
+      "sha": "163d4a829a8ed0465da3a5e0891ef8917256a1cb12162f00b6c8ba65c38b4453",
+      "bytes": 1147392
+    },
+    {
+      "name": "pop-formal-economic-pressure-runtime.mjs",
+      "sha": "40d1a855b075cc69a3dea1947f65f6ed587dbf81a262999270ff8e1f940cb29b",
+      "bytes": 287140
+    },
+    {
+      "name": "world63-address-inventory-runtime.mjs",
+      "sha": "0c4c81702f07e809126448f2b32cddb8f06e5b50e996943720aaf9401e99c68f",
+      "bytes": 106075
+    },
+    {
+      "name": "world63-manufacturing-lot-cost-owner-read.mjs",
+      "sha": "d1e009083670895dd178e628a8570231f04a94c4d8faa4c673eb71a0cf8b948a",
+      "bytes": 21720
+    },
+    {
+      "name": "world63-pop-national-continuous-owner-host.mjs",
+      "sha": "bbf7d68ec8761323518e64902a730ba64b53f2337e3184e01d70c54b1f1514da",
+      "bytes": 9058
+    },
+    {
+      "name": "pop-formal-world-catchup-runtime.mjs",
+      "sha": "fd4ab91bf8a3f81c55f2e4f12382a40e3ab9706b5f7043967de3f4f72b76b775",
+      "bytes": 11173
+    },
+    {
+      "name": "pop-formal-entry-employer-runtime.mjs",
+      "sha": "c4f3a5457f0837dfec0ab70f12330d2894d927fac87995b1831ff083358fb9ba",
+      "bytes": 84555
+    },
+    {
+      "name": "pop-retail-pilot-runtime.mjs",
+      "sha": "a4c8573b14d28a111c6cd7c5847a6b611aad1836ba92f2a723cdfb29f8054c6a",
+      "bytes": 1345397
+    }
+  ],
+  "verifiedNode": {
+    "version": "24.24.0",
+    "actualOwnerComposer": {
+      "exactComposer": true,
+      "proof": {
+        "sourceOnly": true,
+        "officialQa": false,
+        "releaseAuthorized": false,
+        "parent": "f48e90d64d898927a56792f3eb9cbcddac342ec4261a5c84042b813e018cd655",
+        "candidate": "792efd54a81412da5f091d797db30e015755af9d5f6d86db511b0de8556bf33f",
+        "signedBundle": true,
+        "untouchedSlots": 183,
+        "exactInverse": true
+      },
+      "checks": {
+        "owner": 0,
+        "society": 0,
+        "host": 0
+      }
+    },
+    "actualWorkerComposer": {
+      "exactComposer": true,
+      "proof": {
+        "sourceOnly": true,
+        "officialQa": false,
+        "releaseAuthorized": false,
+        "parent": "b8c8801bcace89bee8c5ea1eb0d5f56861cd3e85edec88a35aefc9b9ce25b97f",
+        "candidate": "87885ab80db40205b7a14d8dccc6b8926f0dfc0b2c89070d2cf52b5476ea2471",
+        "exactInverse": true
+      },
+      "check": 0,
+      "interval": [
+        [
+          3721499,
+          3733155
+        ]
+      ]
+    },
+    "method": "Original source bytes piped to read-only terminal via stdin; actual pure independent and combined source composers executed, full candidate ESM owner, society, consumer and Worker syntax checked; no game/runtime, fixture, data, or deployment."
+  },
+  "acceptance": [
+    "Existing official normal recruitment comparison: recommendation and manual choice only, no auto-apply, refresh read-only, exact current role/city, job/pay/conditions/rights unchanged.",
+    "Existing official normal walking/sprint/stop and owner recovery: ordinary movement unblocked, original request identity/receipt retained, distinct truthful owner-read vs real pending stop HUD, no artificial timeout simulation or production state mutation.",
+    "Verify exact matching three public assets/parent modules on release, original signed map bundle and remaining 183 patched slots unchanged. Actual next deployment and official QA are separate integration owner actions."
+  ]
+}
