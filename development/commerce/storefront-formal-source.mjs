@@ -5,7 +5,7 @@
 import {territories} from '../../site/city2d-territories.js';
 import {cities,towns,address,frontage} from '../../site/city2d-jobs.js';
 import {byDoor} from '../../site/city2d-development.js';
-import {requirePin,sameRevision} from '../../site/city2d-map-contract.js';
+import {requirePin,sameRevision,buildingSpace} from '../../site/city2d-map-contract.js';
 export const commercialSiteReadAuthority=Symbol('original server commercial site read only');
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
 const id=v=>typeof v==='string'&&v.trim()===v&&v.length>0&&v.length<=256;
@@ -50,13 +50,15 @@ function cityClaims(firms,city,requested,version){
  }
  return claims;
 }
-// The official host is responsible for authenticated access, current map
-// pin, geometry loader and committed-world scope. Never accept a browser's
-// 'vacancy', title, use or geometry claims.
-export async function readCurrentCommercialSites(db,{scope,doors,readPin,locate},authority){
+// The official host must supply its original verified createNationalMap owner
+// (not a caller-supplied geometry function, echoed pin, or synthetic record).
+// owner.view() captures the immutable readSnapshot closure whose pin and
+// checked resource digests control every locate call. Only this trusted
+// server-side module boundary may supply that owner; no HTTP caller exists.
+export async function readCurrentCommercialSites(db,{scope,doors,readPin,mapOwner},authority){
  if(authority!==commercialSiteReadAuthority||!db?.prepare||!scope||!nat(scope.worldVersion)||!scope.worldVersion||!nat(scope.worldMs)||!nat(scope.elapsedMs)||
    towns.length!==63||!Array.isArray(doors)||doors.length>128||doors.some(d=>!id(d))||
-   new Set(doors).size!==doors.length||typeof readPin!=='function'||typeof locate!=='function')return deny('scope');
+   new Set(doors).size!==doors.length||typeof readPin!=='function'||!Object.isFrozen(mapOwner)||typeof mapOwner?.view!=='function')return deny('scope');
  try{
    // Capture only the existing trusted owner scope and exact requested doors.
    // Never let mutation by a concurrent host operation produce a mixed page.
@@ -64,8 +66,17 @@ export async function readCurrentCommercialSites(db,{scope,doors,readPin,locate}
      frame:rawPin.frame,unitsPerMetre:rawPin.unitsPerMetre,revision:rawPin.revision,manifestDigest:rawPin.manifestDigest});
    const snapshot=Object.freeze({district:scope.district,worldVersion:scope.worldVersion,worldMs:scope.worldMs,elapsedMs:scope.elapsedMs,pin});
    const requested=Object.freeze([...doors]);
+   const mapView=mapOwner.view();
+   // The ORIGINAL view is immutable, with a closure over the authenticated
+   // map root. We compute the public geometry from its actual verified lot;
+   // an independently supplied "space" or echo of pin is deliberately absent.
+   // Requiring the same owner view also rejects a distinct replacement with
+   // an equal pin (e.g. A→B→A during an awaited read).
+   if(!mapView||!Object.isFrozen(mapView)||!Object.isFrozen(mapView.pin)||!Object.isFrozen(mapView.manifest)||
+      typeof mapView.locate!=='function'||typeof mapView.districtFor!=='function'||!sameRevision(mapView.pin,pin)||
+      mapView.manifest.revision!==mapView.pin.revision)return deny('geometry-source-unverified');
    const currentScope=()=>scope.district===snapshot.district&&sameWorld(scope,snapshot)&&scope.elapsedMs===snapshot.elapsedMs&&
-     sameRevision(scope.pin,pin)&&doors.length===requested.length&&requested.every((door,index)=>doors[index]===door)&&sameRevision(readPin(),pin);
+     sameRevision(scope.pin,pin)&&doors.length===requested.length&&requested.every((door,index)=>doors[index]===door)&&sameRevision(readPin(),pin)&&mapOwner.view()===mapView;
    const district=territories.find(t=>t.id===snapshot.district&&t.tier==='district'),city=cities.findIndex(t=>t.id===district?.parentId);
    if(city<0)return deny('district');
    if(!currentScope())return deny('map-changed');
@@ -78,8 +89,12 @@ export async function readCurrentCommercialSites(db,{scope,doors,readPin,locate}
    if(developments.size!==d.length||enterprises.size!==e.length)return deny('duplicate-source');
    const rows=[];
    for(const door of requested){
-     const space=await locate(snapshot.district,door);
+     // Do NOT call the mutable owner's global locate here. The captured
+     // readSnapshot locates under its own pin and verifies shard digests
+     // before returning the lot. Cross-district/missing lot stays unknown.
+     const lot=mapView.districtFor(door)===snapshot.district?await mapView.locate(door,pin):null;
      if(!currentScope())return deny('head-changed');
+     const space=lot?buildingSpace(lot):null;
      if(!space||space.id!==door||space.district!==snapshot.district||space.kind!=='building'||space.use!=='retail'||
        space.door?.id!==door||!Array.isArray(space.door.point)||space.door.point.length!==2||
        !space.door.point.every(Number.isFinite)||!Number.isFinite(space.usableM2)||space.usableM2<=0){
