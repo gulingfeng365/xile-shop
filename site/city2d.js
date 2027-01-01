@@ -6479,6 +6479,13 @@ function pendingLocalFootFrame(t,scene=null){
  canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
  reconcileWalkControls();
  syncFootEquipment();
+ // This admitted street walk returns before the normal compass tick.
+ // A depot pickup only paints directions. Never advance other destinations
+ // or board automatically while the position is being saved.
+ if((scene==='ordinary-sync-view'||scene==='native-arrival-view')&&mapEntryPainted&&
+    waypoint?.pickup&&waypoint.depotKey&&reviewedMapIdentityReady()&&!inDetention()&&
+    !registeredDriveGap&&!registeredDepartureAwaitingCurrent()&&!registeredPickupPending&&
+    !footRoutePaused())compass();
  draw(t);lastPaint='ordinary-local-sync';lastTick=Math.floor(t/(perspective?50:1000/32));pad();
  if(!mapEntryPainted&&(
     scene==='ordinary-sync-view'&&pendingWalkVisible(session)||
@@ -7721,6 +7728,8 @@ function compass(){
     else $('bearingCopy').textContent=arrivedCopy;
     return
   }
+  if(officialPickup&&$('status').textContent==='已到'+registeredPickupKind(waypoint.depotKey)+'车门，点「上车」。')
+   tell('按箭头步行到车门，再点「上车」。');
   if(waypoint.entry&&car&&waypoint.entry.vehicle===drivingRegistered&&Math.hypot(dx,dy)<=64){
    const ready=!reverse&&Math.cos(bodyYaw-waypoint.entry.angle)>=.5;
    const label=ready?'点此驶入 '+waypoint.name:'请挂前进挡并对准入口 · 点击取消';
