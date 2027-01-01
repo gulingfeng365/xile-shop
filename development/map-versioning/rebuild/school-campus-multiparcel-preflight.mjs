@@ -116,7 +116,9 @@ function proposalLot(q,spec,facing,id){
  const vertical=facing==='W'||facing==='E',first=facing==='W'||facing==='N';
  const building={id,spec};
  const block=layoutBlock(streetRect(...q),vertical,first?[building]:[],first?[]:[building]);
- return block.lots[0];
+ const lot=block.lots[0];
+ return {...lot,proposedNativeLocalLayout:{roads:block.roads,walks:block.walks,crossings:block.crossings,
+  aprons:block.aprons,parkingGeometry:lot.bays,actualNewRoadAuthority:null,actualParkingAssignments:null}};
 }
 function originalCorner(q,lot,ground){
  const [i,j,nx,ny]=q,[x,y,w,h]=streetRect(...q),f=lot.facing;
@@ -145,7 +147,7 @@ function possibleWalk(ground,school,lot,q,limit,fixedInner,districtSurface){
  const geometryDistance=routeMetres(connector);
  if(Math.max(forward.distanceM,reverse.distanceM)+geometryDistance>limit)return null;
  if(!connector.every(p=>insidePoint(p,streetRect(...q))||samePoint(p,anchor))||
-  pathHits(connector,lot.rect)||[forward.points,reverse.points].some(path=>pathHits(path,inner(q))||pathHits(path,lot.rect)||
+  pathHits(connector,lot.rect)||[...lot.proposedNativeLocalLayout.roads,...lot.proposedNativeLocalLayout.parkingGeometry].some(r=>pathHits(connector,r))||[forward.points,reverse.points].some(path=>pathHits(path,inner(q))||pathHits(path,lot.rect)||
     fixedInner.some(r=>pathHits(path,r))))return null;
  // A future same-side connector may require a new signed transition;
  // the original route to its existing physical corner is fully proved.
@@ -237,9 +239,10 @@ export function reviewSchoolMultiparcel({mapRoot=join(root,'development/map-vers
    const c=schoolCampusCandidate(lot),limit=maxWalk[c.source.type],byKind={},stats={};
    const [x,y]=lot.point,ci=Math.floor((x-420)/840),cj=rowAt(y);
    for(const kind of ['wing','gym','field','court']){
-    const spec=dimensions(c,kind),options=[],seen=new Set();
+    const spec=dimensions(c,kind),parcels=new Map(),seen=new Set();
     const stat={searched:0,occupied:0,landRejected:0,protectedRejected:0,layoutRejected:0,walkRejected:0,routeProved:0};
-    find:for(const [i,j] of ring(ci,cj,searchRadiusCells))for(const facing of ['N','S','W','E']){
+    find:for(const [i,j] of ring(ci,cj,searchRadiusCells)){
+    for(const facing of ['N','S','W','E']){
      const q=[i,j,...candidateGridSize(spec,facing)],key=q.join(',')+':'+facing;
      if(seen.has(key))continue;seen.add(key);stat.searched++;
      if(!validGrid(q)||cells(q).some(k=>occupied.has(k))){stat.occupied++;continue;}
@@ -252,9 +255,17 @@ export function reviewSchoolMultiparcel({mapRoot=join(root,'development/map-vers
      const walk=possibleWalk(ground,lot,proposed,q,limit,fixedInner,districtSurface);
      if(!walk){stat.walkRejected++;continue;}
      if(!samePoint(walk.proposedSameSideConnector.at(-1),proposed.point))throw Error('candidate door connector mismatch');
-     stat.routeProved++;options.push({kind,q,lot:proposed,walk});
-     if(options.length>=maxOptions)break find;
+     stat.routeProved++;
+     const parcelKey=q.join(','),list=parcels.get(parcelKey)??[];
+     list.push({kind,q,lot:proposed,walk});parcels.set(parcelKey,list);
     }
+    if(parcels.size>=maxOptions)break find;
+    }
+    // Several orientations on one grid reservation are not separate land.
+    // Keep up to two actual access variants for each distinct parcel.
+    const totalWalk=q=>Math.max(q.walk.originalForward.distanceM,q.walk.originalReverse.distanceM)+q.walk.proposedConnectorDistanceM;
+    const options=[...parcels.values()].flatMap(list=>list.sort((a,b)=>totalWalk(a)-totalWalk(b)||a.lot.facing.localeCompare(b.lot.facing)).slice(0,2));
+    stat.distinctParcelsProved=parcels.size;stat.orientationOptionsRetained=options.length;
     byKind[kind]=options;stats[kind]=stat;
    }
    const combined=chooseComplete(byKind),baseRow={sourceId:lot.id,type:c.source.type,settlement:row.settlement,
@@ -269,7 +280,8 @@ export function reviewSchoolMultiparcel({mapRoot=join(root,'development/map-vers
    }
    const components=combined.selected.map(o=>({kind:o.kind,q:o.q,proposalId:o.lot.id,bounds:streetRect(...o.q),
     candidateFootprint:o.lot.rect,candidateDoor:o.lot.point,candidateThreshold:o.lot.threshold,proposedFacing:o.lot.facing,
-    walk:o.walk,physicalPlan:physical(c,o.kind,o.lot),actualParcelTitle:null,actualNewDoor:null}));
+    walk:o.walk,proposedNativeLocalLayout:o.lot.proposedNativeLocalLayout,
+    physicalPlan:physical(c,o.kind,o.lot),actualParcelTitle:null,actualNewDoor:null}));
    for(const q of combined.selected){for(const k of cells(q.q)){check(!occupied.has(k)&&!fixedCells.has(k),'candidate overlaps existing reservation');occupied.add(k);fixedCells.set(k,q.lot.id);}fixedInner.push(inner(q.q));
     priorAcceptedPaths.push(q.walk.originalForward.points,q.walk.originalReverse.points,q.walk.proposedSameSideConnector);}
    complete++;rows.push({...baseRow,state:'complete-multiparcel-geometry-and-original-road-corner-candidate',components,
