@@ -529,7 +529,7 @@ export function verifyV3RouteReceiptInheritance({parentRoot,v2DraftRoot,v3DraftR
 export const routeSuppInventoryPin=Object.freeze({inventory:'834864ccffb141da3cb89f34d35af7344c136ee78ebfda15b6d802124377e94e',prior:routeJointProofV3.inventorySha256,additionalManifest:'a475fd1be411a3e2df19b3b8efeead7cafb350064e84bae479d895f908e655a8'});
 // Re-verify the actual two-part source owner report before any route work;
 // no forced same-index mapping or manufactured serial/lot identity.
-function reviewSupplementDistrict({parentManifestBytes,previousBytes,candidateBytes,impact,boundary,water}){
+export function reviewSupplementDistrict({parentManifestBytes,previousBytes,candidateBytes,impact,boundary,water}){
  check(impact?.sourceOnly===true&&impact.authorizesWrite===false&&impact.mayActivate===false&&impact.candidateDigest===sha(candidateBytes),'wrong supplemental measured impact');
  const old=parse(previousBytes,'sup original'),next=parse(candidateBytes,'sup candidate');
  const plans=impact.changed.map(({placeId,blockIndex,beforeBlockDigest,afterBlockDigests})=>({placeId,blockIndex,beforeBlockDigest,afterBlockDigests}));
