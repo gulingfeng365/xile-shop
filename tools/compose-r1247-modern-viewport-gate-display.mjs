@@ -18,6 +18,6 @@ export function composeR1247ModernViewportGateDisplay(entry,worker){
  const changed=pairs.reduce((s,[a,b])=>once(s,a,b),old),gzip=gzipSync(Buffer.from(changed,'utf8'),{level:6}),base64=gzip.toString('base64'),tag='"patched":{',replacement=tag+JSON.stringify(asset)+':'+JSON.stringify(base64)+',';
  const candidate=once(entry,tag,replacement),restore=proposal=>{if(proposal!==candidate)throw Error('exact candidate');return once(proposal,replacement,tag)};
  if(restore(candidate)!==entry||gunzipSync(gzip).toString('utf8')!==changed)throw Error('modern asset inverse failed');
- const start=entry.indexOf(tag),edits=Object.freeze([Object.freeze({start,end:start+tag.length,before:tag,after:replacement,beforeSha256:sha(tag),afterSha256:sha(replacement),coordinateEncoding:'utf16-code-units-original-entry-body'})]);
+ const entryStart=entry.indexOf(tag),edits=Object.freeze([Object.freeze({start:entryStart,end:entryStart+tag.length,before:tag,after:replacement,beforeSha256:sha(tag),afterSha256:sha(replacement),coordinateEncoding:'utf16-code-units-original-entry-body'})]);
  return Object.freeze({candidate,restore,overlay:changed,edits,proof:Object.freeze({originalEntry:entrySha,candidateEntry:sha(candidate),originalLegacyOverlay:oldOverlaySha,modernOverlay:sha(changed),gzip:sha(gzip),legacyWorkerUnchanged:true,signedMapUnchanged:true,modernOnly:true,exactInverse:true,sourceOnly:true})});
 }
