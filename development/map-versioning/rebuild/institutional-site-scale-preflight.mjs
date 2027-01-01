@@ -7,9 +7,9 @@ import {join} from 'node:path';
 import {national,metre,across,deep} from '../../../site/city2d-grid.js';
 import {mapFormat,bayId} from '../../../site/city2d-map-contract.js';
 import {readBlock} from '../../../site/city2d-rebuild-district.js';
-import {streetRect,overlaps,pitch,rowDepth,sideSetback} from '../../../site/city2d-rebuild-block.js';
+import {streetX,streetY,streetRect,overlaps,pitch,rowDepth,sideSetback} from '../../../site/city2d-rebuild-block.js';
 import {auditBlock,emptyStats} from './placement.mjs';
-import {landIndex,siteConstraints} from './land.mjs';
+import {landIndex,siteConstraints,touches} from './land.mjs';
 import {nationalIndex} from './build.mjs';
 import {designService} from './services.mjs';
 import {readArtifact,hash} from './artifact.mjs';
@@ -21,7 +21,12 @@ export const currentSignedInstitutionScalePin=Object.freeze({...mapFormat,revisi
 const oldDims={'hospital-outpatient-and-ward':[1348,476],'multi-tenant-shopping-centre':[1276,596]};
 const newDims={'hospital-outpatient-and-ward':[1964,860],'multi-tenant-shopping-centre':[2436,1076]};
 const profile='v1-expanded',check=(ok,m)=>{if(!ok)throw Error(m)},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-const world=name=>JSON.parse(execFileSync('git',['show',gitRef+':design/world/'+name],{cwd:root,maxBuffer:128*1024*1024}));
+const inputBlobs=Object.freeze({'settlement-footprints.geojson':'10628fc45ebef2d35dac4aad3273f022d12dbb3a','settlements.json':'5809312bd9ca55ca561f0facb8d10084518b647f','land-cells.json':'f429a93e0b5109a421140a26fb83d3edc9f26b8f'});
+const world=name=>{
+ const file=gitRef+':design/world/'+name;
+ if(inputBlobs[name])check(execFileSync('git',['rev-parse',file],{cwd:root,encoding:'utf8'}).trim()===inputBlobs[name],'original land blob differs');
+ return JSON.parse(execFileSync('git',['show',file],{cwd:root,maxBuffer:128*1024*1024}));
+};
 const shape=s=>[s.frontage,s.depth],target=s=>s?.kind==='service'&&s.cityHall!==true&&Object.hasOwn(oldDims,s.type);
 const key=(p,r)=>p.id+':'+r[7]+':'+r[0]+','+r[1],ground=r=>{let b=streetRect(...r.slice(0,4));return b[2]*b[3]/metre**2};
 const validRect=q=>q.length===4&&q.every(Number.isSafeInteger)&&q[0]>=0&&q[1]>=0&&q[2]>=1&&q[3]>=1&&q[2]<=4&&q[3]<=4&&q[0]+q[2]<across&&q[1]+q[3]<deep;
@@ -59,8 +64,49 @@ function extents(r){
  return out.sort((a,b)=>ground(a)-ground(b)||Math.abs(a[0]-i)+Math.abs(a[1]-j)-Math.abs(b[0]-i)-Math.abs(b[1]-j)||a[0]-b[0]||a[1]-b[1]);
 }
 function mappings(b,x){
- return b.lots.map((a,i)=>{const n=x.lots[i];return {id:a.id,plotId:a.plotId,old:{point:a.point,rect:a.rect,threshold:a.threshold,facing:a.facing},candidate:{point:n.point,rect:n.rect,threshold:n.threshold,facing:n.facing},
+ return b.lots.map((a,i)=>{const n=x.lots[i];return {id:a.id,plotId:a.plotId,old:{point:a.point,rect:a.rect,parcel:a.parcel,threshold:a.threshold,facing:a.facing,approach:a.approach,sidewalk:a.sidewalk,corner:a.corner},candidate:{point:n.point,rect:n.rect,parcel:n.parcel,threshold:n.threshold,facing:n.facing,approach:n.approach,sidewalk:n.sidewalk,corner:n.corner},
   parking:a.bays.map((old,j)=>({id:bayId(a.id,j+1),old,candidate:n.bays[j]})),newParkingNotAssigned:n.bays.length-a.bays.length};});
+}
+// Signed dependency locator table: exact local reference paths and finite
+// geometry contacts, never a claim of global network or rights compatibility.
+// Unknown signed sections and external shards remain a mandatory full scan.
+function dependencyRefs(shard,p,b,x){
+ const ids=new Set(b.lots.map(l=>l.id)),envelopes=[b.envelope,x.envelope],out=[];
+ const inside=(q,r)=>q[0]>=r[0]&&q[0]<=r[0]+r[2]&&q[1]>=r[1]&&q[1]<=r[1]+r[3];
+ const pt=q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite);
+ const box=q=>Array.isArray(q)&&q.length===4&&q.every(Number.isFinite)&&q[2]>=0&&q[3]>=0;
+ const segment=(a,c)=>pt(a)&&pt(c)&&envelopes.some(r=>touches(a,c,r[0],r[1],r[0]+r[2],r[1]+r[3]));
+ const point=q=>pt(q)&&envelopes.some(r=>inside(q,r));
+ const rect=q=>box(q)&&envelopes.some(r=>overlaps(q,r,.0001));
+ const path=q=>Array.isArray(q)&&q.length>0&&q.every(pt)&&(q.some(point)||q.some((v,i)=>i>0&&segment(q[i-1],v)));
+ const edge=q=>Array.isArray(q)&&q.length===3&&q.every(Number.isSafeInteger)&&[0,1].includes(q[2])&&segment([streetX(q[0]),streetY(q[1])],[streetX(q[0]+(q[2]===0?1:0)),streetY(q[1]+(q[2]===1?1:0))]);
+ function match(v,key=''){
+  if(typeof v==='string')return ids.has(v)||v===p.id||(v.includes(':')&&ids.has(v.split(':')[0]));
+  if(!v||typeof v!=='object')return false;
+  if((key==='edge'||key==='roads')&&edge(v))return true;
+  if(key==='rect'&&rect(v))return true;
+  if(['point','shaft','platform','start','end'].includes(key)&&point(v))return true;
+  if(['path','access','track','returnTrack','channel','walk','points','polyline'].includes(key)&&path(v))return true;
+  if(key==='corner'&&Array.isArray(v)&&v.length===4&&v.every(Number.isSafeInteger)&&point([streetX(v[0]),streetY(v[1])]))return true;
+  return Object.entries(v).some(([k,u])=>match(u,k));
+ }
+ function scan(section,list,kind='record'){
+  if(!Array.isArray(list)){if(list!=null)out.push({source:section,kind:'unclassified-section',mandatoryReview:true});return;}
+  for(let i=0;i<list.length;i++){const v=list[i];
+   if((kind==='grid-edge'&&edge(v))||match(v))out.push({source:section+'/'+i,kind,recordId:typeof v==='object'&&!Array.isArray(v)&&typeof v.id==='string'?v.id:null,mandatoryReview:true});
+  }
+ }
+ scan('footways/roads',shard.footways?.roads,'grid-edge');
+ scan('footways/bridges',shard.footways?.bridges);scan('footways/pairs',shard.footways?.pairs);scan('footways/transfers',shard.footways?.transfers);
+ scan('passages',shard.passages);
+ for(const [k,v] of Object.entries(shard.shopping??{}))scan('shopping/'+k,v);
+ for(const [k,v] of Object.entries(shard.metro??{})){
+  if(Array.isArray(v))scan('metro/'+k,v);
+  else if(v&&typeof v==='object'){for(const [sub,rows] of Object.entries(v)){if(Array.isArray(rows))scan('metro/'+k+'/'+sub,rows);else if(match(rows,sub))out.push({source:'metro/'+k+'/'+sub,kind:'record',mandatoryReview:true});}}
+  else if(match(v,k))out.push({source:'metro/'+k,kind:'record',mandatoryReview:true});
+ }
+ for(const [k,v] of Object.entries(shard.footways??{}))if(!['roads','bridges','pairs','transfers'].includes(k))scan('footways/'+k,v);
+ return {district:shard.district,localSignedRefs:out,completeNationwideReferenceScan:false,oldBlockGeometry:{envelope:b.envelope,roads:b.roads,walks:b.walks,crossings:b.crossings,aprons:b.aprons},candidateBlockGeometry:{envelope:x.envelope,roads:x.roads,walks:x.walks,crossings:x.crossings,aprons:x.aprons},required:['revalidate all same-district and cross-district signed references against exact child geometry','preserve original room, plot and parking IDs, travel and route/terminal IDs; owner-approved mapping for changed actual geometry','reissue actual route distances, walk masks, crossings and terminal access only via original owners','save/lease/parking migration and fresh actual legal land proof; never infer from source locators']};
 }
 const boundaryOnly={sourceOnly:true,activationEligible:false,constructionEligible:false,formalWriteAuthorized:false,actualLandRights:null,actualTitleLeaseParkingRights:null,actualNavigation:null,actualOperatingCapacity:null};
 export function inspectInstitutionalScaleSites({parentRoot=join(root,'development/map-versioning/rebuild/rail-map'),districtIds=null,allowRelocationPlanning=true,relocationLimit=128}={}){
@@ -132,10 +178,10 @@ export function inspectInstitutionalScaleSites({parentRoot=join(root,'developmen
    // displace another old or tentative block. No new building/parking ID.
    reserve(selected.trial,k);if(extra)extraUsed+=ground(selected.trial)-ground(r);
    plans.push({...info,status:mode,searched,capped,candidateBlock:selected.trial.slice(0,5),candidateRowSplit:selected.trial[5].length,parentRowSplit:r[5].length,oldGroundM2:ground(r),candidateGroundM2:ground(selected.trial),
-    expanded:local.targets.map(t=>({id:t.id,type:t.type,old:t.old.frontage+'x'+t.old.depth,candidate:t.candidate.frontage+'x'+t.candidate.depth,levels:t.old.levels,oldGrossM2:t.old.grossM2,candidateGrossM2:t.candidate.grossM2,designCapacity:t.candidate.capacity,measuredSpec:t.candidate})),prospectiveAddressAndParking:mappings(b,selected.block),
+    expanded:local.targets.map(t=>({id:t.id,type:t.type,old:t.old.frontage+'x'+t.old.depth,candidate:t.candidate.frontage+'x'+t.candidate.depth,levels:t.old.levels,oldGrossM2:t.old.grossM2,candidateGrossM2:t.candidate.grossM2,designCapacity:t.candidate.capacity,measuredSpec:t.candidate})),prospectiveAddressAndParking:mappings(b,selected.block),signedDependencies:dependencyRefs(shard,p,b,selected.block),
     required:['original road/network and rights owner review','all affected door/path/vehicle/metro and old role/save/tenancy migration','new signed child + exact map/runtime acceptance']});
   }
   results.push({district:id,sourceDigest:ref.digest,plans,counts:Object.fromEntries(Object.entries(Object.groupBy(plans,p=>p.status)).map(([k,a])=>[k,a.length]))});
  }
- return {scope:'static-institutional-envelope-site-review-v1',pin:parent.pin,sourceLandGitRef:gitRef,geometryGitRef:geometryRef,...boundaryOnly,districts:results};
+ return {scope:'static-institutional-envelope-site-review-v1',pin:parent.pin,sourceLandGitRef:gitRef,sourceLandBlobs:inputBlobs,geometryGitRef:geometryRef,...boundaryOnly,districts:results};
 }
