@@ -1,0 +1,658 @@
+{
+  "scope": "exact-signed-source-sample-static-school-campus-geometry",
+  "sourcePin": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+  "sourceShard": "YD-XL-XLC-YX",
+  "sourceSha256": "6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7",
+  "method": "Original native street-frame block decode/verifyLot, original serviceFloor/measureFloor/floorClear, original D specialised programme and fixture proofs, exact original public geometry overlap/collision counts; pure static source evaluation not official gameplay/rights.",
+  "sampleFour": [
+    {
+      "id": "plot-ginkgo-016",
+      "geometry": {
+        "sourceId": "plot-ginkgo-016",
+        "type": "school",
+        "existingSeats": 850,
+        "sourcePlacementUnchanged": true,
+        "shapeChecks": [
+          {
+            "kind": "wing",
+            "insideOriginalDistrict": true,
+            "positiveHits": {
+              "existingBuildings": 2,
+              "existingRoadStrips": 4,
+              "existingPedestrianStrips": 7,
+              "existingApproaches": 1,
+              "existingBays": 6,
+              "existingStationGeometry": 0
+            }
+          },
+          {
+            "kind": "gym",
+            "insideOriginalDistrict": true,
+            "positiveHits": {
+              "existingBuildings": 1,
+              "existingRoadStrips": 0,
+              "existingPedestrianStrips": 1,
+              "existingApproaches": 1,
+              "existingBays": 8,
+              "existingStationGeometry": 0
+            }
+          },
+          {
+            "kind": "field",
+            "insideOriginalDistrict": true,
+            "positiveHits": {
+              "existingBuildings": 2,
+              "existingRoadStrips": 8,
+              "existingPedestrianStrips": 8,
+              "existingApproaches": 2,
+              "existingBays": 7,
+              "existingStationGeometry": 0
+            }
+          },
+          {
+            "kind": "court",
+            "insideOriginalDistrict": true,
+            "positiveHits": {
+              "existingBuildings": 1,
+              "existingRoadStrips": 2,
+              "existingPedestrianStrips": 1,
+              "existingApproaches": 0,
+              "existingBays": 0,
+              "existingStationGeometry": 0
+            }
+          }
+        ],
+        "routeChecks": [
+          {
+            "kind": "support-wing",
+            "positiveHits": {
+              "existingBuildings": 0,
+              "existingRoadStrips": 1,
+              "existingPedestrianStrips": 1,
+              "existingApproaches": 1,
+              "existingBays": 0,
+              "existingStationGeometry": 0
+            },
+            "nativeRoadConnection": null
+          },
+          {
+            "kind": "sports-hall",
+            "positiveHits": {
+              "existingBuildings": 1,
+              "existingRoadStrips": 1,
+              "existingPedestrianStrips": 1,
+              "existingApproaches": 1,
+              "existingBays": 1,
+              "existingStationGeometry": 0
+            },
+            "nativeRoadConnection": null
+          },
+          {
+            "kind": "field",
+            "positiveHits": {
+              "existingBuildings": 0,
+              "existingRoadStrips": 3,
+              "existingPedestrianStrips": 3,
+              "existingApproaches": 1,
+              "existingBays": 0,
+              "existingStationGeometry": 0
+            },
+            "nativeRoadConnection": null
+          },
+          {
+            "kind": "outdoor-court",
+            "positiveHits": {
+              "existingBuildings": 1,
+              "existingRoadStrips": 5,
+              "existingPedestrianStrips": 5,
+              "existingApproaches": 1,
+              "existingBays": 0,
+              "existingStationGeometry": 0
+            },
+            "nativeRoadConnection": null
+          }
+        ],
+        "state": "blocked-existing-signed-geometry-or-road",
+        "actualLandRights": null,
+        "actualCampusAccess": null,
+        "actualNewPlacement": null,
+        "mayActivate": false
+      },
+      "main": {
+        "grossM2": 4137.333333333333,
+        "usableM2": 3077.3333333333335,
+        "freeM2": 3297.524305555555,
+        "walkableM2": 1968.201388888889
+      },
+      "wing": {
+        "grossM2": 3286,
+        "usableM2": 2922.347222222222,
+        "freeM2": 2587.3368055555557,
+        "walkableM2": 1842.9305555555557
+      },
+      "existingFloorCount": 4,
+      "existingSeatCount": 850,
+      "sports": {
+        "grossM2": 1479.8055555555557,
+        "usableM2": 1156,
+        "freeM2": 1224.40625,
+        "walkableM2": 921.1145833333334
+      },
+      "campus": 15268.5,
+      "field": 1352,
+      "court": 560,
+      "refs": [
+        [],
+        [
+          {
+            "room": "support-2-left-0",
+            "sourceUse": "learning-resources",
+            "referenceMinimumM2": 40,
+            "measuredM2": 590.5729166666666
+          }
+        ]
+      ]
+    },
+    {
+      "id": "plot-ginkgo-124",
+      "geometry": {
+        "sourceId": "plot-ginkgo-124",
+        "type": "primary-school",
+        "existingSeats": 850,
+        "sourcePlacementUnchanged": true,
+        "shapeChecks": [
+          {
+            "kind": "wing",
+            "insideOriginalDistrict": true,
+            "positiveHits": {
+              "existingBuildings": 2,
+              "existingRoadStrips": 8,
+              "existingPedestrianStrips": 8,
+              "existingApproaches": 1,
+              "existingBays": 7,
+              "existingStationGeometry": 0
+            }
+          },
+          {
+            "kind": "gym",
+            "insideOriginalDistrict": true,
+            "positiveHits": {
+              "existingBuildings": 1,
+              "existingRoadStrips": 0,
+              "existingPedestrianStrips": 1,
+              "existingApproaches": 1,
+              "existingBays": 8,
+              "existingStationGeometry": 0
+            }
+          },
+          {
+            "kind": "field",
+            "insideOriginalDistrict": true,
+            "positiveHits": {
+              "existingBuildings": 2,
+              "existingRoadStrips": 4,
+              "existingPedestrianStrips": 7,
+              "existingApproaches": 1,
+              "existingBays": 6,
+              "existingStationGeometry": 0
+            }
+          },
+          {
+            "kind": "court",
+            "insideOriginalDistrict": true,
+            "positiveHits": {
+              "existingBuildings": 2,
+              "existingRoadStrips": 1,
+              "existingPedestrianStrips": 1,
+              "existingApproaches": 1,
+              "existingBays": 0,
+              "existingStationGeometry": 0
+            }
+          }
+        ],
+        "routeChecks": [
+          {
+            "kind": "support-wing",
+            "positiveHits": {
+              "existingBuildings": 0,
+              "existingRoadStrips": 4,
+              "existingPedestrianStrips": 11,
+              "existingApproaches": 1,
+              "existingBays": 7,
+              "existingStationGeometry": 0
+            },
+            "nativeRoadConnection": null
+          },
+          {
+            "kind": "sports-hall",
+            "positiveHits": {
+              "existingBuildings": 1,
+              "existingRoadStrips": 2,
+              "existingPedestrianStrips": 2,
+              "existingApproaches": 1,
+              "existingBays": 6,
+              "existingStationGeometry": 0
+            },
+            "nativeRoadConnection": null
+          },
+          {
+            "kind": "field",
+            "positiveHits": {
+              "existingBuildings": 0,
+              "existingRoadStrips": 4,
+              "existingPedestrianStrips": 7,
+              "existingApproaches": 1,
+              "existingBays": 4,
+              "existingStationGeometry": 0
+            },
+            "nativeRoadConnection": null
+          },
+          {
+            "kind": "outdoor-court",
+            "positiveHits": {
+              "existingBuildings": 0,
+              "existingRoadStrips": 4,
+              "existingPedestrianStrips": 12,
+              "existingApproaches": 1,
+              "existingBays": 5,
+              "existingStationGeometry": 0
+            },
+            "nativeRoadConnection": null
+          }
+        ],
+        "state": "blocked-existing-signed-geometry-or-road",
+        "actualLandRights": null,
+        "actualCampusAccess": null,
+        "actualNewPlacement": null,
+        "mayActivate": false
+      },
+      "main": {
+        "grossM2": 4137.333333333333,
+        "usableM2": 3077.3333333333335,
+        "freeM2": 3297.524305555555,
+        "walkableM2": 1968.201388888889
+      },
+      "wing": {
+        "grossM2": 3286,
+        "usableM2": 2922.347222222222,
+        "freeM2": 2587.3368055555557,
+        "walkableM2": 1842.9305555555557
+      },
+      "existingFloorCount": 4,
+      "existingSeatCount": 850,
+      "sports": {
+        "grossM2": 1479.8055555555557,
+        "usableM2": 1156,
+        "freeM2": 1224.40625,
+        "walkableM2": 921.1145833333334
+      },
+      "campus": 13955.5,
+      "field": 968,
+      "court": 560,
+      "refs": [
+        [],
+        [
+          {
+            "room": "support-2-left-0",
+            "sourceUse": "library-learning",
+            "referenceMinimumM2": 45,
+            "measuredM2": 590.5729166666666
+          },
+          {
+            "room": "support-2-right-1",
+            "sourceUse": "teacher-preparation",
+            "referenceMinimumM2": 22,
+            "measuredM2": 116.22569444444444
+          }
+        ]
+      ]
+    },
+    {
+      "id": "road-964043880",
+      "geometry": {
+        "sourceId": "road-964043880",
+        "type": "lower-secondary-school",
+        "existingSeats": 850,
+        "sourcePlacementUnchanged": true,
+        "shapeChecks": [
+          {
+            "kind": "wing",
+            "insideOriginalDistrict": true,
+            "positiveHits": {
+              "existingBuildings": 3,
+              "existingRoadStrips": 6,
+              "existingPedestrianStrips": 8,
+              "existingApproaches": 2,
+              "existingBays": 5,
+              "existingStationGeometry": 0
+            }
+          },
+          {
+            "kind": "gym",
+            "insideOriginalDistrict": true,
+            "positiveHits": {
+              "existingBuildings": 1,
+              "existingRoadStrips": 0,
+              "existingPedestrianStrips": 1,
+              "existingApproaches": 1,
+              "existingBays": 8,
+              "existingStationGeometry": 0
+            }
+          },
+          {
+            "kind": "field",
+            "insideOriginalDistrict": true,
+            "positiveHits": {
+              "existingBuildings": 4,
+              "existingRoadStrips": 8,
+              "existingPedestrianStrips": 14,
+              "existingApproaches": 6,
+              "existingBays": 14,
+              "existingStationGeometry": 0
+            }
+          },
+          {
+            "kind": "court",
+            "insideOriginalDistrict": true,
+            "positiveHits": {
+              "existingBuildings": 3,
+              "existingRoadStrips": 2,
+              "existingPedestrianStrips": 1,
+              "existingApproaches": 0,
+              "existingBays": 0,
+              "existingStationGeometry": 0
+            }
+          }
+        ],
+        "routeChecks": [
+          {
+            "kind": "support-wing",
+            "positiveHits": {
+              "existingBuildings": 0,
+              "existingRoadStrips": 2,
+              "existingPedestrianStrips": 6,
+              "existingApproaches": 1,
+              "existingBays": 2,
+              "existingStationGeometry": 0
+            },
+            "nativeRoadConnection": null
+          },
+          {
+            "kind": "sports-hall",
+            "positiveHits": {
+              "existingBuildings": 1,
+              "existingRoadStrips": 1,
+              "existingPedestrianStrips": 1,
+              "existingApproaches": 1,
+              "existingBays": 1,
+              "existingStationGeometry": 0
+            },
+            "nativeRoadConnection": null
+          },
+          {
+            "kind": "field",
+            "positiveHits": {
+              "existingBuildings": 0,
+              "existingRoadStrips": 3,
+              "existingPedestrianStrips": 3,
+              "existingApproaches": 1,
+              "existingBays": 0,
+              "existingStationGeometry": 0
+            },
+            "nativeRoadConnection": null
+          },
+          {
+            "kind": "outdoor-court",
+            "positiveHits": {
+              "existingBuildings": 1,
+              "existingRoadStrips": 5,
+              "existingPedestrianStrips": 5,
+              "existingApproaches": 1,
+              "existingBays": 0,
+              "existingStationGeometry": 0
+            },
+            "nativeRoadConnection": null
+          }
+        ],
+        "state": "blocked-existing-signed-geometry-or-road",
+        "actualLandRights": null,
+        "actualCampusAccess": null,
+        "actualNewPlacement": null,
+        "mayActivate": false
+      },
+      "main": {
+        "grossM2": 4137.333333333333,
+        "usableM2": 3077.3333333333335,
+        "freeM2": 3297.524305555555,
+        "walkableM2": 1968.201388888889
+      },
+      "wing": {
+        "grossM2": 3286,
+        "usableM2": 2922.347222222222,
+        "freeM2": 2504.0243055555557,
+        "walkableM2": 1733.310763888889
+      },
+      "existingFloorCount": 4,
+      "existingSeatCount": 850,
+      "sports": {
+        "grossM2": 1479.8055555555557,
+        "usableM2": 1156,
+        "freeM2": 1224.40625,
+        "walkableM2": 921.1145833333334
+      },
+      "campus": 17281.5,
+      "field": 1984,
+      "court": 560,
+      "refs": [
+        [],
+        [
+          {
+            "room": "support-2-left-0",
+            "sourceUse": "learning-resource",
+            "referenceMinimumM2": 46,
+            "measuredM2": 590.5729166666666
+          },
+          {
+            "room": "support-2-right-0",
+            "sourceUse": "general-science-lab",
+            "referenceMinimumM2": 80,
+            "measuredM2": 235.04861111111111
+          },
+          {
+            "room": "support-2-right-1",
+            "sourceUse": "staff-preparation",
+            "referenceMinimumM2": 24,
+            "measuredM2": 116.22569444444444
+          }
+        ]
+      ]
+    },
+    {
+      "id": "road-965043528",
+      "geometry": {
+        "sourceId": "road-965043528",
+        "type": "upper-secondary-school",
+        "existingSeats": 850,
+        "sourcePlacementUnchanged": true,
+        "shapeChecks": [
+          {
+            "kind": "wing",
+            "insideOriginalDistrict": true,
+            "positiveHits": {
+              "existingBuildings": 2,
+              "existingRoadStrips": 8,
+              "existingPedestrianStrips": 14,
+              "existingApproaches": 1,
+              "existingBays": 6,
+              "existingStationGeometry": 0
+            }
+          },
+          {
+            "kind": "gym",
+            "insideOriginalDistrict": true,
+            "positiveHits": {
+              "existingBuildings": 1,
+              "existingRoadStrips": 0,
+              "existingPedestrianStrips": 1,
+              "existingApproaches": 1,
+              "existingBays": 8,
+              "existingStationGeometry": 0
+            }
+          },
+          {
+            "kind": "field",
+            "insideOriginalDistrict": true,
+            "positiveHits": {
+              "existingBuildings": 4,
+              "existingRoadStrips": 8,
+              "existingPedestrianStrips": 24,
+              "existingApproaches": 4,
+              "existingBays": 20,
+              "existingStationGeometry": 0
+            }
+          },
+          {
+            "kind": "court",
+            "insideOriginalDistrict": true,
+            "positiveHits": {
+              "existingBuildings": 2,
+              "existingRoadStrips": 2,
+              "existingPedestrianStrips": 2,
+              "existingApproaches": 0,
+              "existingBays": 0,
+              "existingStationGeometry": 0
+            }
+          }
+        ],
+        "routeChecks": [
+          {
+            "kind": "support-wing",
+            "positiveHits": {
+              "existingBuildings": 0,
+              "existingRoadStrips": 4,
+              "existingPedestrianStrips": 11,
+              "existingApproaches": 1,
+              "existingBays": 7,
+              "existingStationGeometry": 0
+            },
+            "nativeRoadConnection": null
+          },
+          {
+            "kind": "sports-hall",
+            "positiveHits": {
+              "existingBuildings": 0,
+              "existingRoadStrips": 2,
+              "existingPedestrianStrips": 7,
+              "existingApproaches": 1,
+              "existingBays": 4,
+              "existingStationGeometry": 0
+            },
+            "nativeRoadConnection": null
+          },
+          {
+            "kind": "field",
+            "positiveHits": {
+              "existingBuildings": 1,
+              "existingRoadStrips": 4,
+              "existingPedestrianStrips": 4,
+              "existingApproaches": 1,
+              "existingBays": 6,
+              "existingStationGeometry": 0
+            },
+            "nativeRoadConnection": null
+          },
+          {
+            "kind": "outdoor-court",
+            "positiveHits": {
+              "existingBuildings": 3,
+              "existingRoadStrips": 4,
+              "existingPedestrianStrips": 5,
+              "existingApproaches": 1,
+              "existingBays": 8,
+              "existingStationGeometry": 0
+            },
+            "nativeRoadConnection": null
+          }
+        ],
+        "state": "blocked-existing-signed-geometry-or-road",
+        "actualLandRights": null,
+        "actualCampusAccess": null,
+        "actualNewPlacement": null,
+        "mayActivate": false
+      },
+      "main": {
+        "grossM2": 4137.333333333333,
+        "usableM2": 3077.3333333333335,
+        "freeM2": 3297.524305555555,
+        "walkableM2": 1968.201388888889
+      },
+      "wing": {
+        "grossM2": 3286,
+        "usableM2": 2922.347222222222,
+        "freeM2": 2464.9201388888887,
+        "walkableM2": 1667.2586805555557
+      },
+      "existingFloorCount": 4,
+      "existingSeatCount": 850,
+      "sports": {
+        "grossM2": 1479.8055555555557,
+        "usableM2": 1156,
+        "freeM2": 1224.40625,
+        "walkableM2": 921.1145833333334
+      },
+      "campus": 19264,
+      "field": 2664,
+      "court": 560,
+      "refs": [
+        [],
+        [
+          {
+            "room": "support-2-right-0",
+            "sourceUse": "science-lab",
+            "referenceMinimumM2": 90,
+            "measuredM2": 235.04861111111111
+          },
+          {
+            "room": "support-2-right-1",
+            "sourceUse": "teacher-preparation",
+            "referenceMinimumM2": 24,
+            "measuredM2": 116.22569444444444
+          },
+          {
+            "room": "support-2-right-2",
+            "sourceUse": "technical-classroom",
+            "referenceMinimumM2": 85,
+            "measuredM2": 118.82291666666667
+          }
+        ]
+      ]
+    }
+  ],
+  "sixFloorCompatibility": {
+    "id": "road-966459891",
+    "type": "school",
+    "levels": 6,
+    "programLevels": 4,
+    "existingSeats": 850,
+    "mainMetrics": {
+      "grossM2": 6205.999999999999,
+      "usableM2": 4634.666666666667,
+      "freeM2": 5122.708333333333,
+      "walkableM2": 3412.069444444445
+    },
+    "sourceDoor": [
+      7890732,
+      8338179
+    ],
+    "shape": [
+      7890756,
+      8337537,
+      464,
+      1284
+    ]
+  },
+  "actualCampusPlacement": null,
+  "actualLandRights": null,
+  "formalWriteAuthorized": false,
+  "mayActivate": false
+}
