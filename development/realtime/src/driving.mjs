@@ -38,7 +38,7 @@ export function vehicleFrame(c,frame,area,{canRead,transfer}){
  const q={...p,x,y,angle,brake:frame.brake===true,speed:frame.speed,vehicleFrame:frame.number,frameAt:frame.at};
  if(!validPoint(q,area.bounds))return false;
  if(regionKey(q,area.bounds)!==area.key)return transfer(c,q,frame)===true&&!!c.frozen;
- c.actor=q;return true;
+ c.actor=q;c.invalidateProjection?.();return true;
 }
 
 // The traffic owner supplies step() and revalidates driving rights. A
