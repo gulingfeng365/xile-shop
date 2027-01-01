@@ -2334,6 +2334,15 @@ function showStreetImpact(body,person,pushed,speed,now,prior){
 // Painted rebuild walkers have no combat identity. A near car only changes
 // the drawing pose. Never add them to contacts, scene targets or snapshots.
 const ambientDodges=new Map();
+let driverSlowUntil=0;
+// A contact has one impulse. Only the accepted free step gets a brief
+// coast at the remaining speed. Brake lamps must not apply a second brake.
+function pedestrianRecoil(contact,t){
+ const age=t-(contact.at);
+ if(age<0||age>=760)return 0;
+ const rise=Math.min(1,age/90),fall=Math.min(1,(760-age)/670);
+ return Math.sin(rise*Math.PI/2)*fall*fall*(3-2*fall)
+}
 function ambientStep(p,vehicle,t){
  if(!vehicle||p.activitySource!=='rebuild-ambient-model-v1'||!p.modelOnly||p.formalPresence!==false)return null;
  let cue=ambientDodges.get(p.id);
@@ -2360,7 +2369,7 @@ function ambientStep(p,vehicle,t){
 }
 let driverSamples=new Map(),previousDriverSamples=null,driverScene=null;
 function resetDriverSamples(){
- ambientDodges.clear();driverSamples=new Map();previousDriverSamples=driverScene=null
+ driverSlowUntil=0;ambientDodges.clear();driverSamples=new Map();previousDriverSamples=driverScene=null
 }
 function driverHit(body,step,speed,now){
  const sample=driverSamples.get(body.id),prior=previousDriverSamples?.get(body.id);
@@ -2384,8 +2393,9 @@ function driverHit(body,step,speed,now){
  const actor=impactActors.get(body.id);
  driverFeedback.set(body.id,{actor,at:now,due:actor.combatRecoverAt,world,scope:driverScene.scope,key:sample.key});
  body.x=pushed.x;body.y=pushed.y;
- // Abort this step. The next step still has to pass all road guards.
- return {hit,clear:!stationaryRoadOverlap(to,body)}
+ // The first body may have moved clear with another walker just
+ // behind it. Never announce a clear step through either body.
+ return {hit,clear:!stationaryRoadOverlap(to,body)&&!roadVehicleContact(roadWalkers,from,to)}
 }
 function resolveVehicleImpacts(now){
  if(!world63OwnerPlay||indoor()||car||document.hidden){streetImpactContinuity.clear();return}
@@ -2686,11 +2696,13 @@ function stopOnVehicleContact(body,step=null){
  // Physical stopping still applies to every probe, but a single continuing
  // contact must not repeatedly pin the independent camera.
  if(fresh===true||fresh===null&&now>=contactUntil){
-  const result=body.kind==='pedestrian'&&fresh===true&&step&&driverHit(body,step,speed,now);
-  if(result?.clear){throttle=speed*.45;brakeUntil=Math.max(priorBrake,now+100)}
+  const result=body.kind==='pedestrian'&&fresh===true&&step&&driverHit(body,step,speed*step.damagePace,now);
+  if(result?.clear){
+   throttle=speed*.45;brakeUntil=priorBrake;driverSlowUntil=now+100
+  }else driverSlowUntil=0
   driveCameraContactUntil=now+550;
   contactUntil=now+1050;
-  trafficContact={key:'local-traffic-'+(++contactSequence),kind:body.kind,id:body.id,route:body.route,x:body.x,y:body.y,until:contactUntil};
+  trafficContact={key:'local-traffic-'+(++contactSequence),kind:body.kind,id:body.id,route:body.route,x:body.x,y:body.y,at:now,until:contactUntil};
   if(result)tell(impactCaption(result.hit)+(result.clear?'，车辆已减速。':'，车辆已停稳。'));
   else tell((body.kind==='pedestrian'?'接触到行人':body.kind==='bus'?'与公交车接触':body.kind==='tram'?'与有轨电车接触':'与另一辆车接触')+
    '，车辆已停下。请确认周围情况后再继续。');
@@ -3108,8 +3120,10 @@ function update(dt){
     const ground=world63OwnerPlay?driveSurface(world.at(x,y),x,y):'paved';
     const limit=rawLimit*(driveSurfaceSpeed(ground)||1);
     if(world63OwnerPlay)canvas.dataset.driveSurface=ground??'';
-    const motion=control?streetMotion(throttle,dt,control,braking,limit,accel,heading):
-     roadMotion(throttle,dt,moving,braking,limit,accel);
+    // Keep the true limit for partial-stick and corner speed targets.
+    const pickup=performance.now()<driverSlowUntil?0:accel;
+    const motion=control?streetMotion(throttle,dt,control,braking,limit,pickup,heading):
+     roadMotion(throttle,dt,moving,braking,limit,pickup);
     throttle=motion.speed;
     const direction=reverse?-1:1;
     for(let left=motion.distance*damagePace;left>0;left-=4){
@@ -3153,7 +3167,7 @@ function update(dt){
       const contact=carContactAt(nx,ny,heading+laneYaw,heading+laneYaw);
       if(contact){
        stopOnVehicleContact(contact,!planned&&!operating&&!recoveryMotion&&!parking&&!waterCommandPending?
-        {x:nx,y:ny,angle:hullAngle}:null);
+        {x:nx,y:ny,angle:hullAngle,damagePace}:null);
        break
       }
       tangent=Math.atan2(dy*direction,dx*direction);
@@ -4475,6 +4489,9 @@ function draw(t){
   crowd.sort((a,b)=>a.y-b.y);
   const approaching=driverScene&&!roadTrip&&!ramp&&!parking&&!operating?driverBody():null;
   const surfaceCar=approaching?.level==='surface'?approaching:null;
+  // Preserve the original identities and collision feet. Both cameras
+  // consume one pose, including reactions outside the overhead viewport.
+  const eyeReactions=perspective?new Map():null;
   let visiblePeople=0,visibleVisitors=0,visibleStreetArtwork=0;
   for(const p of crowd){
    const knock=impactOffsets.get(p.id);
@@ -4488,9 +4505,15 @@ function draw(t){
    const persist=combatStateFor(p.id);
    const [u,v,otherBounce]=ambientStep(p,surfaceCar,t)??paintOffset(p,impact);
    const recoils=localContact?.kind==='pedestrian'&&localContact.id===p.id;
-   const bounce=otherBounce||recoils&&Math.sin(Math.max(0,Math.min(1,(localContact.until-t)/1050))*Math.PI);
+   const contactWave=recoils?pedestrianRecoil(localContact,t):0;
+   const bounce=otherBounce||contactWave;
    const downed=!!persist?.down||!!impact?.down&&persist?.down!==false&&(persist?.down||impact?.age<10000);
    const limp=persist?.injury==='major'?.4:persist?.injury==='minor'?.65:1;
+   const flinch=contactWave&&!otherBounce?contactWave*2.6:bounce;
+   if(eyeReactions&&(bounce||downed||limp!==1)){
+    const pose=downed?{downed:true}:bounce?{gesture:'back',wave:bounce,flinch}:null;
+    eyeReactions.set(p,{...p,...pose,x:u,y:v,step:downed||bounce?0:(p.step||0)*limp})
+   }
    if(world63OwnerPlay&&!indoor()&&interactiveNpc(p)&&Math.abs(u-x)<=570&&Math.abs(v-y)<=570)
    {
     const close=Math.abs(u-x)<225&&Math.abs(v-y)<225;
@@ -4516,7 +4539,7 @@ function draw(t){
    if(localArtwork)visibleStreetArtwork++;
    const rain=p.activity&&!indoor()&&weather[p.city]?.sky?.endsWith('雨');
    const chatting=!p.gesture&&(p.activity==='和家人聊天'||p.activity==='驻足聊天'||p.activity==='停下交谈');
-   const style=downed?{...p,downed:true}:bounce?{...p,gesture:'back',wave:bounce,flinch:bounce}:chatting?
+   const style=downed?{...p,downed:true}:bounce?{...p,gesture:'back',wave:bounce,flinch}:chatting?
     {...p,gesture:'talk',wave:Math.sin(t/255),umbrella:rain}:rain?{...p,umbrella:true}:p;
    const drawPerson=()=>{
     figure(ctx,u,v-(dance&&!bounce&&!downed?Math.abs(Math.sin(t/140))*9:0),p.color,
@@ -5100,7 +5123,8 @@ function draw(t){
      return policePerspectivePerson(pose,visual);
     })
    ];
-   const people=[...crowd,...players.filter(p=>!p.vehicle),...policePeople];
+   const eyeCrowd=eyeReactions?.size?crowd.map(p=>eyeReactions.get(p)??p):crowd;
+   const people=[...eyeCrowd,...players.filter(p=>!p.vehicle),...policePeople];
    for(const [i,[u,v]] of (inStore()?shopStaff:inMetro()?metroRidersAt(roomKey()):[]).entries())
     people.push({x:u,y:v,color:['#3e7561','#88664c','#5d6694'][i%3]});
    const props=[];
@@ -7871,7 +7895,7 @@ function currentVehicleLights(t,below=false,road=world.at(x,y)){
  // On automatic street gears S may demand traction in R, while W or
  // the opposite joystick direction may demand braking. Use the same
  // frame decision that actually fed streetMotion; highway stays legacy.
- return vehicleLights(lamp,{driving:car,reverse,brake:roadBrake||brakePointer!==null||(world63OwnerPlay&&(roadTrip?down.has('KeyS'):streetControlBrake))||down.has('Space')||t<brakeUntil,
+ return vehicleLights(lamp,{driving:car,reverse,brake:roadBrake||brakePointer!==null||(world63OwnerPlay&&(roadTrip?down.has('KeyS'):streetControlBrake))||down.has('Space')||t<brakeUntil||t<driverSlowUntil,
   dark:below||(h!==null&&(h>=18||h<7))||Boolean(weather[road.place?.area?.city??road.place?.city]?.active)});
 }
 function cycleLamp(){
