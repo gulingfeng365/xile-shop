@@ -2789,6 +2789,74 @@ function yieldAtZebra(i,j,d,s){
  if(pending&&!same)zebraAnticipation.set(path,{x:stripe.x,y:stripe.y,since:performance.now()});
  return pending;
 }
+// A parked resident car can project beyond the kerb. Only add a short
+// walk around it on the same pavement. Neither crossings nor route
+// vertices are replaced, and every step still uses the live car sweep.
+const curbWaits=new WeakMap();
+function stepAroundParkedCar(i,j,d,u,v){
+ const now=performance.now(),old=curbWaits.get(path);
+ if(old?.inserted?.includes(path[0])||!Number.isFinite(d)||d<28)return;
+ const car=roadBodies.find(b=>b.selfParked&&b.kind==='car'&&b.level==='surface'&&
+  /^npc-car-[0-9]+$/.test(b.route)&&pedestrianVehicleBlocked([b],x,y,u,v));
+ if(!car){curbWaits.delete(path);return}
+ if(!old||old.world!==world||old.first!==path[0]||x!==old.x||y!==old.y||
+    now<old.last||now-old.last>400||old.id!==car.route||
+    old.cx!==car.x||old.cy!==car.y||old.c!==car.c||old.s!==car.s||
+    old.length!==car.halfLength||old.width!==car.halfWidth){
+  curbWaits.set(path,{world,x,y,first:path[0],id:car.route,cx:car.x,cy:car.y,c:car.c,s:car.s,
+   length:car.halfLength,width:car.halfWidth,since:now,last:now});
+  return;
+ }
+ old.last=now;
+ if(now-old.since<1400||old.tried||now<old.retryAt)return;
+ old.tried=true;
+ const a=(i-x)/d,b=(j-y)/d,dx=car.x-x,dy=car.y-y;
+ const ahead=dx*a+dy*b,side=dy*a-dx*b;
+ const half=Math.abs(a*car.c+b*car.s)*car.halfLength+Math.abs(a*car.s-b*car.c)*car.halfWidth;
+ const past=ahead+half+16,sign=side>0?-1:1;
+ if(!Number.isFinite(past)||ahead<0||past>160||past>d)return;
+ // NPC parking here belongs to a retained horizontal street. The
+ // apron may extend a few units beyond the walkway at both endpoints.
+ // Apply the original eight-unit seam tolerance only to the approach.
+ const tile=world.at(x,y);
+ if(!tile?.key||tile.rebuild||tile.avenue||tile.rural||tile.lake||tile.water||tile.harbor||
+    tile.busCourt||tile.roadWorks||tile.fourLane||tile.place?.canal||tile.place?.promenade||
+    tile.network?.spine||tile.network?.tunnel||Math.abs(b)>.001||Math.abs(car.s)>.001||
+    car.route!=='npc-car-'+tile.key)return;
+ const bays=parkingBays(tile),bank=Math.sign(y-tile.y-streetLayout(tile).cy);
+ if(!bank||Math.sign(a*sign)!==bank||!bays.some(q=>q.dir===bank&&
+    Math.abs(car.x-tile.x-q.x)<1&&Math.abs(car.y-tile.y-q.y)<1))return;
+ const dry=(p,q,connector)=>{
+  if(world.at(p,q)?.key!==tile.key||pedestrianRoadPlace(tile,p,q)!==null||!walkable(p,q,0))return false;
+  const band=localFootwaySpan(tile,'horizontal',p-tile.x,bank,bays),offset=q-tile.y;
+  if(!band||offset<band[0]-(connector?8:0)||offset>band[1]+(connector?8:0))return false;
+  return connector||!onRoad(tile,p,q)&&(!tile.footwayRail?.length||pedestrianWalkingPenalty(tile,p,q)===0)
+ };
+ let busy=false;
+ const ground=rebuilt.world.ground();
+ const clear=(p,q,r,s,connector=false)=>{
+  if(pedestrianVehicleBlocked(roadBodies,p,q,r,s)||pedestrianVehicleBlocked(roadWalkers,p,q,r,s)){
+   busy=true;return false
+  }
+  if(!ground.clear([p,q],[r,s]))return false;
+  const count=Math.max(1,Math.ceil(Math.hypot(r-p,s-q)/2));
+  for(let k=0;k<=count;k++)if(!dry(p+(r-p)*k/count,q+(s-q)*k/count,connector))return false;
+  return true
+ };
+ // A pedestrian can clear the bypass late in the original 30 s wait.
+ // Retry transient conflicts without resetting that deadline.
+ const retry=()=>{old.tried=false;old.retryAt=now+1500};
+ if(occupiedLanding(roadBodies,x,y)||occupiedLanding(roadWalkers,x,y))return retry();
+ const end=[x+past*a,y+past*b];
+ for(const shift of [12,20,28,36,44]){
+  const hx=-b*shift*sign,hy=a*shift*sign;
+  const near=[x+hx,y+hy],far=[end[0]+hx,end[1]+hy];
+  if(!clear(x,y,...near,true)||!clear(...near,...far)||!clear(...far,...end,true))continue;
+  old.inserted=[near,far,end];
+  path.unshift(...old.inserted);return;
+ }
+ if(busy)retry();
+}
 // A planned outdoor segment was swept along its actual line. Manual steer()
 // intentionally slides along one axis at a wall, but consuming an entire
 // navigation stride for such a slide loses distance and leaves that line.
@@ -3148,7 +3216,8 @@ function update(dt){
       const u=x+(i-x)*s/d,v=y+(j-y)*s/d;
       const x0=x,y0=y;
       const guided=rebuilt&&world63OwnerPlay&&!indoor()&&path!==curbEgressPath;
-      const yielding=guided&&yieldAtZebra(i,j,d,s);
+      const detour=guided&&curbWaits.get(path)?.inserted?.includes(path[0]);
+      const yielding=guided&&(yieldAtZebra(i,j,d,s)||detour&&pedestrianVehicleBlocked(roadWalkers,x,y,u,v));
       if(yielding)canvas.dataset.blockedByVehicle='true';
       else if(path!==curbEgressPath||!pedestrianVehicleBlocked(roadWalkers,x,y,u,v)){
        if(world63OwnerPlay&&!indoor())steerPlannedFoot(u-x,v-y);
@@ -3158,7 +3227,10 @@ function update(dt){
       if(x0===x&&y0===y){
        noteStep();
        const waiting=guided&&(yielding||pedestrianVehicleBlocked(roadBodies,x,y,u,v));
-       if(waiting&&rebuilt.crossing.wait(path,x,y,performance.now(),tellCrossingWait))return;
+       if(waiting&&rebuilt.crossing.wait(path,x,y,performance.now(),tellCrossingWait)){
+        if(!yielding&&!detour)stepAroundParkedCar(i,j,d,u,v);
+        return;
+       }
        if(waypoint?.mode==='步行'&&transitGuide?.obstruct(path,{x:x0+(i-x0)*s/d,y:y0+(j-y0)*s/d}))return;
        const timedOut=waiting&&crossingWaitNotice?.route===path;
        if(timedOut)crossingWaitNotice=null;
