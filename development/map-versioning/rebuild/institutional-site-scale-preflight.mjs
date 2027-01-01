@@ -117,12 +117,18 @@ export function inspectInstitutionalScaleSites({parentRoot=join(root,'developmen
  check(m.sourceRevision===base.sourceRevision&&m.sourceManifestDigest===base.manifestDigest&&m.sourceGeometryVersion===base.sourceGeometryVersion&&m.seams===base.seams.length&&m.waterDigest===hash(hydro)&&m.transportDigest===hash(transport),'original land/road source changed');
  // These are the exact committed public land data, not arbitrary caller
  // supplied booleans or empty-map-cell guesses.
- const footprints=Object.groupBy(world('settlement-footprints.geojson').features,f=>f.properties.districtId),landCells=Object.groupBy(world('land-cells.json'),r=>r[0]),constraints=siteConstraints(hydro,transport);
+ const footprints=Object.groupBy(world('settlement-footprints.geojson').features,f=>f.properties.districtId),landCells=Object.groupBy(world('land-cells.json'),r=>r[0]),settlements=Object.groupBy(world('settlements.json'),r=>r.districtId),constraints=siteConstraints(hydro,transport);
  const ids=districtIds??m.districts.map(r=>r.id),results=[];
  check(Array.isArray(ids)&&ids.length>0&&ids.length<=296&&new Set(ids).size===ids.length&&ids.every(id=>m.districts.some(r=>r.id===id)),'invalid district selection');
  for(const id of ids){
   const shard=parent.district(id),ref=m.districts.find(x=>x.id===id),region=regions.find(x=>x.id===id),boundary=base.shards.find(x=>x.districtId===id);
-  check(region&&boundary&&boundary.digest===ref.adminDigest&&Array.isArray(footprints[id])&&Array.isArray(landCells[id]),'missing pinned district geography');
+  check(region&&boundary&&boundary.digest===ref.adminDigest&&Array.isArray(footprints[id])&&Array.isArray(landCells[id])&&Array.isArray(settlements[id]),'missing pinned district geography');
+  const byId=new Map(settlements[id].map(q=>[q.id,q])),footById=new Map(footprints[id].map(q=>[q.id,q]));
+  check(byId.size===settlements[id].length&&footById.size===footprints[id].length&&byId.size===footById.size,'duplicate/missing original settlement geometry');
+  for(const p of shard.places){
+   const q=byId.get(p.id),f=footById.get(p.id);
+   check(q&&f&&q.districtId===id&&q.cityId===shard.city&&q.name===p.name&&q.kind===p.kind&&f.properties?.districtId===id&&f.properties?.id===p.id&&Math.abs(q.areaKm2-f.properties.areaKm2)<.00001,'signed place/original settlement metadata mismatch');
+  }
   const land=landIndex({boundary:boundary.payload.boundary,footprints:footprints[id],landCells:landCells[id],constraints,expansionKm2:region.constructionKm2.expansion});
   const occupied=new Map(),plans=[];
   let extraUsed=0;
