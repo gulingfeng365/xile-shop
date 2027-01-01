@@ -1,0 +1,451 @@
+{
+  "active": {
+    "version_id": "b1b2717f-c11c-4155-83b2-a61cda94f027",
+    "percentage": 100
+  },
+  "main": "3bcfd1dc8ac9d70b0141a6623009a624caaa5de62a71dfafdc05a4759bc3cc5e",
+  "modules": [
+    [
+      "pop-catalog-demand-runtime.mjs",
+      "1fe5cdbfc837015688ed7596e39cda54760de912a34cbf0abc1be3bb561f8c63"
+    ],
+    [
+      "pop-compact-simulation-admission-pilot-runtime.mjs",
+      "0f8b2db1d79c08ed9bb7851916aaa9cff3f9e36551a4abc4e090ed2bf379c3bb"
+    ],
+    [
+      "world63-pop-first-continuous-national-plan.mjs",
+      "44e70c08fe2af72c18f6152025e28462939871682bea7a9534357b90f3c6dcba"
+    ],
+    [
+      "pop-formal-generated-runtime.mjs",
+      "9e3d465bee577c852747a48f0b8fa8444d8ed6d6c2d12ec8ddacf020a9ae7352"
+    ],
+    [
+      "world63-address-inventory-runtime.mjs",
+      "0c4c81702f07e809126448f2b32cddb8f06e5b50e996943720aaf9401e99c68f"
+    ],
+    [
+      "world63-residential-inventory-preflight-core.mjs",
+      "b8c3167050eca22ca3ceaf6d8e0c8a0cae3f4a5466ace156314cdeb00e2f5fc2"
+    ],
+    [
+      "world63-rural-rights-catalogue-data.mjs",
+      "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6"
+    ],
+    [
+      "world63-statistics-runtime.mjs",
+      "983c78d669c4d21d4c4dec623b2e1d88dd1c5eaaff220e3769537f969f0ed72f"
+    ],
+    [
+      "worker.js",
+      "3bcfd1dc8ac9d70b0141a6623009a624caaa5de62a71dfafdc05a4759bc3cc5e"
+    ],
+    [
+      "world63-initial-housing-runtime.mjs",
+      "d0ce9bdb39c2ddb0e3d21ad33f24b3b8b3f06ac079249a5d64220d4c8b3ec106"
+    ],
+    [
+      "world63-pop-historical-national-due-directory.mjs",
+      "df0dbb30fc89c52c2af517afeed866dd475059c896bc8688ba964161e97a5b44"
+    ],
+    [
+      "xlrt-observed-access.mjs",
+      "e753c31ccda1fc2903f620e531de10148d011c52d73b75eb12cbcb7505ca7f29"
+    ],
+    [
+      "xlrt-observed-protocol.mjs",
+      "a999cc1b9b035565144661cb38add90c973d9a9289548228925dc13b8f321d01"
+    ],
+    [
+      "xlrt-qa-formal-write-gate.mjs",
+      "4faf515b32cd6efcde81b975a9adfcafcc6d25c5a16c32a7870a777d1523f45a"
+    ],
+    [
+      "pop-catalog-staffing-runtime.mjs",
+      "4b27037c729d6e0e8004ea8089eecd1b8ed90a4da76ef9ef0c12e3de83431e18"
+    ],
+    [
+      "pop-formal-initial-simulation-runtime.mjs",
+      "fcd141a0ecdd979f250f8b11cf793ce9f68b2424cd6a3793ade5710e4d4b7970"
+    ],
+    [
+      "pop-national-runtime.mjs",
+      "6663b6b5e64decc2c7ab77ef7cad4ee9fe2447a06e9b621c3598969deb5d108f"
+    ],
+    [
+      "formal-household-economy.mjs",
+      "a8661ac830fca47b806710d0b14f12779f106c72faa8248115b8e348ee55d244"
+    ],
+    [
+      "pop-service-pilot-runtime.mjs",
+      "4818873e368021e40baf370934f36c59a70a49cec95c24ad32543f22a0cf6b4d"
+    ],
+    [
+      "pop-formal-population-review-inspection-runtime.mjs",
+      "2762b0daa21857ddf988cb50697d4b63ffc04cf110886ec22bb8f926d83fb3ad"
+    ],
+    [
+      "world63-pop-approved-national-jobset.mjs",
+      "04abe67f8a998e3f92a1f1ac0d446a7a8ca2f3db3c7aee61777b9975e4dc4eed"
+    ],
+    [
+      "world63-residential-inventory-manifest.mjs",
+      "91a9962dc4e43dc8171bd95aad4977d9e9ecdd0fd4a52118b89108fce1c4799c"
+    ],
+    [
+      "pop-formal-append-scene-runtime.mjs",
+      "2486bbb8933ce312313adafb2d7bcfc4b6c0b1305c3403f19dbe588ad926eb6c"
+    ],
+    [
+      "pop-formal-physical-worksites-runtime.mjs",
+      "402533e10652f9c0290ae821f8cb4fc77b46ebf3e6a95a909ca0ea8034b84882"
+    ],
+    [
+      "vehicle-parking-runtime.mjs",
+      "44eea4d22f30aa21095c68c49263f409ef3dd3e88541313b459ef1996bf524c9"
+    ],
+    [
+      "pop-formal-national-600k-runtime.mjs",
+      "77f7e7640cbdb1aebd57bcb2affd46d5885e577feff19b0eb90ce0176e753173"
+    ],
+    [
+      "pop-formal-national-activity-owner-runtime.mjs",
+      "5e68ea8e48e57e2651d411a2dfcb413a1dfaafb5fb1bf822d80ff7ddc96e2c6e"
+    ],
+    [
+      "pop-named-market-runtime.mjs",
+      "0e01ddb3c339b3974d2b05589659b70c2894adb5491679a9697738874f2197b4"
+    ],
+    [
+      "xlrt-qa-formal-proof.mjs",
+      "2f2e0cf3a3ab51443955707c6c28100891e779108f2c64003a6b83790614f0b6"
+    ],
+    [
+      "pop-retail-pilot-runtime.mjs",
+      "f317f47a10df5b6bb42f2e844ccc63c85b6102689635f36c213926beb101173f"
+    ],
+    [
+      "xlrt-observed-host.mjs",
+      "518bd0b915e5e5ef5bc6ce6332731aa28455aee77246dd9d4abddb696dcc91d8"
+    ],
+    [
+      "pop-formal-economic-pressure-runtime.mjs",
+      "40d1a855b075cc69a3dea1947f65f6ed587dbf81a262999270ff8e1f940cb29b"
+    ],
+    [
+      "public-services-runtime.mjs",
+      "a677da67f78877e55e8f7fb2d1dd0c564ef7200dd56b26e5845b668f00b0e442"
+    ],
+    [
+      "world63-pop-frozen-continuation-preflight.mjs",
+      "2e69e7278351a32f1c2225a27194a6f73987f9239eb956aee70a65a0ae213478"
+    ],
+    [
+      "pop-formal-income-runtime.mjs",
+      "2d951230dd4773b13d72d01c7e31427d89391778dff46a6f37ff98e10f45f956"
+    ],
+    [
+      "pop-formal-local-scene-runtime.mjs",
+      "ffe6f9765828f7090b7cbbe890af758e189f6557fe13e617f84ae77bc7b053e7"
+    ],
+    [
+      "world63-pop-national-historical-clock-fence.mjs",
+      "118b90763187a89bfb3b254808df21f100366ce68e88ae2ba169b77f3b5c3fc3"
+    ],
+    [
+      "world63-pop-post-pilot-remaining-plan.mjs",
+      "9bbe5b889c57a06002bc2ef40d6e13ddea73b888d2e10435b0a731dfb60995d3"
+    ],
+    [
+      "pop-formal-motion-encounter-runtime.mjs",
+      "770e7464d54a6b35817dc7015464609f2c65cdb4ea65d97b8c2ffad7d5d93106"
+    ],
+    [
+      "pop-formal-world-catchup-runtime.mjs",
+      "fd4ab91bf8a3f81c55f2e4f12382a40e3ab9706b5f7043967de3f4f72b76b775"
+    ],
+    [
+      "rescue-depot-bays-runtime.mjs",
+      "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5"
+    ],
+    [
+      "world63-address-inventory-owner-core.mjs",
+      "af60cf0efc1ebda20385d03cf7164598f630cda1ee3430fbaba305c6f41ca3f1"
+    ],
+    [
+      "pop-pilot-runtime.mjs",
+      "82b46042f445bd91e19b715b8090a9acb5fc88016063e537d47ff19d3dde57a4"
+    ],
+    [
+      "pop-formal-legacy-runtime.mjs",
+      "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    ],
+    [
+      "pop-c38-formal-runtime.mjs",
+      "134c8f38baa05e1607362fcf28170a64f4c176e65a1c44e855e528c3971dd8d3"
+    ],
+    [
+      "pop-formal-bulk-scheduler-pilot-runtime.mjs",
+      "ec3529aef9147141329eeba8aa8416261515f007e90592d2d72b46ff2e18db49"
+    ],
+    [
+      "pop-formal-national-activation-private.mjs",
+      "7ebdec7b15682ad9608fa3009d4b93eacc225fec01808cb4af43b037b366f61d"
+    ],
+    [
+      "pop-formal-workforce-capacity-runtime.mjs",
+      "c6daf503c7803eadc0cc17f6cc389a0752951da18a9de429031b920bff38e101"
+    ],
+    [
+      "pop-lifecycle-pilot-runtime.mjs",
+      "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    ],
+    [
+      "world63-owner-rural-rights-runtime.mjs",
+      "b6088703e897500a8cfb9b1ec36b56a2e21da5e63b40fd161eeb8038ed57fd9a"
+    ],
+    [
+      "pop-campus-vocational-runtime.mjs",
+      "a87f4db475c8d9cf8f0b22da0c58edf95f797d6cf9ffc29588f85d1dc9deaf5b"
+    ],
+    [
+      "pop-formal-entry-employer-runtime.mjs",
+      "9103b67debf3830d9053b099c8b1582501c9d960166585f2e79876d60e8ce90e"
+    ],
+    [
+      "world63-address-inventory-control.mjs",
+      "326a50b37df5eb2a5bf64999a736ef9082a934cabb60e19477a50d97b292265e"
+    ],
+    [
+      "world63-address-inventory-current-frame.mjs",
+      "48115f45eac9aed939ec2653f5a8c99385b7c1d1dea22867cd8acc6b62438252"
+    ],
+    [
+      "world63-pop-national-continuous-owner-host.mjs",
+      "bbf7d68ec8761323518e64902a730ba64b53f2337e3184e01d70c54b1f1514da"
+    ],
+    [
+      "world63-rural-rights-extension-data.mjs",
+      "54216e6b7ac79dc1b1deca50da6a33590e4960205a0156ef0d8b73d802d11cca"
+    ],
+    [
+      "world63-pop-first-pilot-completion-read.mjs",
+      "6644ab522623390b2e78f4211df6c24d33420cf51c14780d8e43a6334b6126c9"
+    ],
+    [
+      "xlrt-observed-stream.mjs",
+      "c5ef3fcdc89f610a61d8a8007a1562a8f4c74e0f98cf5c58f06c06633a3eb786"
+    ]
+  ],
+  "sourceHashes": {
+    "positiveBus": "b4cf1e26889bb25ef34bafbd16c3d6b637cffcbe13748637a424512f7db6d34b",
+    "reviewedScene": "df9e4caa00f949af998a811bc1760f6f01250869cfb109d19507915d1a52461d",
+    "clockService": "1ca6d9da7c63037dea16d4b77e23a1342d6ffca82a6cab7a04b404c9c39269a2"
+  },
+  "originalRegionalSourcePins": {
+    "development/realtime/src/regional-readiness.mjs": "7019b5db1ac12b226195b8fd9eeefba7f19b03923d6c233478eea7fdad4d00ba",
+    "development/realtime/src/regional-fence-manifest.mjs": "ee439c3f9fc8eabe2e3cbf7e1e04f1ed24c962be990fc74434a413a950cba8cb",
+    "development/society/world63-regional-collision-coordinator.mjs": "a5648eb41605b2f16593cd999999009f7b008f0b4e53f3ffa8a5693d1c5a6a64",
+    "development/society/world63-regional-writers.mjs": "53f05b787eac2f2d6dc0805ffaefb5ddbc27cb46d094ffc421b381f25fb16c1c"
+  },
+  "originalRegionalCommit": "dbdefb69995ff876d2678d5a9a7ca1d8b3cde4b9",
+  "originalBusHandoffCommit": "e67a4737bc7bf3ef8aed6b8079a91ac6e129014f",
+  "clockService": {
+    "version": "82cab216-69ee-4897-9738-696efdbf2c10",
+    "activeSourceOnlyClock": true,
+    "legacyTransitTablesNotConsumed": true,
+    "sourceSHA": "1ca6d9da7c63037dea16d4b77e23a1342d6ffca82a6cab7a04b404c9c39269a2"
+  },
+  "liveReadOnly": {
+    "clock": {
+      "clock": [
+        {
+          "revision": 3,
+          "server_ms": 1798499660175,
+          "world_ms": 1805001128176,
+          "world_twice": 3610002256352,
+          "motion_ms": 37043089306,
+          "anchor_server_ms": 1797527426419,
+          "rational": 1,
+          "paused": 0,
+          "rate_num": 3,
+          "rate_den": 2,
+          "day_index": 20891,
+          "floor_day_index": 20891
+        }
+      ],
+      "world": [
+        {
+          "version": 6569,
+          "processed_ms": 1804993124059,
+          "epoch_id": "national-initial-world.formal.v2",
+          "epoch_at": 1802479753842
+        }
+      ],
+      "at": 1798499660741
+    },
+    "lagMs": 8004117,
+    "fences": {
+      "expected": 70,
+      "matched": 43,
+      "missing": [
+        "world63_region_family_live_fence_delete_v2",
+        "world63_region_family_live_fence_insert_v2",
+        "world63_region_family_live_fence_update_v2",
+        "world63_region_family_npc_park_fence_delete_v2",
+        "world63_region_family_npc_park_fence_insert_v2",
+        "world63_region_family_npc_park_fence_update_v2",
+        "world63_region_observation_v1",
+        "world63_region_observe_motion_v1",
+        "world63_region_pending_v1",
+        "world63_writer_society_entities_delete_v1",
+        "world63_writer_society_entities_insert_v1",
+        "world63_writer_society_entities_update_v1",
+        "world63_writer_society_outfits_delete_v1",
+        "world63_writer_society_outfits_insert_v1",
+        "world63_writer_society_outfits_update_v1",
+        "world63_writer_society_presence_delete_v1",
+        "world63_writer_society_presence_insert_v1",
+        "world63_writer_society_presence_update_v1",
+        "world63_writer_society_world_delete_v1",
+        "world63_writer_society_world_insert_v1",
+        "world63_writer_society_world_update_v1",
+        "world63_writer_world63_bus_motion_delete_v1",
+        "world63_writer_world63_bus_motion_insert_v1",
+        "world63_writer_world63_bus_motion_update_v1",
+        "world63_writer_world63_bus_vehicle_frames_delete_v1",
+        "world63_writer_world63_bus_vehicle_frames_insert_v1",
+        "world63_writer_world63_bus_vehicle_frames_update_v1"
+      ],
+      "mismatch": []
+    },
+    "counts": [
+      {
+        "watermarks": 0,
+        "frames": 0,
+        "formal_heads": 2,
+        "fresh_presence": 1,
+        "registered_motion_markers": 0,
+        "registered_parking": 0,
+        "other_transit": 0
+      }
+    ],
+    "busFrameAndSeatTablesPresent": false
+  },
+  "nativeActualClockReplay": {
+    "fixtureWorldVersion": 2,
+    "realObservedWorldVersion": 6569,
+    "clockSourceExact": true,
+    "actualMapModuleExact": true,
+    "scheduledProposals": 4,
+    "omittedStaticInvalid": 0,
+    "processedReady": false,
+    "lagMs": 8004117,
+    "actualCommittedBus": null,
+    "missingOwners": [
+      "formal-motion",
+      "ordinary-street",
+      "private-commercial-moving",
+      "public-transit",
+      "registered-parked",
+      "closures-signals"
+    ],
+    "missingSchema": 27,
+    "fixtureMissingTables": [
+      "world63_bus_motion",
+      "world63_bus_vehicle_frames",
+      "world63_family_vehicle_live_v1"
+    ],
+    "coverage": false,
+    "seatCoverage": false,
+    "checks": 12,
+    "productionWrites": 0,
+    "scope": "actual live clock row replay against isolated synthetic role/static map, not live player position"
+  },
+  "nativePositiveFrame": {
+    "route": "apricot-city-v2/6/0",
+    "checks": 25,
+    "httpLog": [
+      {
+        "op": "start",
+        "status": 403
+      },
+      {
+        "op": "start",
+        "status": 403
+      },
+      {
+        "op": "start",
+        "status": 200
+      },
+      {
+        "op": "start",
+        "status": 200
+      },
+      {
+        "op": "cancel",
+        "status": 200
+      },
+      {
+        "op": "start",
+        "status": 200
+      },
+      {
+        "op": "wait",
+        "status": 200
+      },
+      {
+        "op": "board",
+        "status": 409
+      },
+      {
+        "op": "board",
+        "status": 200
+      },
+      {
+        "op": "board",
+        "status": 200
+      },
+      {
+        "op": "status",
+        "status": 200
+      },
+      {
+        "op": "cancel",
+        "status": 409
+      },
+      {
+        "op": "advance",
+        "status": 200
+      },
+      {
+        "op": "advance",
+        "status": 409
+      },
+      {
+        "op": "advance",
+        "status": 200
+      },
+      {
+        "op": "advance",
+        "status": 409
+      }
+    ],
+    "canonicalArrival": true,
+    "mode": "direct-positive-frame-only",
+    "actualSeatObservationCount": 1,
+    "seatCoverage": false,
+    "completeCoverage": false,
+    "dormantBirthTriggerAbsent": true,
+    "postArrivalOwner": true,
+    "productionWrites": 0,
+    "actualBeforeSeatLeaseCount": 0,
+    "actualAfterSeatLeaseCount": 1,
+    "modeledReservedSeats": 1,
+    "availableSeatIds": null,
+    "scope": "actual original R866 packed runtime and original #1524 fleet, synthetic isolated external scene only; no live complete-source claim"
+  },
+  "currentlyAvailable": false,
+  "productionWrites": 0
+}
