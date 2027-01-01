@@ -14,6 +14,7 @@ export function bindFamilyRoad(host){
 
 export function createFamilyRoad(host,request=requestFamilyUse){
  let trip=null,checked=false;
+ let restoreScope=null,restoreInFlight=false,restoreNext=0,restoreDelay=250,restoreNotified=false;
  const current=t=>trip===t&&!!t&&host.scope()===t.scope;
  const remember=active=>{
   try{
@@ -67,17 +68,36 @@ export function createFamilyRoad(host,request=requestFamilyUse){
   if(checked)return true;
   const scope=host.scope();
   if(!scope)return false;
-  checked=true;
+  if(scope!==restoreScope){
+   restoreScope=scope;restoreNext=0;restoreDelay=250;restoreNotified=false;
+  }
+  if(restoreInFlight||performance.now()<restoreNext)return false;
+  // Only a positive same-scope server read may consume the pending marker.
+  // A failed GET is not proof of a free pedestrian or a released seat.
+  // The original heartbeat will retry; no POST is replayed, no manual
+  // recheck action, timer, input clearing or local position overwrite.
+  const defer=()=>{
+   if(scope===host.scope()&&scope===restoreScope&&!trip){
+    restoreNext=performance.now()+restoreDelay;
+    restoreDelay=Math.min(4000,restoreDelay*2);
+    if(!restoreNotified){restoreNotified=true;host.tell('家庭车辆状态正在后台恢复。')}
+   }
+   return false;
+  };
+  restoreInFlight=true;
   try{
    const view=await request();
    if(trip||scope!==host.scope())return false;
-   show(view,true);
-   if(!trip&&view.phase!=='driving'&&view.phase!=='expired')remember(false);
-   return !trip||current(trip)&&trip.state==='driving';
-  }catch{
-   host.tell('上次家庭驾驶状态待核验，请在车队查看用车记录。');
-   return false;
-  }
+   if(view?.phase==='driving'){
+    if(!view.drive||!view.cabin||!view.actions?.sample)return defer();
+    show(view,true);
+   }else if(['available','waiting','offered','reserved','pending','parked','entrance','returning','door'].includes(view?.phase)){
+    if(view.drive||view.cabin&&view.phase!=='reserved'||!view.actions)return defer();
+    checked=true;remember(false);
+   }else return defer();
+   return !trip&&checked||current(trip)&&trip.state==='driving';
+  }catch{return defer()}
+  finally{restoreInFlight=false}
  }
  async function reconcile(t){
   // Never replay a failed or interrupted command. Re-read the committed
