@@ -92,10 +92,13 @@ const currentRow=(r,s,source)=>r&&r.district===s.district&&r.mapRevision===s.pin
 // registered legal source, explicit vacancy/advertisement approval and quote;
 // a world address, entity or request-provided echo is insufficient. Requests
 // carry ONLY stable IDs, never self-supplied owner/quote/rights assertions.
+const internalKeys=Object.freeze(['offerId','offerRevision','unitId','rightId','landId','buildingId','legalNamespace','legalBuildingId','holderId','sourceRevision','occupancyRevision','vacancySourceRef','vacancySourceDigest','approvalRef','approvalDigest','sourceRef','sourceDigest','continuityRef','continuityDigest','registeredEpoch','attestedEpoch','mapManifestDigest']);
+const publicationKeys=Object.freeze(['publicOfferId','publicOfferRevision','publicUnitId']);
 const matchesEvidence=(r,e)=>e&&e.canLet===true&&e.occupancy==='vacant'&&
  e.rightState==='active'&&e.unitState==='active'&&e.offerState==='active'&&e.leaseConflict===false&&e.allHistoricalLeaseConflict===false&&e.noConflictingTitle===true&&e.authoritativeStableMapping===true&&e.epochContinuityVerified===true&&
- e.publicationApproved===true&&[e.publicOfferId,e.publicOfferRevision,e.publicUnitId].every(opaque)&&
- [e.publicOfferId,e.publicOfferRevision,e.publicUnitId].every(p=>![r.offerId,r.offerRevision,r.unitId,r.rightId,r.landId,r.legalBuildingId,r.holderId,r.sourceRevision].includes(p))&&
+ e.publicationApproved===true&&e.publicKeyNamespaceDisjoint===true&&publicationKeys.every(k=>opaque(e[k]))&&
+ new Set(publicationKeys.map(k=>e[k])).size===publicationKeys.length&&
+ publicationKeys.every(k=>!internalKeys.some(p=>r[p]===e[k]))&&
  evidenceKeys.every(k=>Object.hasOwn(e,k)&&e[k]===r[k]);
 function uniqueBy(rows,key){
  const result=new Map(),duplicates=new Set();
@@ -127,7 +130,12 @@ function spaceFor(lot,r){
 // No caller-derived digest, display date, fabricated epoch, or cached head.
 // Cursor methods must be stateless cryptographic read capabilities (zero
 // persistent writes). The public IDs must be independently approved and
-// non-identifying; never reuse internal source/right/unit/offer IDs. Future registry transitions must also advance the original
+// non-identifying; never reuse internal source/right/unit/offer IDs or
+// other internal refs/digests. Across the entire original registry and all
+// epochs, all three public key types must be mutually disjoint and must not
+// equal internal fields. The original authority, not a per-page filter or
+// per-column UNIQUE constraint alone, owns this invariant. Verified public
+// geometry remains a separate building/door field, not a selection key. Future registry transitions must also advance the original
 // world version CAS atomically without compulsory financial settlement.
 // The #1702/#2405 original readCurrentCommercialSites is called directly
 // using its private server module authority; no caller-supplied site owner.
@@ -184,7 +192,19 @@ export async function readCommercialPropertyPage(db,{scope,readScope,mapOwner,so
    }
    const attested=eligible.filter(r=>matchesEvidence(r,evidence.get(r.offerId)));
    const doors=Object.freeze([...new Set(attested.map(r=>r.buildingId))]);
-   const publicByOffer=uniqueBy(attested.map(r=>evidence.get(r.offerId)),'publicOfferId'),publicByUnit=uniqueBy(attested.map(r=>evidence.get(r.offerId)),'publicUnitId');
+   // The registrar must enforce global cross-type key disjointness, not
+   // simply unique IDs within each SQL column. Detect any page-local mix-up
+   // as well, including against hidden raw candidates and escrow-free refs.
+   const allInternal=new Set(raw.flatMap(r=>internalKeys.map(k=>r[k])).filter(x=>typeof x==='string'));
+   const publicOwner=new Map(),publicConflicts=new Set();
+   for(const r of raw){
+     for(const k of publicationKeys){
+       const value=r[k];
+       if(!opaque(value))continue;
+       if(allInternal.has(value)||publicOwner.has(value))publicConflicts.add(value);
+       else publicOwner.set(value,r);
+     }
+   }
    let registration=new Map();
    if(doors.length){
      const sites=await readCurrentCommercialSites(db,{scope:snapshot,doors,readPin:()=>readScope().pin,mapOwner},commercialSiteReadAuthority);
@@ -203,7 +223,7 @@ export async function readCommercialPropertyPage(db,{scope,readScope,mapOwner,so
      const lot=await mapView.locate(r.buildingId,pin);
      if(!stillCurrent())return deny('head-changed');
      const e=evidence.get(r.offerId);
-     if(publicByOffer.get(e.publicOfferId)!==e||publicByUnit.get(e.publicUnitId)!==e)continue;
+     if(publicationKeys.some(k=>publicConflicts.has(e[k])||publicOwner.get(e[k])!==r))continue;
      const s=spaceFor(lot,r);
      if(!s)continue;
      locations.set(r.buildingId,s);
@@ -222,7 +242,7 @@ export async function readCommercialPropertyPage(db,{scope,readScope,mapOwner,so
      // to this EXACT viewer, legal head and world/map/clock snapshot.
      // No plaintext/base64 raw key or persistent resolver writes.
      const sealed=await sourceOwner.sealCursor(page.at(-1).offerId,snapshot,source);
-     if(!stillCurrent()||!sealed||!sameSourceHead(sealed.source,source)||!sameScope(sealed.scope,snapshot)||!cursorToken(sealed.token)||raw.some(r=>[r.offerId,r.unitId,r.rightId,r.holderId,r.sourceRevision].includes(sealed.token)))return deny('cursor-unverified');
+     if(!stillCurrent()||!sealed||!sameSourceHead(sealed.source,source)||!sameScope(sealed.scope,snapshot)||!cursorToken(sealed.token)||allInternal.has(sealed.token)||publicOwner.has(sealed.token))return deny('cursor-unverified');
      nextCursor=sealed.token;
    }
    const lastSource=await sourceOwner.readHead(snapshot);
