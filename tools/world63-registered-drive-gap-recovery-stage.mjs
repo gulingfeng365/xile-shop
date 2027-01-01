@@ -4,7 +4,9 @@
 // unacknowledged movement remains uncommitted and requires a separate
 // authoritative path replay protocol.
 import {createHash} from 'node:crypto';
-const originalBlob='3cf686bafd34cc5c4e217896d810c55e1e58881d';
+// Git source and exact decompressed official asset are distinct; both
+// have the same five recovery anchors verified byte-for-byte.
+const originalBlobs=new Set(['3cf686bafd34cc5c4e217896d810c55e1e58881d','6fe0369743ffd9a468103a9dd2daa3b83bfcf56a']);
 const blob=s=>createHash('sha1').update('blob '+Buffer.byteLength(s) + String.fromCharCode(0)).update(s).digest('hex');
 const must=(ok,msg)=>{if(!ok)throw Error('登记车辆同位恢复组装失败 '+msg)};
 const single=(s,a,b)=>{
@@ -105,7 +107,8 @@ const pairs=[
 // Staging artifact only. It deliberately cannot return a deployable city2d
 // source until changed-pose journal recovery is implemented and reviewed.
 export function stageRegisteredDriveGapRecovery(original){
- must(typeof original==='string'&&blob(original)===originalBlob,'非本次精确现役源');
+ const originalBlob=typeof original==='string'?blob(original):null;
+ must(originalBlobs.has(originalBlob),'非本次精确现役源');
  const start='function reviewedRegisteredDriveGap(){',end='function localRegisteredReleaseBlocked(title){';
  must(original.split(start).length===2&&original.split(end).length===2,'位置恢复入口');
  const i=original.indexOf(start),j=original.indexOf(end);
