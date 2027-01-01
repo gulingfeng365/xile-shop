@@ -25,8 +25,8 @@ import {readArtifact,encode,hash} from './artifact.mjs';
 import {reviewExistingReblockDistrict} from './existing-reblock-impact.mjs';
 
 export const routeParentPin=Object.freeze({...mapFormat,revision:'xl-map-02-05f56dbbb7a3b6f9ac5af2f9',manifestDigest:'306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27'});
-export const routeJointProof=Object.freeze({rawBytes:12123676,rawSha256:'d0cc9ae0a0df2d2047de4eeb1f0208aeb7422ea2f74bb6b5b12e70db9aa04c1c',institutionSha:'9ce4db5282026fce427c63f9ea045f9377c4b21479226d102d31b9ed8289bc97',schoolSha:'d162d0345f7f4d789c6c8325ae8bc1049c80b98eb67b00fb25dd48068de66c82'});
-export const routeJointProofV3=Object.freeze({rawBytes:12541571,rawSha256:'b83ccc17674e84569350aa2127875e5e1f8db0faa0ea613dcf0a7e0e885bb035',institutionSha:routeJointProof.institutionSha,schoolSha:'bdff4923a9834629a2082cf6b00be4ccff8e206ff56baa6fd630227026021b75',secondaryExits:779});
+export const routeJointProof=Object.freeze({inventorySha256:'348fa7e79f17dfb566f925eb94672dd5650e56eeb33f171b414ca17a9f0a31f3',rawBytes:12123676,rawSha256:'d0cc9ae0a0df2d2047de4eeb1f0208aeb7422ea2f74bb6b5b12e70db9aa04c1c',institutionSha:'9ce4db5282026fce427c63f9ea045f9377c4b21479226d102d31b9ed8289bc97',schoolSha:'d162d0345f7f4d789c6c8325ae8bc1049c80b98eb67b00fb25dd48068de66c82'});
+export const routeJointProofV3=Object.freeze({inventorySha256:'f5f2c8a1e5db01661b1a7594c65fc58544123ac57373d9fe1217d5cd92f0c14c',rawBytes:12541571,rawSha256:'b83ccc17674e84569350aa2127875e5e1f8db0faa0ea613dcf0a7e0e885bb035',institutionSha:routeJointProof.institutionSha,schoolSha:'bdff4923a9834629a2082cf6b00be4ccff8e206ff56baa6fd630227026021b75',secondaryExits:779});
 const check=(ok,m)=>{if(!ok)throw Error(m)},sha=b=>createHash('sha256').update(b).digest('hex');
 const point=x=>Array.isArray(x)&&x.length===2&&x.every(Number.isFinite);
 const rect=x=>Array.isArray(x)&&x.length===4&&x.every(Number.isFinite)&&x[2]>=0&&x[3]>=0;
@@ -39,6 +39,10 @@ const samePoint=(a,b)=>point(a)&&point(b)&&a[0]===b[0]&&a[1]===b[1];
 const distanceRect=(p,r)=>Math.hypot(Math.max(0,r[0]-p[0],p[0]-r[0]-r[2]),Math.max(0,r[1]-p[1],p[1]-r[1]-r[3]));
 const strictPin=p=>same(requirePin(p),routeParentPin);
 const accountBoundary=Object.freeze({sourceOnly:true,signedMap:false,authorizesWrite:false,mayActivate:false,actualRouteOwnerProof:null,actualLandRights:null,actualPrivatePositionOrParkingRights:null,actualLiveService:null});
+export function verifyExactRouteInventory(raw,pin){
+ check((pin===routeJointProof||pin===routeJointProofV3)&&(Buffer.isBuffer(raw)||raw instanceof Uint8Array)&&sha(raw)===pin.inventorySha256,'exact unsigned route inventory bytes mismatch');
+ return JSON.parse(Buffer.from(raw).toString('utf8'));
+}
 export function verifyRouteJointProof(raw){
  if(raw==null)return null;
  const b=Buffer.from(raw),digest=sha(b),pin=[routeJointProof,routeJointProofV3].find(x=>b.length===x.rawBytes&&digest===x.rawSha256);check(pin,'unverified joint geometry report');
@@ -345,7 +349,9 @@ export function reviewReblockRouteDistrict({parentManifestBytes,previousBytes,ca
 export function reviewNationalReblockRoutes({parentRoot,draftRoot,jointReportBytes,institutionReportBytes,districtIds=null,retainDistrictReceipts=true,onDistrict=null}={}){
  check(parentRoot&&draftRoot&&typeof retainDistrictReceipts==='boolean'&&(onDistrict===null||typeof onDistrict==='function'),'exact source directories required');
  const artifact=readArtifact(parentRoot,routeParentPin),parent=readFileSync(join(parentRoot,'manifest.json')),manifest=artifact.manifest;
- const inv=JSON.parse(readFileSync(join(draftRoot,'draft-inventory.json')));
+ const inventoryBytes=readFileSync(join(draftRoot,'draft-inventory.json'));
+ const inventoryPin=[routeJointProof,routeJointProofV3].find(p=>p.rawSha256===sha(jointReportBytes));
+ const inv=verifyExactRouteInventory(inventoryBytes,inventoryPin);
  check(inv.sourceOnly===true&&inv.signedMap===false&&inv.mayActivate===false&&inv.authorizesWrite===false&&strictPin(inv.parentPin)&&Array.isArray(inv.rows)&&inv.rows.length===296&&new Set(inv.rows.map(x=>x.district)).size===296,'wrong draft inventory');
  const joint=verifyRouteJointProof(jointReportBytes),jointField=inv.jointPreflightSha,pin=[routeJointProof,routeJointProofV3].find(x=>x.rawSha256===jointField);
  check(joint&&pin&&sha(jointReportBytes)===jointField&&inv.landPreflightSha===pin.institutionSha&&inv.schoolPreflightSha===pin.schoolSha&&inv.reblockImpactSource==='0b71c1ac7f6112a7ea78b70da236d0c3c51c6f4d'&&(pin!==routeJointProofV3||inv.verifiedJointSecondaryExitCount===pin.secondaryExits),'joint draft report or original impact differs');
@@ -463,7 +469,7 @@ export function verifyV3RouteReceiptInheritance({parentRoot,v2DraftRoot,v3DraftR
  const oldJoint=verifyRouteJointProof(v2JointBytes),newJoint=verifyRouteJointProof(v3JointBytes);
  check(sha(v2JointBytes)===routeJointProof.rawSha256&&sha(v3JointBytes)===routeJointProofV3.rawSha256,'exact V2/V3 proof required');
  const before=exactInstitutionPlans(institutionReportBytes,oldJoint),after=exactInstitutionPlans(institutionReportBytes,newJoint),parent=readArtifact(parentRoot,routeParentPin);
- const inv2=JSON.parse(readFileSync(join(v2DraftRoot,'draft-inventory.json'))),inv3=JSON.parse(readFileSync(join(v3DraftRoot,'draft-inventory.json')));
+ const inv2=verifyExactRouteInventory(readFileSync(join(v2DraftRoot,'draft-inventory.json')),routeJointProof),inv3=verifyExactRouteInventory(readFileSync(join(v3DraftRoot,'draft-inventory.json')),routeJointProofV3);
  function inventory(x,p){
   check(x.sourceOnly===true&&x.signedMap===false&&x.authorizesWrite===false&&x.mayActivate===false&&strictPin(x.parentPin)&&x.jointPreflightSha===p.rawSha256&&x.schoolPreflightSha===p.schoolSha&&x.landPreflightSha===p.institutionSha&&x.reblockImpactSource==='0b71c1ac7f6112a7ea78b70da236d0c3c51c6f4d'&&Array.isArray(x.rows)&&x.rows.length===296&&new Set(x.rows.map(q=>q.district)).size===296,'invalid inheritance inventory');
  }
