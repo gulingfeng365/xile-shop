@@ -1,0 +1,30 @@
+{
+  "official": {
+    "version": "R1244",
+    "worker": "xile-world63-official",
+    "versionId": "127ab292-267d-41a2-9dad-19140f3ecfc3",
+    "deployment": "5b32db3a-718c-48f4-8d37-fdc4d27ad3fe",
+    "module": "world63-map296-entry.mjs",
+    "asset": "/city2d-society.js"
+  },
+  "sourceObservation": "Exact current city market cards expose prices and purchase but no navigation action. Original currentFirmEntrance and same role/scene checkout guards are present. Physical firm-food offer remains unchanged.",
+  "scope": "Read-only route planning for registered base and explicit frontage addresses. No new title, lease, stock at physical site, transaction or owner.",
+  "original": "f44d1c2716b5ee9391db163139a8d9abb6a4cad92d6fb09b1df01e2c80f8120c",
+  "standalone": {
+    "candidate": "b556a94d151400b2f6f544ebc6ffb6c44c8dc75d8408c364390e3f7249a81a27",
+    "bytes": 379914
+  },
+  "afterIndustry": {
+    "parent": "733445cea8e4268f19a6fffd77bbed921d13f5fe3dc04d74db93add6917109dd",
+    "candidate": "88000c2b301efe19edfecde37bc7bce66b4fd3f91976e5183019eb2b3fdb2581",
+    "bytes": 380832
+  },
+  "sourceChecks": {
+    "node": "24.24.0",
+    "syntax": "both full candidates pass --input-type=module --check",
+    "inverse": "both exact original parents recovered",
+    "intervals": 3
+  },
+  "pack": "Not yet assembled with two combined overlays; exact candidate society hash confirmed. #2351 pack owner must coordinate actual release.",
+  "officialGameplay": "Not performed; no game runtime or deployment. After release verify selecting lowest/nonlowest store routes to same registered door; no purchases by navigation and no unsupported location."
+}
