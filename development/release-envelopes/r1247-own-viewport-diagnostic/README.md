@@ -13,3 +13,5 @@
 - 若统一发布者选择 A+B 两处不相交源码修改，完整 canonical candidate SHA `8a9a311641634d123f0875c2a7edd2b189ac2fffbe0135726c5f9a2a92648d4c`、36,872,032B，精确逆向逐字恢复 R1247。此时只 server scene 与 modern entry 两个模块改变；另外70 原模块原样保留。A 本身只有一个目标模块变更，B 不自动应用。
 
 此源码已复核实际模块/全包哈希、完整静态语法与可逆性，未部署、占槽、操作 QA6、运行游戏或读实际个人记录。不变更 signed map 权限、角色、生产 D1 或 #2374 original current owner。官方验收仍由统一发布者在原真实 normal role scene 读取自身 fixed coarse diagnostic，定位第一失败，之后修真正原因；不得把 diagnostic 或 anonymous model 意向当作实际人物/已到岗。 
+
+为避免与其他 modern entry 组覆盖，B 的 composer 单独返回 original-entry UTF16 edit `{start:671964,end:671975,before,after,beforeSha256,afterSha256}`（只替换 `"patched":{`），原 SHA `388030ef15cfda80991dced8fd63f87bd24dfd41deee59f92f868c6ebb957259`、替换 SHA `e4e1f30744c100274712022e5261a0549283397fac9165bda23427817c8e6354`。由统一集成者与其他原坐标 edits 核实不相交后重新组装，不直接对改过的 entry 套旧 exact hash。A 的原 scene module UTF16 三处 `[1207575,1208094)`、`[1222554,1222651)`、`[1225151,1225249)`。
