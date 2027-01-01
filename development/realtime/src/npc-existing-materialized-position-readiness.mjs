@@ -78,7 +78,7 @@ export function createExistingMaterializedPositionReadiness({loadOriginalScene,l
     if(!exactHead(h,i,a))return output(false,'existing-head-or-receipt-unverified');
     if(h.topologyHash===a.topologyHash){
      if(!exactCurrent(await current(a),h,i,a))return output(false,'existing-position-not-current-or-unverified');
-     mode='existing-authoritative-position-reusable';
+     mode=Math.hypot(h.x-obs.position[0],h.y-obs.position[1])<=1500?'existing-authoritative-position-reusable':'existing-authoritative-position-outside-observer-viewport';
     }else{
      const p=await historical(a);
      if(p?.status!=='historical-position-reverification-required'||p.historicalOnly!==true||p.formalPresence!==false||p.authorizesMotion!==false)return output(false,'existing-historical-position-unverified');
@@ -92,7 +92,7 @@ export function createExistingMaterializedPositionReadiness({loadOriginalScene,l
    if(env.XILE_DB!==db||!C.scopeSame(scope,scope2)||!C.frameValid(b,scope,now())||!C.frameSame(a,b)||await authorize(request,env)!==scope.uid)return output(false,'original-frame-or-session-changed');
    const obs2=await observer(b),i2=await existingIdentity(env,scope,b),h2=await head();
    if(!C.goodObserver(obs2,b)||!C.observerSame(obs,obs2)||!eq(i,i2,identityFields)||(h?!eq(h,h2,headFields):!!h2))return output(false,'original-observer-identity-or-head-changed');
-   if(mode==='existing-authoritative-position-reusable'&&!exactCurrent(await current(b),h2,i2,b))return output(false,'existing-position-changed');
+   if((mode==='existing-authoritative-position-reusable'||mode==='existing-authoritative-position-outside-observer-viewport')&&!exactCurrent(await current(b),h2,i2,b))return output(false,'existing-position-changed');
    if(mode==='existing-historical-position-reverification-required'){
     const p=await historical(b);if(p?.status!=='historical-position-reverification-required'||p.historicalOnly!==true||p.formalPresence!==false||p.authorizesMotion!==false)return output(false,'existing-historical-position-changed');
    }
@@ -104,7 +104,7 @@ export function createExistingMaterializedPositionReadiness({loadOriginalScene,l
    if(env.XILE_DB!==db||!C.scopeSame(scope,C.readOriginalScope(env))||!Array.isArray(rows)||rows.length!==2||rows.some(r=>r?.success===false)||rows[0]?.results?.length!==1||rows[0].results[0].ok!==1||!Array.isArray(rows[1]?.results)||rows[1].results.length>1)return output(false,'existing-materialized-final-fence-changed');
    const last=rows[1].results[0];
    if(h?!eq(h,last,headFields):!!last)return output(false,'existing-head-changed');
-   return output(true,mode,{materializedIdentityVerified:true,existingPositionVerified:mode==='existing-authoritative-position-reusable',historicalPositionVerified:mode==='existing-historical-position-reverification-required',requiresOriginalStaticReverification:mode==='existing-historical-position-reverification-required',requiresSeparateMaterializedPositionOwner:mode==='materialized-position-owner-required',mayRequestNewAnchor:false});
+   return output(true,mode,{materializedIdentityVerified:true,existingPositionVerified:mode==='existing-authoritative-position-reusable'||mode==='existing-authoritative-position-outside-observer-viewport',originalObserverViewportMatched:mode==='existing-authoritative-position-reusable',historicalPositionVerified:mode==='existing-historical-position-reverification-required',requiresOriginalStaticReverification:mode==='existing-historical-position-reverification-required',requiresSeparateMaterializedPositionOwner:mode==='materialized-position-owner-required',mayRequestNewAnchor:false});
   }catch{return output(false,'existing-materialized-position-source-unavailable')}
  }});
 }
