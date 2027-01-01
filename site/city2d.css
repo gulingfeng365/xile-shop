@@ -1449,10 +1449,11 @@ body[data-world63-owner-play] .world:not(.eye-level):not(.onHighway):not(.flying
    Keep the meter alongside the caption, without shifting a button mid-tap. */
 @media (pointer:coarse) and (orientation:portrait) and (max-width:680px){
  body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-map-scene=street]:not(:fullscreen,.eye-level,.riding,.onHighway,.flying,[data-view-tools-open],[data-stick-expanded]):has(> #xlMapChoices:not([hidden])):not(:has(#surrender:not([hidden]),> #bearing:not([hidden]),> #task:not([hidden]),> #walkingWith:not([hidden]),> #game[data-car=true],> #game[data-passenger])) > #breath:not([hidden]){
-  display:flex;align-items:center;gap:5px;padding-block:2px;line-height:13px;--street-stamina-size:48px
+  display:flex;align-items:center;gap:5px;padding-block:2px;line-height:13px;
+  width:max-content;white-space:nowrap;--street-stamina-size:48px
  }
  body[data-world63-owner-play] .world[data-map-scene=street]:has(> #xlMapChoices:not([hidden])) > #breath:not([hidden]) meter{
-  flex-basis:var(--street-stamina-size,auto);min-width:0
+  width:var(--street-stamina-size,100%);flex:none
  }
  /* Reserve the third row even as stamina recovers. */
  body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-map-scene=street]:not(:fullscreen,.eye-level,.riding,.onHighway,.flying,[data-stick-expanded]):not(:has(#surrender:not([hidden]),> #bearing:not([hidden]),> #task:not([hidden]),> #walkingWith:not([hidden]),> #game[data-car=true],> #game[data-passenger])):has(> #world63Condition:not([hidden]) > label:not([hidden]) ~ label:not([hidden]) ~ label:not([hidden])) > #xlMapChoices{
