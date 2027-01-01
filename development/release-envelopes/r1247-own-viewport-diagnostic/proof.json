@@ -1,0 +1,72 @@
+{
+  "actualOfficial": {
+    "version": "e543896f-5f4d-46c9-9725-52207fc1250b",
+    "percentage": 100,
+    "moduleCount": 72,
+    "moduleDigestsMatched2374": 72
+  },
+  "sourceProof": {
+    "server": {
+      "version": "e543896f-5f4d-46c9-9725-52207fc1250b",
+      "original": "27c81a92346ac0e1d19bd6c493907ca113fe6438c8c5b29b9058f7efee73c156",
+      "candidate": "cceff1e5c8e599302ec6b3c274879c2bd92484131fe4c3f8f8f8eb1b0c62a48d",
+      "originalModule": "4f87d45db7478d40ff63fdd1a98f37b870fe8a1e736cdd94b0cebdbf92fa67b2",
+      "candidateModule": "568f2bc297ed72c471f320a2c0914d1baf818746b04bda90efb41f13267e414a",
+      "modules": 72,
+      "unaffectedOriginalModules": 71,
+      "originalHeadersUnchanged": true,
+      "exactInverse": true,
+      "sourceOnly": true,
+      "officialQa": false,
+      "scopeExpanded": false,
+      "privateOwnerUnchanged": true,
+      "bytes": 36861525,
+      "exactRestore": true
+    },
+    "client": {
+      "originalEntry": "f48e90d64d898927a56792f3eb9cbcddac342ec4261a5c84042b813e018cd655",
+      "candidateEntry": "88ea3f431a8e23c7797909f6254f84640a776ce74002910ba4fdc326b6ea90b0",
+      "originalLegacyOverlay": "1c4537586710e09d1d84b3e531f2ff0a8748efadb1b7e0f1841bf1e0a51ac5af",
+      "modernOverlay": "79d309952c0750e3b344800d97edc4711ef3f7ce1e914188bfca5e04d3feae24",
+      "gzip": "18ff7f8ccf4075b2e72b942876939752c1159e655f3a7807e401e2f26c3e7888",
+      "legacyWorkerUnchanged": true,
+      "signedMapUnchanged": true,
+      "modernOnly": true,
+      "exactInverse": true,
+      "sourceOnly": true,
+      "rawCandidate": "7e1aa129df69a016979315226c6420949f2db01c8493377eb8593f910d4d7efe",
+      "bytes": 36870901
+    },
+    "combined": {
+      "sha": "8a9a311641634d123f0875c2a7edd2b189ac2fffbe0135726c5f9a2a92648d4c",
+      "bytes": 36872032,
+      "exactInverse": true
+    },
+    "staticChecks": [
+      {
+        "name": "server",
+        "exit": 0,
+        "sha": "568f2bc297ed72c471f320a2c0914d1baf818746b04bda90efb41f13267e414a"
+      },
+      {
+        "name": "modern overlay",
+        "exit": 0,
+        "sha": "79d309952c0750e3b344800d97edc4711ef3f7ce1e914188bfca5e04d3feae24"
+      },
+      {
+        "name": "modern entry",
+        "exit": 0,
+        "sha": "88ea3f431a8e23c7797909f6254f84640a776ce74002910ba4fdc326b6ea90b0"
+      }
+    ]
+  },
+  "proofLimits": {
+    "officialQa": false,
+    "actualDataRead": false,
+    "productionWrites": 0,
+    "sourceOnly": true,
+    "modernDisplayOptional": true,
+    "oldEntryUnchanged": true,
+    "serverGateStillMandatory": true
+  }
+}
