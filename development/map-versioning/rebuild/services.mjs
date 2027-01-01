@@ -155,7 +155,8 @@ const areaKeys=['grossM2','usableM2','freeM2','walkableM2'];
 const specs=new Map();
 export function designService(type, options={}) {
   const spec=serviceShell(type,options);
-  const key=[type,spec.use,spec.levels,spec.programLevels,spec.cityHall].join('/');
+  // Preserve exact default cache keys; expanded shell must not alias original.
+  const key=[type,spec.use,spec.levels,spec.programLevels,spec.cityHall,...(spec.institutionalEnvelope?[spec.institutionalEnvelope]:[])].join('/');
   if (specs.has(key)) return specs.get(key);
   if (!uses.has(spec.use)) throw Error('invalid building use');
   for (const k of areaKeys) spec[k]=0;

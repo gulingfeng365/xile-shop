@@ -1,0 +1,4729 @@
+{
+  "scope": "actual signed new-map source audit and static geometric constraints only",
+  "official": {
+    "release": "R1256",
+    "version": "7bcc5815-4478-41ef-80a9-fb19c149dedf",
+    "deployment": "46a249e3-99fb-456b-97f4-5ecf7c49d07c",
+    "trafficPercent": 100,
+    "mapRuntimeSHA256": "bfe1c8b48906de58c6fb66ba8af9b4d4e0bc6a7b6fe08406b57113b202609562"
+  },
+  "pin": {
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "manifestBytes": 3619885,
+    "unitsPerMetre": 24
+  },
+  "sourceGitRef": "c8fab364ad3578ce7b1b39015c719ab1da1a7d11",
+  "expandedGeometryGitRef": "d23dc64b534123bf22f497499f956ce6b9b0c9f3",
+  "expandedFloorPR": 2440,
+  "verifiedDistricts": 296,
+  "failed": [],
+  "totals": {
+    "building": 4936772,
+    "housing": 4811184,
+    "services": 125588,
+    "target": 635,
+    "changedBlocks": 634,
+    "schoolRatioBelow": 5214
+  },
+  "wholeCountryShapeOnlyRisk": {
+    "larger-envelope-shape-only": 584,
+    "campus-or-relocation-required": 29,
+    "station-or-terminal-specialist": 22
+  },
+  "countByPurpose": {
+    "housing:detached": {
+      "buildings": 4434981,
+      "footprintM2": 439476745.2777768,
+      "grossM2": 618797827.1666807,
+      "usableM2": 451843344.33331597,
+      "people": 8605034,
+      "units": 4434981,
+      "capacity": 0,
+      "schoolBelow": 0
+    },
+    "housing:lowrise": {
+      "buildings": 78452,
+      "footprintM2": 16623181.666666655,
+      "grossM2": 40870952.88888887,
+      "usableM2": 28473901.66666668,
+      "people": 729888,
+      "units": 453714,
+      "capacity": 0,
+      "schoolBelow": 0
+    },
+    "clinic": {
+      "buildings": 9377,
+      "footprintM2": 2249438.111111114,
+      "grossM2": 3641273.444444449,
+      "usableM2": 1964635.333333333,
+      "people": 0,
+      "units": 0,
+      "capacity": 562620,
+      "schoolBelow": 0
+    },
+    "telecom": {
+      "buildings": 12863,
+      "footprintM2": 1788314.3055555557,
+      "grossM2": 1788314.3055555557,
+      "usableM2": 823232,
+      "people": 0,
+      "units": 0,
+      "capacity": 51452,
+      "schoolBelow": 0
+    },
+    "shop": {
+      "buildings": 27106,
+      "footprintM2": 5360964.444444454,
+      "grossM2": 7675162.2222222295,
+      "usableM2": 3880700,
+      "people": 0,
+      "units": 0,
+      "capacity": 325272,
+      "schoolBelow": 0
+    },
+    "school": {
+      "buildings": 4645,
+      "footprintM2": 4804478.333333337,
+      "grossM2": 21242103.666666683,
+      "usableM2": 15818064.000000004,
+      "people": 0,
+      "units": 0,
+      "capacity": 3948250,
+      "schoolBelow": 4645
+    },
+    "media-cultural-service": {
+      "buildings": 63,
+      "footprintM2": 27482.000000000022,
+      "grossM2": 82446.00000000001,
+      "usableM2": 53728.500000000044,
+      "people": 0,
+      "units": 0,
+      "capacity": 1764,
+      "schoolBelow": 0
+    },
+    "hospital-outpatient-and-ward": {
+      "buildings": 479,
+      "footprintM2": 533592.6944444487,
+      "grossM2": 3554685.3611111124,
+      "usableM2": 2560464,
+      "people": 0,
+      "units": 0,
+      "capacity": 80388,
+      "schoolBelow": 0
+    },
+    "municipal-service": {
+      "buildings": 63,
+      "footprintM2": 24311.000000000025,
+      "grossM2": 72932.99999999997,
+      "usableM2": 45990,
+      "people": 0,
+      "units": 0,
+      "capacity": 315,
+      "schoolBelow": 0
+    },
+    "judicial-public-service": {
+      "buildings": 63,
+      "footprintM2": 24311.000000000025,
+      "grossM2": 72932.99999999997,
+      "usableM2": 45990,
+      "people": 0,
+      "units": 0,
+      "capacity": 315,
+      "schoolBelow": 0
+    },
+    "community-police-service": {
+      "buildings": 63,
+      "footprintM2": 24311.000000000025,
+      "grossM2": 72932.99999999997,
+      "usableM2": 45990,
+      "people": 0,
+      "units": 0,
+      "capacity": 315,
+      "schoolBelow": 0
+    },
+    "finance-service": {
+      "buildings": 83,
+      "footprintM2": 32028.77777777784,
+      "grossM2": 120011.44444444467,
+      "usableM2": 75718,
+      "people": 0,
+      "units": 0,
+      "capacity": 332,
+      "schoolBelow": 0
+    },
+    "public-reception": {
+      "buildings": 63,
+      "footprintM2": 24311.000000000025,
+      "grossM2": 48622.00000000005,
+      "usableM2": 30618,
+      "people": 0,
+      "units": 0,
+      "capacity": 315,
+      "schoolBelow": 0
+    },
+    "civic": {
+      "buildings": 2349,
+      "footprintM2": 906452.9999999978,
+      "grossM2": 2920021.222222225,
+      "usableM2": 1841650,
+      "people": 0,
+      "units": 0,
+      "capacity": 11745,
+      "schoolBelow": 0
+    },
+    "primary-school": {
+      "buildings": 190,
+      "footprintM2": 196523.3333333333,
+      "grossM2": 786093.3333333333,
+      "usableM2": 584693.3333333333,
+      "people": 0,
+      "units": 0,
+      "capacity": 161500,
+      "schoolBelow": 190
+    },
+    "lower-secondary-school": {
+      "buildings": 190,
+      "footprintM2": 196523.3333333333,
+      "grossM2": 786093.3333333333,
+      "usableM2": 584693.3333333333,
+      "people": 0,
+      "units": 0,
+      "capacity": 161500,
+      "schoolBelow": 190
+    },
+    "upper-secondary-school": {
+      "buildings": 189,
+      "footprintM2": 195489,
+      "grossM2": 781956,
+      "usableM2": 581616,
+      "people": 0,
+      "units": 0,
+      "capacity": 160650,
+      "schoolBelow": 189
+    },
+    "airport:city-hall": {
+      "buildings": 20,
+      "footprintM2": 23426.111111111102,
+      "grossM2": 46852.222222222204,
+      "usableM2": 33800,
+      "people": 0,
+      "units": 0,
+      "capacity": 5760,
+      "schoolBelow": 0
+    },
+    "freight-logistics-terminal": {
+      "buildings": 63,
+      "footprintM2": 58147.24999999992,
+      "grossM2": 116294.49999999984,
+      "usableM2": 81270,
+      "people": 0,
+      "units": 0,
+      "capacity": 1512,
+      "schoolBelow": 0
+    },
+    "manufacturing-workshop": {
+      "buildings": 14596,
+      "footprintM2": 19148735.666666683,
+      "grossM2": 56205133.833333395,
+      "usableM2": 41671616,
+      "people": 0,
+      "units": 0,
+      "capacity": 1367160,
+      "schoolBelow": 0
+    },
+    "office": {
+      "buildings": 42898,
+      "footprintM2": 27635844.888888866,
+      "grossM2": 76656002.22222264,
+      "usableM2": 53440711.33333333,
+      "people": 0,
+      "units": 0,
+      "capacity": 3365502,
+      "schoolBelow": 0
+    },
+    "university": {
+      "buildings": 329,
+      "footprintM2": 261847.44444444415,
+      "grossM2": 785542.3333333337,
+      "usableM2": 568950.6666666669,
+      "people": 0,
+      "units": 0,
+      "capacity": 72380,
+      "schoolBelow": 0
+    },
+    "masters-institute": {
+      "buildings": 189,
+      "footprintM2": 150423.00000000003,
+      "grossM2": 451269.00000000006,
+      "usableM2": 326844,
+      "people": 0,
+      "units": 0,
+      "capacity": 41580,
+      "schoolBelow": 0
+    },
+    "doctoral-research-institute": {
+      "buildings": 189,
+      "footprintM2": 150423.00000000003,
+      "grossM2": 451269.00000000006,
+      "usableM2": 326844,
+      "people": 0,
+      "units": 0,
+      "capacity": 41580,
+      "schoolBelow": 0
+    },
+    "produce-market-agricultural-service": {
+      "buildings": 118,
+      "footprintM2": 75143.0555555556,
+      "grossM2": 168116.66666666677,
+      "usableM2": 115455,
+      "people": 0,
+      "units": 0,
+      "capacity": 2832,
+      "schoolBelow": 0
+    },
+    "fire-rescue-public-service": {
+      "buildings": 63,
+      "footprintM2": 45109.750000000044,
+      "grossM2": 90219.50000000009,
+      "usableM2": 60480,
+      "people": 0,
+      "units": 0,
+      "capacity": 378,
+      "schoolBelow": 0
+    },
+    "construction-service": {
+      "buildings": 63,
+      "footprintM2": 25297.999999999967,
+      "grossM2": 75893.99999999999,
+      "usableM2": 48436.50000000004,
+      "people": 0,
+      "units": 0,
+      "capacity": 2079,
+      "schoolBelow": 0
+    },
+    "housing:tower": {
+      "buildings": 68982,
+      "footprintM2": 30403576.6666664,
+      "grossM2": 683846834.8888917,
+      "usableM2": 283011660.4444515,
+      "people": 7334068,
+      "units": 3908800,
+      "capacity": 0,
+      "schoolBelow": 0
+    },
+    "food-retail-production": {
+      "buildings": 77,
+      "footprintM2": 22629.44444444447,
+      "grossM2": 46728.333333333394,
+      "usableM2": 27194,
+      "people": 0,
+      "units": 0,
+      "capacity": 616,
+      "schoolBelow": 0
+    },
+    "housing:midrise": {
+      "buildings": 228769,
+      "footprintM2": 101349990.88889055,
+      "grossM2": 608098506.2222208,
+      "usableM2": 399204372.88888186,
+      "people": 10366224,
+      "units": 5490440,
+      "capacity": 0,
+      "schoolBelow": 0
+    },
+    "water-works": {
+      "buildings": 502,
+      "footprintM2": 218983.5555555551,
+      "grossM2": 218983.5555555551,
+      "usableM2": 142317,
+      "people": 0,
+      "units": 0,
+      "capacity": 6024,
+      "schoolBelow": 0
+    },
+    "vocational-school": {
+      "buildings": 315,
+      "footprintM2": 226345.00000000035,
+      "grossM2": 679034.9999999999,
+      "usableM2": 487620,
+      "people": 0,
+      "units": 0,
+      "capacity": 37800,
+      "schoolBelow": 0
+    },
+    "substation": {
+      "buildings": 1302,
+      "footprintM2": 567961.3333333347,
+      "grossM2": 567961.3333333347,
+      "usableM2": 369117,
+      "people": 0,
+      "units": 0,
+      "capacity": 15624,
+      "schoolBelow": 0
+    },
+    "sewer": {
+      "buildings": 744,
+      "footprintM2": 324549.33333333366,
+      "grossM2": 324549.33333333366,
+      "usableM2": 210924,
+      "people": 0,
+      "units": 0,
+      "capacity": 8928,
+      "schoolBelow": 0
+    },
+    "sports": {
+      "buildings": 1574,
+      "footprintM2": 2329213.9444444403,
+      "grossM2": 2329213.9444444403,
+      "usableM2": 1819544,
+      "people": 0,
+      "units": 0,
+      "capacity": 62960,
+      "schoolBelow": 0
+    },
+    "multi-tenant-shopping-centre": {
+      "buildings": 156,
+      "footprintM2": 205967.66666666674,
+      "grossM2": 764456.9166666669,
+      "usableM2": 555840,
+      "people": 0,
+      "units": 0,
+      "capacity": 94860,
+      "schoolBelow": 0
+    },
+    "terminal": {
+      "buildings": 98,
+      "footprintM2": 114787.94444444466,
+      "grossM2": 229575.8888888893,
+      "usableM2": 165620,
+      "people": 0,
+      "units": 0,
+      "capacity": 28224,
+      "schoolBelow": 0
+    },
+    "supermarket": {
+      "buildings": 2371,
+      "footprintM2": 1559656.9722222183,
+      "grossM2": 1559656.9722222183,
+      "usableM2": 1071692,
+      "people": 0,
+      "units": 0,
+      "capacity": 132776,
+      "schoolBelow": 0
+    },
+    "culture": {
+      "buildings": 1472,
+      "footprintM2": 1104327.111111113,
+      "grossM2": 2215406.222222226,
+      "usableM2": 1610130,
+      "people": 0,
+      "units": 0,
+      "capacity": 238464,
+      "schoolBelow": 0
+    },
+    "terminal:city-hall": {
+      "buildings": 10,
+      "footprintM2": 11713.055555555555,
+      "grossM2": 23426.11111111111,
+      "usableM2": 16900,
+      "people": 0,
+      "units": 0,
+      "capacity": 2880,
+      "schoolBelow": 0
+    },
+    "lodging": {
+      "buildings": 52,
+      "footprintM2": 16062.222222222215,
+      "grossM2": 40464.44444444444,
+      "usableM2": 23713.333333333343,
+      "people": 0,
+      "units": 0,
+      "capacity": 624,
+      "schoolBelow": 0
+    },
+    "public-library": {
+      "buildings": 15,
+      "footprintM2": 8458.333333333332,
+      "grossM2": 33833.333333333336,
+      "usableM2": 23339.999999999996,
+      "people": 0,
+      "units": 0,
+      "capacity": 1710,
+      "schoolBelow": 0
+    },
+    "kindergarten": {
+      "buildings": 20,
+      "footprintM2": 8031.111111111112,
+      "grossM2": 28912.00000000001,
+      "usableM2": 18433.333333333332,
+      "people": 0,
+      "units": 0,
+      "capacity": 720,
+      "schoolBelow": 0
+    },
+    "bus-terminal": {
+      "buildings": 1,
+      "footprintM2": 520.1388888888889,
+      "grossM2": 1040.2777777777778,
+      "usableM2": 680.1666666666667,
+      "people": 0,
+      "units": 0,
+      "capacity": 68,
+      "schoolBelow": 0
+    },
+    "postal-service": {
+      "buildings": 1,
+      "footprintM2": 385.8888888888889,
+      "grossM2": 771.7777777777778,
+      "usableM2": 486,
+      "people": 0,
+      "units": 0,
+      "capacity": 5,
+      "schoolBelow": 0
+    },
+    "pharmacy": {
+      "buildings": 16,
+      "footprintM2": 6174.222222222221,
+      "grossM2": 18522.666666666664,
+      "usableM2": 11680,
+      "people": 0,
+      "units": 0,
+      "capacity": 80,
+      "schoolBelow": 0
+    },
+    "institutional-assembly": {
+      "buildings": 1,
+      "footprintM2": 385.8888888888889,
+      "grossM2": 771.7777777777778,
+      "usableM2": 486,
+      "people": 0,
+      "units": 0,
+      "capacity": 5,
+      "schoolBelow": 0
+    },
+    "institutional-government": {
+      "buildings": 1,
+      "footprintM2": 385.8888888888889,
+      "grossM2": 771.7777777777778,
+      "usableM2": 486,
+      "people": 0,
+      "units": 0,
+      "capacity": 5,
+      "schoolBelow": 0
+    },
+    "institutional-president": {
+      "buildings": 1,
+      "footprintM2": 385.8888888888889,
+      "grossM2": 771.7777777777778,
+      "usableM2": 486,
+      "people": 0,
+      "units": 0,
+      "capacity": 5,
+      "schoolBelow": 0
+    },
+    "research-centre": {
+      "buildings": 4,
+      "footprintM2": 2255.5555555555557,
+      "grossM2": 6766.666666666667,
+      "usableM2": 4645.333333333333,
+      "people": 0,
+      "units": 0,
+      "capacity": 176,
+      "schoolBelow": 0
+    },
+    "learning-centre": {
+      "buildings": 469,
+      "footprintM2": 191925.22222222228,
+      "grossM2": 1194928.8888888892,
+      "usableM2": 762467.9999999998,
+      "people": 0,
+      "units": 0,
+      "capacity": 28140,
+      "schoolBelow": 0
+    },
+    "industrial-support": {
+      "buildings": 22,
+      "footprintM2": 11946.611111111106,
+      "grossM2": 44528.277777777796,
+      "usableM2": 27552,
+      "people": 0,
+      "units": 0,
+      "capacity": 574,
+      "schoolBelow": 0
+    },
+    "clinical-lab": {
+      "buildings": 19,
+      "footprintM2": 7331.888888888887,
+      "grossM2": 21995.666666666668,
+      "usableM2": 13870,
+      "people": 0,
+      "units": 0,
+      "capacity": 95,
+      "schoolBelow": 0
+    },
+    "freight-dispatch": {
+      "buildings": 31,
+      "footprintM2": 12189.027777777785,
+      "grossM2": 45610.55555555558,
+      "usableM2": 27840,
+      "people": 0,
+      "units": 0,
+      "capacity": 812,
+      "schoolBelow": 0
+    }
+  },
+  "examples": [
+    {
+      "id": "district-33-4",
+      "district": "YD-BC-01-D01",
+      "type": "hospital-outpatient-and-ward",
+      "status": "larger-envelope-shape-only",
+      "old": [
+        1348,
+        476,
+        8
+      ],
+      "target": [
+        1964,
+        860
+      ],
+      "block": [
+        16750,
+        7453,
+        3,
+        2,
+        0
+      ]
+    },
+    {
+      "id": "xlb-yd-bc-01-main-0001-4a1",
+      "district": "YD-BC-01-D01",
+      "type": "multi-tenant-shopping-centre",
+      "status": "larger-envelope-shape-only",
+      "old": [
+        1276,
+        596,
+        4
+      ],
+      "target": [
+        2436,
+        1076
+      ],
+      "block": [
+        16747,
+        7527,
+        3,
+        2,
+        0
+      ]
+    },
+    {
+      "id": "xlb-yd-bc-01-main-0001-4cd",
+      "district": "YD-BC-01-D01",
+      "type": "multi-tenant-shopping-centre",
+      "status": "campus-or-relocation-required",
+      "old": [
+        1276,
+        596,
+        3
+      ],
+      "target": [
+        2436,
+        1076
+      ],
+      "block": [
+        16735,
+        7509,
+        3,
+        2,
+        0
+      ]
+    },
+    {
+      "id": "xlb-yd-bc-04-town-0008-1",
+      "district": "YD-BC-04-D03",
+      "type": "hospital-outpatient-and-ward",
+      "status": "larger-envelope-shape-only",
+      "old": [
+        1348,
+        476,
+        3
+      ],
+      "target": [
+        1964,
+        860
+      ],
+      "block": [
+        17792,
+        11038,
+        2,
+        3,
+        1
+      ]
+    },
+    {
+      "id": "district-52-4",
+      "district": "YD-CG-01-D01",
+      "type": "hospital-outpatient-and-ward",
+      "status": "larger-envelope-shape-only",
+      "old": [
+        1348,
+        476,
+        9
+      ],
+      "target": [
+        1964,
+        860
+      ],
+      "block": [
+        14302,
+        3123,
+        2,
+        3,
+        1
+      ]
+    },
+    {
+      "id": "xlb-yd-cg-01-main-0001-446",
+      "district": "YD-CG-01-D01",
+      "type": "multi-tenant-shopping-centre",
+      "status": "larger-envelope-shape-only",
+      "old": [
+        1276,
+        596,
+        4
+      ],
+      "target": [
+        2436,
+        1076
+      ],
+      "block": [
+        14326,
+        3090,
+        2,
+        3,
+        1
+      ]
+    },
+    {
+      "id": "xlb-yd-fy-01-main-0001-3mg",
+      "district": "YD-FY-01-D01",
+      "type": "multi-tenant-shopping-centre",
+      "status": "campus-or-relocation-required",
+      "old": [
+        1276,
+        596,
+        4
+      ],
+      "target": [
+        2436,
+        1076
+      ],
+      "block": [
+        12037,
+        17816,
+        3,
+        2,
+        0
+      ]
+    },
+    {
+      "id": "xlb-yd-fy-01-main-0001-3o0",
+      "district": "YD-FY-01-D01",
+      "type": "multi-tenant-shopping-centre",
+      "status": "larger-envelope-shape-only",
+      "old": [
+        1276,
+        596,
+        4
+      ],
+      "target": [
+        2436,
+        1076
+      ],
+      "block": [
+        12127,
+        17806,
+        3,
+        2,
+        0
+      ]
+    },
+    {
+      "id": "xlb-yd-jc-01-main-0001-4n2",
+      "district": "YD-JC-01-D01",
+      "type": "multi-tenant-shopping-centre",
+      "status": "campus-or-relocation-required",
+      "old": [
+        1276,
+        596,
+        4
+      ],
+      "target": [
+        2436,
+        1076
+      ],
+      "block": [
+        17251,
+        17038,
+        3,
+        2,
+        0
+      ]
+    },
+    {
+      "id": "xlb-yd-ql-01-main-0001-bh",
+      "district": "YD-QL-01-D01",
+      "type": "hospital-outpatient-and-ward",
+      "status": "station-or-terminal-specialist",
+      "old": [
+        1348,
+        476,
+        8
+      ],
+      "target": [
+        1964,
+        860
+      ],
+      "block": [
+        4887,
+        7689,
+        3,
+        2,
+        0
+      ]
+    },
+    {
+      "id": "road-965959729",
+      "district": "YD-XL-XLC-YX",
+      "type": "multi-tenant-shopping-centre",
+      "status": "station-or-terminal-specialist",
+      "old": [
+        1276,
+        596,
+        4
+      ],
+      "target": [
+        2436,
+        1076
+      ],
+      "block": [
+        9329,
+        11591,
+        2,
+        3,
+        1
+      ]
+    },
+    {
+      "id": "xlb-yd-yl-01-main-0001-8p",
+      "district": "YD-YL-01-D01",
+      "type": "hospital-outpatient-and-ward",
+      "status": "station-or-terminal-specialist",
+      "old": [
+        1348,
+        476,
+        8
+      ],
+      "target": [
+        1964,
+        860
+      ],
+      "block": [
+        10277,
+        6812,
+        3,
+        2,
+        0
+      ]
+    },
+    {
+      "id": "district-36-4",
+      "district": "YD-BC-04-D01",
+      "type": "hospital-outpatient-and-ward",
+      "status": "station-or-terminal-specialist",
+      "old": [
+        1348,
+        476,
+        4
+      ],
+      "target": [
+        1964,
+        860
+      ],
+      "block": [
+        17531,
+        9089,
+        2,
+        3,
+        1
+      ]
+    },
+    {
+      "id": "xlb-yd-cg-04-main-0001-ro",
+      "district": "YD-CG-04-D01",
+      "type": "multi-tenant-shopping-centre",
+      "status": "station-or-terminal-specialist",
+      "old": [
+        1276,
+        596,
+        2
+      ],
+      "target": [
+        2436,
+        1076
+      ],
+      "block": [
+        17379,
+        3298,
+        3,
+        2,
+        0
+      ]
+    },
+    {
+      "id": "xlb-yd-fy-03-main-0001-p9",
+      "district": "YD-FY-03-D01",
+      "type": "multi-tenant-shopping-centre",
+      "status": "station-or-terminal-specialist",
+      "old": [
+        1276,
+        596,
+        4
+      ],
+      "target": [
+        2436,
+        1076
+      ],
+      "block": [
+        13253,
+        16108,
+        3,
+        2,
+        0
+      ]
+    }
+  ],
+  "districts": [
+    {
+      "id": "YD-BC-01-D01",
+      "building": 24913,
+      "housing": 22939,
+      "services": 1974,
+      "target": 11,
+      "changedBlocks": 11,
+      "schoolRatioBelow": 83,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 8,
+        "campus-or-relocation-required": 3
+      }
+    },
+    {
+      "id": "YD-BC-01-D02",
+      "building": 21348,
+      "housing": 21033,
+      "services": 315,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 11,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-BC-01-D03",
+      "building": 16804,
+      "housing": 16582,
+      "services": 222,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 8,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-BC-01-D04",
+      "building": 16249,
+      "housing": 16014,
+      "services": 235,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 9,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-BC-01-D05",
+      "building": 11110,
+      "housing": 10955,
+      "services": 155,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-BC-01-D06",
+      "building": 14724,
+      "housing": 14394,
+      "services": 330,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 13,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-BC-02-D01",
+      "building": 8964,
+      "housing": 8548,
+      "services": 416,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 17,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-BC-02-D02",
+      "building": 9829,
+      "housing": 9717,
+      "services": 112,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-BC-02-D03",
+      "building": 9867,
+      "housing": 9758,
+      "services": 109,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-BC-02-D04",
+      "building": 10247,
+      "housing": 10132,
+      "services": 115,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-BC-02-D05",
+      "building": 7480,
+      "housing": 7394,
+      "services": 86,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 4,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-BC-03-D01",
+      "building": 8646,
+      "housing": 8252,
+      "services": 394,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 20,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-BC-03-D02",
+      "building": 8902,
+      "housing": 8808,
+      "services": 94,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 4,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-BC-03-D03",
+      "building": 8426,
+      "housing": 8329,
+      "services": 97,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 4,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-BC-03-D04",
+      "building": 6080,
+      "housing": 6013,
+      "services": 67,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 3,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-BC-03-D05",
+      "building": 7367,
+      "housing": 7272,
+      "services": 95,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 4,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-BC-04-D01",
+      "building": 4653,
+      "housing": 4338,
+      "services": 315,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 12,
+      "shapeRisk": {
+        "station-or-terminal-specialist": 1
+      }
+    },
+    {
+      "id": "YD-BC-04-D02",
+      "building": 5037,
+      "housing": 4983,
+      "services": 54,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 2,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-BC-04-D03",
+      "building": 3589,
+      "housing": 3548,
+      "services": 41,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 2,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-BC-04-D04",
+      "building": 3927,
+      "housing": 3887,
+      "services": 40,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 2,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-CG-01-D01",
+      "building": 71861,
+      "housing": 66595,
+      "services": 5266,
+      "target": 28,
+      "changedBlocks": 28,
+      "schoolRatioBelow": 237,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 28
+      }
+    },
+    {
+      "id": "YD-CG-01-D02",
+      "building": 20376,
+      "housing": 19984,
+      "services": 392,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 15,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-CG-01-D03",
+      "building": 21932,
+      "housing": 21533,
+      "services": 399,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 16,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-CG-01-D04",
+      "building": 21889,
+      "housing": 21549,
+      "services": 340,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 13,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-CG-01-D05",
+      "building": 24261,
+      "housing": 23785,
+      "services": 476,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 18,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-CG-01-D06",
+      "building": 18039,
+      "housing": 17776,
+      "services": 263,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 10,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-CG-02-D01",
+      "building": 28700,
+      "housing": 27091,
+      "services": 1609,
+      "target": 8,
+      "changedBlocks": 8,
+      "schoolRatioBelow": 70,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 6,
+        "campus-or-relocation-required": 2
+      }
+    },
+    {
+      "id": "YD-CG-02-D02",
+      "building": 18971,
+      "housing": 18732,
+      "services": 239,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 9,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-CG-02-D03",
+      "building": 18271,
+      "housing": 18061,
+      "services": 210,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 8,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-CG-02-D04",
+      "building": 16333,
+      "housing": 16145,
+      "services": 188,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 8,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-CG-02-D05",
+      "building": 17810,
+      "housing": 17572,
+      "services": 238,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 9,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-CG-03-D01",
+      "building": 19834,
+      "housing": 18563,
+      "services": 1271,
+      "target": 7,
+      "changedBlocks": 7,
+      "schoolRatioBelow": 53,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 7
+      }
+    },
+    {
+      "id": "YD-CG-03-D02",
+      "building": 23162,
+      "housing": 22745,
+      "services": 417,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 16,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-CG-03-D03",
+      "building": 15262,
+      "housing": 15089,
+      "services": 173,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 7,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-CG-03-D04",
+      "building": 19196,
+      "housing": 18977,
+      "services": 219,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 8,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-CG-03-D05",
+      "building": 13825,
+      "housing": 13643,
+      "services": 182,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 7,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-CG-04-D01",
+      "building": 17152,
+      "housing": 16530,
+      "services": 622,
+      "target": 4,
+      "changedBlocks": 4,
+      "schoolRatioBelow": 25,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 3,
+        "station-or-terminal-specialist": 1
+      }
+    },
+    {
+      "id": "YD-CG-04-D02",
+      "building": 22317,
+      "housing": 22049,
+      "services": 268,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 10,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-CG-04-D03",
+      "building": 18663,
+      "housing": 18453,
+      "services": 210,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 8,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-CG-04-D04",
+      "building": 15973,
+      "housing": 15805,
+      "services": 168,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 7,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-CG-05-D01",
+      "building": 17400,
+      "housing": 16771,
+      "services": 629,
+      "target": 3,
+      "changedBlocks": 3,
+      "schoolRatioBelow": 24,
+      "shapeRisk": {
+        "station-or-terminal-specialist": 2,
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-CG-05-D02",
+      "building": 18087,
+      "housing": 17860,
+      "services": 227,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 8,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-CG-05-D03",
+      "building": 13297,
+      "housing": 13130,
+      "services": 167,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-CG-05-D04",
+      "building": 10980,
+      "housing": 10868,
+      "services": 112,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-CG-06-D01",
+      "building": 7111,
+      "housing": 6762,
+      "services": 349,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 17,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-CG-06-D02",
+      "building": 15439,
+      "housing": 15278,
+      "services": 161,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 7,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-CG-06-D03",
+      "building": 11355,
+      "housing": 11236,
+      "services": 119,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-FY-01-D01",
+      "building": 37244,
+      "housing": 34390,
+      "services": 2854,
+      "target": 14,
+      "changedBlocks": 14,
+      "schoolRatioBelow": 122,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 11,
+        "campus-or-relocation-required": 3
+      }
+    },
+    {
+      "id": "YD-FY-01-D02",
+      "building": 19598,
+      "housing": 19355,
+      "services": 243,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 9,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-FY-01-D03",
+      "building": 13545,
+      "housing": 13388,
+      "services": 157,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-FY-01-D04",
+      "building": 15428,
+      "housing": 15208,
+      "services": 220,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 8,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-FY-01-D05",
+      "building": 23765,
+      "housing": 23340,
+      "services": 425,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 17,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-FY-01-D06",
+      "building": 15952,
+      "housing": 15715,
+      "services": 237,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 9,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-FY-02-D01",
+      "building": 28070,
+      "housing": 27087,
+      "services": 983,
+      "target": 6,
+      "changedBlocks": 6,
+      "schoolRatioBelow": 43,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 6
+      }
+    },
+    {
+      "id": "YD-FY-02-D02",
+      "building": 16447,
+      "housing": 16259,
+      "services": 188,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 7,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-FY-02-D03",
+      "building": 16435,
+      "housing": 16263,
+      "services": 172,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 7,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-FY-02-D04",
+      "building": 13661,
+      "housing": 13518,
+      "services": 143,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-FY-02-D05",
+      "building": 14351,
+      "housing": 14172,
+      "services": 179,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 7,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-FY-03-D01",
+      "building": 14461,
+      "housing": 13959,
+      "services": 502,
+      "target": 3,
+      "changedBlocks": 3,
+      "schoolRatioBelow": 20,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 2,
+        "station-or-terminal-specialist": 1
+      }
+    },
+    {
+      "id": "YD-FY-03-D02",
+      "building": 9783,
+      "housing": 9681,
+      "services": 102,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 4,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-FY-03-D03",
+      "building": 15632,
+      "housing": 15472,
+      "services": 160,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 7,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-FY-03-D04",
+      "building": 11827,
+      "housing": 11702,
+      "services": 125,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-FY-03-D05",
+      "building": 9121,
+      "housing": 9019,
+      "services": 102,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 4,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-FY-04-D01",
+      "building": 11514,
+      "housing": 11048,
+      "services": 466,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 19,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-FY-04-D02",
+      "building": 18901,
+      "housing": 18697,
+      "services": 204,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 8,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-FY-04-D03",
+      "building": 13959,
+      "housing": 13781,
+      "services": 178,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 7,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-FY-04-D04",
+      "building": 11728,
+      "housing": 11597,
+      "services": 131,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-FY-05-D01",
+      "building": 4663,
+      "housing": 4384,
+      "services": 279,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 12,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-FY-05-D02",
+      "building": 6973,
+      "housing": 6906,
+      "services": 67,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 3,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-FY-05-D03",
+      "building": 5975,
+      "housing": 5915,
+      "services": 60,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 3,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-FY-05-D04",
+      "building": 7057,
+      "housing": 6985,
+      "services": 72,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 3,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-HT-01-D01",
+      "building": 69397,
+      "housing": 64263,
+      "services": 5134,
+      "target": 27,
+      "changedBlocks": 27,
+      "schoolRatioBelow": 232,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 27
+      }
+    },
+    {
+      "id": "YD-HT-01-D02",
+      "building": 27213,
+      "housing": 26856,
+      "services": 357,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 14,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-HT-01-D03",
+      "building": 30560,
+      "housing": 30106,
+      "services": 454,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 16,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-HT-01-D04",
+      "building": 25881,
+      "housing": 25401,
+      "services": 480,
+      "target": 2,
+      "changedBlocks": 2,
+      "schoolRatioBelow": 19,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 2
+      }
+    },
+    {
+      "id": "YD-HT-01-D05",
+      "building": 28056,
+      "housing": 27630,
+      "services": 426,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 16,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-HT-01-D06",
+      "building": 28857,
+      "housing": 28367,
+      "services": 490,
+      "target": 2,
+      "changedBlocks": 2,
+      "schoolRatioBelow": 19,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 2
+      }
+    },
+    {
+      "id": "YD-HT-02-D01",
+      "building": 26842,
+      "housing": 25318,
+      "services": 1524,
+      "target": 8,
+      "changedBlocks": 8,
+      "schoolRatioBelow": 67,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 6,
+        "campus-or-relocation-required": 2
+      }
+    },
+    {
+      "id": "YD-HT-02-D02",
+      "building": 26866,
+      "housing": 26550,
+      "services": 316,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 12,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-HT-02-D03",
+      "building": 21069,
+      "housing": 20841,
+      "services": 228,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 9,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-HT-02-D04",
+      "building": 17095,
+      "housing": 16922,
+      "services": 173,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 7,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-HT-02-D05",
+      "building": 13796,
+      "housing": 13634,
+      "services": 162,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-HT-03-D01",
+      "building": 21900,
+      "housing": 20506,
+      "services": 1394,
+      "target": 7,
+      "changedBlocks": 7,
+      "schoolRatioBelow": 57,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 6,
+        "station-or-terminal-specialist": 1
+      }
+    },
+    {
+      "id": "YD-HT-03-D02",
+      "building": 18804,
+      "housing": 18569,
+      "services": 235,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 9,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-HT-03-D03",
+      "building": 12735,
+      "housing": 12571,
+      "services": 164,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-HT-03-D04",
+      "building": 13917,
+      "housing": 13770,
+      "services": 147,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-HT-03-D05",
+      "building": 13900,
+      "housing": 13723,
+      "services": 177,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 7,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-HT-04-D01",
+      "building": 15353,
+      "housing": 14792,
+      "services": 561,
+      "target": 3,
+      "changedBlocks": 3,
+      "schoolRatioBelow": 25,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 2,
+        "campus-or-relocation-required": 1
+      }
+    },
+    {
+      "id": "YD-HT-04-D02",
+      "building": 21211,
+      "housing": 20961,
+      "services": 250,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 10,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-HT-04-D03",
+      "building": 19312,
+      "housing": 19066,
+      "services": 246,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 9,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-HT-04-D04",
+      "building": 13360,
+      "housing": 13181,
+      "services": 179,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 7,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-HT-05-D01",
+      "building": 14727,
+      "housing": 14214,
+      "services": 513,
+      "target": 2,
+      "changedBlocks": 2,
+      "schoolRatioBelow": 19,
+      "shapeRisk": {
+        "station-or-terminal-specialist": 1,
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-HT-05-D02",
+      "building": 19303,
+      "housing": 19088,
+      "services": 215,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 8,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-HT-05-D03",
+      "building": 18167,
+      "housing": 17962,
+      "services": 205,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 8,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-HT-05-D04",
+      "building": 12520,
+      "housing": 12387,
+      "services": 133,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-HT-06-D01",
+      "building": 8624,
+      "housing": 8280,
+      "services": 344,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 13,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-HT-06-D02",
+      "building": 13837,
+      "housing": 13698,
+      "services": 139,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-HT-06-D03",
+      "building": 11037,
+      "housing": 10926,
+      "services": 111,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JC-01-D01",
+      "building": 47777,
+      "housing": 44323,
+      "services": 3454,
+      "target": 17,
+      "changedBlocks": 17,
+      "schoolRatioBelow": 145,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 13,
+        "campus-or-relocation-required": 4
+      }
+    },
+    {
+      "id": "YD-JC-01-D02",
+      "building": 17790,
+      "housing": 17557,
+      "services": 233,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 9,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JC-01-D03",
+      "building": 19305,
+      "housing": 19082,
+      "services": 223,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 9,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JC-01-D04",
+      "building": 18638,
+      "housing": 18383,
+      "services": 255,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 9,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JC-01-D05",
+      "building": 18213,
+      "housing": 17959,
+      "services": 254,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 10,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JC-01-D06",
+      "building": 13686,
+      "housing": 13517,
+      "services": 169,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 7,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JC-02-D01",
+      "building": 22890,
+      "housing": 21556,
+      "services": 1334,
+      "target": 8,
+      "changedBlocks": 8,
+      "schoolRatioBelow": 60,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 8
+      }
+    },
+    {
+      "id": "YD-JC-02-D02",
+      "building": 18740,
+      "housing": 18516,
+      "services": 224,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 8,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JC-02-D03",
+      "building": 21070,
+      "housing": 20779,
+      "services": 291,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 11,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JC-02-D04",
+      "building": 17079,
+      "housing": 16830,
+      "services": 249,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 9,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JC-02-D05",
+      "building": 12902,
+      "housing": 12715,
+      "services": 187,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 7,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JC-03-D01",
+      "building": 15865,
+      "housing": 14720,
+      "services": 1145,
+      "target": 6,
+      "changedBlocks": 6,
+      "schoolRatioBelow": 48,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 5,
+        "campus-or-relocation-required": 1
+      }
+    },
+    {
+      "id": "YD-JC-03-D02",
+      "building": 19796,
+      "housing": 19561,
+      "services": 235,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 9,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JC-03-D03",
+      "building": 18676,
+      "housing": 18372,
+      "services": 304,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 12,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JC-03-D04",
+      "building": 13185,
+      "housing": 13038,
+      "services": 147,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JC-03-D05",
+      "building": 8893,
+      "housing": 8783,
+      "services": 110,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 4,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JC-04-D01",
+      "building": 15172,
+      "housing": 14638,
+      "services": 534,
+      "target": 2,
+      "changedBlocks": 2,
+      "schoolRatioBelow": 19,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1,
+        "station-or-terminal-specialist": 1
+      }
+    },
+    {
+      "id": "YD-JC-04-D02",
+      "building": 22307,
+      "housing": 22075,
+      "services": 232,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 9,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JC-04-D03",
+      "building": 19029,
+      "housing": 18821,
+      "services": 208,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 8,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JC-04-D04",
+      "building": 15447,
+      "housing": 15276,
+      "services": 171,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 7,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JC-05-D01",
+      "building": 14380,
+      "housing": 13855,
+      "services": 525,
+      "target": 2,
+      "changedBlocks": 2,
+      "schoolRatioBelow": 22,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1,
+        "station-or-terminal-specialist": 1
+      }
+    },
+    {
+      "id": "YD-JC-05-D02",
+      "building": 15129,
+      "housing": 14959,
+      "services": 170,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 7,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JC-05-D03",
+      "building": 14817,
+      "housing": 14654,
+      "services": 163,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 7,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JC-05-D04",
+      "building": 13799,
+      "housing": 13651,
+      "services": 148,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JC-06-D01",
+      "building": 5375,
+      "housing": 5035,
+      "services": 340,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 15,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JC-06-D02",
+      "building": 12124,
+      "housing": 12003,
+      "services": 121,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JC-06-D03",
+      "building": 9329,
+      "housing": 9231,
+      "services": 98,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 4,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JH-01-D01",
+      "building": 54998,
+      "housing": 50877,
+      "services": 4121,
+      "target": 21,
+      "changedBlocks": 21,
+      "schoolRatioBelow": 185,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 21
+      }
+    },
+    {
+      "id": "YD-JH-01-D02",
+      "building": 27249,
+      "housing": 26869,
+      "services": 380,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 14,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JH-01-D03",
+      "building": 26179,
+      "housing": 25710,
+      "services": 469,
+      "target": 2,
+      "changedBlocks": 2,
+      "schoolRatioBelow": 20,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 2
+      }
+    },
+    {
+      "id": "YD-JH-01-D04",
+      "building": 28118,
+      "housing": 27553,
+      "services": 565,
+      "target": 2,
+      "changedBlocks": 2,
+      "schoolRatioBelow": 22,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 2
+      }
+    },
+    {
+      "id": "YD-JH-01-D05",
+      "building": 25230,
+      "housing": 24752,
+      "services": 478,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 18,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JH-01-D06",
+      "building": 16909,
+      "housing": 16643,
+      "services": 266,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 10,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JH-02-D01",
+      "building": 30979,
+      "housing": 29950,
+      "services": 1029,
+      "target": 6,
+      "changedBlocks": 6,
+      "schoolRatioBelow": 44,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 5,
+        "campus-or-relocation-required": 1
+      }
+    },
+    {
+      "id": "YD-JH-02-D02",
+      "building": 17850,
+      "housing": 17646,
+      "services": 204,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 8,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JH-02-D03",
+      "building": 19297,
+      "housing": 18999,
+      "services": 298,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 13,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JH-02-D04",
+      "building": 11789,
+      "housing": 11659,
+      "services": 130,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JH-02-D05",
+      "building": 12905,
+      "housing": 12760,
+      "services": 145,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JH-03-D01",
+      "building": 15107,
+      "housing": 14548,
+      "services": 559,
+      "target": 3,
+      "changedBlocks": 3,
+      "schoolRatioBelow": 22,
+      "shapeRisk": {
+        "station-or-terminal-specialist": 1,
+        "larger-envelope-shape-only": 2
+      }
+    },
+    {
+      "id": "YD-JH-03-D02",
+      "building": 15963,
+      "housing": 15769,
+      "services": 194,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 7,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JH-03-D03",
+      "building": 16627,
+      "housing": 16437,
+      "services": 190,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 7,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JH-03-D04",
+      "building": 11178,
+      "housing": 11050,
+      "services": 128,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JH-03-D05",
+      "building": 12049,
+      "housing": 11886,
+      "services": 163,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JH-04-D01",
+      "building": 14679,
+      "housing": 14186,
+      "services": 493,
+      "target": 2,
+      "changedBlocks": 2,
+      "schoolRatioBelow": 18,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 2
+      }
+    },
+    {
+      "id": "YD-JH-04-D02",
+      "building": 19655,
+      "housing": 19462,
+      "services": 193,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 8,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JH-04-D03",
+      "building": 19909,
+      "housing": 19703,
+      "services": 206,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 8,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JH-04-D04",
+      "building": 12260,
+      "housing": 12137,
+      "services": 123,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JH-05-D01",
+      "building": 5305,
+      "housing": 4979,
+      "services": 326,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 16,
+      "shapeRisk": {
+        "station-or-terminal-specialist": 1
+      }
+    },
+    {
+      "id": "YD-JH-05-D02",
+      "building": 6698,
+      "housing": 6622,
+      "services": 76,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 3,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JH-05-D03",
+      "building": 9001,
+      "housing": 8908,
+      "services": 93,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 4,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-JH-05-D04",
+      "building": 6607,
+      "housing": 6531,
+      "services": 76,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 3,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-QL-01-D01",
+      "building": 46322,
+      "housing": 42951,
+      "services": 3371,
+      "target": 17,
+      "changedBlocks": 17,
+      "schoolRatioBelow": 143,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 13,
+        "station-or-terminal-specialist": 1,
+        "campus-or-relocation-required": 3
+      }
+    },
+    {
+      "id": "YD-QL-01-D02",
+      "building": 21169,
+      "housing": 20847,
+      "services": 322,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 12,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-QL-01-D03",
+      "building": 24656,
+      "housing": 24345,
+      "services": 311,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 12,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-QL-01-D04",
+      "building": 17094,
+      "housing": 16859,
+      "services": 235,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 9,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-QL-01-D05",
+      "building": 26435,
+      "housing": 25999,
+      "services": 436,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 16,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-QL-01-D06",
+      "building": 17190,
+      "housing": 16944,
+      "services": 246,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 9,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-QL-02-D01",
+      "building": 13313,
+      "housing": 12451,
+      "services": 862,
+      "target": 5,
+      "changedBlocks": 5,
+      "schoolRatioBelow": 37,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 5
+      }
+    },
+    {
+      "id": "YD-QL-02-D02",
+      "building": 16412,
+      "housing": 16207,
+      "services": 205,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 8,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-QL-02-D03",
+      "building": 15171,
+      "housing": 14990,
+      "services": 181,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 7,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-QL-02-D04",
+      "building": 17898,
+      "housing": 17617,
+      "services": 281,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 11,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-QL-02-D05",
+      "building": 13819,
+      "housing": 13676,
+      "services": 143,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-QL-03-D01",
+      "building": 13079,
+      "housing": 12575,
+      "services": 504,
+      "target": 3,
+      "changedBlocks": 3,
+      "schoolRatioBelow": 20,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 2,
+        "campus-or-relocation-required": 1
+      }
+    },
+    {
+      "id": "YD-QL-03-D02",
+      "building": 14666,
+      "housing": 14488,
+      "services": 178,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 7,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-QL-03-D03",
+      "building": 11989,
+      "housing": 11827,
+      "services": 162,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-QL-03-D04",
+      "building": 12994,
+      "housing": 12854,
+      "services": 140,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-QL-03-D05",
+      "building": 9806,
+      "housing": 9692,
+      "services": 114,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-QL-04-D01",
+      "building": 13278,
+      "housing": 12772,
+      "services": 506,
+      "target": 2,
+      "changedBlocks": 2,
+      "schoolRatioBelow": 20,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 2
+      }
+    },
+    {
+      "id": "YD-QL-04-D02",
+      "building": 12929,
+      "housing": 12797,
+      "services": 132,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-QL-04-D03",
+      "building": 12033,
+      "housing": 11903,
+      "services": 130,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-QL-04-D04",
+      "building": 10085,
+      "housing": 9972,
+      "services": 113,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-QL-05-D01",
+      "building": 3893,
+      "housing": 3615,
+      "services": 278,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 13,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-QL-05-D02",
+      "building": 8503,
+      "housing": 8422,
+      "services": 81,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 4,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-QL-05-D03",
+      "building": 7044,
+      "housing": 6970,
+      "services": 74,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 3,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-QL-05-D04",
+      "building": 4993,
+      "housing": 4945,
+      "services": 48,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 3,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-SY-01-D01",
+      "building": 23806,
+      "housing": 22118,
+      "services": 1688,
+      "target": 9,
+      "changedBlocks": 9,
+      "schoolRatioBelow": 74,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 9
+      }
+    },
+    {
+      "id": "YD-SY-01-D02",
+      "building": 16680,
+      "housing": 16476,
+      "services": 204,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 8,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-SY-01-D03",
+      "building": 17453,
+      "housing": 17214,
+      "services": 239,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 9,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-SY-01-D04",
+      "building": 15567,
+      "housing": 15303,
+      "services": 264,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 10,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-SY-01-D05",
+      "building": 20676,
+      "housing": 20335,
+      "services": 341,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 13,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-SY-01-D06",
+      "building": 12647,
+      "housing": 12508,
+      "services": 139,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-SY-02-D01",
+      "building": 13369,
+      "housing": 12557,
+      "services": 812,
+      "target": 4,
+      "changedBlocks": 4,
+      "schoolRatioBelow": 33,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 2,
+        "campus-or-relocation-required": 2
+      }
+    },
+    {
+      "id": "YD-SY-02-D02",
+      "building": 13232,
+      "housing": 13084,
+      "services": 148,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-SY-02-D03",
+      "building": 14980,
+      "housing": 14818,
+      "services": 162,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-SY-02-D04",
+      "building": 9955,
+      "housing": 9829,
+      "services": 126,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-SY-02-D05",
+      "building": 9038,
+      "housing": 8936,
+      "services": 102,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 4,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-SY-03-D01",
+      "building": 10102,
+      "housing": 9685,
+      "services": 417,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 16,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-SY-03-D02",
+      "building": 11787,
+      "housing": 11660,
+      "services": 127,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-SY-03-D03",
+      "building": 10715,
+      "housing": 10577,
+      "services": 138,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-SY-03-D04",
+      "building": 10996,
+      "housing": 10857,
+      "services": 139,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-SY-03-D05",
+      "building": 8233,
+      "housing": 8142,
+      "services": 91,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 4,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-SY-04-D01",
+      "building": 10056,
+      "housing": 9641,
+      "services": 415,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 18,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-SY-04-D02",
+      "building": 14155,
+      "housing": 13999,
+      "services": 156,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-SY-04-D03",
+      "building": 13436,
+      "housing": 13314,
+      "services": 122,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-SY-04-D04",
+      "building": 7695,
+      "housing": 7609,
+      "services": 86,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 4,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-SY-05-D01",
+      "building": 3473,
+      "housing": 3205,
+      "services": 268,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 12,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-SY-05-D02",
+      "building": 6374,
+      "housing": 6312,
+      "services": 62,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 3,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-SY-05-D03",
+      "building": 7014,
+      "housing": 6956,
+      "services": 58,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 3,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-SY-05-D04",
+      "building": 4589,
+      "housing": 4536,
+      "services": 53,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 2,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL-02-D01",
+      "building": 24273,
+      "housing": 22882,
+      "services": 1391,
+      "target": 7,
+      "changedBlocks": 7,
+      "schoolRatioBelow": 56,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 6,
+        "campus-or-relocation-required": 1
+      }
+    },
+    {
+      "id": "YD-XL-02-D02",
+      "building": 36949,
+      "housing": 36379,
+      "services": 570,
+      "target": 2,
+      "changedBlocks": 2,
+      "schoolRatioBelow": 23,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 2
+      }
+    },
+    {
+      "id": "YD-XL-02-D03",
+      "building": 23211,
+      "housing": 22914,
+      "services": 297,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 12,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL-02-D04",
+      "building": 22347,
+      "housing": 22100,
+      "services": 247,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 10,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL-02-D05",
+      "building": 22247,
+      "housing": 22027,
+      "services": 220,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 9,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL-03-D01",
+      "building": 24079,
+      "housing": 22627,
+      "services": 1452,
+      "target": 8,
+      "changedBlocks": 8,
+      "schoolRatioBelow": 60,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 8
+      }
+    },
+    {
+      "id": "YD-XL-03-D02",
+      "building": 22655,
+      "housing": 22425,
+      "services": 230,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 9,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL-03-D03",
+      "building": 21477,
+      "housing": 21232,
+      "services": 245,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 9,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL-03-D04",
+      "building": 23135,
+      "housing": 22869,
+      "services": 266,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 10,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL-03-D05",
+      "building": 15609,
+      "housing": 15442,
+      "services": 167,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 7,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL-04-D01",
+      "building": 16933,
+      "housing": 16316,
+      "services": 617,
+      "target": 3,
+      "changedBlocks": 3,
+      "schoolRatioBelow": 23,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 2,
+        "station-or-terminal-specialist": 1
+      }
+    },
+    {
+      "id": "YD-XL-04-D02",
+      "building": 20136,
+      "housing": 19918,
+      "services": 218,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 9,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL-04-D03",
+      "building": 17440,
+      "housing": 17246,
+      "services": 194,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 8,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL-04-D04",
+      "building": 16162,
+      "housing": 15944,
+      "services": 218,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 8,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL-05-D01",
+      "building": 18181,
+      "housing": 17585,
+      "services": 596,
+      "target": 3,
+      "changedBlocks": 3,
+      "schoolRatioBelow": 24,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 3
+      }
+    },
+    {
+      "id": "YD-XL-05-D02",
+      "building": 19299,
+      "housing": 19079,
+      "services": 220,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 9,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL-05-D03",
+      "building": 13483,
+      "housing": 13332,
+      "services": 151,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL-05-D04",
+      "building": 12310,
+      "housing": 12158,
+      "services": 152,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "station-or-terminal-specialist": 1
+      }
+    },
+    {
+      "id": "YD-XL-06-D01",
+      "building": 9608,
+      "housing": 9297,
+      "services": 311,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 16,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL-06-D02",
+      "building": 13468,
+      "housing": 13336,
+      "services": 132,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL-06-D03",
+      "building": 11748,
+      "housing": 11630,
+      "services": 118,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL-XLC-D05",
+      "building": 43100,
+      "housing": 42411,
+      "services": 689,
+      "target": 2,
+      "changedBlocks": 2,
+      "schoolRatioBelow": 26,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 2
+      }
+    },
+    {
+      "id": "YD-XL-XLC-D06",
+      "building": 37637,
+      "housing": 37050,
+      "services": 587,
+      "target": 2,
+      "changedBlocks": 2,
+      "schoolRatioBelow": 24,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 2
+      }
+    },
+    {
+      "id": "YD-XL-XLC-DH",
+      "building": 28676,
+      "housing": 28266,
+      "services": 410,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 16,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL-XLC-NW",
+      "building": 59848,
+      "housing": 58988,
+      "services": 860,
+      "target": 2,
+      "changedBlocks": 2,
+      "schoolRatioBelow": 32,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 2
+      }
+    },
+    {
+      "id": "YD-XL-XLC-SQ",
+      "building": 55153,
+      "housing": 54366,
+      "services": 787,
+      "target": 2,
+      "changedBlocks": 2,
+      "schoolRatioBelow": 29,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 2
+      }
+    },
+    {
+      "id": "YD-XL-XLC-YX",
+      "building": 149435,
+      "housing": 138969,
+      "services": 10466,
+      "target": 53,
+      "changedBlocks": 52,
+      "schoolRatioBelow": 468,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 52,
+        "station-or-terminal-specialist": 1
+      }
+    },
+    {
+      "id": "YD-XL2-01-D01",
+      "building": 32576,
+      "housing": 30155,
+      "services": 2421,
+      "target": 12,
+      "changedBlocks": 12,
+      "schoolRatioBelow": 102,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 12
+      }
+    },
+    {
+      "id": "YD-XL2-01-D02",
+      "building": 24843,
+      "housing": 24338,
+      "services": 505,
+      "target": 2,
+      "changedBlocks": 2,
+      "schoolRatioBelow": 19,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 2
+      }
+    },
+    {
+      "id": "YD-XL2-01-D03",
+      "building": 15810,
+      "housing": 15558,
+      "services": 252,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 10,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL2-01-D04",
+      "building": 11503,
+      "housing": 11307,
+      "services": 196,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 7,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL2-01-D05",
+      "building": 11086,
+      "housing": 10934,
+      "services": 152,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL2-01-D06",
+      "building": 12359,
+      "housing": 12187,
+      "services": 172,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL2-02-D01",
+      "building": 13926,
+      "housing": 13101,
+      "services": 825,
+      "target": 4,
+      "changedBlocks": 4,
+      "schoolRatioBelow": 33,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 3,
+        "station-or-terminal-specialist": 1
+      }
+    },
+    {
+      "id": "YD-XL2-02-D02",
+      "building": 16178,
+      "housing": 15984,
+      "services": 194,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 7,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL2-02-D03",
+      "building": 12768,
+      "housing": 12634,
+      "services": 134,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL2-02-D04",
+      "building": 13808,
+      "housing": 13648,
+      "services": 160,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL2-02-D05",
+      "building": 8377,
+      "housing": 8286,
+      "services": 91,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 4,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL2-03-D01",
+      "building": 11148,
+      "housing": 10690,
+      "services": 458,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 18,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL2-03-D02",
+      "building": 10204,
+      "housing": 10087,
+      "services": 117,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL2-03-D03",
+      "building": 16452,
+      "housing": 16257,
+      "services": 195,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 8,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL2-03-D04",
+      "building": 9029,
+      "housing": 8937,
+      "services": 92,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 4,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL2-03-D05",
+      "building": 7764,
+      "housing": 7666,
+      "services": 98,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 4,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL2-04-D01",
+      "building": 12262,
+      "housing": 11795,
+      "services": 467,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 17,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL2-04-D02",
+      "building": 11916,
+      "housing": 11788,
+      "services": 128,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL2-04-D03",
+      "building": 11552,
+      "housing": 11431,
+      "services": 121,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL2-04-D04",
+      "building": 8647,
+      "housing": 8558,
+      "services": 89,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 4,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL2-05-D01",
+      "building": 7359,
+      "housing": 7008,
+      "services": 351,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 14,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL2-05-D02",
+      "building": 6766,
+      "housing": 6683,
+      "services": 83,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 4,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL2-05-D03",
+      "building": 7298,
+      "housing": 7217,
+      "services": 81,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 3,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-XL2-05-D04",
+      "building": 6440,
+      "housing": 6373,
+      "services": 67,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 3,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YJ-01-D01",
+      "building": 43017,
+      "housing": 40245,
+      "services": 2772,
+      "target": 16,
+      "changedBlocks": 16,
+      "schoolRatioBelow": 124,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 13,
+        "campus-or-relocation-required": 3
+      }
+    },
+    {
+      "id": "YD-YJ-01-D02",
+      "building": 18175,
+      "housing": 17920,
+      "services": 255,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 10,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YJ-01-D03",
+      "building": 23502,
+      "housing": 23102,
+      "services": 400,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 15,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YJ-01-D04",
+      "building": 13744,
+      "housing": 13571,
+      "services": 173,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 7,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YJ-01-D05",
+      "building": 11091,
+      "housing": 10949,
+      "services": 142,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YJ-01-D06",
+      "building": 13613,
+      "housing": 13383,
+      "services": 230,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 9,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YJ-02-D01",
+      "building": 24247,
+      "housing": 23389,
+      "services": 858,
+      "target": 5,
+      "changedBlocks": 5,
+      "schoolRatioBelow": 37,
+      "shapeRisk": {
+        "station-or-terminal-specialist": 3,
+        "larger-envelope-shape-only": 2
+      }
+    },
+    {
+      "id": "YD-YJ-02-D02",
+      "building": 15263,
+      "housing": 15077,
+      "services": 186,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 7,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YJ-02-D03",
+      "building": 16525,
+      "housing": 16329,
+      "services": 196,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 8,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YJ-02-D04",
+      "building": 12203,
+      "housing": 12002,
+      "services": 201,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 8,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YJ-02-D05",
+      "building": 10225,
+      "housing": 10096,
+      "services": 129,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YJ-03-D01",
+      "building": 11625,
+      "housing": 11166,
+      "services": 459,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 17,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YJ-03-D02",
+      "building": 15944,
+      "housing": 15755,
+      "services": 189,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 8,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YJ-03-D03",
+      "building": 12220,
+      "housing": 12077,
+      "services": 143,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YJ-03-D04",
+      "building": 8347,
+      "housing": 8257,
+      "services": 90,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 4,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YJ-03-D05",
+      "building": 11787,
+      "housing": 11656,
+      "services": 131,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YJ-04-D01",
+      "building": 13568,
+      "housing": 13081,
+      "services": 487,
+      "target": 2,
+      "changedBlocks": 2,
+      "schoolRatioBelow": 18,
+      "shapeRisk": {
+        "station-or-terminal-specialist": 1,
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YJ-04-D02",
+      "building": 11652,
+      "housing": 11520,
+      "services": 132,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YJ-04-D03",
+      "building": 11339,
+      "housing": 11221,
+      "services": 118,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YJ-04-D04",
+      "building": 9413,
+      "housing": 9312,
+      "services": 101,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 4,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YJ-05-D01",
+      "building": 3998,
+      "housing": 3662,
+      "services": 336,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 14,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YJ-05-D02",
+      "building": 6279,
+      "housing": 6218,
+      "services": 61,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 3,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YJ-05-D03",
+      "building": 6830,
+      "housing": 6759,
+      "services": 71,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 3,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YJ-05-D04",
+      "building": 5632,
+      "housing": 5570,
+      "services": 62,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 3,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YL-01-D01",
+      "building": 29305,
+      "housing": 27005,
+      "services": 2300,
+      "target": 12,
+      "changedBlocks": 12,
+      "schoolRatioBelow": 96,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 9,
+        "station-or-terminal-specialist": 1,
+        "campus-or-relocation-required": 2
+      }
+    },
+    {
+      "id": "YD-YL-01-D02",
+      "building": 26364,
+      "housing": 26045,
+      "services": 319,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 12,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YL-01-D03",
+      "building": 20171,
+      "housing": 19914,
+      "services": 257,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 9,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YL-01-D04",
+      "building": 18153,
+      "housing": 17873,
+      "services": 280,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 10,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YL-01-D05",
+      "building": 16218,
+      "housing": 16045,
+      "services": 173,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 7,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YL-01-D06",
+      "building": 18318,
+      "housing": 17965,
+      "services": 353,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 14,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YL-02-D01",
+      "building": 25837,
+      "housing": 24937,
+      "services": 900,
+      "target": 5,
+      "changedBlocks": 5,
+      "schoolRatioBelow": 38,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 4,
+        "station-or-terminal-specialist": 1
+      }
+    },
+    {
+      "id": "YD-YL-02-D02",
+      "building": 15967,
+      "housing": 15771,
+      "services": 196,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 7,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YL-02-D03",
+      "building": 10314,
+      "housing": 10174,
+      "services": 140,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YL-02-D04",
+      "building": 10521,
+      "housing": 10420,
+      "services": 101,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YL-02-D05",
+      "building": 9520,
+      "housing": 9394,
+      "services": 126,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YL-03-D01",
+      "building": 13854,
+      "housing": 13326,
+      "services": 528,
+      "target": 3,
+      "changedBlocks": 3,
+      "schoolRatioBelow": 20,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 3
+      }
+    },
+    {
+      "id": "YD-YL-03-D02",
+      "building": 10976,
+      "housing": 10851,
+      "services": 125,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YL-03-D03",
+      "building": 9670,
+      "housing": 9569,
+      "services": 101,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 4,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YL-03-D04",
+      "building": 7234,
+      "housing": 7150,
+      "services": 84,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 4,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YL-03-D05",
+      "building": 7133,
+      "housing": 7045,
+      "services": 88,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 4,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YL-04-D01",
+      "building": 10520,
+      "housing": 10060,
+      "services": 460,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 15,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YL-04-D02",
+      "building": 12582,
+      "housing": 12432,
+      "services": 150,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 6,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YL-04-D03",
+      "building": 9671,
+      "housing": 9538,
+      "services": 133,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YL-04-D04",
+      "building": 9940,
+      "housing": 9814,
+      "services": 126,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 5,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YL-05-D01",
+      "building": 3861,
+      "housing": 3590,
+      "services": 271,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 11,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YL-05-D02",
+      "building": 6820,
+      "housing": 6752,
+      "services": 68,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 3,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YL-05-D03",
+      "building": 5336,
+      "housing": 5282,
+      "services": 54,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 3,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    },
+    {
+      "id": "YD-YL-05-D04",
+      "building": 4738,
+      "housing": 4690,
+      "services": 48,
+      "target": 1,
+      "changedBlocks": 1,
+      "schoolRatioBelow": 2,
+      "shapeRisk": {
+        "larger-envelope-shape-only": 1
+      }
+    }
+  ],
+  "sample": {
+    "selection": "highest and lowest resident count district in each of 12 states; individual block occupancy candidates not mutually reserved",
+    "districts": [
+      {
+        "id": "YD-BC-01-D01",
+        "sha": "be5d0a3866db6624eba0c24f469cbda71716f4b176295b1be0642d9878b26aeb",
+        "bytes": 392191,
+        "expected": "be5d0a3866db6624eba0c24f469cbda71716f4b176295b1be0642d9878b26aeb",
+        "match": true
+      },
+      {
+        "id": "YD-BC-04-D03",
+        "sha": "1272f666aaf2de62643e7eb944f0be15dcfaec7871dc4d6cf6c3af2db4f1a439",
+        "bytes": 140942,
+        "expected": "1272f666aaf2de62643e7eb944f0be15dcfaec7871dc4d6cf6c3af2db4f1a439",
+        "match": true
+      },
+      {
+        "id": "YD-CG-01-D01",
+        "sha": "7231ca4546bedf0bee1d1c745aa1738e55b666e561c94c26951f21ef128e2454",
+        "bytes": 736073,
+        "expected": "7231ca4546bedf0bee1d1c745aa1738e55b666e561c94c26951f21ef128e2454",
+        "match": true
+      },
+      {
+        "id": "YD-CG-05-D04",
+        "sha": "60af8cc8925368b1f102d15544cda8d28e018f51e39ba2ba66cb12187a11f68c",
+        "bytes": 268584,
+        "expected": "60af8cc8925368b1f102d15544cda8d28e018f51e39ba2ba66cb12187a11f68c",
+        "match": true
+      },
+      {
+        "id": "YD-FY-01-D01",
+        "sha": "e1c731dd449b27735e5c85d2054ce2e7a19356ca2121f4fe386d2d5593593cae",
+        "bytes": 557478,
+        "expected": "e1c731dd449b27735e5c85d2054ce2e7a19356ca2121f4fe386d2d5593593cae",
+        "match": true
+      },
+      {
+        "id": "YD-FY-05-D03",
+        "sha": "f928fa26e4ca1baa6ad644bdf703c053a07a121182ba140d53d522b40550b8ea",
+        "bytes": 161021,
+        "expected": "f928fa26e4ca1baa6ad644bdf703c053a07a121182ba140d53d522b40550b8ea",
+        "match": true
+      },
+      {
+        "id": "YD-HT-01-D01",
+        "sha": "68bb65dc613045b646ac0e46b16b6993d6e94cac53ef39fec7f34b4da74e88ad",
+        "bytes": 719920,
+        "expected": "68bb65dc613045b646ac0e46b16b6993d6e94cac53ef39fec7f34b4da74e88ad",
+        "match": true
+      },
+      {
+        "id": "YD-HT-06-D03",
+        "sha": "f4f26e29e87f380d33260f31548c3656b76ab846ab244e17e5357794672dcde5",
+        "bytes": 226956,
+        "expected": "f4f26e29e87f380d33260f31548c3656b76ab846ab244e17e5357794672dcde5",
+        "match": true
+      },
+      {
+        "id": "YD-JC-01-D01",
+        "sha": "460d5cf19f3da413ef140cee1600487f4f5143cc53c45def2fc3284663171304",
+        "bytes": 543227,
+        "expected": "460d5cf19f3da413ef140cee1600487f4f5143cc53c45def2fc3284663171304",
+        "match": true
+      },
+      {
+        "id": "YD-JC-06-D03",
+        "sha": "36d3709b0636b0fa4a67c8f8dcd8d45644c5df1a8e55758016a7020589944edc",
+        "bytes": 259068,
+        "expected": "36d3709b0636b0fa4a67c8f8dcd8d45644c5df1a8e55758016a7020589944edc",
+        "match": true
+      },
+      {
+        "id": "YD-JH-01-D01",
+        "sha": "6fc959272cf98cafaebb22e39c0461da5ac7935a5a57ef28ccf654ec5e079274",
+        "bytes": 638105,
+        "expected": "6fc959272cf98cafaebb22e39c0461da5ac7935a5a57ef28ccf654ec5e079274",
+        "match": true
+      },
+      {
+        "id": "YD-JH-05-D04",
+        "sha": "d5913ddce36eef0332c7f08e8d3e259783b3330a549fc8460fd091da0839b21d",
+        "bytes": 181268,
+        "expected": "d5913ddce36eef0332c7f08e8d3e259783b3330a549fc8460fd091da0839b21d",
+        "match": true
+      },
+      {
+        "id": "YD-QL-01-D01",
+        "sha": "89ec4585e6542fc9b03bdf60f198a27eab5a1e4df3e71e025e40d9b89fbb9c35",
+        "bytes": 538440,
+        "expected": "89ec4585e6542fc9b03bdf60f198a27eab5a1e4df3e71e025e40d9b89fbb9c35",
+        "match": true
+      },
+      {
+        "id": "YD-QL-05-D04",
+        "sha": "e6ec273f55307de4879cf09573a9d4bb8f1273e7519259fda5d1d10aaf7262ef",
+        "bytes": 200188,
+        "expected": "e6ec273f55307de4879cf09573a9d4bb8f1273e7519259fda5d1d10aaf7262ef",
+        "match": true
+      },
+      {
+        "id": "YD-SY-01-D01",
+        "sha": "e34ee37889a2f60d02c6f7c81550a34f3b7c1b6c820f5769c37fdce781157be7",
+        "bytes": 301836,
+        "expected": "e34ee37889a2f60d02c6f7c81550a34f3b7c1b6c820f5769c37fdce781157be7",
+        "match": true
+      },
+      {
+        "id": "YD-SY-05-D04",
+        "sha": "3ff1941676cba88af5db18de8eb9b4fdf9c6b914cd46dbf0a74805b1e71d2bd9",
+        "bytes": 99274,
+        "expected": "3ff1941676cba88af5db18de8eb9b4fdf9c6b914cd46dbf0a74805b1e71d2bd9",
+        "match": true
+      },
+      {
+        "id": "YD-XL-XLC-YX",
+        "sha": "6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7",
+        "bytes": 1431961,
+        "expected": "6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7",
+        "match": true
+      },
+      {
+        "id": "YD-XL-06-D03",
+        "sha": "624233147f6500bc94f9279e9798d00264fd28c2487dd898f5e2a5f9a8ffbfe9",
+        "bytes": 282432,
+        "expected": "624233147f6500bc94f9279e9798d00264fd28c2487dd898f5e2a5f9a8ffbfe9",
+        "match": true
+      },
+      {
+        "id": "YD-XL2-01-D01",
+        "sha": "70408abc329886579718cf600944426c2c6ba021c0afc96347bc31c85f6941d9",
+        "bytes": 442125,
+        "expected": "70408abc329886579718cf600944426c2c6ba021c0afc96347bc31c85f6941d9",
+        "match": true
+      },
+      {
+        "id": "YD-XL2-05-D04",
+        "sha": "e4eee49c5caa18a388d67ad28d5264c2e8be089efc0a6d3db6f4726cb31cf183",
+        "bytes": 179532,
+        "expected": "e4eee49c5caa18a388d67ad28d5264c2e8be089efc0a6d3db6f4726cb31cf183",
+        "match": true
+      },
+      {
+        "id": "YD-YJ-01-D01",
+        "sha": "7603e2e57fe2ebbb124ffc44c5fab66c40243d48b2493bd52d86d8932eee6fcc",
+        "bytes": 522238,
+        "expected": "7603e2e57fe2ebbb124ffc44c5fab66c40243d48b2493bd52d86d8932eee6fcc",
+        "match": true
+      },
+      {
+        "id": "YD-YJ-05-D04",
+        "sha": "0653f6be01fc67507699091c9d4836f0fa3dd64b9f359095a12e50f663698118",
+        "bytes": 162823,
+        "expected": "0653f6be01fc67507699091c9d4836f0fa3dd64b9f359095a12e50f663698118",
+        "match": true
+      },
+      {
+        "id": "YD-YL-01-D01",
+        "sha": "b73c50dd38e422e2bf8c5f002ec22fd48030b0c913c658b283dc83bb151a6d97",
+        "bytes": 459823,
+        "expected": "b73c50dd38e422e2bf8c5f002ec22fd48030b0c913c658b283dc83bb151a6d97",
+        "match": true
+      },
+      {
+        "id": "YD-YL-05-D04",
+        "sha": "0f2be7727c3fd2e347c1349cc9a5cc91659058a7e8a440719a85a0f0228e6409",
+        "bytes": 154139,
+        "expected": "0f2be7727c3fd2e347c1349cc9a5cc91659058a7e8a440719a85a0f0228e6409",
+        "match": true
+      }
+    ],
+    "buildings": 716308,
+    "targets": 249,
+    "occupiedRisk": {
+      "all-shape-options-conflict-signed-blocks": 152,
+      "no-other-signed-block-overlap": 76,
+      "campus-or-relocation-required": 18,
+      "station-or-terminal-specialist": 3
+    }
+  },
+  "actualFullLandReview": null,
+  "actualOperatingCapacity": null,
+  "actualLegalFAR": null,
+  "actualHeightM": null,
+  "formalWriteAuthorized": false,
+  "activationEligible": false,
+  "actualLandPreflight": {
+    "sourceGitRef": "2ee823912e114c67c91294bf5dbee12d2ea968e2",
+    "execution": "CITY_NATIONAL=1 node static original module, no game runtime",
+    "nodeVersion": "24.24.0",
+    "nodeSyntaxExit": 0,
+    "completeRunExit": 0,
+    "actualOriginalInputBlobs": [
+      {
+        "path": "design/world/settlement-footprints.geojson",
+        "sha": "10628fc45ebef2d35dac4aad3273f022d12dbb3a",
+        "bytes": 11518296,
+        "rows": 18138
+      },
+      {
+        "path": "design/world/settlements.json",
+        "sha": "5809312bd9ca55ca561f0facb8d10084518b647f",
+        "bytes": 16500733,
+        "rows": 18138
+      },
+      {
+        "path": "design/world/land-cells.json",
+        "sha": "f429a93e0b5109a421140a26fb83d3edc9f26b8f",
+        "bytes": 1575321,
+        "rows": 28698
+      }
+    ],
+    "districts": 296,
+    "facilities": 635,
+    "blocks": 634,
+    "adjacentOnly": {
+      "adjacent": 35,
+      "needsCampusOrExplicitLand": 578,
+      "stationSpecialist": 22
+    },
+    "boundedRelocation": {
+      "limit": 128,
+      "adjacent": 35,
+      "sameSettlementWholeBlockRelocation": 429,
+      "needsCampusOrExplicitLand": 149,
+      "stationSpecialist": 22,
+      "campusBlocks": 148,
+      "cappedSearchBlocks": 577,
+      "localSignedDependencyLocations": 2432,
+      "mutuallyExclusiveSelectedProposals": 464
+    },
+    "actualLandRights": null,
+    "actualRouteOwnerProof": null,
+    "formalWriteAuthorized": false,
+    "activationEligible": false
+  }
+}
