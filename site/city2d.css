@@ -274,6 +274,21 @@ body[data-world63-owner-play] .world.combat-armed:not(.eye-level){--pad:98px}
 #equippedSlots{display:grid;gap:6px}
 .equipped-slot{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px}
 .equipped-slot button{min-height:40px;margin:0}
+#armory #equippedSlots .equipped-slot button{width:auto;min-height:44px;min-width:72px;flex:none;margin:0}
+#armory #equippedSlots .equipped-slot>span{min-width:0;overflow-wrap:anywhere}
+@media (pointer:coarse) and (orientation:portrait) and (max-width:640px) and (min-height:540px){
+ /* The original footer owns exit only in ordinary portrait driving.
+    Never remove public boarding, recovery, incident or fullscreen actions. */
+ body[data-world63-owner-play]:not([data-world63-map-loading],.handling,.competing,.case-admin,.driving-tram,.combat-armed)
+ .frame:not([data-map-presentation],:fullscreen) main:has(.act #action[data-car-exit]:enabled:not([hidden])) >
+ .world[data-map-scene="street"]:not(:fullscreen,.riding,.flying,.onHighway,.eye-level,[data-stick-expanded],[data-view-tools-open]):has(> #game[data-car="true"]):has(#vehicle[data-car-exit]:not([hidden])):has(#quick[data-car-exit]:not([hidden])) :is(#tools #vehicle[data-car-exit],#streetActions:not([data-public-transit-boarding]) #streetBoard,#thumb #quick[data-car-exit]){
+  display:none!important
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation])
+ .world[data-map-scene=street]:has(> #xlStreetSign:not([hidden])) > #bearing[data-pickup]:not([hidden]){
+  max-width:calc(100% - 82px - var(--sign-space,130px))!important;padding-inline:6px
+ }
+}
 .armoryHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px;position:sticky;top:0;z-index:2;background:#f6eddb;padding:2px 0 6px}
 .armoryHead h2{margin:0}
 .armoryHead form{margin:0}
