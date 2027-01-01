@@ -1,7 +1,7 @@
 // Read-only compact model evidence for identities already selected by the
 // original authenticated single-layer scene owner. No new actor, route,
 // location, attendance, rights or identity materialization. No public route.
-export function createSelectedCompactSceneActivityReader({loadC38,createState,stateAuthority,createScheduler,activityAuthority,modelDailyActivity,generatedCid,activityApprovalHash,currentApprovalSQL}={}){
+export function createSelectedCompactSceneActivityReader({loadC38,createState,stateAuthority,createScheduler,activityAuthority,modelDailyActivity,generatedCid,activityApprovalHash,currentApprovalSQL,currentSegmentSchemaVerified=false,readCurrentModelHeads=null}={}){
  const pins=['epochId','epochAt','manifestId','sourceIdentityRoot','allocationHash','baseRangePlanHash','appendTrancheId'];
  const names=['rest','self_care','learning','livelihood_planning','provisioning_planning','social','leisure'];
  const scopeKeys=['epochId','epochAt','worldVersion','processedWorldMs'];
@@ -48,6 +48,11 @@ export function createSelectedCompactSceneActivityReader({loadC38,createState,st
  AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations z WHERE z.manifest_id=r.manifest_id)
  AND NOT EXISTS(SELECT 1 FROM society_pop_append_tranche_revocations z WHERE z.tranche_id=v.tranche_id OR z.approval_id=x.approval_id)
  AND NOT EXISTS(SELECT 1 FROM world63_pop_activity_tick_v1 z WHERE z.state_id=t.state_id AND z.sequence>t.sequence)`;
+ // R1244 current segment is a distinct receipt owner. Once its schema is
+ // explicitly identified by the source composer, never present a legacy
+ // receipt as the latest activity when any newer-lane head exists.
+ const legacyFinalSQL=finalSQL+(currentSegmentSchemaVerified===true?' AND NOT EXISTS(SELECT 1 FROM world63_pop_current_activity_tick_v1 z WHERE z.state_id=t.state_id)':'');
+ const currentFinalSQL=finalSQL.replaceAll('world63_pop_activity_tick_v1','world63_pop_current_activity_tick_v1').replace('world63_pop_activity_revocation_v1 z WHERE z.activity_approval_id=t.activity_approval_id','world63_pop_current_activity_revocation_v1 z WHERE z.scope_id=t.activity_approval_id').replace('JOIN world63_c38_allocation_manifest m','JOIN world63_pop_current_activity_epoch_v1 y ON y.scope_id=t.activity_approval_id AND y.scope_digest=t.approval_hash\n JOIN world63_c38_allocation_manifest m');
  const collisionSQL=`WITH wanted AS(SELECT CAST(json_extract(value,'$[0]') AS INTEGER) ordinal,json_extract(value,'$[1]') cid FROM json_each(?1))
  SELECT w.ordinal FROM wanted w WHERE EXISTS(SELECT 1 FROM society_pop_members m WHERE (m.epoch_id=?2 AND m.epoch_at=?3 AND m.ordinal=w.ordinal) OR m.cid=w.cid)
  OR EXISTS(SELECT 1 FROM society_entities e WHERE e.kind IN ('people','npcs') AND json_type(e.body,'$.cid')='text' AND json_extract(e.body,'$.cid')=w.cid)
@@ -67,6 +72,12 @@ export function createSelectedCompactSceneActivityReader({loadC38,createState,st
  h.currentWorldVersion===q.worldVersion&&h.currentProcessedWorldMs===q.processedWorldMs&&h.currentOverlayDigest===p.currentOverlayDigest&&
  N(h.throughWorldMs,p.initializationWorldMs+1)&&h.throughWorldMs<=q.processedWorldMs&&q.processedWorldMs-h.throughWorldMs<=86400000&&
  N(h.worldVersion,1)&&h.worldVersion<=q.worldVersion&&h.formalPresence===false&&h.rightsAuthority===false;
+ const currentHeadOK=(h,p,q)=>currentSegmentSchemaVerified===true&&h?.source==='formal-current-segment-selected-head-v1'&&h.simulationOnly===true&&H(h.scopeDigest)&&headOK(h,p,q);
+ const sameCurrent=(a,b)=>same(a,b,['source','scopeDigest','stateId','receiptId','tickHash','sequence','throughWorldMs','worldVersion','currentWorldVersion','currentProcessedWorldMs','currentOverlayDigest']);
+ const getCurrent=async(env,q,ps,deadline)=>{
+  if(currentSegmentSchemaVerified!==true||typeof readCurrentModelHeads!=='function'||!ps.length)return new Map();
+  try{const r=await readCurrentModelHeads(env,ps,q,deadline);return r instanceof Map?r:new Map()}catch{return new Map()}
+ };
  const rowOK=r=>r&&H(r.receiptId)&&pins.slice(2).every(k=>H(r[k]))&&S(r.originDistrict)&&N(r.firstOrdinal,1)&&N(r.lastOrdinal,r.firstOrdinal)&&r.lastOrdinal-r.firstOrdinal<512;
  async function read(env,q,plans,deadline){
   if(!available(env)||!validScope(q)||!validPlans(plans,q)||!plans.length||!within(deadline))return null;
@@ -98,12 +109,15 @@ export function createSelectedCompactSceneActivityReader({loadC38,createState,st
    for(let i=0;i<requests.length;i++){const p=loaded[i];if(partitionOK(p,requests[i],q))parts.set(p.receiptId,p)}
    const scheduler=createScheduler({readInitializedPartition:async(e,r)=>e===env&&within(deadline)?parts.get(r.receiptId)??null:null});
    const heads=new Map(),ps=[...parts.values()];
-   const hs=await Promise.all(ps.map(p=>scheduler.readPartitionHead(env,pick(p,[...pins,'receiptId']),activityAuthority)));
+   const current=await getCurrent(env,q,ps,deadline);
+   for(const p of ps){const h=current.get(p.stateId);if(currentHeadOK(h,p,q))heads.set(p.receiptId,h)}
+   const oldParts=ps.filter(p=>!heads.has(p.receiptId));
+   const hs=await Promise.all(oldParts.map(p=>scheduler.readPartitionHead(env,pick(p,[...pins,'receiptId']),activityAuthority)));
    if(!within(deadline))return null;
-   const valid=ps.flatMap((p,i)=>headOK(hs[i],p,q)?[{p,h:hs[i]}]:[]);if(!valid.length)return null;
-   const approvals=await db.batch(valid.map(({p,h})=>approvalStmt(db,p,h)));
-   if(!within(deadline)||approvals?.length!==valid.length)return null;
-   for(let i=0;i<valid.length;i++){const {p,h}=valid[i];if(await approvalOK(approvals[i]?.results,p,h))heads.set(p.receiptId,h)}
+   const valid=oldParts.flatMap((p,i)=>headOK(hs[i],p,q)?[{p,h:hs[i]}]:[]);
+   if(valid.length){const approvals=await db.batch(valid.map(({p,h})=>approvalStmt(db,p,h)));
+    if(!within(deadline)||approvals?.length!==valid.length)return null;
+    for(let i=0;i<valid.length;i++){const {p,h}=valid[i];if(await approvalOK(approvals[i]?.results,p,h))heads.set(p.receiptId,h)}}
    const candidates=[];
    for(const {plan,record} of chosen.values()){
     const p=parts.get(record.receiptId),h=heads.get(record.receiptId);if(!p||!h||p.baselineCity!==plan.originCity)continue;
@@ -127,15 +141,34 @@ export function createSelectedCompactSceneActivityReader({loadC38,createState,st
   try{
    const db=env.XILE_DB,remaining=new Map(plans.map(p=>[p.ordinal,p])),cs=old.candidates.filter(c=>remaining.get(c.ordinal)?.registeredCid===c.cid);
    if(!cs.length)return out;const ps=[...new Map(cs.map(c=>[c.p.stateId,c])).values()];
+   const currentParts=ps.filter(({p,h})=>currentHeadOK(h,p,q)),current=await getCurrent(env,q,currentParts.map(({p})=>p),deadline);
+   // No fallback to an older owner when the current head changes or a
+   // current scope is revoked. Current proof is read again before the same
+   // final exact identity/overlay/official frame fence.
+   const checked=ps.filter(({p,h})=>!currentHeadOK(h,p,q)||currentHeadOK(current.get(p.stateId),p,q)&&sameCurrent(h,current.get(p.stateId)));
+   if(!within(deadline)||!checked.length)return out;
+   const checks=[];
+   const binds=({p,h})=>[p.receiptId,p.stateId,p.stateHash,p.sourceDigest,h.tickHash,h.sequence,q.epochId,q.epochAt,p.manifestId,p.originDistrict,q.worldVersion,q.processedWorldMs];
    const rows=await db.batch([db.prepare(collisionSQL).bind(JSON.stringify(cs.map(c=>[c.ordinal,c.cid])),q.epochId,q.epochAt,cs[0].p.manifestId),
-    ...ps.flatMap(({p,h})=>[db.prepare(finalSQL).bind(p.receiptId,p.stateId,p.stateHash,p.sourceDigest,h.tickHash,h.sequence,q.epochId,q.epochAt,p.manifestId,p.originDistrict,q.worldVersion,q.processedWorldMs),approvalStmt(db,p,h)])]);
-   if(!within(deadline)||rows?.length!==1+2*ps.length||!Array.isArray(rows[0]?.results))return out;
-   const denied=new Set(rows[0].results.map(x=>x.ordinal)),verified=new Set();
-   for(let i=0;i<ps.length;i++){const {p,h}=ps[i],f=rows[1+2*i]?.results;if(f?.length===1&&f[0].ok===1&&await approvalOK(rows[2+2*i]?.results,p,h))verified.add(p.stateId)}
+    ...checked.flatMap(c=>{const isCurrent=currentHeadOK(c.h,c.p,q),stmts=[db.prepare(isCurrent?currentFinalSQL:legacyFinalSQL).bind(...binds(c))];if(!isCurrent)stmts.push(approvalStmt(db,c.p,c.h));checks.push({c,isCurrent});return stmts})]);
+   if(!within(deadline)||rows?.length!==1+checks.reduce((n,x)=>n+(x.isCurrent?1:2),0)||!Array.isArray(rows[0]?.results))return out;
+   const denied=new Set(rows[0].results.map(x=>x.ordinal)),verified=new Set();let offset=1;
+   for(const {c,isCurrent} of checks){const {p,h}=c,f=rows[offset++]?.results,a=isCurrent?true:await approvalOK(rows[offset++]?.results,p,h);if(f?.length===1&&f[0].ok===1&&a)verified.add(p.stateId)}
    if(!within(deadline))return out;
    for(const c of cs)if(!denied.has(c.ordinal)&&verified.has(c.p.stateId))out.set(c.ordinal,c.activity);
    return out;
   }catch{return out}
  }
  return Object.freeze({read,confirm});
+}
+
+// Private compiled-host linkage only. Existing current owner supplies the
+// closure; selected scene renderer receives only its bounded selected heads,
+// never the original authority token or mutation owner. No public route.
+export function createSelectedCurrentActivityPrivateBinding(){
+ let source=null;
+ return Object.freeze({
+  bindPrivateSelectedCurrentSceneReader(read){if(source||typeof read!=='function')return false;source=read;return true;},
+  readCurrentModelHeads(env,parts,frame,deadline){return source?source(env,parts,frame,deadline):Promise.resolve(new Map())}
+ });
 }
