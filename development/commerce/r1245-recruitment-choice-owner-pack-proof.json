@@ -1,0 +1,113 @@
+{
+  "official": {
+    "release": "R1245",
+    "version": "5ffff109-81d1-4ef8-ab65-66f38e1db248",
+    "owner": "f48e90d64d898927a56792f3eb9cbcddac342ec4261a5c84042b813e018cd655",
+    "asset": "88000c2b301efe19edfecde37bc7bce66b4fd3f91976e5183019eb2b3fdb2581",
+    "gzip": "43cc8ed5ece8bf428a920a7f3a059d75138e00403de0c3bb63dd1e7752c351f8",
+    "bundleDigest": "51d012f37a66f9962652b0d46ff57803c99ca1f03818a162815a553ad42056d0",
+    "releaseDigest": "5c8d9e546dd733d029746c6be235a41b31e35e1c3a45fd2aac5d6b1df2bd990e",
+    "manifest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "tree": "e4ee0ab8f84eccacf2cc466a75eb066d090280d5360140926581d5e483e9b871",
+    "links": 3,
+    "refs": [
+      {
+        "path": "/city2d.js",
+        "sha": "ea4f54dd6b11afc9d87e6b861889d80e07e24849e17c1135bed5536cf17ebbd4",
+        "refs": [
+          "city2d-society.js?v=case-clock-1180-retail-88000c2b301e"
+        ]
+      },
+      {
+        "path": "/city2d-society.js",
+        "sha": "88000c2b301efe19edfecde37bc7bce66b4fd3f91976e5183019eb2b3fdb2581",
+        "refs": []
+      }
+    ],
+    "modules": 71,
+    "bytes": 2860521
+  },
+  "hosted": {
+    "parent": "f48e90d64d898927a56792f3eb9cbcddac342ec4261a5c84042b813e018cd655",
+    "candidate": "b67accdcc56258335e4cf5c55e9aba51b4e2ea7aa763112ba274769b9988df3a",
+    "bytes": 2861553,
+    "modules": 71,
+    "unchanged": 70,
+    "signedBundle": true,
+    "exactInverse": true,
+    "proof": [
+      {
+        "path": "/city2d-society.js",
+        "assetParent": "88000c2b301efe19edfecde37bc7bce66b4fd3f91976e5183019eb2b3fdb2581",
+        "assetCandidate": "41138ac6d0030b342b87bacc0db01794f8bf4e263c840182ed604c70716cf4cb",
+        "gzipParent": "43cc8ed5ece8bf428a920a7f3a059d75138e00403de0c3bb63dd1e7752c351f8",
+        "gzipCandidate": "76bcbf989db41645f760b9b6cfa9efd58808e2837f32b725ad8aeb1aff1a4f82",
+        "assetBytes": 383264,
+        "encoded": [
+          161428,
+          162456
+        ]
+      },
+      {
+        "path": "/city2d.js",
+        "assetParent": "ea4f54dd6b11afc9d87e6b861889d80e07e24849e17c1135bed5536cf17ebbd4",
+        "assetCandidate": "ec92588ebf5f5e125091446cbf1f3015f931932d678fb8a744381ed52b18a87a",
+        "gzipParent": "ba60abdf13a3c07969cc971893b1c41d7e619ef6ebb546c94decf3fd4b05be53",
+        "gzipCandidate": "7b7a0d31ec107200aa8147658a22c498b1e179909638200f33553d2d1efda81a",
+        "assetBytes": 944520,
+        "encoded": [
+          407728,
+          407732
+        ]
+      }
+    ]
+  },
+  "cache": {
+    "modern": 185,
+    "errors": 0,
+    "out": [
+      {
+        "module": "world63-map296-entry.mjs",
+        "path": "/city2d.js",
+        "refs": [
+          "city2d-society.js?v=case-clock-1180-retail-88000c2b301e"
+        ]
+      },
+      {
+        "module": "world63-map296-runtime.mjs",
+        "noStore": true,
+        "snippet": "var mM={\"Cache-Control\":\"private, no-store\",Vary:\"Cookie\",\"X-Content-Type-Options\":\"nosniff\"} and current gM/w owner route"
+      }
+    ]
+  },
+  "node": {
+    "exactComposer": true,
+    "sourceOnly": true,
+    "officialQa": false,
+    "releaseAuthorized": false,
+    "parent": "f48e90d64d898927a56792f3eb9cbcddac342ec4261a5c84042b813e018cd655",
+    "candidate": "b67accdcc56258335e4cf5c55e9aba51b4e2ea7aa763112ba274769b9988df3a",
+    "slots": [
+      {
+        "path": "/city2d-society.js",
+        "assetParent": "88000c2b301efe19edfecde37bc7bce66b4fd3f91976e5183019eb2b3fdb2581",
+        "assetCandidate": "41138ac6d0030b342b87bacc0db01794f8bf4e263c840182ed604c70716cf4cb",
+        "gzipParent": "43cc8ed5ece8bf428a920a7f3a059d75138e00403de0c3bb63dd1e7752c351f8",
+        "gzipCandidate": "76bcbf989db41645f760b9b6cfa9efd58808e2837f32b725ad8aeb1aff1a4f82"
+      },
+      {
+        "path": "/city2d.js",
+        "assetParent": "ea4f54dd6b11afc9d87e6b861889d80e07e24849e17c1135bed5536cf17ebbd4",
+        "assetCandidate": "ec92588ebf5f5e125091446cbf1f3015f931932d678fb8a744381ed52b18a87a",
+        "gzipParent": "ba60abdf13a3c07969cc971893b1c41d7e619ef6ebb546c94decf3fd4b05be53",
+        "gzipCandidate": "7b7a0d31ec107200aa8147658a22c498b1e179909638200f33553d2d1efda81a"
+      }
+    ],
+    "signedBundle": true,
+    "exactInverse": true,
+    "syntaxModules": 3,
+    "rejectedParent": 2
+  },
+  "sourceOnly": true,
+  "officialGameplay": "Not run. Current official QA6 does not belong to this task; no session accessed. New candidate is not deployed. Original signed map asset URLs unchanged because current modern runtime response is private, no-store and original patched asset slot remains under exact signed prefix. Actual modern 185 path assets decoded, only one society import edge, updated in candidate."
+}
