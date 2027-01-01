@@ -88,7 +88,7 @@ export async function prepareRebuildGame(binding) {
   // Fetch only from the authenticated street owner. The browser supplies
   // no position, district, member number or house. Expire the whole view
   // on authorization loss or map revision, including an outstanding read.
-  let rosterJob=null,roster=null,nextRoster=0;
+  let rosterJob=null,roster=null,nextRoster=0,streetMode=null,fastRead=false;
   function clearRoster(){
     rosterJob?.controller.abort();if(rosterJob||roster)nextRoster=Math.min(nextRoster,performance.now()+5000);
     rosterJob=null;roster=null;
@@ -104,6 +104,12 @@ export async function prepareRebuildGame(binding) {
     try{
       const q=await session.population(job.driving?'register-driver-v1':'register-v1',job.controller.signal);
       if(rosterJob!==job)return;
+      // A mount or alight receipt can reach the browser just before
+      // the matching street heartbeat. Retry this read only once, still
+      // through attachRoster so every scope and foreground guard runs.
+      if(!q?.ok&&q?.reason==='street-register-unavailable'&&job.transition&&!job.controller.signal.aborted){
+        roster=null;nextRoster=performance.now()+650;return;
+      }
       if(!q?.ok||q.source!=='street-resident-v1'||q.viewerScope!==job.scope||q.formalPresence!==false||
          q.driving!==job.driving||q.district!==job.district||!sameRevision(q.pin,job.pin)||!closeTo(q.viewport,job.point)||
          !Array.isArray(q.rows)||q.rows.length>96||document.hidden||job.controller.signal.aborted){
@@ -135,14 +141,19 @@ export async function prepareRebuildGame(binding) {
     // never turn the card into movement or combat permission.
     const district=view.districtAt(...point),now=performance.now();
     if(!district){clearRoster();return people}
-    const prior=rosterJob??roster;
-    if(prior&&prior.driving!==!!driver){clearRoster();nextRoster=performance.now()+900}
+    if(streetMode!==!!driver){
+      clearRoster();
+      fastRead=streetMode!==null;
+      streetMode=!!driver;
+      if(fastRead)nextRoster=now+900;
+    }
     const currentCard=v=>v.scope===scope&&v.district===district&&sameRevision(pin,v.pin)&&closeTo(v.point,point);
     if(rosterJob&&!currentCard(rosterJob))clearRoster();
     if(roster&&(!currentCard(roster)||now-roster.at>=30000))roster=null;
     if(!rosterJob&&now>=nextRoster&&(!session.locked()||session.localMovementAllowed?.())){
       nextRoster=now+7200;
-      rosterJob={driving:!!driver,scope,pin,district,point:point.slice(),at:now,controller:new AbortController()};
+      rosterJob={driving:!!driver,transition:fastRead,scope,pin,district,point:point.slice(),at:now,controller:new AbortController()};
+      fastRead=false;
       void requestRoster(rosterJob);
     }
     if(!roster)return people;
