@@ -1,0 +1,33 @@
+{
+  "scope": "actual static source-only school campus land preflight with original verified administrative surface and every signed secondary exit",
+  "schoolGeometryRef": "97e0a46f544e01a3cdbb9106f3299f390490be00",
+  "sourceRef": "3f8337f05e92cbd448813c92dc3ef54f8463a970",
+  "nodeSyntaxExit": 0,
+  "nodeActualExecutionExit": 0,
+  "adminDigests": 296,
+  "districts": 296,
+  "schools": 5214,
+  "designSeats": 4431900,
+  "retainedSiteGeometryCandidates": 0,
+  "relocationGeometryCandidates": 1822,
+  "needsExplicitLandOrCampus": 3392,
+  "multiBlockRequired": 1822,
+  "localSignedDependencyLocators": 25419,
+  "secondaryExits": 779,
+  "secondaryExitDistricts": 256,
+  "yxSecondaryExits": 15,
+  "actualPositiveGeometryProbes": 5455,
+  "malformedSecondaryExitGuardRejected": true,
+  "fullReportBytes": 6200512,
+  "fullReportSha256": "bdff4923a9834629a2082cf6b00be4ccff8e206ff56baa6fd630227026021b75",
+  "previousReportArtifact": {
+    "commit": "42df1f6054a05420d91ec46f26baec23516c0c93",
+    "path": "development/artifacts/r1256-site-source-reports/manifest.json",
+    "sha256": "d162d0345f7f4d789c6c8325ae8bc1049c80b98eb67b00fb25dd48068de66c82"
+  },
+  "actualLandRights": null,
+  "actualRoadConnection": null,
+  "actualPlacement": null,
+  "formalWriteAuthorized": false,
+  "mayActivate": false
+}
