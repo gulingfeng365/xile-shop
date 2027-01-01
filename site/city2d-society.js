@@ -714,6 +714,14 @@ export function currentCareerExit(snapshot,city,args){
  return !!account&&(account.frozen===false||account.frozen===0)&&Number.isSafeInteger(account.deposit)&&account.deposit>=0&&
   Number.isSafeInteger(account.deposit+earned);
 }
+// Only these exact pre-write shift refusals can be acknowledged here.
+// A lost, malformed or ambiguous response must still require verification.
+const shiftRefusal=Symbol('pre-write-shift-refusal');
+const shiftPositionMessages=new Set([
+ '请先到现有正式工作地点并同步实际位置',
+ '到岗时间尚未确认，未开始班次',
+ '本次到岗状态未能确认，未开始班次'
+]);
 export function createCityShopCheckout({current,isBusy,send,refresh,confirmed,changed=()=>{},feedback=()=>{},prepare=null,
  validate=currentCityShopPurchase,commandFor=(_ticket,args)=>({type:'shop',firm:args.firm,price:args.price}),
  label='购买',details='本址库存、报价或状态',verifyDetails='实际库存、背包及余额'}){
@@ -748,6 +756,9 @@ export function createCityShopCheckout({current,isBusy,send,refresh,confirmed,ch
   finally{active=null}
   if(!submitted){
    feedback(ticket,'本次位置或角色核验未通过，尚未提交'+label+'。');changed(ticket);return false
+  }
+  if(args?.type==='start'&&reply?.[shiftRefusal]===true){
+   feedback(ticket,reply.error);changed(ticket);return false
   }
   if(!confirmed(ticket,reply)){
    unconfirmed.add(key);feedback(ticket,'原'+label+'结果未确认，请先只读刷新核对账目，勿重复提交。');
@@ -2793,7 +2804,19 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }catch{if(municipalDutySnapshot===ticket){ticket.state='error';ticket.report=null}}
   if(municipalDutySnapshot===ticket&&scope===visualReturnScope&&city===selectedCity&&sector===0&&tab===1&&dialog.open&&!document.hidden)render()
  }
+ const receiptReads=[];
+ function receiptRead(host,label,checkout,ticket,current){
+  const control=button(host,label,()=>checkout.verify(ticket),true);
+  // A refresh renders while sync is busy. Recheck only this read control
+  // after the lock is released, keeping the original account and view.
+  const update=()=>{
+   control.disabled=busy||commandQueue.length>0||!control.isConnected||
+    checkout.phase(ticket)!=='verify'||!current(ticket);
+  };
+  receiptReads.push(update);update()
+ }
  function render(){
+  receiptReads.length=0;
   updateIndustryControls=null;
   citySelect.value=city;
   [...tabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===tab));
@@ -2910,7 +2933,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(formalClinicCare&&[3,5].includes(tab)&&clinicCarePhase==='verify'){
    const audit=card('核对上一笔医院护理','原护理回执尚未确认，请先核对本人的护理记录、体力和银行余额。');
    const ticket={...clinicCareTicket,anchor:audit};
-   button(audit,'只读刷新护理账目',()=>clinicCareCheckout.verify(ticket),busy||!clinicCareViewCurrent(ticket));
+   receiptRead(audit,'只读刷新护理账目',clinicCareCheckout,ticket,clinicCareViewCurrent);
   }else if(formalClinicCare&&[3,5].includes(tab)&&clinicCarePhase==='busy')el(body,'p','上一笔护理正在核对，暂不重复提交。');
   const clinicCareAction=(host,label,disabled=false)=>{
    const command={type:'clinic',firm:city*12+4};
@@ -3423,7 +3446,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const stallPhase=world63OwnerPlay&&!world63ReadOnly&&!data.preview?streetStallCheckout.phase(streetStallTicket):'ready';
    if(stallPhase==='verify'){
     el(row,'p','上一笔街摊交易结果未确认，请先只读核对原摊位货款、库存与银行余额。');
-    button(row,'只读刷新街摊账目',()=>streetStallCheckout.verify(streetStallTicket),busy||!streetStallViewCurrent(streetStallTicket));
+    receiptRead(row,'只读刷新街摊账目',streetStallCheckout,streetStallTicket,streetStallViewCurrent);
    }else if(stallPhase==='busy')el(row,'p','上一笔街摊交易正在核对，暂不重复提交。');
    const stallBlocked=world63OwnerPlay&&!world63ReadOnly&&!data.preview&&(stallPhase!=='ready'||!streetStallViewCurrent(streetStallTicket));
    const counter=async(op,params,type='stall')=>{
@@ -3469,7 +3492,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const producePhase=formalProduceMarket?produceMarketCheckout.phase(produceMarketTicket):'ready';
    if(formalProduceMarket&&producePhase==='verify'){
     el(row,'p','上一笔菜市场操作结果未确认，请先只读核对本人菜篮、营养餐和银行余额。');
-    button(row,'只读刷新菜市场账目',()=>produceMarketCheckout.verify(produceMarketTicket),busy||!produceMarketViewCurrent(produceMarketTicket));
+    receiptRead(row,'只读刷新菜市场账目',produceMarketCheckout,produceMarketTicket,produceMarketViewCurrent);
    }else if(formalProduceMarket&&producePhase==='busy')el(row,'p','上一笔菜市场操作正在核对，暂不重复提交。');
    const produceBlocked=world63ReadOnly||world63OwnerPlay&&(!formalProduceMarket||producePhase!=='ready'||!produceMarketViewCurrent(produceMarketTicket));
    marketCard({city,data,button,card,el,dialog,travel,counter,selected:selectedStand,transactionBlocked:produceBlocked});
@@ -3715,7 +3738,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const phase=studyCheckout.phase(ticket);
     if(phase==='verify'){
      el(row,'p','上一笔大学进修结果尚未确认，请先核对本人当前单位、培训状态和银行余额。');
-     button(row,'只读刷新进修账目',()=>studyCheckout.verify(ticket),busy||!studyViewCurrent(ticket));
+     receiptRead(row,'只读刷新进修账目',studyCheckout,ticket,studyViewCurrent);
     }else if(phase==='busy')el(row,'p','上一笔进修正在核对，暂不重复提交。');
     const control=button(row,'大学进修 '+studyPrice,async()=>{
      if(control.disabled||!control.isConnected)return;
@@ -3817,7 +3840,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const ticket={...volunteerScope(),snapshot:data,city},phase=cityShopCheckout.phase(ticket);
     if(phase==='verify'){
      const checking=card('购买账目待核对','上一笔原购买结果未确认，先读取实际库存、背包和余额，不会自动重复付款。');
-     button(checking,'只读刷新购买账目',()=>cityShopCheckout.verify(ticket),busy||!cityShopViewCurrent(ticket));
+     receiptRead(checking,'只读刷新购买账目',cityShopCheckout,ticket,cityShopViewCurrent);
     }else if(phase==='busy')el(body,'p','本柜台上一笔操作正在核对，暂不提交新购买。');
     else if(phase==='unavailable'||!cityShopViewCurrent(ticket))el(body,'p','当前角色或市集快照尚待正式同步，暂不可购买。');
     const guardedAction=(box,label,_type,args)=>{
@@ -4011,7 +4034,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const phase=formalCompany?companyCheckout.phase(companyTicket):'ready';
     if(formalCompany&&phase==='verify'){
      el(r,'p','上一笔经营操作结果未确认，请先读取原公司及个人账目。');
-     button(r,'只读刷新经营账目',()=>companyCheckout.verify(companyTicket),busy||!companyViewCurrent(companyTicket));
+     receiptRead(r,'只读刷新经营账目',companyCheckout,companyTicket,companyViewCurrent);
     }else if(formalCompany&&phase==='busy')el(r,'p','上一笔经营操作正在核对，暂不重复提交。');
     else if(formalCompany&&(phase==='unavailable'||!companyViewCurrent(companyTicket)))el(r,'p','尚未确认当前角色和公司，请先同步。');
     const companyAction=(host,label,type,args,disabled=false)=>{
@@ -4079,7 +4102,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(formalCareerPay&&careerPayPhase==='verify'){
     const paycheck=card('先核对上一班操作','上一笔班次操作回执尚未确认，请先读取原单位、班次、本人薪资及银行流水。');
     const ticket={...careerPayTicket,anchor:paycheck};
-    button(paycheck,'只读刷新工资账目',()=>careerPayCheckout.verify(ticket),busy||!careerPayViewCurrent(ticket));
+    receiptRead(paycheck,'只读刷新工资账目',careerPayCheckout,ticket,careerPayViewCurrent);
    }else if(formalCareerPay&&careerPayPhase==='busy')el(body,'p','上一笔班次操作正在核对，暂不重复提交。');
    if(data.officialBackpackAvailable===true)renderOfficialShelf();
    if(journal)renderJournal();
@@ -4383,9 +4406,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    {overview:!command,scene:issuedSceneEpoch,traffic:trafficFocusEpoch,scope:visualReturnScope}:null;
   updateIndustryControls?.();
   try{
+   for(const update of receiptReads)update();
    const payload=command&&JSON.stringify(command),heartbeat=['pulse','stride'].includes(command?.type);
    // An ambiguous financial response must survive unrelated heartbeats.
    const requestBody=()=>JSON.stringify({...command,request:command.type==='stride'?command.request??crypto.randomUUID():flight?.id??highwayBeginRequestId(command)??crypto.randomUUID()});
+   const newShift=command?.type==='start'&&!pending&&!flight&&world63OwnerPlay&&!world63ReadOnly;
    if(command&&!heartbeat&&payload!==pending?.key)pending={key:payload,body:requestBody()};
    const readCity=city,readCrew=overviewCrew();
    const url=towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;
@@ -4434,6 +4459,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    if(!res.ok){
     if(command&&!heartbeat&&res.status<500)pending=null;
+    if(newShift&&res.status===409&&!res.redirected&&responseFormat(res)==='JSON'&&
+       Object.keys(result).length===1&&Object.hasOwn(result,'error')&&shiftPositionMessages.has(result.error)){
+     const error=result.error==='请先到现有正式工作地点并同步实际位置'?
+      '未接班。工作地点尚未核实，请确认所在单位和楼层。':result.error;
+     return {error,[shiftRefusal]:true}
+    }
     ordinaryCallRejected=ordinaryCallDefiniteRejection(command,res,result)||highwayCommandDefiniteRejection(command,res,result);
     throw Error(result.error||'连接失败')
    }
@@ -4609,6 +4640,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    clinicFlight=null;clinic?.release?.(clinic.accepted===true);
    updateIndustryControls?.();
    if(command?.type!=='stride'||strideNeedsRead)flushPending();
+   for(const update of receiptReads)update();
    readSceneOnWake();if(!overviewAuthRejected&&!overviewRecovery)overviewGrace.flush()
    // An in-progress shift sends pulse instead of a scoped overview.
    // Its unscoped snapshot must not strand the two education panels.
