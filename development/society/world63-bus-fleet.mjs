@@ -39,7 +39,8 @@ function loadLine(world,line,cache){
 }
 // Compile once per stable ground revision. A cold survey may be expensive:
 // the external scheduler owns initialization, never a player action.
-export function serverCityFleet({world,db,numbers,readSurface}){
+export function serverCityFleet({world,db,numbers,readSurface,prepareVerifiedRelease}){
+ if(prepareVerifiedRelease!==undefined&&typeof prepareVerifiedRelease!=='function')return null;
  if(!world||!db||typeof readSurface!=='function'||!Array.isArray(numbers)||!numbers.length||
   numbers.some(n=>!Number.isInteger(n)||!apricotLines[n-1])||new Set(numbers).size!==numbers.length)return null;
  const revision=ground(world),tables=[],byRoute=new Map(),cache=new Map();
@@ -320,6 +321,8 @@ export function serverCityFleet({world,db,numbers,readSurface}){
   const lanes=createRoadClearance()(traffic,bodies,a.clock.motionMs,bodyOf,null,world);
   if(occupiedLanding(bodies.concat(lanes.map(bodyOf)),point.x,point.y))return denied('occupied-landing');
   if(!await stillCurrent(req,env,a))return denied('scene-changed');
+  if(prepareVerifiedRelease&&!await prepareVerifiedRelease({request:req,env,actor:a,held,mode:'recovered',frameId:window.frame,surfaceToken:token,worldMs:a.clock.worldMs,motionMs:a.clock.motionMs,groundRevision:revision}))return denied('canonical-arrival-intent-required');
+  if(prepareVerifiedRelease&&!await stillCurrent(req,env,a))return denied('scene-changed');
   const released=await db.prepare(`UPDATE world63_confirmed_bus_rides SET delivered_world_ms=?,delivered_motion_ms=?
    WHERE lease_id=? AND delivered_motion_ms IS NULL
    AND EXISTS(SELECT 1 FROM world63_bus_arrival_windows WHERE lease_id=? AND frame=?)
@@ -354,6 +357,8 @@ export function serverCityFleet({world,db,numbers,readSurface}){
   // Match the recovery path's two 8.25-unit footprints. A pedestrian can
   // occupy the landing after the door frame and before this atomic write.
   if(!await stillCurrent(req,env,a))return denied('scene-changed');
+  if(prepareVerifiedRelease&&!await prepareVerifiedRelease({request:req,env,actor:a,held,mode:'door',frameId:event.id,surfaceToken:event.surfaceToken,worldMs:event.worldMs,motionMs:event.motionMs,groundRevision:revision}))return denied('canonical-arrival-intent-required');
+  if(prepareVerifiedRelease&&!await stillCurrent(req,env,a))return denied('scene-changed');
   const done=await db.prepare(`UPDATE world63_confirmed_bus_rides SET delivered_world_ms=?,delivered_motion_ms=?
    WHERE lease_id=? AND delivered_motion_ms IS NULL AND EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=?)
    AND EXISTS(SELECT 1 FROM world63_bus_surfaces WHERE token=?)
