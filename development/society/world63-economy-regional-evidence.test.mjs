@@ -3,7 +3,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {territories} from '../../site/city2d-territories.js';
 import {onlineSQL} from './world63-statistics-economy-sql.mjs';
 import {regionalReceiptQuery,regionalManufacturingQuery,xl5RegionalBusinessSQL,periodBounds} from './world63-economy-regional-ledger-read.mjs';
-import {buildRegionalEvidence,economicReceiptStatus,regionalEconomyAuthority} from './world63-economy-regional-evidence.mjs';
+import {buildRegionalEvidence,readRegionalEconomyEvidence,economicReceiptStatus,regionalEconomyAuthority} from './world63-economy-regional-evidence.mjs';
 const n=new DatabaseSync(':memory:');
 n.exec(`CREATE TABLE society_world(singleton INTEGER PRIMARY KEY,version INTEGER,body TEXT);
 CREATE TABLE society_entities(kind TEXT,entity_id TEXT,body TEXT,revision INTEGER,PRIMARY KEY(kind,entity_id));
@@ -58,3 +58,33 @@ assert.equal(economicReceiptStatus('request-1',{state:'settled',actionId:'reques
 assert.equal(economicReceiptStatus('request-1',{state:'settled',actionId:'request-1',version:9,worldMs:stamp,asOf:10},11,regionalEconomyAuthority).state,'pending');
 assert.equal(economicReceiptStatus('request-1',{state:'pending'},10,regionalEconomyAuthority).state,'pending');
 console.log('PASS: exact original PNL query plus geographic reconciliation, typed rent/wage, farm price, measured manufacturing, unresolved geography, no GDP, elapsed calendar separation and RT receipt status');
+
+
+// Historical regression definitions (not official site acceptance).
+const baseEvidence={business,receipts,manufacturing,limits:onlineSQL.limits,territories};
+const parsedReceipts=JSON.parse(receipts.groups),parsedManufacturing=JSON.parse(manufacturing.groups);
+for(const altered of [
+ {receipts:{...receipts,groups:JSON.stringify([...parsedReceipts,parsedReceipts[0]])}},
+ {manufacturing:{...manufacturing,groups:JSON.stringify([...parsedManufacturing,parsedManufacturing[0]])}},
+ {receipts:{...receipts,groups:'[null]'}},
+ {manufacturing:{...manufacturing,groups:'[null]'}},
+ {territories:territories.map(t=>t.tier==='federal'?{...t,parentId:t.id}:t)},
+]){
+ assert.equal(buildRegionalEvidence(q,{...baseEvidence,...altered}),null);
+}
+const typedEvidence=buildRegionalEvidence(q,{...baseEvidence,receipts:{...receipts,groups:JSON.stringify(parsedReceipts.map(r=>({...r,feeCents:123456}))) }});
+assert.equal(typedEvidence.elapsedClockVerified,false);
+assert.equal(typedEvidence.basis,'recorded-world-ms-30-day-window');
+assert.equal(typedEvidence.regions.find(r=>r.id==='YD').observations.find(o=>o.metric==='farm-buyback').feeCents,undefined);
+
+const mutableHead={...q},mutableRegions=territories.map(t=>({...t})),mutableLimits={...onlineSQL.limits};
+const adapter={prepare(sql){return {bind(...params){return {sql,params}}}},async batch(){
+ mutableHead.worldVersion++;
+ mutableRegions[0].parentId=mutableRegions[0].id;
+ mutableLimits.firms=0;
+ return [1,business,receipts,manufacturing,1].map(r=>({results:[r===1?{ok:1}:r]}));
+}};
+const pinned=await readRegionalEconomyEvidence(adapter,mutableHead,{businessSQL:onlineSQL.businessSQL,
+ businessParams:[q.epochId,q.epochAt,q.worldVersion,q.worldMs,q.tick,'{}','[]'],limits:mutableLimits,territories:mutableRegions},regionalEconomyAuthority);
+assert.equal(pinned.worldVersion,q.worldVersion);
+assert.equal(pinned.regions.length,372);
