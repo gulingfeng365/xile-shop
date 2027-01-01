@@ -37,7 +37,7 @@ function gridCover([x,y,w,h]){
  return [i,j,Math.max(1,Math.ceil((x+w-streetX(i))/840)),Math.max(1,rowAt(y+h)+1-j)];
 }
 function barriers(shard){
- const entries=[];
+ const entries=[];let secondaryExitCount=0;
  function addRect(q,source){if(rect(q))entries.push({source,rect:q});}
  function addPath(q,source,pad=8){if(Array.isArray(q)&&q.length>1&&q.every(point))for(let i=1;i<q.length;i++)entries.push({source,segment:[q[i-1],q[i]],pad});}
  function addEdge(q,source){if(Array.isArray(q)&&q.length===3&&q.every(Number.isSafeInteger)&&[0,1].includes(q[2]))addPath([[streetX(q[0]),streetY(q[1])],[streetX(q[0]+1-q[2]),streetY(q[1]+q[2])]],source,verge);}
@@ -47,12 +47,18 @@ function barriers(shard){
  // last-mile street edges, not an underground railway segment.
  for(const [i,q] of (shard.metro?.links??[]).entries())addEdge(q,'metro/links/'+i);
  for(const [i,q] of (shard.passages??[]).entries()){for(const [j,e] of (q.ends??[]).entries()){addRect(e.rect,'passages/'+i+'/ends/'+j);if(point(e.point)&&point(e.shaft))addPath([e.point,e.shaft],'passages/'+i+'/ends/'+j);}}
- function station(q,source){addRect(q.rect,source+'/rect');addPath(q.access,source+'/access');for(const [i,a] of (q.anchors??[]).entries())addPath(a.path,source+'/anchors/'+i);}
+ function station(q,source){addRect(q.rect,source+'/rect');addPath(q.access,source+'/access');for(const [i,a] of (q.anchors??[]).entries())addPath(a.path,source+'/anchors/'+i);
+  if(q.exits!=null)check(Array.isArray(q.exits),'malformed signed secondary exits '+source);
+  for(const [i,e] of (q.exits??[]).entries()){
+   const path=source+'/exits/'+i;check(rect(e?.rect)&&e.rect[2]>0&&e.rect[3]>0&&point(e.point)&&point(e.shaft)&&Array.isArray(e.access)&&e.access.length>=2&&e.access.every(point),'malformed signed secondary exit '+path);
+   secondaryExitCount++;addRect(e.rect,path+'/rect');addRect([e.point[0]-8,e.point[1]-8,16,16],path+'/point');addRect([e.shaft[0]-8,e.shaft[1]-8,16,16],path+'/shaft');addPath([e.point,e.shaft],path+'/surfaceApproach');addPath(e.access,path+'/access');
+  }
+ }
  for(const [i,q] of (shard.metro?.terminals??[]).entries())station(q,'metro/terminals/'+i);
  for(const [i,l] of (shard.metro?.lines??[]).entries())for(const [j,q] of (l.stations??[]).entries())station(q,'metro/lines/'+i+'/stations/'+j);
  for(const [i,q] of (shard.metro?.city?.stations??[]).entries())station(q,'metro/city/stations/'+i);
  const hit=q=>entries.find(e=>e.rect?overlaps(e.rect,q,.0001):touches(e.segment[0],e.segment[1],q[0]-e.pad,q[1]-e.pad,q[0]+q[2]+e.pad,q[1]+q[3]+e.pad))?.source??null;
- return {hit,entries:entries.length};
+ return {hit,entries:entries.length,secondaryExitCount};
 }
 function shifted(r,delta){return [r[0]+delta[0],r[1]+delta[1],r[2],r[3]];}
 function inside(a,b){return a[0]>=b[0]&&a[1]>=b[1]&&a[0]+a[2]<=b[0]+b[2]&&a[1]+a[3]<=b[1]+b[3];}
@@ -111,8 +117,8 @@ export function reviewNationalSchoolLand({parentRoot=join(root,'development/map-
    }
   }
   const counts=Object.fromEntries(Object.entries(Object.groupBy(rows,r=>r.state)).map(([k,v])=>[k,v.length]));
-  districts.push({district:id,sourceDigest:ref.digest,signedBarrierCount:signed.entries,counts,rows});progress?.({district:id,counts});
+  districts.push({district:id,sourceDigest:ref.digest,signedBarrierCount:signed.entries,secondaryExitCount:signed.secondaryExitCount,counts,rows});progress?.({district:id,counts});
  }
- if(districtIds===null)check(districts.length===296&&observed===5214&&seats===4431900&&seats===m.summary.services.schoolSeats,'national school count mismatch');
+ if(districtIds===null)check(districts.length===296&&observed===5214&&seats===4431900&&seats===m.summary.services.schoolSeats&&districts.reduce((n,d)=>n+d.secondaryExitCount,0)===779,'national school or secondary-exit count mismatch');
  return {scope:'national-signed-school-campus-land-preflight-v1',pin:parent.pin,sourceLandGitRef:sourceRef,sourceLandBlobs:sourceBlobs,geometryGitRef:geometryRef,searchRadiusCells,districts,observed,seats,...immutableBoundary};
 }
