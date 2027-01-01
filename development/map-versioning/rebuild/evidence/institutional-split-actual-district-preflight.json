@@ -1,0 +1,87 @@
+{
+  "sourceOnly": true,
+  "actualParentMap": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+  "priorV3Inventory": "f5f2c8a1e5db01661b1a7594c65fc58544123ac57373d9fe1217d5cd92f0c14c",
+  "actualExample": {
+    "district": "YD-BC-01-D01",
+    "oldBlockKey": "YD-BC-01/main/0001:5623:16735,7509",
+    "target": "xlb-yd-bc-01-main-0001-4cd",
+    "originalRaw": [
+      16735,
+      7509,
+      3,
+      2,
+      0,
+      [
+        94,
+        94,
+        94,
+        94,
+        94,
+        94
+      ],
+      [
+        171,
+        83
+      ],
+      5623
+    ],
+    "actualNativeCandidateShapes": [
+      [
+        16711,
+        7521,
+        3,
+        1,
+        0,
+        [
+          94,
+          94,
+          94,
+          94,
+          94,
+          94
+        ],
+        [],
+        5623
+      ],
+      [
+        16711,
+        7522,
+        3,
+        4,
+        1,
+        [
+          204
+        ],
+        [
+          83
+        ],
+        5629
+      ]
+    ],
+    "canonicalMeasureOldM2": 3960.916666666667,
+    "canonicalMeasureNewM2": 13651.75,
+    "priorBaysThisAllocation": 24,
+    "oldDistrictBlocks": 2795,
+    "newDistrictBlocks": 2796,
+    "unchangedLotIdentities": 24913,
+    "retainedBayOrdinalsWholeDistrict": 60962,
+    "changedBlocksInCombined": 9,
+    "changedPublicObjectsInCombined": 444,
+    "splitBlocks": 1
+  },
+  "verification": {
+    "actualSourceNodeExit": 0,
+    "priorExistingOneBlockParity": true,
+    "actualTwoBlockReplay": true,
+    "negativeGuards": [
+      "altered part serial rejected",
+      "omitted old bay mapping rejected",
+      "missing original proposal rejected",
+      "wrong exact candidate digest rejected"
+    ]
+  },
+  "formalWrites": 0,
+  "mayActivate": false,
+  "officialQA": false
+}
