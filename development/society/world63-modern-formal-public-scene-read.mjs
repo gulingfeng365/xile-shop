@@ -34,6 +34,53 @@ function snapshotViewer(context,owner,view,now){
   seq:p.seq,district:p.district,point:Object.freeze(p.point.slice()),pin:Object.freeze(Object.fromEntries(P.map(k=>[k,view.pin[k]])))});
 }
 function sameViewer(a,b){return eq(a,b,['uid','scope','cid','generation','ownerVersion','seq','district',...E])&&eq(a.pin,b.pin,P)&&xy(a.point,b.point)&&b.worldMs>=a.worldMs}
+
+// Take only canonical data fields, not callback-owned mutable references,
+// getters or class instances. All snapshots and nested coordinate/pin arrays
+// are immutable before an asynchronous boundary.
+function data(o,k){
+ if(!o||Object.getPrototypeOf(o)!==Object.prototype&&Object.getPrototypeOf(o)!==null)throw Error('noncanonical owner object');
+ const d=Object.getOwnPropertyDescriptor(o,k);if(!d||!Object.hasOwn(d,'value'))throw Error('missing canonical '+k);return d.value;
+}
+function scalars(o,fields){
+ const out={};for(const k of fields){const x=data(o,k);if(x===null||typeof x==='boolean'||typeof x==='number'&&Number.isFinite(x)||typeof x==='string'&&x.length<=512)out[k]=x;else throw Error('noncanonical '+k)}return Object.freeze(out);
+}
+function cpPoint(o,k){const x=data(o,k);if(!Array.isArray(x)||Object.getPrototypeOf(x)!==Array.prototype||x.length!==2)throw Error('noncanonical point');let a=Object.getOwnPropertyDescriptor(x,'0'),b=Object.getOwnPropertyDescriptor(x,'1');if(!a||!b||!Object.hasOwn(a,'value')||!Object.hasOwn(b,'value')||!point([a.value,b.value]))throw Error('noncanonical point');return Object.freeze([a.value,b.value]);}
+const cpPin=x=>scalars(x,P);
+const V=['uid','scope','cid','generation','epochId','epochAt','ownerVersion','worldVersion','worldMs','releaseDigest','seq','district'];
+const G=['source','ownerClass','active','operation','id','revision','uid','scope','cid','generation','district',...E,'expiresRealMs'];
+const H=['subject_kind','subject_key','cid','generation','seq','last_request','epoch_id','epoch_at','world_version','world_ms','real_ms','topology_hash','x','y'];
+const R=['subject_kind','subject_key','cid','generation','expected_seq','request_id','payload_hash','source_receipt','kind','x0','y0','epoch_id','epoch_at','world_version','world_ms','real_ms','topology_hash','x','y'];
+const N=['source','ownerClass','actual','committed','public','scene','vehicle','currentDynamicClearance','district','epochId','epochAt','worldVersion','releaseDigest','subjectKind','subjectKey','cid','generation','originalReceiptId','originalReceiptHash','originalSeq','originalTopologyHash','nativeReceiptId','nativeRevision','nativeSeq','action','realMs','expiresRealMs','worldMs'];
+function copyGrant(g){return Object.freeze({...scalars(g,G),pin:cpPin(data(g,'pin'))});}
+function copyRow(row){
+ const n=data(row,'native');return Object.freeze({identity:scalars(data(row,'identity'),['verified','source','lifeState','cid','generation','epochId','epochAt']),
+ head:scalars(data(row,'head'),H),receipt:scalars(data(row,'receipt'),R),native:Object.freeze({...scalars(n,N),pin:cpPin(data(n,'pin')),position:cpPoint(n,'position')})});
+}
+function rowsCopy(a){if(!Array.isArray(a)||Object.getPrototypeOf(a)!==Array.prototype||a.length>C.rows)throw Error('noncanonical rows');const out=[];for(let i=0;i<a.length;i++){const d=Object.getOwnPropertyDescriptor(a,String(i));if(!d||!Object.hasOwn(d,'value'))throw Error('noncanonical row');out.push(copyRow(d.value))}return Object.freeze(out);}
+function copyViewerProof(q){
+ const v=data(q,'viewer'),p=data(q,'presence'),r=data(q,'receipt');
+ return Object.freeze({source:data(q,'source'),complete:data(q,'complete'),
+ viewer:Object.freeze({...scalars(v,V),point:cpPoint(v,'point'),pin:cpPin(data(v,'pin'))}),
+ presence:scalars(p,['source','actor','room','x','y','vehicle','seen','cid','generation','epochId','epochAt']),
+ receipt:Object.freeze({...scalars(r,['source','actual','committed','current','uid','scope','cid','generation','epochId','epochAt','ownerVersion','worldVersion','worldMs','releaseDigest','seq','district','scene','receiptId','receiptRevision','receiptHash','realMs']),point:cpPoint(r,'point'),pin:cpPin(data(r,'pin'))})});
+}
+function currentViewerProof(q,v,now){
+ const {viewer:w,presence:p,receipt:r}=q??{};
+ return q?.source==='existing-native-current-viewer-snapshot-v1'&&q.complete===true&&sameViewer(v,w)&&
+ p?.source==='existing-formal-society-presence-v1'&&p.actor===v.uid&&p.room==='street'&&p.vehicle===0&&
+ eq(p,v,I)&&xy([p.x,p.y],v.point)&&fresh(p.seen,now,C.realFreshMs)&&
+ r?.source==='existing-native-current-viewer-receipt-v1'&&r.actual===true&&r.committed===true&&r.current===true&&
+ eq(r,v,['uid','scope','cid','generation','epochId','epochAt','ownerVersion','worldVersion','releaseDigest','seq','district'])&&
+ r.scene==='street'&&eq(r.pin,v.pin,P)&&xy(r.point,v.point)&&txt(r.receiptId)&&txt(r.receiptRevision)&&hex(r.receiptHash)&&
+ fresh(r.realMs,now,C.realFreshMs)&&nat(r.worldMs)&&r.worldMs>=v.epochAt&&r.worldMs<=w.worldMs&&w.worldMs-r.worldMs<=C.worldFreshMs;
+}
+function sameLiveViewer(a,b){return sameViewer(a.viewer,b.viewer)&&eq(a.receipt,b.receipt,['receiptId','receiptRevision','receiptHash','realMs','worldMs','seq'])&&b.presence.seen>=a.presence.seen;}
+function copyBatch(b,final=false){
+ const h=scalars(b,['source','complete','revision']),rows=rowsCopy(data(b,'rows')),viewerProof=copyViewerProof(data(b,'viewerProof'));
+ return Object.freeze({...h,rows,viewerProof,...final?{grant:copyGrant(data(b,'grant'))}:{}});
+}
+
 function grantOK(g,v,now){
  return g?.source==='existing-native-public-render-owner-v1'&&g.ownerClass==='non-test-public'&&g.active===true&&
  g.operation==='formal-public-current-render-v1'&&txt(g.id)&&txt(g.revision)&&eq(g,v,['uid','scope','cid','generation','district',...E])&&
@@ -78,17 +125,19 @@ const snapshotRequest=v=>Object.freeze({scope:v.scope,uid:v.uid,cid:v.cid,genera
 // Factory is mounted by the original native map owner, not a browser. Its
 // callbacks are the independently authorized original owners; no defaults
 // read a database. A missing/revoked provider stays unavailable.
-// authorize, readCommitted and confirm must use the exact bound db and view.
+// readCurrentViewer, authorize, readCommitted and confirm must use the exact bound db and view.
 // confirm must atomically (one owner snapshot) recheck the viewer native pose,
 // active grant, original registry/head/last receipt, current native receipt,
 // current public/dynamic-clearance proof and same active signed map release.
-// The callback must return the actual fresh viewer (snapshotViewer shape),
-// active grant, and fresh full rows from the same owner snapshot, not just
+// Both readCommitted and confirm must return a current viewerProof with
+// authoritative own presence and current receipt bound to the same native
+// pose. confirm additionally returns the active grant and fresh full rows, not just
 // a self-asserted count or a receipt key.
-export function createModernFormalPublicSceneRead({db,view,enabled=()=>false,authorize,readCommitted,confirm,secret,now=Date.now}={},authority){
+export function createModernFormalPublicSceneRead({db,view,enabled=()=>false,authorize,readCurrentViewer,readCommitted,confirm,secret,now=Date.now}={},authority){
  if(authority!==modernFormalPublicSceneAuthority||!db||!pinOK(view?.pin)||typeof view.districtAt!=='function'||
- typeof enabled!=='function'||typeof authorize!=='function'||typeof readCommitted!=='function'||typeof confirm!=='function'||
+ typeof enabled!=='function'||typeof authorize!=='function'||typeof readCurrentViewer!=='function'||typeof readCommitted!=='function'||typeof confirm!=='function'||
  !(secret instanceof Uint8Array)||secret.length<32||typeof now!=='function')return null;
+ const boundPin=cpPin(view.pin),boundDistrictAt=view.districtAt;
  const key=crypto.subtle.importKey('raw',secret.slice(),{name:'HMAC',hash:'SHA-256'},false,['sign']);
  const alias=async(v,row)=>{
   const sig=await crypto.subtle.sign('HMAC',await key,encode.encode(JSON.stringify(['modern-formal-public-v1',v.scope,v.cid,v.generation,v.epochId,v.epochAt,row.head.cid,row.head.generation])));
@@ -98,41 +147,51 @@ export function createModernFormalPublicSceneRead({db,view,enabled=()=>false,aut
   try{
    if(cap!==modernFormalPublicSceneAuthority||enabled()!==true||call?.env?.XILE_DB!==db||call.view!==view||
       typeof call.recheck!=='function')return no('not-enabled');
-   const {context,owner,recheck}=call,t=now(),v=snapshotViewer(context,owner,view,t);
-   if(!v)return no('native-viewer-unverified');
-   const req=snapshotRequest(v),grant=await authorize(db,view,req);
-   if(!grantOK(grant,v,now()))return no('public-render-not-authorized');
-   const batch=await readCommitted(db,view,req,grant);
-   if(batch?.source!=='existing-native-public-current-snapshot-v1'||batch.complete!==true||!txt(batch.revision)||
-      !Array.isArray(batch.rows)||batch.rows.length>C.rows)return no('native-current-receipt-unavailable');
+   const rawContext=call.context,context=scalars(rawContext,['user','ownerScope']),owner=call.owner,recheck=call.recheck;
+   const bound=()=>call?.env?.XILE_DB===db&&call.view===view&&view.districtAt===boundDistrictAt&&eq(view.pin,boundPin,P)&&call.context===rawContext&&call.recheck===recheck&&eq(scalars(rawContext,['user','ownerScope']),context,['user','ownerScope']);
+   const t=now(),v=snapshotViewer(context,owner,view,t);
+   if(!v||!bound())return no('native-viewer-unverified');
+   const req=snapshotRequest(v);
+   // A durable ground pose is not presence; the original current viewer
+   // owner must read the actual heartbeat and committed native receipt
+   // together, exact same viewer/epoch/pin/sequence/point and freshness.
+   const startProof=copyViewerProof(await readCurrentViewer(db,view,req));
+   if(!bound()||!currentViewerProof(startProof,v,now()))return no('native-current-viewer-unverified');
+   const grant=copyGrant(await authorize(db,view,req));
+   if(!bound()||!grantOK(grant,v,now()))return no('public-render-not-authorized');
+   const batch=copyBatch(await readCommitted(db,view,req,grant));
+   if(!bound()||batch.source!=='existing-native-public-current-snapshot-v1'||batch.complete!==true||!txt(batch.revision)||
+      !currentViewerProof(batch.viewerProof,v,now())||!sameLiveViewer(startProof,batch.viewerProof))return no('native-current-receipt-unavailable');
    const selected=[],keys=new Set(),ids=new Set();
    for(const row of batch.rows){
     if(!originalOK(row,v,now())||!nativeOK(row,v,view,now()))continue;
     const id=JSON.stringify([row.head.cid,row.head.generation]),k=proofKey(row);
     if(ids.has(id)||keys.has(k))return no('ambiguous-current-native-identity');
-    ids.add(id);keys.add(k);selected.push(row);
+    ids.add(id);keys.add(k);selected.push(Object.freeze({k,row}));
    }
-   const aliases=new Map();for(const row of selected)aliases.set(proofKey(row),await alias(v,row));
+   Object.freeze(selected);
+   const aliases=new Map();for(const {k,row} of selected){const result=await alias(v,row);if(k!==proofKey(row)||!bound())return no('native-current-proof-changed');aliases.set(k,result)}
+   if(new Set(aliases.values()).size!==aliases.size)return no('ambiguous-current-native-alias');
    const close=snapshotViewer(context,await recheck(),view,now());
-   if(!sameViewer(v,close)||enabled()!==true)return no('native-viewer-changed');
-   const exactGrant=await authorize(db,view,snapshotRequest(close));
-   if(!grantOK(exactGrant,close,now())||!eq(exactGrant,grant,['id','revision']))return no('public-render-revoked');
-   const checked=await confirm(db,view,snapshotRequest(close),exactGrant,Object.freeze({revision:batch.revision,proofKeys:Object.freeze([...keys])}));
-   if(checked?.source!=='existing-native-public-current-snapshot-v1'||checked.complete!==true||checked.revision!==batch.revision||
-      !sameViewer(close,checked.viewer)||!grantOK(checked.grant,close,now())||!eq(checked.grant,exactGrant,['id','revision'])||
-      !Array.isArray(checked.rows)||checked.rows.length>selected.length)return no('current-native-proof-changed');
+   if(!bound()||!sameViewer(v,close)||enabled()!==true)return no('native-viewer-changed');
+   const exactGrant=copyGrant(await authorize(db,view,snapshotRequest(close)));
+   if(!bound()||!grantOK(exactGrant,close,now())||!eq(exactGrant,grant,['id','revision']))return no('public-render-revoked');
+   const checked=copyBatch(await confirm(db,view,snapshotRequest(close),exactGrant,Object.freeze({revision:batch.revision,proofKeys:Object.freeze([...keys]),viewerReceiptId:batch.viewerProof.receipt.receiptId,viewerReceiptRevision:batch.viewerProof.receipt.receiptRevision,viewerReceiptHash:batch.viewerProof.receipt.receiptHash,viewerPresenceSeen:batch.viewerProof.presence.seen})),true);
+   if(!bound()||checked.source!=='existing-native-public-current-snapshot-v1'||checked.complete!==true||checked.revision!==batch.revision||
+      !currentViewerProof(checked.viewerProof,close,now())||!sameLiveViewer(batch.viewerProof,checked.viewerProof)||
+      !grantOK(checked.grant,close,now())||!eq(checked.grant,exactGrant,['id','revision'])||checked.rows.length>selected.length)return no('current-native-proof-changed');
    const confirmed=[],used=new Set();
    for(const row of checked.rows){
     if(!originalOK(row,close,now())||!nativeOK(row,close,view,now()))return no('current-native-proof-changed');
-    const k=proofKey(row);if(!keys.has(k)||used.has(k))return no('current-native-proof-changed');
+    const k=proofKey(row);if(!keys.has(k)||used.has(k)||!aliases.has(k))return no('current-native-proof-changed');
     used.add(k);confirmed.push({row,dto:{alias:aliases.get(k),x:row.native.position[0],y:row.native.position[1],
       action:row.native.action==='walk'?'walking':'stationary',formalPresence:true,source:'formal-native-motion-owner',positionAuthority:'public-current-render-only'}});
    }
    // The last await was the original owners' atomic final confirmation;
    // no async work or model inference may intervene before projection.
-   const final=checked.viewer,wall=now();
-   if(!sameViewer(close,final)||enabled()!==true||!grantOK(checked.grant,final,wall)||confirmed.some(x=>!originalOK(x.row,final,wall)||!nativeOK(x.row,final,view,wall)))return no('native-viewer-or-receipt-changed');
-   return {ok:true,available:true,source:'formal-public-native-scene-v1',viewerScope:final.scope,district:final.district,pin:final.pin,
+   const final=checked.viewerProof.viewer,wall=now();
+   if(!bound()||!eq(final.pin,view.pin,P)||!sameViewer(close,final)||!currentViewerProof(checked.viewerProof,final,wall)||enabled()!==true||!grantOK(checked.grant,final,wall)||confirmed.some(x=>!originalOK(x.row,final,wall)||!nativeOK(x.row,final,view,wall)))return no('native-viewer-or-receipt-changed');
+   return {ok:true,available:true,source:'formal-public-native-scene-v1',district:final.district,pin:final.pin,
     entities:confirmed.map(x=>x.dto),formalWrites:0,actualAttendance:null,actualPurchase:null,actualRendering:null};
   }catch{return no('native-current-proof-unavailable')}
  }});
