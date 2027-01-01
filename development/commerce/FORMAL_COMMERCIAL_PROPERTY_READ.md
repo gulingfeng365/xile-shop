@@ -26,12 +26,17 @@
 - 现役原 source 中可确认初始 epoch `society_receipts` 精确合法查询，原 D1 schema 实际 `society_world(singleton,version,body)`，body 无 epoch、epochAt 或累计 elapsed 字段；不凭显示日期编造新的真实时钟锚。读取固定初始化receipt元信息不查询任何玩家的收付款、租客或账户。两次正式原头读 SHA256 对比只在 server 内使用正文，绝不回传或存储原 body。真正 elapsedAuthorityAnchor 仍须原时间主管提供。
 - 每一合法挂牌读同时要求原不可重复 source head 和所有 scope 字段，原始正文/epoch 在首尾完整检查；所有 await 后重核同步可信原头，权源回包在等待前复制成不可变标量。真实已授权公开键与加密游标均必须由正式权源提供，无此能力即拒绝，不能用内部 ID 代替。原合法交易接口仍未接，不授权任何实际租约。
 
+## V3 公开标识隐私加固
+
+- 原主管必须证明 `publicKeyNamespaceDisjoint===true`：全登记历史跨类型公开选择键相互排斥，且不等于任何内部权利、挂牌、单元、身份、地图建筑、占用修订或来源/审批/连续性凭证与摘要。候选同时对完整原始分页（包括未获批准的候选）做集合交叉判重与内部等值拒绝，无证据则不展示。正式验收必查跨页、跨类型、跨 epoch 不得重复；单列 UNIQUE 不能替代全局原权源约束。
+- 原签名公开建筑及门地址仍作为独立合法地理字段保留，不可挪用为选择键。认证加密游标也不得等于任一当页内部键、证据或公开选择键。没有新路由、产权写入或迁移。
+
 ## 静态预检与交付边界
 
 ```json
 {
   "node": "v24.24.0",
-  "readerSha": "b13a4637e935ee0a285f5ef6fdf190930205ffa080953c50eabd90665110a5df",
+  "readerSha": "cbff2b8294d4775aea01da77f23a7a0645026d9d8a269b3d81e00e35ae74bc85",
   "schemaSha": "06c3d83fd2b0f2d600af08e1de412075c4104a22f1da887d3986948ef13c8730",
   "readerSyntax": 0,
   "ddlTables": [
