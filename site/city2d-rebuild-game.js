@@ -127,10 +127,12 @@ export async function prepareRebuildGame(binding) {
     const point=driver?[driver.x,driver.y]:context.point(),pin=session.pin,scope=session.scope,view=session.map.view();
     if(document.hidden||!scope||!view?.pin||!pin||!sameRevision(view.pin,pin)||!world.pin()||!sameRevision(world.pin(),pin)||
        !Array.isArray(point)||point.length!==2||!point.every(Number.isFinite)||current()!=='street'||
-       population.snapshot().mode!=='live-v1'||session.locked()&&
-       (!!driver||!session.canRecoverMovement()||!session.localMovementAllowed?.())){
+       population.snapshot().mode!=='live-v1'||driver&&session.locked()){
       clearRoster();return people;
     }
+    // The foot save lock is not an identity change. It cannot grant
+    // admission either. Keep the original server-verified expiry and
+    // never turn the card into movement or combat permission.
     const district=view.districtAt(...point),now=performance.now();
     if(!district){clearRoster();return people}
     const prior=rosterJob??roster;
@@ -138,7 +140,7 @@ export async function prepareRebuildGame(binding) {
     const currentCard=v=>v.scope===scope&&v.district===district&&sameRevision(pin,v.pin)&&closeTo(v.point,point);
     if(rosterJob&&!currentCard(rosterJob))clearRoster();
     if(roster&&(!currentCard(roster)||now-roster.at>=30000))roster=null;
-    if(!rosterJob&&now>=nextRoster){
+    if(!rosterJob&&now>=nextRoster&&(!session.locked()||session.localMovementAllowed?.())){
       nextRoster=now+7200;
       rosterJob={driving:!!driver,scope,pin,district,point:point.slice(),at:now,controller:new AbortController()};
       void requestRoster(rosterJob);
