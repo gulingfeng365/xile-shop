@@ -4963,9 +4963,10 @@ function draw(t){
     beams(ctx,x,y,bodyYaw,style,lights.beam);
     const turret=drivingCannonId(),salvo=combat.shots.get(alias);
     const recoil=turret&&salvo?.item?.model===turret?salvo:null;
+    const turretAge=turret?armory.turretAge(turret,recoil):undefined;
     motor(ctx,x,y,bodyYaw,drivenStreetColor(),lights.brake,style,{livery:drivenStreetLivery(),working:operating,
-     turretYaw:recoil&&recoil.age<180?Math.atan2(recoil.dy,recoil.dx):turret?armory.aimAngle():undefined,
-     cannonAge:recoil?.age,spin:wheelRoll/(models[style]||models.sedan)[10],steer:wheelTurn,time:t,...lights,plate:hijackedCar&&!hijackedCar.parked?null:localRegisteredPlate(drivingRegistered)});
+     turretYaw:recoil&&turretAge<180&&recoil.age<180?Math.atan2(recoil.dy,recoil.dx):turret?armory.aimAngle():undefined,
+     cannonAge:turretAge,spin:wheelRoll/(models[style]||models.sedan)[10],steer:wheelTurn,time:t,...lights,plate:hijackedCar&&!hijackedCar.parked?null:localRegisteredPlate(drivingRegistered)});
 
     if(t<honkUntil){
      ctx.save();ctx.strokeStyle='#fff5b8';ctx.lineWidth=3;

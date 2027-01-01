@@ -239,6 +239,13 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   if(![pos?.x,pos?.y,ax,ay].every(Number.isFinite))return null;
   return Math.atan2(ay-pos.y,ax-pos.x);
  }
+ function turretAge(model,shot){
+  if(displayFxReducedMotion())return Infinity;
+  if(lastFxShot?.triggered&&lastFxShot.model===model&&lastFxShot.owner===ownerScope()&&
+     lastFxShot.room===position().room&&lastFxShot.sameActor?.(snapshot()))
+   return Math.max(0,performance.now()-lastFxAt);
+  return shot?.age;
+ }
  function displayedAngle(shot,item,orbit){
   if(shot?.acknowledged&&shot.poseAge==null&&shot.age<MUZZLE_FLASH_MS&&shot.item?.model===item?.model)
    return Math.atan2(shot.dy,shot.dx)+orbit;
@@ -291,6 +298,12 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   };
   ctx.lineWidth=4;ctx.strokeStyle='#29282bc9';shape();
   const primed=mapTrigger?.armed();
+  const command=combatQueue[0]?.command;
+  if(command?.mounted&&command.op==='fire'&&command.model===drivingCannon()){
+   // Trigger acknowledgement only. No hit marker or ammunition change.
+   ctx.beginPath();ctx.arc(sx,sy,17,0,Math.PI*2);
+   ctx.strokeStyle='#fff0bc';ctx.lineWidth=1.5;ctx.stroke()
+  }
   ctx.lineWidth=1.5;ctx.strokeStyle=tossing||primed?'#ffde8c':'#ffffff';shape();
   if(primed){
    ctx.fillStyle=holdingFire?'#ff894c':'#ffde8c';
@@ -941,7 +954,12 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
      // new street, custody and other action messages untouched.
      if(burstKey&&this.blockedSequence===blockedSequence&&document.getElementById('status')?.textContent===blockedShot)
       notice(aimHint());
-     this.recoilAt=trigger(item);
+     if(item.mounted){
+      // Move the barrel as soon as fetch accepts this input. Keep the
+      // shell, blast, smoke and spent round on the original receipt.
+      lastFxShot={model:item.model,triggered:true,owner,room:place,sameActor};
+      lastFxAt=this.sentAt;
+     }else this.recoilAt=trigger(item);
      sound();
     }
    }
@@ -1172,29 +1190,34 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   const cannon=mounted();
   const fireState=cannon||fireButtonState(inventory());
   const combatHud=!!available()&&!!fireState.visible;
+  // Keep driving controls (notably brake) and ordinary exit layout on
+  // the tank. The two turret controls sit above the driver's thumb row.
+  const driverHud=!!cannon&&combatHud&&directAim();
+  const handHud=combatHud&&!driverHud;
   const world=document.querySelector?.('.world');
-  world?.classList?.toggle('combat-armed',combatHud);
-  document.body?.classList?.toggle('combat-armed',combatHud);
+  world?.classList?.toggle('combat-armed',handHud);
+  document.body?.classList?.toggle('combat-armed',handHud);
   const thumb=document.getElementById('thumb');
   if(thumb){
-   if(combatHud){thumb.hidden=true;thumb.dataset.combatHidden='1'}
+   if(handHud){thumb.hidden=true;thumb.dataset.combatHidden='1'}
    else if(thumb.dataset?.combatHidden==='1'){thumb.hidden=false;delete thumb.dataset.combatHidden}
   }
   if(reloadPad){
    reloadPad.hidden=!combatHud||!fireState.reload;
-   reloadPad.style.bottom=directAim()?'calc(var(--base) + 54px)':'';
+   reloadPad.style.bottom=driverHud?'calc(var(--base) + 112px)':directAim()?'calc(var(--base) + 54px)':'';
    if(!reloadPad.hidden){
     const ammo=fireState.rounds+'/'+(fireState.reserve||0);
     const sending=cannon&&combatQueue[0]?.command?.mounted||combatQueue[0]?.flight?.sent&&combatQueue[0].flight.current()||
      heldShots.size&&[...heldShots].some(f=>f.sent&&f.current());
-    const label='装填'+(sending?' … ':' · ')+ammo;
+    const firing=cannon&&combatQueue[0]?.command?.mounted&&combatQueue[0].command.op==='fire';
+    const label=firing?(combatQueue[0].flight?.sent?'发射中':'准备中')+' · '+ammo:'装填'+(sending?' … ':' · ')+ammo;
     if(reloadPad.textContent!==label)reloadPad.textContent=label;
     reloadPad.setAttribute('aria-label','装填'+(fireState.ammo||'弹药')+'，弹匣 '+fireState.rounds+'，备弹 '+(fireState.reserve||0));
    }
   }
   if(autoTargetPad){
    autoTargetPad.hidden=!available()||!fireState.visible;
-   autoTargetPad.style.bottom=directAim()?'var(--base)':'';
+   autoTargetPad.style.bottom=driverHud?'calc(var(--base) + 60px)':directAim()?'var(--base)':'';
    autoTargetPad.setAttribute('aria-label',autoTargetEnabled?'自动索敌':'手动瞄准');
    autoTargetPad.setAttribute('aria-pressed',String(autoTargetEnabled));
    autoTargetPad.textContent=autoTargetEnabled?'自动索敌':'手动瞄准';
@@ -1390,5 +1413,5 @@ export function armoryUI({ownerScope=()=>null,mapScope=()=>null,canMapPress=()=>
   const next=String(activeMuzzle);
   if(canvas.dataset.muzzleFlash!==next)canvas.dataset.muzzleFlash=next;
  }
- return {held,canUse,aiming,holdingCombat,tapMode:()=>twoStep()&&holdingCombat(),choose,update,frameEffects,weapon,groundItem,flight,finishFrame,drawReticle,post,fire,reload,field,cameraShake,mapTapIntent:()=>holdingCombat()?'aim':'walk',autoTargetEnabled:()=>autoTargetEnabled,aimAngle,aimFacing,targetPoint};
+ return {held,canUse,aiming,holdingCombat,tapMode:()=>twoStep()&&holdingCombat(),choose,update,frameEffects,weapon,groundItem,flight,finishFrame,drawReticle,post,fire,reload,field,cameraShake,mapTapIntent:()=>holdingCombat()?'aim':'walk',autoTargetEnabled:()=>autoTargetEnabled,aimAngle,aimFacing,targetPoint,turretAge};
 }
