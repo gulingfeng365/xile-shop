@@ -287,7 +287,7 @@ export function serverCityFleet({world,db,numbers,readSurface}){
   if(!origin?.stopped||origin.cycle!==held.cycle||origin.route!==held.route_key||
    origin.arrivalPhase!==held.arrival_phase||origin.atStop!==held.from_stop||origin.nextStop!==held.to_stop)
    return denied('seat-revalidation-required');
-  const id={ok:true,leaseId:held.lease_id,vehicleId:held.vehicle_id,cycle:held.cycle,
+  const id={ok:true,leaseId:held.lease_id,vehicleId:held.vehicle_id,cycle:held.cycle,seatId:held.seat_id,
    route:held.route_key,from:held.from_stop,to:held.to_stop};
   if(a.clock.motionMs<held.arrival_phase){
    const pose=fleet(table,a.clock.motionMs,revision).find(b=>b.vehicleId===held.vehicle_id);
