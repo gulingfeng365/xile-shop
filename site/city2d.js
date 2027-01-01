@@ -1216,8 +1216,11 @@ function installStreetCityMenu(){
  function sync(){
   const show=eligible();
   if(!show&&expanded())set(false);
-  if(show&&toggle.hidden&&routes.contains(document.activeElement))set(true);
+  const transfer=show&&toggle.hidden&&routes.contains(document.activeElement);
   if(toggle.hidden===show)toggle.hidden=!show;
+  // A landscape dialog can restore focus to a desktop button. On
+  // rotation give it to the new trigger before the next real activation.
+  if(transfer&&!document.querySelector('dialog:modal'))toggle.focus({preventScroll:true});
  }
  toggle.addEventListener('click',e=>{
   if(!eligible())return sync();
