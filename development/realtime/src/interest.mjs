@@ -101,6 +101,14 @@ export class Neighbours{
 
 const bounded=(n,max)=>natural(n)&&n<=max?n:0;
 const tag=x=>label(x)?x:undefined;
+// Detail cadence is cosmetic, never permission to retain the prior owner or
+// old vehicle state after the same public alias is rebound. These fields
+// remain server-local cache metadata, not part of basic()/public output.
+const detailContext=p=>({world:p.world,epoch:p.epoch,room:p.room,owner:p.owner,life:p.life,
+ handle:p.handle,vehicle:p.vehicle,trip:p.trip,seat:p.seat});
+const sameDetailContext=(known,p)=>!!known&&known.world===p.world&&known.epoch===p.epoch&&
+ known.room===p.room&&known.owner===p.owner&&known.life===p.life&&known.handle===p.handle&&
+ known.vehicle===p.vehicle&&known.trip===p.trip&&known.seat===p.seat;
 function detail(p,tier,showActivity){
  const q=basic(p);q.tier=tier;
  // The source supplies only already-public, already-authorized identifiers.
@@ -168,12 +176,12 @@ export class Interest{
   const m=this.metre;
   const install=(p,tier,known,high)=>{
    const showActivity=!!(p.flag||p.placard)&&this.activityVisible(viewer,p)===true;
-   const urgent=high&&!known?.high||known?.showActivity!==showActivity||
+   const urgent=!sameDetailContext(known?.context,p)||high&&!known?.high||known?.showActivity!==showActivity||
     showActivity&&(known?.item?.flag!==tag(p.flag)||known?.item?.placard!==tag(p.placard));
    const reuse=!urgent&&tier===known?.tier&&at<known.next;
    const item=reuse?known.item:detail(p,tier,showActivity);
    const cadence=period[tier]*(slow&&!high&&tier>0?2:1);
-   next.set(p.alias,reuse?known:{tier,high,showActivity,next:at+cadence,item});
+   next.set(p.alias,reuse?known:{tier,high,showActivity,context:detailContext(p),next:at+cadence,item});
    out.set(p.alias,item);
   };
   const cap=Math.min(this.maxDetail,Math.max(0,Math.floor(detailBudget)));
@@ -191,7 +199,7 @@ export class Interest{
      group(groups,p,m);next.set(p.alias,{tier:3});continue;
     }
     // A short retention bias avoids swapping neighbours on tiny distance changes.
-    candidates.push({p,tier,known,rank:d2*(known?.item?.tier<=2 ? .95 : 1)});
+    candidates.push({p,tier,known,rank:d2*(known?.item?.tier<=2&&sameDetailContext(known.context,p) ? .95 : 1)});
    }
    this.roster=this.bands=null;
    this.degraded=candidates.length>cap;
