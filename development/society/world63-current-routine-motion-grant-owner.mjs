@@ -9,6 +9,7 @@ export const CURRENT_MOTION_GRANT_MODE='formal-current-routine-motion-grant-v1';
 const fields=['mode','grantId','databaseHash','approvalReceipt','operatorUid','operatorCid','operatorGeneration','epochId','epochAt','ordinal','cid','generation','topologyHash','receiptId','stateId','scopeId','scopeDigest','initialMotionReceipt','initialMotionSeq','initialX','initialY','targetVenue','mapReceipt','startWorldMs','endWorldMs','issuedRealMs','expiresRealMs'];
 const S=x=>typeof x==='string'&&/^[A-Za-z0-9:_./-]{1,200}$/.test(x),H=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x),C=x=>typeof x==='string'&&/^npc-cid-[a-f0-9]{64}$/.test(x),N=(x,m=0)=>Number.isSafeInteger(x)&&x>=m;
 const eq=(a,b,ks)=>!!a&&!!b&&ks.every(k=>a[k]===b[k]),xy=(a,b)=>Array.isArray(a)&&a.length===2&&Array.isArray(b)&&b.length===2&&a.every((n,i)=>Number.isSafeInteger(n)&&n===b[i]);
+const clearance=x=>typeof x==='string'&&x.length>0&&x.length<=200;
 const strict=(x,ks)=>x&&Object.getPrototypeOf(x)===Object.prototype&&Object.keys(x).length===ks.length&&ks.every(k=>Object.hasOwn(x,k));
 const no=code=>({ok:false,code,writes:0,actualMovementCommitted:false,formalPositionChanged:false,authorizesEmployment:false,authorizesProperty:false,authorizesPurchase:false});
 const hex=a=>Array.from(new Uint8Array(a),b=>b.toString(16).padStart(2,'0')).join(''),unhex=s=>Uint8Array.from(s.match(/../g),x=>parseInt(x,16));
@@ -75,7 +76,7 @@ export function createCurrentMotionGrantOwner({deploymentApproval,readVerifiedDa
   const at=now(),tick=await one(db,activeTickSQL,s.stateId,s.receiptId,plan.tickHash,s.scopeId,s.scopeDigest,s.epochId,s.epochAt,c.worldVersion,c.processedMs,at,at);
   if(tick?.ok!==1)return null;
   const step=await behavior.nextStep(env,plan,formalRoutineBehaviorAuthority);
-  if(step?.ok!==true||step.source!=='formal-routine-step-candidate-v1'||step.actualMovementCommitted!==false||!eq(step,s,['epochId','epochAt','ordinal','cid','generation','topologyHash','receiptId','stateId','targetVenue','mapReceipt'])||step.priorMotionReceipt!==row.last_request||step.expectedSeq!==row.seq||step.tickHash!==plan.tickHash||!xy(step.from,[row.x,row.y])||!S(step.clearanceReceipt)||!H(step.token)||step.worldMs!==c.processedMs||step.worldVersion!==c.worldVersion)return null;
+  if(step?.ok!==true||step.source!=='formal-routine-step-candidate-v1'||step.actualMovementCommitted!==false||!eq(step,s,['epochId','epochAt','ordinal','cid','generation','topologyHash','receiptId','stateId','targetVenue','mapReceipt'])||step.priorMotionReceipt!==row.last_request||step.expectedSeq!==row.seq||step.tickHash!==plan.tickHash||!xy(step.from,[row.x,row.y])||!clearance(step.clearanceReceipt)||!H(step.token)||step.worldMs!==c.processedMs||step.worldVersion!==c.worldVersion)return null;
   return {c,row,step};
  }
  async function issue(env,grantId,authority){
@@ -112,7 +113,7 @@ export function createCurrentMotionGrantOwner({deploymentApproval,readVerifiedDa
    const db=env.XILE_DB,s=structuredClone(await getApprovedPackage(env,grantId));
    if(s?.grantId!==grantId||!await verified(env,s)||!eq(s,step,['epochId','epochAt','ordinal','cid','generation','topologyHash','receiptId','stateId','targetVenue','mapReceipt'])||step.worldMs<s.startWorldMs||step.worldMs>s.endWorldMs)return null;
    const row=await one(db,grantSQL,grantId);
-   if(!matchesRow(row,s)||!N(step.realMs,s.issuedRealMs)||step.realMs>=s.expiresRealMs)return null;
+   if(!matchesRow(row,s)||!clearance(step.clearanceReceipt)||!N(step.realMs,s.issuedRealMs)||step.realMs>=s.expiresRealMs)return null;
    const c=await readMotionContext(env,s.operatorUid),h=await position(db,c,'generated-npc',String(s.ordinal),formalMotionEncounterAuthority);
    if(!c||c.uid!==s.operatorUid||c.actorCid!==s.operatorCid||c.actorGeneration!==s.operatorGeneration||!eq(c,s,['epochId','epochAt','topologyHash'])||c.clockRunning!==true||!N(c.worldMs,c.processedMs)||c.worldMs-c.processedMs>300000||h?.topologyHash!==s.topologyHash||c.processedMs!==step.worldMs||c.worldVersion!==step.worldVersion||h?.formalPresence!==true||h.positionAuthority!=='formal-motion-owner'||h.cid!==s.cid||h.generation!==s.generation||h.seq!==step.expectedSeq||h.lastRequest!==step.priorMotionReceipt||!xy(h.position,step.from))return null;
    const at=now(),tick=await one(db,activeTickSQL,s.stateId,s.receiptId,step.tickHash,s.scopeId,s.scopeDigest,s.epochId,s.epochAt,step.worldVersion,step.worldMs,at,at);
