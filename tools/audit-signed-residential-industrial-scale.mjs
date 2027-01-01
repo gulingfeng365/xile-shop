@@ -22,16 +22,22 @@ const scope=process.argv.slice(3);
 if(new Set(scope).size!==scope.length||scope.some(id=>!manifest.districts.some(x=>x.id===id)))throw Error('invalid duplicate or unknown district');
 const selected=manifest.districts.filter(x=>!scope.length||scope.includes(x.id));
 let reconciled=0;
+const national={};const integerKeys=['buildings','curbBays','housingBuildings','units','residentialCurbBays','onePerUnitShort','offStreetDrawings','offStreetDrawingStalls','heavyBuildings','heavySiteEnvelopeFits','heavySiteEnvelopeMissing'];
+const expectedDistricts=new Map(e.fullNational.districts.map(q=>[q.district,q]));
 for(const row of selected){
   const raw=await read('development/map-versioning/rebuild/rail-map/districts/'+row.id+'.json',row.digest);
   if(raw.byteLength!==row.bytes)throw Error('signed district byte length mismatch');
   const actual=auditSignedDistrictScale(JSON.parse(raw),row,native);
-  if(!actual.parkingParity)throw Error('native/manifest parking mismatch '+row.id);
+  if(!actual.physicalSummaryParity)throw Error('native/manifest housing area or parking mismatch '+row.id);
   const sample=e.samples.find(x=>x.district===row.id)?.expectedSummary;
   if(sample){
     const keys=['buildings','curbBays','housingBuildings','units','residentialCurbBays','onePerUnitShort','offStreetDrawings','offStreetDrawingStalls','heavyBuildings','heavySiteEnvelopeFits','heavySiteEnvelopeMissing'];
     for(const k of keys)if(actual[k]!==sample[k])throw Error('signed sample regression '+row.id+' '+k);
   }
+  const expected=expectedDistricts.get(row.id);
+  if(!expected||expected.buildings!==actual.buildings||expected.units!==actual.units||expected.heavy!==actual.heavyBuildings||expected.heavyFit!==actual.heavySiteEnvelopeFits||expected.scenarioShort!==actual.onePerUnitShort||expected.drawStalls!==actual.offStreetDrawingStalls||!expected.areaParity||!expected.parkingParity)throw Error('national V2 district regression '+row.id);
+  for(const k of integerKeys)national[k]=(national[k]??0)+actual[k];
   console.log(JSON.stringify(actual));reconciled++;
 }
-console.log(JSON.stringify({districts:reconciled,fullCoverage:reconciled===296,actualGameAcceptance:false,writes:0}));
+if(reconciled===296)for(const k of integerKeys)if(national[k]!==e.fullNational.summary[k])throw Error('national V2 tally regression '+k);
+console.log(JSON.stringify({districts:reconciled,fullCoverage:reconciled===296,national,actualGameAcceptance:false,writes:0}));

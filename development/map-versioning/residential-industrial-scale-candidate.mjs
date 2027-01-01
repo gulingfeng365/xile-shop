@@ -70,28 +70,33 @@ function candidateFreight(parcel,obstacles){
   return null;
 }
 function nativeRoomKeys(spec,level,plan){
-  if(spec.kind==='housing')return plan.units.map(q=>q.room);
-  return plan.rooms.map(q=>q.id);
+  return plan.rooms.map(q=>({floor:level,roomId:q.id,unitNumber:spec.kind==='housing'?(q.unit??null):null,unitSlot:spec.kind==='housing'?(q.slot??null):null,common:q.common===true}));
 }
 function inspectSpec(spec,readFloor){
   assert(positive(spec.levels)&&positive(spec.frontage)&&positive(spec.depth)&&finite(spec.grossM2)&&same(spec.grossM2,spec.frontage*spec.depth*spec.levels/A),'invalid native specification');
   assert(spec.kind==='housing'?H.has(spec.type)&&positive(spec.units)&&finite(spec.unitM2):S.has(spec.type),'out-of-scope specification');
-  let actualUnits=0;const floors=[];const keys=new Set();
+  let actualUnits=0;const floors=[];const keys=new Set(),unitKeys=new Set();let measuredGrossM2=0,measuredPrivateUsableM2=0;
   for(let level=1;level<=spec.levels;level++){
     const floor=readFloor(spec,level),roomKeys=nativeRoomKeys(spec,level,floor);
-    assert(roomKeys.every(x=>x===null||typeof x==='string')&&roomKeys.every(x=>!keys.has(x)),'duplicate native rooms');
-    for(const x of roomKeys)keys.add(x);
-    if(spec.kind==='housing')actualUnits+=roomKeys.length;
+    for(const q of roomKeys){const key=JSON.stringify([q.floor,q.roomId]);assert(typeof q.roomId==='string'&&!keys.has(key),'duplicate actual floor/room identity');keys.add(key);}
+    const units=spec.kind==='housing'?floor.units.map(q=>({floor:level,room:q.room,slot:q.slot})):[];
+    for(const q of units){assert((q.room===null||typeof q.room==='string')&&!unitKeys.has(q.room),'duplicate native unit number');unitKeys.add(q.room);}
+    if(spec.kind==='housing'){
+      actualUnits+=units.length;
+      const actualUsableM2=floor.rooms.filter(q=>q.common!==true).reduce((n,q)=>n+m2(q.rect),0);
+      assert(same(floor.grossM2,spec.frontage*spec.depth/A)&&same(actualUsableM2,floor.usableM2),'native housing floor area mismatch');
+      measuredGrossM2+=floor.grossM2;measuredPrivateUsableM2+=actualUsableM2;
+    }
     const kinds=Object.fromEntries(['production','handling','warehouse','loading','sales','tenant','office'].map(kind=>[kind,floor.rooms.filter(q=>q.kind===kind).reduce((n,q)=>n+m2(q.rect),0)]));
     const originalStoreyM=spec.kind==='housing'?3.05:3.45;
     let candidateStoreyM=originalStoreyM;
     if(spec.kind==='service')candidateStoreyM=level===1?(scalePolicy.freightGroundM[spec.type]??scalePolicy.commercialGroundM[spec.type]):(heavy.has(spec.type)&&(kinds.production||kinds.handling||kinds.warehouse)?scalePolicy.upperProductionM:scalePolicy.upperM);
-    floors.push({level,originalStoreyM,candidateStoreyM,roomKeys,kinds,carriesExistingWorkProgramme:level<=spec.programLevels,
+    floors.push({level,originalStoreyM,candidateStoreyM,roomKeys,units,kinds,carriesExistingWorkProgramme:level<=spec.programLevels,
       loadBearingAndFireReviewRequired:candidateStoreyM!==originalStoreyM||heavy.has(spec.type)&&(kinds.production+kinds.handling>0),newCapacity:null});
   }
-  assert(spec.kind!=='housing'||actualUnits===spec.units,'native dwelling address count changed');
+  assert(spec.kind!=='housing'||actualUnits===spec.units&&same(measuredGrossM2,spec.grossM2)&&same(measuredPrivateUsableM2,spec.usableM2),'native dwelling address or measured area changed');
   const sumHeight=key=>floors.reduce((n,f)=>n+f[key],0);
-  return {floors,actualUnits,originalHeightM:sumHeight('originalStoreyM'),candidateHeightM:sumHeight('candidateStoreyM')};
+  return {floors,actualUnits,measuredFootprintM2:spec.frontage*spec.depth/A,measuredGrossM2:spec.kind==='housing'?measuredGrossM2:null,measuredPrivateUsableM2:spec.kind==='housing'?measuredPrivateUsableM2:null,originalHeightM:sumHeight('originalStoreyM'),candidateHeightM:sumHeight('candidateStoreyM')};
 }
 export function inspectBuildingScale(lot,{verifyLot,readFloor,toFloor,fromFloor,specCache}){
   verifyLot(lot);const spec=lot.spec;
@@ -120,7 +125,7 @@ export function inspectBuildingScale(lot,{verifyLot,readFloor,toFloor,fromFloor,
 export function auditSignedDistrictScale(shard,manifestRow,native,{emitCandidate}={}){
   assert(shard.district===manifestRow.id&&shard.state===manifestRow.state&&shard.city===manifestRow.city,'district pin mismatch');
   native.checkDistrictHeader(shard);
-  const specCache=new Map(),total={district:shard.district,buildings:0,curbBays:0,housingBuildings:0,units:0,residentialCurbBays:0,onePerUnitShort:0,offStreetDrawings:0,offStreetDrawingStalls:0,heavyBuildings:0,heavySiteEnvelopeFits:0,heavySiteEnvelopeMissing:0,byType:{}};
+  const specCache=new Map(),total={district:shard.district,buildings:0,curbBays:0,housingBuildings:0,units:0,residentialCurbBays:0,onePerUnitShort:0,offStreetDrawings:0,offStreetDrawingStalls:0,heavyBuildings:0,heavySiteEnvelopeFits:0,heavySiteEnvelopeMissing:0,measuredHousingFootprintM2:0,measuredHousingGrossM2:0,measuredHousingPrivateUsableM2:0,byType:{}};
   for(const place of shard.places)for(const record of place.blocks){
     const block=native.readBlock(shard,place,record);
     for(const lot of block.lots){
@@ -131,7 +136,7 @@ export function auditSignedDistrictScale(shard,manifestRow,native,{emitCandidate
       const s=lot.spec;
       r.buildings++;r.footprintM2+=m2(p.existingFootprint);r.grossM2+=p.existingGrossM2;r.usableM2+=p.existingUsableM2;r.levelsMin=Math.min(r.levelsMin,s.levels);r.levelsMax=Math.max(r.levelsMax,s.levels);r.curbBays+=p.existingCurbBays;
       if(p.kind==='housing'){
-        total.housingBuildings++;total.units+=p.existingUnits;total.residentialCurbBays+=p.existingCurbBays;total.onePerUnitShort+=p.parkingScenarioOnePerUnitShort;
+        total.housingBuildings++;total.measuredHousingFootprintM2+=p.vertical.measuredFootprintM2;total.measuredHousingGrossM2+=p.vertical.measuredGrossM2;total.measuredHousingPrivateUsableM2+=p.vertical.measuredPrivateUsableM2;total.units+=p.existingUnits;total.residentialCurbBays+=p.existingCurbBays;total.onePerUnitShort+=p.parkingScenarioOnePerUnitShort;
         r.units+=p.existingUnits;r.onePerUnitShort+=p.parkingScenarioOnePerUnitShort;
         r.unitMin=Math.min(r.unitMin??Infinity,p.existingPrivateUnitM2);r.unitMax=Math.max(r.unitMax??0,p.existingPrivateUnitM2);
         if(p.parkingCandidate){total.offStreetDrawings++;total.offStreetDrawingStalls+=p.parkingCandidate.n;r.offStreetDrawings++;r.offStreetDrawingStalls+=p.parkingCandidate.n}
@@ -147,5 +152,8 @@ export function auditSignedDistrictScale(shard,manifestRow,native,{emitCandidate
   assert(total.buildings===st.buildings&&total.housingBuildings===h.buildings&&total.units===h.units,'native building or dwelling counts do not reconcile');
   const curbSummaryMismatch=total.curbBays-st.parking;
   const parkingParity=curbSummaryMismatch===0;
-  return {...total,manifestCurbBays:st.parking,curbSummaryMismatch,parkingParity,physicalSummaryParity:parkingParity,actualOccupancy:null,actualParkingAssignment:null,actualVehicleAccess:null,operatingCapacity:null,authorizesWrite:false,writes:0};
+  const housingAreaDifferences={footprintM2:total.measuredHousingFootprintM2-h.footprintM2,grossM2:total.measuredHousingGrossM2-h.grossM2,privateUsableM2:total.measuredHousingPrivateUsableM2-h.usableM2};
+  // Summing independently measured native rectangular areas millions of times can accumulate IEEE754 rounding. 0.01m² floor, 1e-10 relative cap.
+  const areaParity=Object.entries(housingAreaDifferences).every(([k,v])=>Math.abs(v)<=Math.max(.01,Math.abs(k==='privateUsableM2'?h.usableM2:h[k])*1e-10));
+  return {...total,manifestCurbBays:st.parking,curbSummaryMismatch,parkingParity,housingAreaDifferences,areaParity,physicalSummaryParity:parkingParity&&areaParity,actualOccupancy:null,actualParkingAssignment:null,actualVehicleAccess:null,operatingCapacity:null,authorizesWrite:false,writes:0};
 }
