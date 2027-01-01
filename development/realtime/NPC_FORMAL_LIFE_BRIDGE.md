@@ -11,5 +11,9 @@
 - Native isolated original #762 fixture actual motion owner/map geometry/SQLite journal: 3 real isolated walk receipts; unknown response after second durably committed, new queue instance does not repeat, independent original receipt reconciliation confirms without new movement, next fresh seq succeeds. Old player position unchanged, no added member, live lag refused. #1316 sealed model preference/elapsed-date tests pass, including private projection. 
 - Root integration prerequisites: verified private sealed #1316 model archive/root and explicit district model-correspondence authorization, existing valid generated non-overlay legal anchor, original current guard schema-only specialist approval/migration and dedicated active partition/grant, real current clock readiness and map owner, same official test identity. Stop if any prerequisite absent. No automatic production cron or broad identity/data/rights authorization.
 
-## Reproduction
-`node --test development/realtime/test/npc-formal-life-native.test.mjs` (Node 22+ SQLite). Original state/activity authority fixture, actual original behavior/geometry/motion SQL. For actual schema-only compatibility, privately supply owner-observed schema JSON path via `R859_MOTION_SCHEMA`, then `node --test development/realtime/test/npc-formal-r859-compat-schema.test.mjs`.
+## 当前验证与接续（2027-01-02）
+按照现行 AGENTS.md / PROJECT_RULES.md，以上历史内核、隔离与 schema-only 记录仅供溯源，不是官网实测、发布或生产权限。禁止重新运行历史隔离环境和练习场；源码仅做静态检查、语法和构建准备。
+
+本次候选复用原 #762 正式活动读、#1492 公共接近点和实际 motion head/receipt；没有引入地图、身份、资产或位置账本。由已提交活动的真实 originDistrict/CID/generation/city/activity 和原 head 构造查找与复核范围，禁止从待验证的候选反推身份；排除正式成员及旧身份覆盖，接近点若等于现有合法 head 则保持到达状态且不产生运动尝试。该状态只表示接近公共地点，不是购买、入校、到岗、入室或交易证明。
+
+正式验收尚未进行：1. 现役地图 owner 及正式运动授权明确可用时，原生正式 NPC 活动读取后在同一 actor/epoch/topology 的原公共接近点续行；2. 真实到达后下一轮同活动保持该位置，不重复创建 motion attempt，也不计作新的实际移动；3. 当前活动、身份、地图版本或 head 变化时旧接近点不被接受；4. canonical/legacy overlay 继续交原 owner，不生成重复 NPC；5. 公开读仅保留既有可见活动投影，无新个人轨迹、权限或实际结算。验收使用官网原有正常入口和经授权的现有正式身份；不存在有效 non-overlay anchor 或正式授权时标为受阻，不造假坐标、不迁移、不部署。本候选只在 #1492 分支准备，不能直接覆盖现役地图/Worker。
