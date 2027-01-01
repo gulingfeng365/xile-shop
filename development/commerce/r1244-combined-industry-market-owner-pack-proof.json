@@ -1,0 +1,39 @@
+{
+  "original": "d9a3cd783709b0377ac32d9d82c85f355b3efd6c67639fcbbd297a9cfa1139dd",
+  "owner": "6be956e3a34fece73734486181f719040fda783d58706d06f1e2c0f4fa7d3798",
+  "assetParent": "f44d1c2716b5ee9391db163139a8d9abb6a4cad92d6fb09b1df01e2c80f8120c",
+  "assetCandidate": "88000c2b301efe19edfecde37bc7bce66b4fd3f91976e5183019eb2b3fdb2581",
+  "gzipParent": "9c7c99b21ae852e58e7a8940c363ad572d083f15611af7b8be8093c3e94f8fd3",
+  "gzipCandidate": "43cc8ed5ece8bf428a920a7f3a059d75138e00403de0c3bb63dd1e7752c351f8",
+  "ownerBytes": 2857013,
+  "encodedLengths": [
+    160196,
+    161428
+  ],
+  "parts": 71,
+  "unchanged": 70,
+  "exactMultipartInverse": true,
+  "exactBundle": true,
+  "bundleDigest": "51d012f37a66f9962652b0d46ff57803c99ca1f03818a162815a553ad42056d0",
+  "nodeExact": {
+    "exactComposer": true,
+    "sourceOnly": true,
+    "releaseAuthorized": false,
+    "officialQa": false,
+    "module": "world63-map296-entry.mjs",
+    "parentSha256": "d9a3cd783709b0377ac32d9d82c85f355b3efd6c67639fcbbd297a9cfa1139dd",
+    "candidateSha256": "6be956e3a34fece73734486181f719040fda783d58706d06f1e2c0f4fa7d3798",
+    "assetParent": "f44d1c2716b5ee9391db163139a8d9abb6a4cad92d6fb09b1df01e2c80f8120c",
+    "assetCandidate": "88000c2b301efe19edfecde37bc7bce66b4fd3f91976e5183019eb2b3fdb2581",
+    "gzipParent": "9c7c99b21ae852e58e7a8940c363ad572d083f15611af7b8be8093c3e94f8fd3",
+    "gzipCandidate": "43cc8ed5ece8bf428a920a7f3a059d75138e00403de0c3bb63dd1e7752c351f8",
+    "bundleDigest": "51d012f37a66f9962652b0d46ff57803c99ca1f03818a162815a553ad42056d0",
+    "exactSignedBundle": true,
+    "exactModuleInverse": true,
+    "appendEquivalent": true,
+    "rejectChangedParent": 2,
+    "rejectChangedSlot": 1,
+    "syntax": 0
+  },
+  "notes": "Cloudflare GET exact active R1244 source only. Actual owner candidate full Node syntax passed. Map signed bundle unchanged; all other 70 modules unchanged. Append path validated against exact original owner; unrelated batch integration must verify actual full composed result. No deployment, no receipt or production data writes."
+}
