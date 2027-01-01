@@ -1,0 +1,80 @@
+{
+  "sourceOnly": true,
+  "officialQa": false,
+  "releaseAuthorized": false,
+  "parents": {
+    "entry": "9390c49da6ebe9d42b6de685738b72d5578d567176815506b24eb4a87f0c52e2",
+    "worker": "6db173db261549c6cc4bc1ff33ce60cd2b175ba788945f46a739a8f5a2268d80"
+  },
+  "sha": {
+    "entry": "5ed70d80d6d5a0fe916e25181dec3c8f38b361bd614d984f25b74f69cc9617bf",
+    "worker": "871c7912f9048c83244da035133a5f7938a0eef67eb36f4f6f54bc36c42fadaa",
+    "society": "6386b0c88541bb16df669260334671a41c09e1ec02d36f7ff4bfcf8784ff0475",
+    "city": "6a918113fbca6daad26a2627cbbc344e1c98945ed66c12cdff28bf8c647e028b",
+    "html": "bc76ae30a508ca6ed53a74a7c2582b51d3d4d02987126ad04616ae35e766f2c8"
+  },
+  "entryBytes": 2886348,
+  "workerBytes": 5823910,
+  "entryEdits": [
+    {
+      "name": "city2d-society.js",
+      "start": 2540161,
+      "end": 2703601,
+      "originalSha": "1c997a6c3baa11670cee9444ac56cf21926d3924e8950f8fc37b944302ca6126",
+      "candidateSha": "6386b0c88541bb16df669260334671a41c09e1ec02d36f7ff4bfcf8784ff0475",
+      "originalGzipSha": "3dc84220818de574aa1f38a718e28bdae9597b62c298fdbd270f54402cb62f2f",
+      "candidateGzipSha": "b5edee55ce043d622d14dd063d871d68b3e833904c5e6a643daa4cec48d7f63d",
+      "encodedLength": 165080
+    },
+    {
+      "name": "city2d.js",
+      "start": 1946350,
+      "end": 2360130,
+      "originalSha": "c94184ad189a2fee4ab15c1a3fa766de3d35d690575f168b6a25b631caaea524",
+      "candidateSha": "6a918113fbca6daad26a2627cbbc344e1c98945ed66c12cdff28bf8c647e028b",
+      "originalGzipSha": "d6c041b171d0d1dd3a76945ab78ad81e35ca653771b1e5ca26805217efc1fc7c",
+      "candidateGzipSha": "a021cd88a525d98cf37a4fde368b6458eb8385f8440147bf34d063fd181b38f8",
+      "encodedLength": 414240
+    }
+  ],
+  "workerEdits": [
+    {
+      "name": "open-world.html",
+      "start": 3722127,
+      "end": 3733839,
+      "originalSha": "9bc01779fa2164abd4ee3b731f8fb52e4ff661bc9ef5fa8ecf4880ec88980517",
+      "candidateSha": "bc76ae30a508ca6ed53a74a7c2582b51d3d4d02987126ad04616ae35e766f2c8",
+      "originalGzipSha": "369e057aea676da6cd43fa62c732ad09baee8ff03d3c3e0a5305a2e29d1e0c6a",
+      "candidateGzipSha": "69ad7a52f408306e5cb1b334a4b53173405276d3970fc4a76a3e0926f51179d8",
+      "encodedLength": 11732
+    }
+  ],
+  "societyCacheSuffix": "-recruitment-filter-door-6386b0c88541",
+  "cityCacheSuffix": "-recruitment-filter-door-6a918113fbca",
+  "signedBundle": "51d012f37a66f9962652b0d46ff57803c99ca1f03818a162815a553ad42056d0",
+  "exactInverse": true,
+  "canonical": "03bde4285f78a798b6065dbbd413706cd3f180a7da8fd654da4a70500b975bd9",
+  "modules": 72,
+  "syntax": {
+    "society": 0,
+    "city": 0,
+    "entry": 0,
+    "worker": 0
+  },
+  "rejectedParent": 2,
+  "release": "R1249",
+  "mainModule": "world63-map296-entry.mjs",
+  "baselineObservation": "Actual R1249 formal society 1c997a6c… includes original #2375 salary/conditions/housing-city suggestion and manual rows; actual existing workforce capacity reader is separate, authoritative totals and unknown capacity/wage budget; original detail page firmNavigationButton already provides route. The compare list lacked industry/qualification filters and direct original registered address navigation.",
+  "changes": [
+    "Optional industry filter across exact existing industries, direct or direct/appointment/exam advisory conditions; default all, same original row structure and manual choice, no recommended eligibility or wage authority changes.",
+    "Only current original unique registered employer address; multiple/nonunique goes to original detail for user's independent choice; no assigned worksite or actual attendance claim. Existing currentFirmEntrance reused; same current data/role/ticket and sync/read phase, all controls share update readiness chain, no permanent busy disable. No direct apply or ledger action.",
+    "New explicit recruitment-door callback rechecks current original firm/site, own present scope and current map read, non-rejected/visible state; only if actual rebuilt.measuredKey resolves current signed public door does it enter existing Finder; never old tile fallback, approximate road or arbitrary destination. Existing general travel/vehicles/bus/area unchanged.",
+    "No honest route reproducible from own registered housing to every employer yet; retain actual commute time unknown and same-city is not distance. User independently chooses actual route in signed Finder."
+  ],
+  "sourceAnchors": {
+    "society": "formalRecruitmentChoices optional filters + recruitmentDoorChoice + existing appendCurrentJobChoices controls and row optional callback (default original API output same)",
+    "city": "separate explicit recruitment-door intent after existing inDetention guard + unique original society import edge",
+    "worker": "unique original HTML module src suffix only"
+  },
+  "officialGameplay": "Not performed by this agent: no official account access, gameplay, production writes or deployment. Actual official acceptance should test industry & eligibility switching, default all, busy/stale refresh, exact existing unique public employer route, missing signed address fail-closed, no automated apply or arrival."
+}
