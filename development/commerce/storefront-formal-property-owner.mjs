@@ -4,6 +4,7 @@
 // mounted original commercial-title source or these proposed tables.
 import {directory} from './storefront-lease.mjs';
 import {readCurrentCommercialSites,commercialSiteReadAuthority} from './storefront-formal-source.mjs';
+import {isOriginalCommercialRegistrySourceOwner} from './storefront-formal-registry-source.mjs';
 import {requirePin,sameRevision,buildingSpace} from '../../site/city2d-map-contract.js';
 export const commercialPropertyReadAuthority=Symbol('original commercial property read authority only');
 const id=v=>typeof v==='string'&&v.trim()===v&&v.length>0&&v.length<=160;
@@ -125,6 +126,8 @@ function spaceFor(lot,r){
 // currentHead, resolveCursor, sealCursor; no caller-created echo). Its head
 // namespace is immutable, revisions/sequence/head digest never reused, and
 // cross-epoch or map identity continuity is original legal evidence only.
+// Only the same-DB/readScope/mapOwner branded original registry factory may
+// supply this capability; frozen lookalike callbacks cannot impersonate it.
 // readScope includes the original committed clock epoch/epochAt and authority
 // anchor and original raw world body SHA256, plus authorized viewer scope.
 // No caller-derived digest, display date, fabricated epoch, or cached head.
@@ -144,7 +147,7 @@ function spaceFor(lot,r){
 export async function readCommercialPropertyPage(db,{scope,readScope,mapOwner,sourceOwner,cursor=null}={},authority){
  if(authority!==commercialPropertyReadAuthority||!db?.prepare||!validScope(scope)||
     typeof readScope!=='function'||!Object.isFrozen(mapOwner)||typeof mapOwner?.view!=='function'||
-    !Object.isFrozen(sourceOwner)||typeof sourceOwner?.readHead!=='function'||typeof sourceOwner?.readEvidence!=='function'||typeof sourceOwner?.currentHead!=='function'||typeof sourceOwner?.resolveCursor!=='function'||typeof sourceOwner?.sealCursor!=='function'||
+    !Object.isFrozen(sourceOwner)||!isOriginalCommercialRegistrySourceOwner(sourceOwner,db,readScope,mapOwner)||typeof sourceOwner?.readHead!=='function'||typeof sourceOwner?.readEvidence!=='function'||typeof sourceOwner?.currentHead!=='function'||typeof sourceOwner?.resolveCursor!=='function'||typeof sourceOwner?.sealCursor!=='function'||
     cursor!==null&&!cursorToken(cursor))
    return deny('commercial-property-authority-unavailable');
  try{
