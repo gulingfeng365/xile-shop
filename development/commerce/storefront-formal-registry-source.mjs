@@ -36,6 +36,26 @@ const validSource=s=>s&&id(s.namespace)&&digest(s.revision)&&pos(s.sequence)&&di
 const sameSource=(a,b)=>validSource(a)&&validSource(b)&&sameFields(a,b,sourceFields);
 const fixedSource=(s,namespace)=>validSource(s)&&s.namespace===namespace?copy(s,sourceFields):null;
 const failed=()=>null;
+// Internal one-use page capability. It contains no new authority, only the
+// exact already-verified page context and all original grant revisions.
+// No caller-visible token, no serialization or cross-owner transfer.
+function rememberEvidencePage(proofs,s,head,view,ctx,wanted,rows){
+ const proof=Object.freeze({source:head,scope:s,rows:Object.freeze(rows)});
+ const sealedCtx=Object.freeze({...ctx,grants:new Map(ctx.grants)});
+ proofs.set(proof,Object.freeze({scope:s,head,view,ctx:sealedCtx,wanted,rows:proof.rows}));
+ return proof;
+}
+function consumeEvidencePage(proofs,proof,s,head,view,requested){
+ if(!proof||typeof proof!=='object')return null;
+ const held=proofs.get(proof);if(!held)return null;
+ // Consume before any await, including a failed attempt. A copied result,
+ // another factory, or a concurrent replay cannot obtain the private ctx.
+ proofs.delete(proof);
+ if(proof.rows!==held.rows||proof.scope!==held.scope||proof.source!==held.head||held.view!==view||
+   !sameScope(s,held.scope)||!sameSource(head,held.head)||!Array.isArray(requested)||requested.length!==held.wanted.length||
+   requested.some((r,i)=>!exact(r,requestedKeys)||!sameFields(r,held.wanted[i],requestedKeys)))return null;
+ return held;
+}
 const receiptType='commercial-property-registry.commit.v2';
 const leaseReceiptTypes=Object.freeze({active:'commercial-lease.accept.v2',ended:'commercial-lease.end.v2'});
 const MAX_HISTORY=512,MAX_ALIASES=512;
@@ -437,6 +457,7 @@ export function createCommercialRegistrySourceOwner(db,{namespace,mapOwner,readP
    ![readPublishedHead,readScope,readOriginalElapsedAuthority,readOriginalViewerAuthority,readTrustedIssuer,readTrustedLeaseIssuer].every(f=>typeof f==='function')||
    !isCryptoKey(cursorKey,'AES-GCM','secret','encrypt')||!isCryptoKey(cursorKey,'AES-GCM','secret','decrypt')||cursorKey.algorithm.length!==256||cursorKey.extractable!==false)
    throw Error('original commercial registry source authority unavailable');
+ const pageProofs=new WeakMap();
  const currentHead=()=>fixedSource(readPublishedHead(),namespace);
  const pinScope=given=>{
    const scope=scopeCopy(given),view=mapOwner.view();
@@ -594,9 +615,9 @@ export function createCommercialRegistrySourceOwner(db,{namespace,mapOwner,readP
      if(!head||!current(s,head,view)||!Array.isArray(requested)||requested.length>128||
        requested.some(r=>!exact(r,requestedKeys)||!offerId(r.offerId)||![r.rightId,r.unitId,r.occupancyRevision].every(id))||
        new Set(requested.map(r=>r.offerId)).size!==requested.length)return failed();
+     const wanted=Object.freeze(requested.map(r=>copy(r,requestedKeys))),byOffer=new Map(wanted.map(r=>[r.offerId,r]));
      const ctx=await openReadContext(s,head,view);if(!ctx)return failed();
-     const wanted=requested.map(r=>copy(r,requestedKeys)),byOffer=new Map(wanted.map(r=>[r.offerId,r]));
-     if(!wanted.length){return await verifyCurrentHead(s,head,view,ctx,new Map())&&await finalAuthorityFence(s,head,view,ctx)?Object.freeze({source:head,scope:s,rows:Object.freeze([])}):failed()}
+     if(!wanted.length){return await verifyCurrentHead(s,head,view,ctx,new Map())&&await finalAuthorityFence(s,head,view,ctx)?rememberEvidencePage(pageProofs,s,head,view,ctx,wanted,[]):failed()}
      const result=await db.prepare(EVIDENCE).bind(namespace,JSON.stringify(wanted),head.sequence,head.revision,head.headDigest,s.district).all();
      if(!current(s,head,view)||result?.success!==true||!Array.isArray(result.results)||result.results.length>wanted.length)return failed();
      const candidates=[],seen=new Set(),issuers=new Map(),verified=new Map();
@@ -617,8 +638,21 @@ export function createCommercialRegistrySourceOwner(db,{namespace,mapOwner,readP
      if(!attested||!current(s,head,view))return failed();
      const rows=attested.map(x=>copy(x.proof.payload.assertion,assertionFields));
      if(!await verifyCurrentHead(s,head,view,ctx,issuers)||!await finalAuthorityFence(s,head,view,ctx))return failed();
-     return Object.freeze({source:head,scope:s,rows:Object.freeze(rows)});
+     return rememberEvidencePage(pageProofs,s,head,view,ctx,wanted,rows);
    }catch{return failed()}
+ }
+ // The outer projection MUST call this after its final site/map/header/
+ // cursor await. Only the originating private page proof can recheck the
+ // complete original history/contract/alias/key grant set in one actual
+ // D1 final batch. A fresh head-only verification is not equivalent.
+ async function verifyEvidenceFence(proof,given,source,requested){
+   try{
+     const {scope:s,view}=pinScope(given),head=fixedSource(source,namespace);
+     if(!head||!current(s,head,view))return false;
+     const held=consumeEvidencePage(pageProofs,proof,s,head,view,requested);
+     if(!held||!current(s,head,view))return false;
+     return await finalAuthorityFence(s,head,view,held.ctx)&&current(s,head,view);
+   }catch{return false;}
  }
  async function sealCursor(after,given,source){
    try{
@@ -646,6 +680,6 @@ export function createCommercialRegistrySourceOwner(db,{namespace,mapOwner,readP
      return Object.freeze({source:head,scope,after:p.after});
    }catch{return failed()}
  }
- const owner=Object.freeze({currentHead,readHead,readEvidence,sealCursor,resolveCursor});
+ const owner=Object.freeze({currentHead,readHead,readEvidence,verifyEvidenceFence,sealCursor,resolveCursor});
  originalRegistryOwners.set(owner,Object.freeze({db,readScope,mapOwner}));return owner;
 }
