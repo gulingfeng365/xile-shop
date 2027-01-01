@@ -19,8 +19,11 @@ const natural=n=>Number.isSafeInteger(n)&&n>=0;
 const keys=(o,expected)=>!!o&&typeof o==='object'&&!Array.isArray(o)&&
  Object.keys(o).length===expected.length&&expected.every(k=>Object.hasOwn(o,k));
 const must=(ok,reason)=>{if(!ok)throw Error('registered-drive-recovery-'+reason)};
+// Original server motion stores atan2-normalized radians, not necessarily
+// the client's two-decimal representation. Keep the actual server anchor.
 const pose=p=>keys(p,['x','y','angle'])&&Number.isSafeInteger(p.x)&&Number.isSafeInteger(p.y)&&
- finite(p.angle)&&Math.abs(p.angle)<=2*Math.PI&&Math.abs(p.angle*100-Math.round(p.angle*100))<1e-7;
+ finite(p.angle)&&Math.abs(p.angle)<=2*Math.PI;
+const samplePose=p=>pose(p)&&Math.abs(p.angle*100-Math.round(p.angle*100))<1e-7;
 const clonePose=p=>Object.freeze({x:p.x,y:p.y,angle:p.angle});
 const freezeStep=v=>Object.freeze(v);
 function matchesOriginalMotionKey(head){
@@ -73,7 +76,7 @@ export async function planRegisteredDrivePathRecovery(head,request,{now,verifySe
  for(let i=0;i<request.samples.length;i++){
   const sample=request.samples[i];
   must(keys(sample,['seq','durationMs','pose'])&&sample.seq===i+1&&natural(sample.durationMs)&&
-   sample.durationMs>=MIN_STEP_MS&&sample.durationMs<=MAX_STEP_MS&&pose(sample.pose),'sample');
+   sample.durationMs>=MIN_STEP_MS&&sample.durationMs<=MAX_STEP_MS&&samplePose(sample.pose),'sample');
   const p=clonePose(sample.pose),distance=Math.hypot(p.x-prior.x,p.y-prior.y);
   totalMs+=sample.durationMs;totalDistance+=distance;
   // Match the existing server per-sample bound and disallow obtaining a
