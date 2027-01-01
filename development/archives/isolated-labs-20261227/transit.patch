@@ -1,0 +1,2161 @@
+diff --git a/development/society/model.mjs b/development/society/model.mjs
+index 354ff546612946c4df636ff98b30ccc7a05a456d..13ae692baffbb5d15c1e79916593d0890bd6656c 100644
+--- a/development/society/model.mjs
++++ b/development/society/model.mjs
+@@ -28,6 +28,7 @@ import {requirements} from '../../site/city2d-schools.js';
+ import {markets,establishment,employmentTick} from '../../site/city2d-employment.js';
+ import {jobAt,towns,baseFirms,fixedWorkers,isMarketStock} from '../../site/city2d-jobs.js';
+ import {enterprise,enterpriseView,commerceTick,processDeliveries} from "./enterprise.mjs";
++import {cabAction} from './xl32-cab.mjs';
+ import {railAction,metro2Action} from './rail-life.mjs';
+ import {habitAction,heartbeat,passTime,recover} from './habits.mjs';
+ import {peerExchange,giftView} from './social.mjs';
+@@ -415,6 +416,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
+  const current=s.firms[p.firm],w=p.work,industry=sectors[current?.sector],job=jobAt(current,p.role);
+  const xp=p.xp[p.firm]||0;
+  let delta=0,message='已办理';
++ check(p.cabJourney?.state!=='riding'||!(a.type==='flight'||a.type==='takeLine'||(['metro2','railLife'].includes(a.type)&&a.op==='board')),'请先结束叫车行程');
+  if(a.type==='camera'){issue(s,p,a.event);return 0}
+  check(!inCustody(p.armory?.case)||a.type==='armory','请先完成拘留');
+  check(!p.incident||['rideDecision','continueLife'].includes(a.type),'请先处理当前事件');
+@@ -487,6 +489,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
+   delta=-60;
+   p.lease={city:house.city,unit:a.unit,until:s.tick+42};message='租下'+house.name+'，七天后到期，不自动续费';break
+  }
++ case 'xl32Cab':[delta,message]=cabAction(s,p,a,check,spot,authorityClock,id);break;
+  case 'metro2':[delta,message]=metro2Action(s,p,a,spot,check,authorityClock);break;
+  case 'railLife':
+   [delta,message]=railAction(s,p,a,check,spot,authorityClock,railBoardReceipt);p.habitAt??=s.now;break;
+diff --git a/development/society/rail-life.mjs b/development/society/rail-life.mjs
+index b6682dab749055babf3f0fecb8a0c4e1a61f4249..cbe269e4845dc067243cb0dab18df9497ea622a8 100644
+--- a/development/society/rail-life.mjs
++++ b/development/society/rail-life.mjs
+@@ -1,3 +1,4 @@
++import {expressBoarding,requestExpressStop} from './xl32-express.mjs';
+ import {metro2Stops,metro2Gate,metro2Link,metro2Sample} from '../../site/city2d-corridors.js';
+ import {habits} from '../../site/city2d-habits.js';
+ import {connections,terminals,ordinaryRailGate} from '../../site/city2d-hubs.js';
+@@ -76,7 +77,7 @@ export function commuter(s,line,from,roll=Math.random){
+ function completeJourney(p,worldNow){
+  const journey=p.railJourney;
+  const {line,from,to,until,departedAt}=journey;
+- const entry={line,from,to,arrivedAt:journey.motionProtocol?worldNow:until};
++ const entry={line,from,to,...(journey.express?{express:journey.express}:{}),arrivedAt:journey.motionProtocol?worldNow:until};
+  if(journey.motionProtocol)Object.assign(entry,{id:journey.id,generation:journey.generation});
+  if(Number.isSafeInteger(departedAt))entry.departedAt=departedAt;
+  p.railHistory=[entry,...(p.railHistory??[])].slice(0,12);
+@@ -100,6 +101,12 @@ export function railAction(s,p,a,check,spot,clock=null,boardReceipt=null){
+   p.tobacco=(p.tobacco||0)+5;s.treasury+=10;
+   return [-10,'随身烟草 +5']
+  }
++ if(a.op==='requestStop')return requestExpressStop(p,a,clock,check);
++ const through=(a.op==='onward'||a.op==='board'&&a.service!=null)?expressBoarding(p,a,clock,check):null;
++ if(through?.command){
++  completeJourney(p,s.now);
++  a=through.command;
++ }
+  if(a.op==='board'){
+   check(!p.metro2Journey||p.metro2Journey.generation!==(p.generation??0),'请先结束地铁行程');
+   check(!railInProgress(p.railJourney,s.now,clock),'列车尚未到站');
+@@ -114,7 +121,7 @@ export function railAction(s,p,a,check,spot,clock=null,boardReceipt=null){
+   // once its canonical duration has elapsed and the next route is valid.
+   const dual=clock?.protocol===railMotionProtocol;
+   check(!dual||validMotion(clock)&&Number.isSafeInteger(clock.motionMs+line.seconds*1000)&&typeof a.request==='string','铁路运行时钟尚未确认');
+-  if(dual&&line.mode==='高铁'){
++  if(dual&&line.mode==='高铁'&&!through?.command){
+    const origin=hubs.find(t=>t.name===a.from),g=metro2Gate;
+    // Existing accepted presence is a station gate guard, not occupancy or ticket proof.
+    check(origin&&spot?.room==='metro-'+blockKey(origin.i,origin.j)+':1'&&
+@@ -134,6 +141,11 @@ export function railAction(s,p,a,check,spot,clock=null,boardReceipt=null){
+    scene:greeting+scene,passenger:n.name,action:n.action,trip:n.until,spoke:seen?.trip===n.until,
+    home:plan.home,reason:plan.reason,returning:plan.returning,returnAt:plan.returnAt,
+    ...(dual&&line.mode==='高铁'&&line.name==='G102'?{cabinLuggage:{carrying:true,stowed:false}}:{})};
++  if(through){
++   const arriveMotion=through.depart+line.seconds*1000;
++   Object.assign(p.railJourney,{express:through.express,departMotion:through.depart,arriveMotion,
++    until:s.now+Math.ceil(Math.max(0,arriveMotion-clock.motionMs)*clock.rate)});
++  }
+   return [0,p.railJourney.scene]
+  }
+ function g102Luggage(active){
+diff --git a/development/society/worker.mjs b/development/society/worker.mjs
+index 0f6d62a63c52dd18398550cedc58ce45f4b04a81..a2978c4e8626b300f344de61926567964f3d7f2c 100644
+--- a/development/society/worker.mjs
++++ b/development/society/worker.mjs
+@@ -1,3 +1,4 @@
++import {railPilotAllows} from './xl32-rail-pilot-scope.mjs';
+ import {municipalAction,municipalView} from './world63-municipal-formal.mjs';
+ import {highwayEnabled} from './highway-authority.mjs';
+ import {farmAction,farmAllowed} from './world63-farm-trade.mjs';
+@@ -50,6 +51,9 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
+  const cultureEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_CULTURE==='isolated';
+  const homeMarketEnabled=env[existingWorld63]===true||env.SOCIETY==='sandbox'&&env.SOCIETY_HOME_MARKET==='isolated'&&!env[existingWorld63];
+  const farmEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_FARM==='isolated';
++
++ const cabEnabled=env.SOCIETY==='sandbox'&&env.XL32_CAB==='isolated-v1'&&!env[existingWorld63];
++ if(command?.type==='xl32Cab'&&!cabEnabled)throw new RuleError('此环境未开放独立叫车试点');
+  if(command?.type==='farmTrial'&&!farmEnabled)throw new RuleError('此环境未开放农业示范');
+ 
+  if((command?.type==='culture'||command?.type==='association'&&['reprint','reviewDraft','reviewPublish','reviewWithdraw'].includes(command.op))&&!cultureEnabled)throw new RuleError('当前没有隔离阅览架');
+@@ -63,6 +67,8 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
+   if(paused&&command)throw new RuleError('世界时钟已暂停');
+   if(env[existingWorld63]&&(!validWorld63(row.state)||!Object.hasOwn(row.state.people??{},user)))
+    throw new RuleError('全国世界或角色尚未建立，未写入数据');
++  const railPilot=railPilotAllows(env,user,row.state?.people?.[user]);
++  if(command?.type==='railLife'&&command.op==='board'&&command.service!=null&&!railPilot)throw new RuleError('贯通车未向当前角色开放');
+   const farmScope=user&&env[existingWorld63]&&await farmAllowed(env,user)?
+    await world63VisualReturnScope(db,user,row.state.people[user]):null;
+   const farmAccess=farmScope?{scope:farmScope}:farmEnabled&&!env[existingWorld63]?{sandbox:true}:null;
+@@ -153,7 +159,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
+       FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor
+       WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
+     }
+-    if(command.type==='railLife'&&['board','cabinRest','cabinRestFinish','askNextStop','cabinLuggageStow','cabinLuggageRetrieve'].includes(command.op)||['clinic','metro2','traffic','association','produce','farmTrial','works','stall','school','enterprise','develop','flight','social','daylife','leisure','outing','legal','lesson','counter','setDown','pickUp','throwObject'].includes(command.type)||command.type==='compete'&&(command.seat!=null||command.kind==='seize')){
++    if(command.type==='railLife'&&['board','cabinRest','cabinRestFinish','askNextStop','cabinLuggageStow','cabinLuggageRetrieve'].includes(command.op)||['clinic','xl32Cab','metro2','traffic','association','produce','farmTrial','works','stall','school','enterprise','develop','flight','social','daylife','leisure','outing','legal','lesson','counter','setDown','pickUp','throwObject'].includes(command.type)||command.type==='compete'&&(command.seat!=null||command.kind==='seize')){
+      at=await query('SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?',user,walkingPresenceSince()).first();
+     }
+     if(command.type==='armory'){
+@@ -229,7 +235,8 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
+     const pursuitExpired=pursuitBefore&&['dispatch','pursuit'].includes(pursuitBefore.stage)&&
+      at&&at.room===pursuitBefore.room&&now>=pursuitBefore.arrival&&
+      !s.people[user].incident&&!s.people[user].armory?.case;
+-    if(!pursuitExpired)delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt,env[existingWorld63]===true,homeMarketEnabled,
++    if(command.type==='railLife'&&command.op==='board'&&command.service!=null&&!railPilotAllows(env,user,s.people[user]))throw new RuleError('贯通车未向当前角色开放');
++    if(!pursuitExpired)delta=act(s,user,command.type==='railLife'&&command.op==='board'&&command.service!=null?{...command,useTimetable:true}:command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt,env[existingWorld63]===true,homeMarketEnabled,
+      env.WORLD63_VEHICLE_INSTANCE==='new-issues-v1'&&(env[existingWorld63]===true||env.SOCIETY==='sandbox'),
+      command.type==='highwayJourney'&&highwayEnabled(env,env[existingWorld63]===true)?{stamp:Date.now(),scope:env[existingWorld63]===true?await world63VisualReturnScope(db,user,s.people[user]):user}:null);
+     if(formalBefore)keepOfficialPayEvidence(s.people[user],{command,before:formalBefore,amount:delta,worldMs:now});
+@@ -286,8 +293,16 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
+   }
+   if(env[existingWorld63]===true&&user)projected.municipal=municipalView(s,user,focus?.length?focus:[0]);
+   if(highwayEnabled(env,env[existingWorld63]===true))projected.highwayToll={enabled:true,fee:2};
++  if(cabEnabled&&s.cabFleetPilot?.scope==='isolated-cab-pilot-v1'){
++   projected.xl32CabAvailable=true;
++   const p=s.people[user],q=p?.cabJourney;
++   if(q){const {actor,cid,...publicTrip}=q;projected.me.cabJourney=publicTrip;}
++   if(p?.cabReceipt)projected.me.cabReceipt=p.cabReceipt;
++   if(p?.cabArrival)projected.me.cabArrival=p.cabArrival;
++  }
+   if(farmAccess)projected.farmAccess=farmAccess;
+   if(user&&homeMarketEnabled)projected.homeMarket=homeMarketView(s,user);
++  if(railPilotAllows(env,user,s.people[user])){projected.xl32Express=true;projected.xl32Timetable=true;}
+   if(!cultureEnabled)for(const g of projected.associations.groups)for(const i of g.issues){
+    delete i.reviews;delete i.ownReview;delete i.mayReview;
+   }
+diff --git a/development/society/world63-auth-entry.mjs b/development/society/world63-auth-entry.mjs
+index 4b8ab06caa2a3fe779fd7fa4ed38bc798ff59426..ea68f21437a4a523b671fcc5397d352b0cdbaa66 100644
+--- a/development/society/world63-auth-entry.mjs
++++ b/development/society/world63-auth-entry.mjs
+@@ -1,3 +1,4 @@
++import {cabPilotPath,cabPilotPageAvailable} from './world63-cab-pilot-gateway.mjs';
+ import {municipalView} from './world63-municipal-formal.mjs';
+ import {municipalDutyRequest,readAuthorizedMunicipalDutyCoverage,municipalDutyReadAuthority} from './world63-municipal-duty-view.mjs';
+ import {highwayEnabled} from './highway-authority.mjs';
+@@ -216,7 +217,7 @@ async function hasCoastPilot(env,user,clock){
+  }catch{return false}
+ }
+ 
+-export function world63AuthEntry(files,{api='/api/world/society',presence=null,backpack=null,homeBuild=null,ownerCommunications=false,ownerFarmRead=false,ownerVisualReturn=false,officialNutrition=false,ownerSuperWalk=false,ownerCoastPilot=false,ownerAk47=false}={}){
++export function world63AuthEntry(files,{api='/api/world/society',presence=null,backpack=null,homeBuild=null,ownerCommunications=false,ownerFarmRead=false,ownerVisualReturn=false,officialNutrition=false,ownerSuperWalk=false,ownerCoastPilot=false,ownerAk47=false,ownerCabPilot=false}={}){
+  const assets=new Map(Object.entries(files));
+  return {
+   async fetch(request,env){
+@@ -235,13 +236,14 @@ export function world63AuthEntry(files,{api='/api/world/society',presence=null,b
+    const packed=path&&assets.get(path);
+    if(!packed||(!page&&path.endsWith('.html')))return new Response(null,{status:404,headers});
+    if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405,headers:{...headers,Allow:'GET, HEAD'}});
+-   let coastPilot=false,ak47Display=false,serviceKind=null,formalEncounterPage=false;
++   let coastPilot=false,ak47Display=false,serviceKind=null,formalEncounterPage=false,cabPilot=false;
+    if(page){
+     try{
+      const user=await authorizeWorld63(request,env);
+      if(typeof user!=='string')return user;
+      if(env?.WORLD63_FORMAL_ENCOUNTER_ACTIVE==='owner-approved-formal-encounter-v1')try{const scope=JSON.parse(env.WORLD63_FORMAL_ENCOUNTER_SCOPE);formalEncounterPage=typeof scope?.uid==='string'&&scope.uid===user}catch{}
+      serviceKind=servicePageKind(url,env,user);
++     cabPilot=ownerCabPilot&&await cabPilotPageAvailable(env,user);
+      ak47Display=ownerAk47&&allowsOwnerAk47Config(env,user);
+      const clock=await readClock(env);
+      coastPilot=ownerCoastPilot&&await hasCoastPilot(env,user,clock);
+@@ -250,10 +252,12 @@ export function world63AuthEntry(files,{api='/api/world/society',presence=null,b
+    const mime=path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'text/javascript';
+    const same=url.origin;
+    const pilotConnect=page&&url.searchParams.get('pop-pilot')==='1'&&env?.WORLD63_POP_PILOT_ACTIVE==='isolated-nonplayer-v1'?' '+same+'/api/world/world63/pop-pilot':'';
+-   const connect=page?`${same}${api}${presence?' '+same+presence:''}${backpack?' '+same+backpack:''}${homeBuild?' '+same+homeBuild:''}${ownerCommunications?' '+same+'/api/world/npc':''}${officialNutrition?' '+same+'/api/nutrition':''}${ak47Display?' '+same+ownerAk47DisplayPath:''}${pilotConnect}${serviceKind?' '+same+serviceEndpoint(serviceKind):''}${formalEncounterPage?' '+same+'/api/world/world63/society/formal-encounter':''}`:"'none'";
++   const cabConnect=page&&cabPilot?' '+same+cabPilotPath:'';
++   const connect=page?`${same}${api}${presence?' '+same+presence:''}${backpack?' '+same+backpack:''}${homeBuild?' '+same+homeBuild:''}${ownerCommunications?' '+same+'/api/world/npc':''}${officialNutrition?' '+same+'/api/nutrition':''}${ak47Display?' '+same+ownerAk47DisplayPath:''}${pilotConnect}${cabConnect}${serviceKind?' '+same+serviceEndpoint(serviceKind):''}${formalEncounterPage?' '+same+'/api/world/world63/society/formal-encounter':''}`:"'none'";
+    const csp=`default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src ${connect}; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`;
+    const bytes=Uint8Array.from(atob(packed),c=>c.charCodeAt(0));
+    let body=request.method==='HEAD'?null:new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'));
++   if(body&&page&&cabPilot)body=(await new Response(body).text()).replace(/<body(?=\s)/,'<body data-world63-cab-pilot');
+    if(body&&page&&serviceKind)body=(await new Response(body).text()).replace(/<body(?=\s)/,'<body data-world63-pop-service-pilot="'+serviceKind+'"');
+    if(body&&coastPilot&&page)body=(await new Response(body).text()).replace(
+     /<body(?=\s)/,'<body data-world63-coast-pilot');
+diff --git a/development/society/world63-cab-pilot-gateway.mjs b/development/society/world63-cab-pilot-gateway.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..d986a50e5f262b662490b253684bdb87d5656af5
+--- /dev/null
++++ b/development/society/world63-cab-pilot-gateway.mjs
+@@ -0,0 +1,98 @@
++// Protected independent pilot gateway candidate. Never forward formal balances
++// or write formal D1; the existing auth resolver establishes the caller.
++import {processWorld,readClock} from './worker.mjs';
++import {RuleError} from './model.mjs';
++import {trafficClockProjection} from './world-clock-contract.mjs';
++import {walkingPresenceSince} from './presence.mjs';
++import {readWorld63OwnerDisplayScope,world63VisualReturnScope} from './world63-visual-return.mjs';
++export const cabPilotPath='/api/world/world63/cab-pilot';
++const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
++const clean=v=>typeof v==='string'&&v.length>0&&v.length<=128&&v===v.trim()&&!/\s/.test(v);
++export function cabPilotScope(env){
++ if(env.XL32_CAB_PILOT!=='isolated-v1'||typeof env.XL32_CAB_PILOT_SCOPE!=='string'||env.XL32_CAB_PILOT_SCOPE.length>768)return null;
++ try{const q=JSON.parse(env.XL32_CAB_PILOT_SCOPE);
++  return q&&Object.keys(q).length===4&&clean(q.uid)&&clean(q.cid)&&clean(q.pilotUid)&&Number.isSafeInteger(q.generation)&&q.generation>0?q:null;
++ }catch{return null}
++}
++function parseCommand(a,generation){
++ if(!a||typeof a!=='object'||!clean(a.request)||!['call','cancel','board','arrive'].includes(a.op))return null;
++ const fields={type:'xl32Cab',op:a.op,request:a.request,generation};
++ if(a.op==='call'){
++  if(!['出租车','网约车'].includes(a.mode)||!clean(a.from)||!clean(a.to)||a.from===a.to)return null;
++  return {...fields,mode:a.mode,from:a.from,to:a.to}
++ }
++ if(!clean(a.id))return null;
++ if(a.op==='board'){
++  if(!clean(a.quoteId)||!Number.isSafeInteger(a.fare)||a.fare<0)return null;
++  return {...fields,id:a.id,quoteId:a.quoteId,fare:a.fare}
++ }
++ return {...fields,id:a.id}
++}
++async function sameLife(env,scope){
++ const actual=await readWorld63OwnerDisplayScope(env.XILE_DB,scope.uid,scope.cid);
++ const expected=await world63VisualReturnScope(env.XILE_DB,scope.uid,{generation:scope.generation});
++ return !!actual&&actual===expected?actual:null
++}
++async function marker(db,scope){
++ const row=await db.prepare(`SELECT marker,uid,cid,generation,pilot_uid FROM xl32_cab_pilot_identity
++ WHERE singleton=1`).first();
++ return row?.marker==='isolated-cab-pilot-v1'&&row.uid===scope.uid&&row.cid===scope.cid&&row.generation===scope.generation&&row.pilot_uid===scope.pilotUid;
++}
++// Never advertise a pilot based on the UID alone. This is UI eligibility,
++// not authorization for a trip. The route repeats every admission check.
++export async function cabPilotPageAvailable(env,user){
++ const scope=cabPilotScope(env),db=env.XL32_CAB_PILOT_DB;
++ if(!scope||scope.uid!==user||!db||db===env.XILE_DB)return false;
++ try{return !!await sameLife(env,scope)&&await marker(db,scope)}
++ catch{return false}
++}
++async function walkingAtFormalCurb(env,scope){
++ // Narrow official read only; presence is only a walking gate, not a fare
++ // source. An already active official trip prevents a new pilot trip.
++ const r=await env.XILE_DB.prepare(`WITH p(body) AS (
++ SELECT CASE WHEN json_extract(w.body,'$.format')=2 THEN
++ (SELECT e.body FROM society_entities e WHERE e.kind='people' AND e.entity_id=?1 AND e.revision<=w.version)
++ ELSE (SELECT value FROM json_each(w.body,'$.people') WHERE key=?1) END
++ FROM society_world w WHERE singleton=1)
++ SELECT sp.room,sp.x,sp.y,sp.seen FROM p CROSS JOIN society_presence sp
++ WHERE sp.actor=?1 AND sp.vehicle=0 AND sp.seen>?2 AND sp.room='street'
++ AND json_extract(p.body,'$.cid')=?3 AND json_extract(p.body,'$.generation')=?4
++ AND COALESCE(json_type(p.body,'$.railJourney'),'null')='null'
++ AND COALESCE(json_type(p.body,'$.metro2Journey'),'null')='null'
++ AND COALESCE(json_type(p.body,'$.tram'),'null')='null'
++ AND COALESCE(json_type(p.body,'$.ride'),'null')='null'
++ AND COALESCE(json_type(p.body,'$.flight'),'null')='null'
++ `).bind(scope.uid,walkingPresenceSince(),scope.cid,scope.generation).first();
++ return r&&[r.x,r.y,r.seen].every(Number.isFinite)?r:null;
++}
++export async function fetchCabPilot(request,env,{authorize,process=processWorld}={}){
++ if(new URL(request.url).pathname!==cabPilotPath)return reply({},404);
++ const scope=cabPilotScope(env),db=env.XL32_CAB_PILOT_DB;
++ if(!scope||!db||db===env.XILE_DB||typeof authorize!=='function')return reply({},404);
++ const uid=await authorize(request,env);
++ if(typeof uid!=='string')return uid;
++ if(uid!==scope.uid)return reply({},403);
++ if(!['GET','POST'].includes(request.method))return reply({},405);
++ if(request.method==='POST'&&(request.headers.get('origin')!==new URL(request.url).origin||request.headers.get('content-type')!=='application/json'))return reply({},403);
++ try{
++  const scopeKey=await sameLife(env,scope);if(!scopeKey)return reply({},403);
++  if(!await marker(db,scope))return reply({},503);
++  let command=null;
++  if(request.method==='POST'){
++   command=parseCommand(await request.json(),scope.generation);if(!command)return reply({},400);
++   if(['call','board'].includes(command.op)){
++    const spot=await walkingAtFormalCurb(env,scope);if(!spot)return reply({error:'请先到合法站台，并退出其他交通工具'},409);
++    // Store only the sampled location in the isolated database. The formal
++    // presence and formal player state are never modified by this gateway.
++    await db.prepare('INSERT OR REPLACE INTO society_presence(actor,room,x,y,vehicle,seen,alias) VALUES(?,?,?,?,?,?,?)')
++     .bind(scope.pilotUid,spot.room,spot.x,spot.y,0,spot.seen,'pilot').run();
++   }
++  }
++  const pilotEnv={SOCIETY:'sandbox',XL32_CAB:'isolated-v1',WORLD63_DUAL_PHASE:'isolated-v1',XILE_DB:db,WORLD_CLOCK:env.WORLD_CLOCK};
++  const result=await process(pilotEnv,scope.pilotUid,command);
++  const clock=await readClock(pilotEnv);
++  // Never expose synthetic UID, raw operator data or official wallet.
++  return reply({pilot:true,scope:scopeKey,generation:scope.generation,clock:trafficClockProjection(clock),
++   balance:result.account?.deposit,journey:result.me?.cabJourney,receipt:result.me?.cabReceipt,arrival:result.me?.cabArrival});
++ }catch(error){return error instanceof RuleError?reply({error:error.message},409):reply({error:'独立叫车服务暂不可用'},503)}
++}
+diff --git a/development/society/world63-owner-entry.mjs b/development/society/world63-owner-entry.mjs
+index c379754068e896c4e9d504da833ee6aef534723b..0086b23ec2fe2fd769790b2d01b403226acb1230 100644
+--- a/development/society/world63-owner-entry.mjs
++++ b/development/society/world63-owner-entry.mjs
+@@ -1,3 +1,5 @@
++import {cabPilotPath,fetchCabPilot} from './world63-cab-pilot-gateway.mjs';
++import {railPilotScope,railPilotReadAllows} from './xl32-rail-pilot-scope.mjs';
+ import {gateQaManufacturingWrite} from './world63-qa-manufacturing-write-gate.mjs';
+ import {formalManufacturingPresenceEntry,captureManufacturingPresence} from './world63-manufacturing-presence.mjs';
+ import {serviceRoleForPath,serviceBinding} from './world63-occupation-service-entry-contract.mjs';
+@@ -54,7 +56,7 @@ export function world63OwnerEntry(files){
+  const pilot=createTrialCity2OccupationPilotGateway({authorize:authorizeWorld63});
+  const ak47=ownerAk47Display();
+  const encounter=createFormalEncounterGateway({authorize:authorizeWorld63,readMotionContext:async(env,uid)=>readFormalMotionContext(env,uid,await readAuthority(env,uid),formalMotionContextAuthority),readInitialSceneCandidate:(env,q,x)=>readInitialSceneCandidate(env,q,x,formalMotionContextAuthority),listInitialSceneCandidates:(env,q,x)=>listInitialSceneCandidates(env,q,x,formalMotionContextAuthority)});
+- const read=world63AuthEntry(files,{api,presence,backpack,homeBuild,ownerCommunications:true,ownerFarmRead:true,ownerVisualReturn:true,officialNutrition:true,ownerSuperWalk:true,ownerCoastPilot:true,ownerAk47:true});
++ const read=world63AuthEntry(files,{api,presence,backpack,homeBuild,ownerCommunications:true,ownerFarmRead:true,ownerVisualReturn:true,officialNutrition:true,ownerSuperWalk:true,ownerCoastPilot:true,ownerAk47:true,ownerCabPilot:true});
+  return {
+   async fetch(request,env){
+    // Runtime owner config only; no request-controlled or "sandbox" fallback switch.
+@@ -79,6 +81,7 @@ export function world63OwnerEntry(files){
+    if(url.pathname===generatedAdmissionOwnerPath)return world63GeneratedAdmissionOwner(request,env,authorizeWorld63);
+    if(url.pathname===legacyNpcRegistrationPath)return world63LegacyNpcRegistration(request,env,authorizeWorld63);
+    if(url.pathname===formalEncounterPath)return encounter(request,env);
++   if(url.pathname===cabPilotPath)return fetchCabPilot(request,env,{authorize:authorizeWorld63});
+    if(url.pathname==='/api/world/world63/pop-pilot')return pilot(request,env);
+    const serviceRole=serviceRoleForPath(url.pathname);
+    if(serviceRole){
+@@ -147,7 +150,15 @@ export function world63OwnerEntry(files){
+      return Response.json(await readPersonalJournal(env.XILE_DB,user),{headers})
+     }catch{return reply('个人记录暂不可用。',503)}
+    }
+-   if(isApi&&request.method==='GET')return read.fetch(request,env);
++   if(isApi&&request.method==='GET'){
++    const res=await read.fetch(request,env);
++    if(!railPilotScope(env)||res.status!==200||!res.headers.get('content-type')?.includes('application/json'))return res;
++    const user=await authorizeWorld63(request,env);
++    if(typeof user!=='string'||user!==railPilotScope(env).uid)return res;
++    const data=await res.clone().json();if(!await railPilotReadAllows(env,user,data))return res;
++    const responseHeaders=new Headers(res.headers);responseHeaders.delete('content-length');
++    return Response.json({...data,xl32Express:true,xl32Timetable:true},{status:res.status,headers:responseHeaders});
++   }
+    if(request.method!=='POST')return reply('请求方法不支持。',405,{Allow:isApi?'GET, POST':'POST'});
+    if(request.headers.get('origin')!==url.origin||request.headers.get('content-type')!=='application/json')
+     return reply('请在本站的全国地图操作。',403);
+@@ -162,7 +173,7 @@ export function world63OwnerEntry(files){
+     url.pathname=isPresence?'/api/world/society/presence':'/api/world/society';
+     return worker.fetch(new Request(url,request),{
+      SOCIETY:'enabled',XILE_DB:env.XILE_DB,WORLD_CLOCK:env.WORLD_CLOCK,
+-     WORLD63_DUAL_PHASE:env.WORLD63_DUAL_PHASE,
++     WORLD63_DUAL_PHASE:env.WORLD63_DUAL_PHASE,XL32_RAIL:env.XL32_RAIL,XL32_RAIL_PILOT_SCOPE:env.XL32_RAIL_PILOT_SCOPE,
+      WORLD63_HIGHWAY_TOLL:env.WORLD63_HIGHWAY_TOLL,
+      // Forward only the existing server-owned approval. The internal resolver still checks the exact actor and scope.
+      WORLD63_FORMAL_ENCOUNTER_ACTIVE:env.WORLD63_FORMAL_ENCOUNTER_ACTIVE,
+diff --git a/development/society/xl32-cab.mjs b/development/society/xl32-cab.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..ed09cd76e2d408e56ae9468040ff732a0d651539
+--- /dev/null
++++ b/development/society/xl32-cab.mjs
+@@ -0,0 +1,115 @@
++// Independent, explicitly provisioned two-stop taxi/ride-hail pilot. No automatic
++// vehicle creation, formal account allocation or pricing-policy change.
++import {cabLegs} from '../../site/city2d-cab-route.js';
++import {cabMayEnter,dispatchCab,cabFareConfirmed} from '../../site/city2d-cab-dispatch.js';
++import {pilotCabRoadWorld,proveCabCorridor} from '../../site/city2d-cab-road-proof.js';
++import {vehicleInstanceId} from './world63-registered-vehicle-key.mjs';
++const fares=new Map([['出租车',6],['网约车',8]]);
++const near=(spot,{point})=>spot?.room==='street'&&Math.hypot(spot.x-point.x,spot.y-point.y)<29&&(spot.vehicle===undefined||spot.vehicle===0);
++function tripPlan(s,leg,clock,start=0){
++ let delay=0;
++ const waits=[];
++ for(const {at,node,axis} of leg.signals){
++  if(at<start)continue;
++  const arrival=at-start+delay;
++  let t=arrival;
++  for(;t-arrival<=30000;t+=100){
++   const sample={...clock,worldMs:clock.worldMs+Math.round(t*clock.rate),motionMs:clock.motionMs+t};
++   if(cabMayEnter({node,axis,clock:sample,orders:s.trafficOrders??[],events:s.assemblies??[],clear:true}))break;
++  }
++  if(t-arrival>30000)return null;
++  if(t>arrival)waits.push({at,arrival,until:t});
++  delay+=t-arrival;
++ }
++ return {start,waits,depart:clock.motionMs,until:clock.motionMs+leg.duration-start+delay};
++}
++
++
++const eligible=(car,mode)=>vehicleInstanceId(car?.id)&&car.mode===mode&&car.city===0&&
++ car.ownerKind==='enterprise'&&typeof car.operatorId==='string'&&car.operatorId.length>0&&
++ car.licensed===true&&car.serviceStatus==='active'&&[0,1].includes(car.stopIndex)&&
++ Number.isSafeInteger(car.seats)&&car.seats>=1;
++const identity=(p,actor)=>typeof actor==='string'&&actor.length>0&&typeof p.cid==='string'&&p.cid.length>0&&Number.isSafeInteger(p.generation)&&p.generation>0;
++const idMatches=(q,p,actor)=>q?.actor===actor&&q.cid===p.cid&&q.generation===p.generation;
++// The independent fixture/approved pilot must provide registered, licensed
++// vehicles with actual curb-side position and operator assignment. Missing
++// or ambiguous registry is a hard failure, never a fabricated fleet.
++function registry(s,check){
++ const rows=s.cabFleetPilot?.scope==='isolated-cab-pilot-v1'?s.cabFleetPilot.vehicles:null;
++ check(Array.isArray(rows)&&rows.length>0,'尚无已核验营运车队');
++ check(new Set(rows.map(c=>c?.id)).size===rows.length,'车辆编号须核验');
++ return rows;
++}
++function refreshCar(car,now){
++ if(car.reposition?.until<=now){
++  car.stopIndex=car.reposition.to;delete car.reposition;
++ }
++}
++function releaseWaiting(car,q,now){
++ if(now<q.plan.until)car.reposition={until:q.plan.until,to:q.index,plan:q.plan};
++ else car.stopIndex=q.index;
++ delete car.reservation;
++}
++function releaseExpired(s,rows,now){
++ for(const car of rows){
++  refreshCar(car,now);
++  const r=car.reservation,q=r&&s.people?.[r.actor]?.cabJourney;
++  if(q&&q.id===r.id&&q.state==='waiting'&&q.expires<=now&&idMatches(q,s.people[r.actor],r.actor)&&idMatches(r,s.people[r.actor],r.actor)){
++   releaseWaiting(car,q,now);delete s.people[r.actor].cabJourney
++  }
++ }
++}
++const occupied=p=>!!(p.railJourney||p.metro2Journey||p.tram||p.ride||p.flight);
++export function cabAction(s,p,a,check,spot,clock,actor){
++ check(clock?.protocol==='world63-dual-phase-v1'&&clock.paused===false&&Number.isSafeInteger(clock.motionMs)&&Number.isFinite(clock.rate)&&clock.rate>0,'交通时钟不可用');
++ check(identity(p,actor)&&a.generation===p.generation&&typeof a.request==='string'&&a.request.length>0,'角色已变更');
++ const now=clock.motionMs,rows=registry(s,check);
++ releaseExpired(s,rows,now);
++ const q=p.cabJourney;
++ if(a.op==='call'){
++  check(!q&&!occupied(p),'已有行程');
++  const index=cabLegs.findIndex(l=>l.name===a.from);
++  check(index>=0&&cabLegs[1-index].name===a.to&&fares.has(a.mode),'未运营路线');
++  check(near(spot,cabLegs[index]),'请到指定候车点');
++  check(proveCabCorridor(pilotCabRoadWorld(s)),'已勘察的接驳道路暂不可用');
++  const plans=new Map(),order={id:a.request,mode:a.mode,city:0,from:a.from,to:a.to};
++  const ridePlan=tripPlan(s,cabLegs[index],clock);check(ridePlan,'乘车道路暂不可用');
++  const cars=rows.filter(c=>eligible(c,a.mode)&&!c.reservation&&!c.reposition).map(c=>{
++   // Already parked at the correct physical curb, or traverse the entire
++   // surveyed opposite leg. Never materialize a vehicle near the caller.
++   const pickup=c.stopIndex===index?tripPlan(s,cabLegs[1-index],clock,cabLegs[1-index].duration):
++     tripPlan(s,cabLegs[c.stopIndex],clock);
++   if(pickup)plans.set(c.id,pickup);
++   return {id:c.id,mode:c.mode,city:c.city,available:!!pickup,freeSeats:c.seats};
++  });
++  const choice=dispatchCab(order,cars,clock,c=>({pickupMs:plans.get(c.id).until-now,rideMs:ridePlan.until-now}));
++  check(choice,'暂无空车');
++  const car=rows.find(c=>c.id===choice.vehicleId),plan=plans.get(car.id);
++  car.reservation={id:order.id,actor,cid:p.cid,generation:p.generation};
++  p.cabJourney={...order,actor,cid:p.cid,vehicleId:car.id,index,generation:p.generation,state:'waiting',plan,
++    expires:plan.until+90000,quoteId:a.request,fare:fares.get(a.mode)};
++  return [0,'已派实际登记车辆，确认上车时扣费'];
++ }
++ check(idMatches(q,p,actor)&&q.id===a.id,'行程已变更');
++ const car=rows.find(c=>c.id===q.vehicleId&&eligible(c,q.mode));
++ check(car&&car.reservation?.id===q.id&&idMatches(car.reservation,p,actor),'车辆预约须核验');
++ if(a.op==='cancel'){
++  check(q.state==='waiting','不能取消已出发的行程');
++  releaseWaiting(car,q,now);delete p.cabJourney;return [0,'叫车已取消，未扣费'];
++ }
++ if(a.op==='board'){
++  check(q.state==='waiting'&&now>=q.plan.until&&now<q.expires,'车辆未到或已离开');
++  check(near(spot,cabLegs[q.index])&&!occupied(p),'请在原站候车');
++  check(a.quoteId===q.quoteId&&a.fare===q.fare,'请确认最新报价');
++  check(proveCabCorridor(pilotCabRoadWorld(s)),'已勘察的乘车道路暂不可用');
++  const plan=tripPlan(s,cabLegs[q.index],clock);check(plan,'线路暂不可用');
++  car.stopIndex=q.index;q.plan=plan;q.state='riding';
++  const {id,mode,city,from,to,vehicleId,quoteId,fare}=q;
++  p.cabReceipt={id,mode,city,from,to,vehicleId,quoteId,fare,receiptId:a.request,status:'settled'};
++  s.treasury+=fare;return [-fare,mode+'已出发，车费 '+fare];
++ }
++ check(a.op==='arrive'&&q.state==='riding'&&now>=q.plan.until&&cabFareConfirmed(q,p.cabReceipt),'尚未到站或回执未核验');
++ car.stopIndex=1-q.index;delete car.reservation;
++ p.cabArrival={id:q.id,generation:p.generation,motionMs:now,to:q.to,point:cabLegs[car.stopIndex].point};
++ delete p.cabJourney;return [0,'已到站 '+q.to];
++}
+diff --git a/development/society/xl32-express.mjs b/development/society/xl32-express.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..c39a4d17a64a676a163876d358f55d184ab4f698
+--- /dev/null
++++ b/development/society/xl32-express.mjs
+@@ -0,0 +1,38 @@
++import {expressPlan,expressJourney} from '../../site/city2d-rail-express.js';
++import {expressDeparture} from '../../site/city2d-rail-timetable.js';
++import {railMotionProtocol} from '../../site/city2d-rail-resume.js';
++
++// Continuations derive exclusively from the previously accepted ticket.
++// Neither client clocks nor client-supplied routes may open a platform.
++export function expressBoarding(p,a,clock,check){
++ const generation=p.generation??0;
++ check(clock?.protocol===railMotionProtocol&&clock.paused===false&&Number.isSafeInteger(clock.motionMs)&&
++  clock.motionMs>=0&&a.generation===generation&&typeof a.request==='string'&&a.request.length>0,'请重新核对乘车人和铁路时钟');
++ if(a.op==='board'){
++  check(!p.tram&&!p.flight&&!p.ride&&!p.metro2Journey&&p.cabJourney?.state!=='riding','请先结束当前交通行程');
++  const plan=expressPlan(a.from,a.terminal,a.service);
++  check(plan&&(a.useTimetable||plan.legs.length>1)&&plan.service===a.service&&plan.legs[0].line.name===a.line&&
++   plan.legs[0].to===a.to&&Number.isSafeInteger(clock.motionMs+plan.duration),'贯通车起讫站不匹配');
++  const {origin,terminal,service}=plan;
++  const run=a.useTimetable?expressDeparture(service,origin,clock.motionMs):null;
++  if(a.useTimetable)check(run?.boarding&&run.id===a.departureId,'未到检票时间或本班车已发车');
++  const depart=run?.depart??clock.motionMs;
++  return {express:{origin,terminal,service,index:0,start:depart,run:a.request,
++   ...(run?{departureId:run.id}:{})},depart};
++ }
++ const prior=p.railJourney,plan=expressJourney(prior,generation);
++ check(a.op==='onward'&&plan?.next&&!prior.stopRequested&&a.journey===prior.id&&clock.motionMs>=prior.arriveMotion&&
++  !p.metro2Journey&&!p.tram&&!p.flight&&!p.ride&&p.cabJourney?.state!=='riding','尚不能续乘');
++ const {next}=plan;
++ return {express:{...prior.express,index:plan.index+1},depart:plan.start+next.depart,
++  command:{...a,op:'board',from:next.from,to:next.to,line:next.line.name}};
++}
++
++export function requestExpressStop(p,a,clock,check){
++ const q=p.railJourney;
++ check(clock?.protocol===railMotionProtocol&&clock.paused===false&&Number.isSafeInteger(clock.motionMs)&&
++  clock.motionMs>=0&&a.generation===(p.generation??0)&&expressJourney(q,a.generation)?.next&&
++  q.id===a.journey&&clock.motionMs<q.arriveMotion&&typeof a.stop==='boolean','下车请求已过期');
++ q.stopRequested=a.stop;
++ return [0,a.stop?'将在 '+q.to+' 下车':'已取消下车，继续乘坐'];
++}
+diff --git a/development/society/xl32-rail-pilot-scope.mjs b/development/society/xl32-rail-pilot-scope.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..1992eb18bbf9f39c53fbca9937c420802847cbbb
+--- /dev/null
++++ b/development/society/xl32-rail-pilot-scope.mjs
+@@ -0,0 +1,47 @@
++// Explicit per-life admission for a new zero-fare express ticket.
++// Existing tickets neither need nor inherit this binding to finish.
++const validId=v=>typeof v==='string'&&v.length>0&&v.length<=128&&v===v.trim()&&!/\s/.test(v);
++export function railPilotScope(env){
++ if(env.XL32_RAIL!=='timetable-v1'||typeof env.XL32_RAIL_PILOT_SCOPE!=='string'||env.XL32_RAIL_PILOT_SCOPE.length>512)return null;
++ try{
++  const q=JSON.parse(env.XL32_RAIL_PILOT_SCOPE);
++  if(!q||Object.keys(q).length!==3||!validId(q.uid)||!validId(q.cid)||
++    !Number.isSafeInteger(q.generation)||q.generation<1)return null;
++  return q;
++ }catch{return null}
++}
++export function railPilotAllows(env,user,player){
++ const scope=railPilotScope(env);
++ return !!scope&&user===scope.uid&&player?.cid===scope.cid&&player.generation===scope.generation&&
++  player.deceased!==true&&player.deceased!==1&&player.lifeStatus!=='deceased'&&player.incident?.stage!=='dead';
++}
++// Authenticate user upstream. Read only the bound UID and current epoch in
++// one query; require the same GET response identity scope, never expose CID.
++export async function railPilotReadAllows(env,user,projection){
++ const scope=railPilotScope(env);
++ if(!scope||user!==scope.uid||typeof projection?.visualReturnScope!=='string')return false;
++ try{
++  const row=await env.XILE_DB.prepare(`WITH head AS (
++    SELECT version,body FROM society_world WHERE singleton=1 AND version>0
++   ), current_player(body) AS (
++    SELECT CASE WHEN json_extract(head.body,'$.format')=2 THEN
++      (SELECT e.body FROM society_entities e WHERE e.kind='people' AND e.entity_id=?1 AND e.revision<=head.version)
++     ELSE (SELECT value FROM json_each(head.body,'$.people') WHERE key=?1) END FROM head
++   ), epoch AS (
++    SELECT request_id,command,world_ms FROM society_receipts WHERE actor='' AND delta=0 AND
++    ((request_id='national-initial-world.formal.v1' AND version=1) OR
++     (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1
++   )
++   SELECT json_extract(p.body,'$.cid') AS cid,json_extract(p.body,'$.generation') AS generation,
++    json_extract(p.body,'$.deceased') AS deceased,json_extract(p.body,'$.lifeStatus') AS lifeStatus,
++    json_extract(p.body,'$.incident.stage') AS incident,epoch.request_id,epoch.command,epoch.world_ms
++   FROM current_player p CROSS JOIN epoch`).bind(user).first();
++  if(!row||row.cid!==scope.cid||row.generation!==scope.generation||row.deceased===1||
++    row.lifeStatus==='deceased'||row.incident==='dead'||row.command!=='initial-national-world'||
++    !Number.isSafeInteger(row.world_ms)||row.world_ms<0)return false;
++  const input=JSON.stringify(['xile-world63-visual-return:v1',row.request_id,row.world_ms,user,scope.generation]);
++  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(input));
++  const proof=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
++  return projection.visualReturnScope===proof;
++ }catch{return false}
++}
+diff --git a/site/city2d-cab-dispatch.js b/site/city2d-cab-dispatch.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..799de9ce63693cee73d0b44be24d306748a2d77c
+--- /dev/null
++++ b/site/city2d-cab-dispatch.js
+@@ -0,0 +1,46 @@
++import {instruction} from './city2d-junction.js';
++import {readPublicClock} from './city2d-world-calendar.js';
++// The dispatcher only recommends a vehicle. Fleet ownership, reservations,
++// physical boarding and the debit all require authoritative confirmation.
++const named=value=>typeof value==='string'&&value.trim().length>0;
++const validRequest=q=>['出租车','网约车'].includes(q?.mode)&&named(q.id)&&
++ Number.isSafeInteger(q.city)&&q.city>=0&&q.city<63&&named(q.from)&&named(q.to)&&q.from!==q.to;
++
++// Use the same junction orders and motion phase as street rendering. A
++// caller supplies the next stop line before entering, never mid-crossing.
++export function cabMayEnter({clock,node,axis,orders,events,clear}){
++ const time=readPublicClock(clock);
++ if(!time||time.paused||clear!==true||!named(node?.key)||![0,1].includes(axis)||
++    ![node.x,node.y].every(Number.isFinite)||typeof node.signal!=='boolean'||
++    !Array.isArray(orders)||!Array.isArray(events))return false;
++ const {mode,lights}=instruction(node,time.worldMs,orders,events,time.phase);
++ return mode==='自动'&&!node.signal||lights[axis]===2
++}
++
++// roadPlan must verify drivable pickup and passenger paths, including
++// closures and legal curb access, and return travel times in motion ms.
++export function dispatchCab(request,fleet,clock,roadPlan){
++ const time=readPublicClock(clock);
++ if(!time||time.paused||!validRequest(request)||!Array.isArray(fleet)||typeof roadPlan!=='function')return null;
++ let best=null;
++ for(const car of fleet){
++  if(!named(car?.id)||car.mode!==request.mode||car.city!==request.city||
++     car.available!==true||car.tripId!=null||!Number.isSafeInteger(car.freeSeats)||car.freeSeats<1)continue;
++  const plan=roadPlan(car,request,time);
++  if(!plan||!Number.isFinite(plan.pickupMs)||plan.pickupMs<0||
++     !Number.isFinite(plan.rideMs)||plan.rideMs<=0)continue;
++  if(!best||plan.pickupMs<best.pickupMs||plan.pickupMs===best.pickupMs&&car.id<best.vehicleId){
++   best={requestId:request.id,vehicleId:car.id,pickupMs:plan.pickupMs,rideMs:plan.rideMs}
++  }
++ }
++ return best
++}
++
++// Compare an authenticated receipt to the accepted quote. No balance is
++// stored here. Replaying a receipt never invokes a payment operation.
++export function cabFareConfirmed(quote,receipt){
++ return validRequest(quote)&&named(quote.vehicleId)&&named(quote.quoteId)&&
++  Number.isSafeInteger(quote.fare)&&quote.fare>=0&&named(receipt?.receiptId)&&
++  receipt.status==='settled'&&['id','mode','city','from','to','vehicleId','quoteId','fare']
++   .every(k=>receipt[k]===quote[k])
++}
+diff --git a/site/city2d-cab-host.js b/site/city2d-cab-host.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..4c74b9f2a041e00be28c50a40e414c0b1d3664b2
+--- /dev/null
++++ b/site/city2d-cab-host.js
+@@ -0,0 +1,88 @@
++import {clearCabExit,rememberCabExit,pendingCabExit} from './city2d-cab-resume.js';
++import {mountCab} from './city2d-cab-panel.js';
++import {cabLegs} from './city2d-cab-route.js';
++
++// The owner-only pilot is absent unless explicitly enabled by the server.
++export function installCab({travel,snapshot,send,now,feet,canLand,land,scope,storage=()=>sessionStorage}){
++ const dialog=document.createElement('dialog'),body=document.createElement('section');
++ const open=document.createElement('button'),close=document.createElement('button');
++ open.textContent='银杏路 ⇄ 大学路 · 叫车';close.textContent='返回';
++ open.type=close.type='button';
++ dialog.append(body,close);
++ let dispose,pending=false,dismissed;
++ // Storage denial must not strand a rider in the modal. A transient
++ // checkpoint can still reconcile the result in the live tab.
++ let transient=null;
++ const local=()=>({
++  setItem(key,value){transient=value;try{storage().setItem(key,value)}catch{}},
++  getItem(key){return transient??storage().getItem(key)},
++  removeItem(key){transient=null;try{storage().removeItem(key)}catch{}}
++ });
++ const read=()=>{
++  const d=snapshot();
++  if(!d?.xl32CabAvailable||!d.me||!d.account)throw Error('接驳服务不可用');
++  return {balance:d.account.deposit,journey:d.me.cabJourney,receipt:d.me.cabReceipt,
++   arrival:d.me.cabArrival,generation:d.life.generation};
++ };
++ const origin=()=>{
++  const point=feet();
++  return point?cabLegs.findIndex(({point:{x,y}})=>Math.hypot(point[0]-x,point[1]-y)<29):-1;
++ };
++ function show(){
++  if(dialog.open)return;
++  const generation=read().generation,session=scope();
++  dialog.showModal();
++  dispose=mountCab(body,{load:async()=>read(),now,origin,
++   async send(command){
++    const {journey}=read();
++    if(!session||session!==scope()||generation!==read().generation||!Number.isFinite(now()))throw Error('请重新核对角色和交通时间');
++    if(command.op==='arrive'&&(!journey||origin()!==journey.index||!canLand(cabLegs[1-journey.index].point)))
++     throw Error('请确认仍在原站且下车点畅通');
++    if(command.op==='arrive'&&!rememberCabExit(local,session,snapshot()?.me,command.id))
++     throw Error('无法保存下车凭据，请核对回执或浏览器存储');
++    pending=true;
++    try{
++     const result=await send({...command,generation});
++     if(!result||result.error)throw Error(result?.error||'请重新核对行程');
++     return read();
++    }finally{pending=false}
++   },
++   land(arrival){
++    const point=pendingCabExit(local,scope(),snapshot()?.me,origin(),now());
++    if(!point||generation!==read().generation||generation!==arrival.generation||!canLand(point))
++     throw Error('落点或角色已变更，未移动');
++    land(point);clearCabExit(local);
++   }});
++ }
++ function leave(){
++  if(pending)return;
++  const q=snapshot()?.me?.cabJourney;
++  if(q?.state==='riding'&&origin()===q.index&&Number.isFinite(now()))return;
++  dismissed=q?.id;
++  dialog.close();
++ }
++ dialog.oncancel=e=>{e.preventDefault();leave()};
++ close.onclick=leave;
++ dialog.onclose=()=>dispose?.();
++ open.onclick=show;
++ function update(){
++  const d=snapshot();
++  if(!d?.xl32CabAvailable||!d.account){
++   open.remove();if(dialog.open&&!pending)dialog.close();return;
++  }
++  if(!pending&&!document.hidden&&d.me?.cabArrival&&!d.me.cabJourney){
++   const point=pendingCabExit(local,scope(),d.me,origin(),now());
++   if(point&&canLand(point)){
++    land(point);clearCabExit(local);
++    if(dialog.open)dialog.close();
++   }
++  }
++  if(!dialog.isConnected)document.body.append(dialog);
++  if(travel.open&&!open.isConnected)travel.prepend(open);
++  const q=d.me.cabJourney;
++  close.disabled=pending||(q?.state==='riding'&&origin()===q.index&&Number.isFinite(now()));
++  if(q?.state==='riding'&&dismissed!==q.id&&!dialog.open&&!pending&&!document.hidden)show();
++ }
++ new MutationObserver(update).observe(travel,{attributes:true,attributeFilter:['open']});
++ setInterval(update,1000);
++}
+diff --git a/site/city2d-cab-map-frame.js b/site/city2d-cab-map-frame.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..eb38bd18bb7e36e7d4dbf3f04b5529a33074288d
+--- /dev/null
++++ b/site/city2d-cab-map-frame.js
+@@ -0,0 +1,53 @@
++// Projection of an already-authorized sealed pilot journey. A render frame
++// is not a seat grant, bank action, collision authority or position write.
++import {cabLegs} from './city2d-cab-route.js';
++import {cabFareConfirmed} from './city2d-cab-dispatch.js';
++import {readPublicClock} from './city2d-world-calendar.js';
++const scopeOk=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
++const finite=n=>Number.isFinite(n)&&n>=0;
++const instance=id=>typeof id==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(id);
++function verifiedPlan(plan,leg){
++ if(!plan||!finite(plan.start)||plan.start>leg.duration||!Number.isSafeInteger(plan.depart)||
++   !Number.isSafeInteger(plan.until)||!Array.isArray(plan.waits))return false;
++ let delay=0,last=plan.start-1;
++ for(const w of plan.waits){
++  if(!w||!finite(w.at)||w.at<=last||!leg.signals.some(s=>s.at===w.at)||
++     w.arrival!==w.at-plan.start+delay||!finite(w.until)||w.until<w.arrival||w.until-w.arrival>30000)return false;
++  last=w.at;delay+=w.until-w.arrival;
++ }
++ return plan.until===plan.depart+leg.duration-plan.start+delay;
++}
++export function cabMapFrame({journey:q,receipt,generation,scope,currentScope,clock,previous=null}){
++ if(!scopeOk(scope)||scope!==currentScope||!q||![0,1].includes(q.index)||q.generation!==generation||
++   !Number.isSafeInteger(generation)||generation<1||!['waiting','riding'].includes(q.state)||!instance(q.vehicleId)||
++   q.from!==cabLegs[q.index].name||q.to!==cabLegs[1-q.index].name||typeof q.id!=='string'||!q.id)return null;
++ const time=readPublicClock(clock);if(!time||time.paused)return null;
++ const riding=q.state==='riding',leg=cabLegs[riding?q.index:1-q.index],plan=q.plan;
++ if(!verifiedPlan(plan,leg)||time.phase<plan.depart||
++    (!riding&&(!finite(q.expires)||time.phase>=q.expires))||
++    (riding&&!cabFareConfirmed(q,receipt)))return null;
++ if(previous&&(previous.id!==q.id||previous.vehicleId!==q.vehicleId||previous.scope!==scope||previous.generation!==generation||time.phase<previous.motionMs))return null;
++ const elapsed=Math.min(plan.until-plan.depart,time.phase-plan.depart);
++ let t=plan.start+elapsed;
++ for(const w of plan.waits){
++  if(elapsed<w.arrival)break;
++  if(elapsed<w.until){t=w.at;break}
++  t-=w.until-w.arrival;
++ }
++ const path=leg.path,i=path.findIndex(p=>p[0]>=t);
++ const a=i<=0?path[0]:path[i-1],b=i<0?path.at(-1):path[Math.max(1,i)];
++ const r=i<0?1:i===0?0:(t-a[0])/(b[0]-a[0]);
++ const vehicle={id:q.vehicleId,x:a[1]+(b[1]-a[1])*r,y:a[2]+(b[2]-a[2])*r,
++  angle:Math.atan2(b[2]-a[2],b[1]-a[1]),style:'sedan',mode:q.mode};
++ const ready=time.phase>=plan.until;
++ return {id:q.id,vehicleId:q.vehicleId,scope,generation,motionMs:time.phase,state:q.state,vehicle,ready,
++  passenger:riding?{x:vehicle.x,y:vehicle.y,aboard:true}:null,
++  exit:riding&&ready?{from:[vehicle.x,vehicle.y],to:[cabLegs[1-q.index].point.x,cabLegs[1-q.index].point.y]}:null};
++}
++// The host must walk/sweep the final door connector with existing shared
++// geometry. Failure does not invent a new landing point or skip arrival.
++export function cabExitPath(frame,edgePassable){
++ const exit=frame?.exit;
++ if(!exit||!edgePassable?.(...exit.from,...exit.to))return null;
++ return [exit.to.slice()];
++}
+diff --git a/site/city2d-cab-panel.js b/site/city2d-cab-panel.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..595fdc7be7db5266bef8c9c2fc73eda3d25b5f97
+--- /dev/null
++++ b/site/city2d-cab-panel.js
+@@ -0,0 +1,87 @@
++import {cabLegs} from './city2d-cab-route.js';
++import {cabFareConfirmed} from './city2d-cab-dispatch.js';
++
++export function cabPosition(journey,now){
++ const {plan,index,state}=journey;
++ const leg=cabLegs[state==='waiting'?1-index:index];
++ const elapsed=Math.max(0,now-plan.depart);
++ let time=plan.start+elapsed;
++ for(const w of plan.waits){
++  if(elapsed<w.arrival)break;
++  if(elapsed<w.until){time=w.at;break}
++  time-=w.until-w.arrival;
++ }
++ const path=leg.path,i=path.findIndex(p=>p[0]>=time);
++ if(i<=0)return path[i===0?0:path.length-1].slice(1);
++ const [t,x,y]=path[i-1],[u,a,b]=path[i],r=(time-t)/(u-t);
++ return [x+r*(a-x),y+r*(b-y)];
++}
++
++export function mountCab(host,{load,send,now,origin,land,visualTime=()=>undefined,isReady=()=>true}){
++ const el=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text});
++ const balance=el('strong',''),status=el('p',''),controls=el('div',''),err=el('p',''),canvas=el('canvas','');
++ canvas.width=720;canvas.height=230;canvas.style.width='100%';
++ status.setAttribute('aria-live','polite');err.setAttribute('role','alert');
++ host.append(balance,canvas,status,controls,err);
++ let data,busy=false,previous='',stopped=false;
++ const c=canvas.getContext('2d');
++ const px=x=>360+(x-7844000)*.218,py=y=>110+(y-8346950)*.25;
++ function draw(q,t){
++  c.fillStyle='#e3eee7';c.fillRect(0,0,720,230);
++  for(const {path,name} of cabLegs){
++   c.beginPath();for(const [,x,y] of path)c.lineTo(px(x),py(y));
++   c.lineWidth=12;c.strokeStyle='#879c95';c.stroke();
++   c.fillStyle='#153932';c.font='bold 19px sans-serif';c.textAlign='center';
++   c.fillText(name,px(path[0][1]),py(path[0][2])+(name==='银杏路'?-17:31));
++  }
++  if(q){
++   const [x,y]=cabPosition(q,t);
++   c.fillStyle='#ffbb32';c.strokeStyle='#243c35';c.lineWidth=3;
++   c.beginPath();c.arc(px(x),py(y),10,0,2*Math.PI);c.fill();c.stroke();
++  }
++ }
++ function button(text,op,fields){
++  const b=el('button',text);b.type='button';
++  b.onclick=async()=>{
++   if(busy)return;
++   busy=true;err.textContent='';
++   try{
++    const result=await send({type:'xl32Cab',op,...fields});
++    if(result.error)throw Error(result.error);
++    data=result;
++    if(op==='arrive'&&result.arrival?.id===fields.id)land(result.arrival);
++   }catch(e){
++    err.textContent=e.message;
++    try{data=await load()}catch{}
++   }finally{busy=false;previous='';render()}
++  };
++  controls.append(b);
++ }
++ function render(){
++  if(!data||stopped)return;
++  const q=data.journey,t=now(),at=origin(data),r=data.receipt;
++  const shown=visualTime(q);draw(q,shown===undefined?t:shown??(q?.plan.depart??t));
++  const ready=q&&t>=q.plan.until&&isReady(q),expired=q&&t>=q.expires;
++  const key=[q?.id,q?.state,ready,expired,at,data.balance].join('/');
++  if(previous===key)return;
++  previous=key;controls.replaceChildren();
++  balance.textContent='银行存款 '+data.balance+' 联邦币';
++  if(!q){
++   status.textContent=data.arrival&&data.arrival.id===r?.id?'已到 '+data.arrival.to+' · '+r.mode+' 已扣 '+r.fare+' 联邦币':'请在银杏路或大学路站边叫车';
++   if(at===0||at===1)for(const mode of ['出租车','网约车']){
++    const from=cabLegs[at].name,to=cabLegs[1-at].name;
++    button(mode+' → '+to,'call',{mode,from,to});
++   }
++  }else if(q.state==='waiting'){
++   status.textContent=q.mode+' · '+q.from+' → '+q.to+' · '+q.fare+' 联邦币 · '+(expired?'已过期':ready?'车辆已到':'正在接驾');
++   if(ready&&!expired)button('确认上车并扣 '+q.fare+' 联邦币','board',{id:q.id,quoteId:q.quoteId,fare:q.fare});
++   button('取消叫车','cancel',{id:q.id});
++  }else{
++   status.textContent=q.mode+' · '+(cabFareConfirmed(q,r)?'已扣 '+q.fare+' 联邦币':'核对回执中')+' · '+(ready?'已到 ':'前往 ')+q.to;
++   if(ready)button('下车','arrive',{id:q.id});
++  }
++ }
++ const timer=setInterval(()=>{if(host.isConnected&&!document.hidden)render()},120);
++ load().then(x=>{data=x;render()}).catch(e=>err.textContent=e.message);
++ return ()=>{stopped=true;clearInterval(timer);host.replaceChildren()};
++}
+diff --git a/site/city2d-cab-pilot-host.js b/site/city2d-cab-pilot-host.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..9a6200cbe91031faa2b802573a4f906e01003fad
+--- /dev/null
++++ b/site/city2d-cab-pilot-host.js
+@@ -0,0 +1,102 @@
++import {cabMapFrame,cabExitPath} from './city2d-cab-map-frame.js';
++import {mountCab} from './city2d-cab-panel.js';
++import {cabLegs} from './city2d-cab-route.js';
++const path='/api/world/world63/cab-pilot';
++// Map entry is only present after a real same-origin pilot GET proves the
++// exact live scope. The caller supplies all physical/rendering guards.
++export function installCabPilotMap({travel,scope,clock,feet,canFollow,canExit,follow,onExit,onClaim,onRelease,onStatus,fetcher=(...args)=>globalThis.fetch(...args)}){
++ let data=null,frame=null,busy=false,loading=false,claimed=false,disposed=false,button,modal,disposePanel,exiting=null,exitId=null,lastTick=null,justStarted=null;
++ const response=async(command)=>{
++   const r=await fetcher(path,{credentials:'same-origin',cache:'no-store',...(command?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(command)}:{})});
++   if(!r.ok){if(r.status===403||r.status===404){reset();return null}const d=await r.json().catch(()=>null);throw Error(d?.error||'独立叫车服务暂不可用')}
++   const d=await r.json();
++   if(d?.pilot!==true||!d.scope||d.scope!==scope()||!Number.isSafeInteger(d.generation))throw Error('角色已变更');
++   data=d;return d
++ };
++ const read=()=>({balance:data?.balance,journey:data?.journey,receipt:data?.receipt,arrival:data?.arrival,generation:data?.generation});
++ const origin=()=>{const xy=feet();return xy?cabLegs.findIndex(p=>Math.hypot(xy[0]-p.point.x,xy[1]-p.point.y)<29):-1};
++ function reset(){
++  data=null;frame=null;exiting=null;exitId=null;lastTick=null;justStarted=null;
++  if(claimed)onRelease?.();claimed=false;button?.remove();if(modal?.open)modal.close()
++ }
++ function clearRole(){if(data&&data.scope!==scope())reset()}
++ function tick(){
++  clearRole();
++  if(!data?.journey){if(claimed)onRelease?.();claimed=false;return frame=null}
++  let current=clock();const q=data.journey,t=performance.now(),dt=lastTick===null?0:Math.max(0,Math.min(250,t-lastTick));lastTick=t;
++  if(!current)return frame;
++  // After a local blockage continue at ordinary speed, not a catch-up jump.
++  // A fresh page restores the authoritative accepted position, while a newly
++  // confirmed board starts at its physical pickup sample.
++  if(justStarted===q.state){current={...current,motionMs:q.plan.depart}}
++  else if(frame?.id===q.id&&frame.state===q.state)
++   current={...current,motionMs:Math.min(current.motionMs,frame.motionMs+Math.floor(dt))};
++  const fresh=cabMapFrame({journey:q,receipt:data.receipt,generation:data.generation,scope:data.scope,currentScope:scope(),clock:current,previous:frame?.id===q.id&&frame.state===q.state?frame:null});
++  if(!fresh)return frame;
++  if(fresh.passenger&&!claimed){if(!onClaim?.(fresh))return frame;claimed=true}
++  const prior=frame?.vehicleId===fresh.vehicleId&&frame?.state===fresh.state?frame.vehicle:null;
++  if(!canFollow?.(prior,fresh.vehicle,fresh.vehicle)){onStatus?.('车流或道路冲突，暂停画面并核对');return frame}
++  if(fresh.passenger)follow?.(fresh.passenger);
++  justStarted=null;frame=fresh;return frame
++ }
++ async function reload(){
++  if(loading||busy||disposed||document.hidden||!scope())return;
++  loading=true;
++  try{if(await response())showButton()}catch{}
++  finally{loading=false}
++ }
++ function showButton(){
++  if(!data||!travel.open)return;
++  if(!button){
++   button=document.createElement('button');button.type='button';button.textContent='独立叫车试点 · 银杏路 / 大学路';button.onclick=show;
++  }
++  if(!button.isConnected)travel.prepend(button);
++ }
++ async function show(){
++  if(modal?.open||busy)return;
++  await reload();if(!data)return;
++  if(!modal){
++   modal=document.createElement('dialog');const body=document.createElement('section'),close=document.createElement('button');
++   close.textContent='返回地图';close.type='button';close.onclick=()=>{if(!busy)modal.close()};
++   modal.append(body,close);document.body.append(modal);
++   modal.oncancel=e=>{if(busy)e.preventDefault()};
++   modal.onclose=()=>disposePanel?.();
++   modal.cabBody=body;
++  }
++  modal.showModal();
++  disposePanel=mountCab(modal.cabBody,{load:async()=>read(),now:()=>clock()?.motionMs??data?.clock?.motionMs,
++   visualTime:q=>frame?.id===q?.id&&frame?.state===q?.state?frame.motionMs:null,
++   isReady:q=>!!frame&&frame.id===q?.id&&frame.state===q?.state&&frame.ready,origin,
++   async send(a){
++    if(!data||busy||data.scope!==scope())throw Error('角色或行程已变化');
++    if(a.op==='board'){
++     tick();if(frame?.id!==a.id||frame.state!=='waiting'||!frame.ready)throw Error('车辆尚未安全到达接驾点');
++    }
++    if(a.op==='arrive'){
++     tick();exiting=cabExitPath(frame,canExit);exitId=frame?.id;
++     if(!exiting)throw Error('尚未安全到达下车点');
++    }
++    busy=true;
++    try{
++     const d=await response({...a,request:crypto.randomUUID()});
++     if(!d)throw Error('试点已关闭');if(a.op==='call')justStarted='waiting';if(a.op==='board'){justStarted='riding';modal.close();}
++     return read()
++    }finally{busy=false}
++   },
++   land(arrival){
++    if(!exiting||!data?.arrival||arrival.id!==data.arrival.id||exitId!==arrival.id||data.scope!==scope())throw Error('下车凭据须核验');
++    const path=exiting;exiting=null;exitId=null;claimed=false;frame=null;onExit?.(path);modal.close();
++   }
++  })
++ }
++ const observe=new MutationObserver(()=>{if(travel.open)void reload()});observe.observe(travel,{attributes:true,attributeFilter:['open']});
++ const timer=setInterval(()=>{clearRole();if(travel.open||data?.journey)void reload()},2000);
++ // Restore accepted ride across refresh even when transport menu is closed.
++ let seenScope=null;
++ return {tick(){
++  const current=scope();
++  if(current&&current!==seenScope){seenScope=current;void reload()}
++  return tick()
++ },riding:()=>!!data?.journey&&data.scope===scope()&&data.journey.state==='riding',frame:()=>frame,
++ dispose(){disposed=true;reset();clearInterval(timer);observe.disconnect();disposePanel?.();button?.remove();modal?.remove()}};
++}
+diff --git a/site/city2d-cab-resume.js b/site/city2d-cab-resume.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..a9c13f31ac2e67761d06e02035e947b0b679f20e
+--- /dev/null
++++ b/site/city2d-cab-resume.js
+@@ -0,0 +1,39 @@
++import {cabLegs} from './city2d-cab-route.js';
++import {cabFareConfirmed} from './city2d-cab-dispatch.js';
++const key='xl32.cab.pendingArrival.v1';
++const validScope=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
++export function clearCabExit(storage){
++ try{storage().removeItem(key)}catch{}
++}
++// A tab marker is only evidence of an interrupted local action. The
++// server's latest receipt, generation, stop and arrival must all agree.
++export function rememberCabExit(storage,scope,me,id){
++ const q=me?.cabJourney;
++ if(!validScope(scope)||!me.cid||!q||q.state!=='riding'||q.id!==id||
++    q.generation!==me.generation||!cabFareConfirmed(q,me.cabReceipt))return false;
++ try{
++  storage().setItem(key,JSON.stringify({scope,cid:me.cid,id,generation:q.generation,
++   receipt:me.cabReceipt.receiptId,from:q.from,to:q.to}));
++  return true;
++ }catch{return false}
++}
++export function pendingCabExit(storage,scope,me,origin,now){
++ if(!me||!validScope(scope)||!Number.isFinite(now))return null;
++ let marker;
++ try{marker=JSON.parse(storage().getItem(key))}catch{clearCabExit(storage);return null}
++ if(!marker)return null;
++ const reject=()=>{clearCabExit(storage);return null};
++ if(scope!==marker.scope||marker.cid!==me.cid||marker.generation!==me.generation||
++    me.railJourney||me.metro2Journey||me.ride||me.tram||me.incident)return reject();
++ if(me.cabJourney)return me.cabJourney.id===marker.id?null:reject();
++ const a=me.cabArrival,r=me.cabReceipt;
++ const from=cabLegs.findIndex(l=>l.name===marker.from),to=cabLegs[1-from];
++ if(!to||!a||!r||a.id!==marker.id||r.id!==marker.id||r.receiptId!==marker.receipt||
++    r.status!=='settled'||a.generation!==me.generation||a.to!==to.name||
++    marker.to!==to.name||r.to!==to.name||r.from!==marker.from||
++    !Number.isSafeInteger(a.motionMs)||now-a.motionMs>120000||
++    a.point?.x!==to.point.x||a.point?.y!==to.point.y)return reject();
++ if(now<a.motionMs||origin==null)return null;
++ if(origin!==from)return reject();
++ return to.point;
++}
+diff --git a/site/city2d-cab-road-proof.js b/site/city2d-cab-road-proof.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..f4dfbd2c33a49e9cfd17e5c8cd8a2f8b39784c4f
+--- /dev/null
++++ b/site/city2d-cab-road-proof.js
+@@ -0,0 +1,34 @@
++// Ground-only proof for the explicitly surveyed pilot corridor. No claims
++// about live vehicle-to-vehicle occupancy; an active production fleet
++// still needs the shared authoritative swept collision service.
++import {cabLegs} from './city2d-cab-route.js';
++import {region,simulate} from './city2d-region.js';
++import {expand} from './city2d-roam.js';
++import {onRoad} from './city2d-streets.js';
++import {blocker} from './city2d-geometry.js';
++export function pilotCabRoadWorld(s){
++ if(!Array.isArray(s?.firms))return null;
++ const w=expand(region(simulate(0)),0,()=>{});
++ w.syncWorks(s.works);w.syncSites(s.development);w.syncFronts(s.firms);
++ return w;
++}
++export function proveCabCorridor(world,passable=(x,y)=>!blocker('street',x,y,world,false),road=(x,y)=>onRoad(world.at(x,y),x,y),foot=(x,y)=>!blocker('street',x,y,world,true)){
++ if(!world)return null;
++ const routes=[];
++ for(const l of cabLegs){
++  if(!foot(l.point.x,l.point.y)||l.path.length<2)return null;
++  let metres=0,maxSpeed=0;
++  for(let i=0;i<l.path.length;i++){
++   const [t,x,y]=l.path[i];if(![t,x,y].every(Number.isFinite)||!road(x,y)||!passable(x,y))return null;
++   if(!i){if(t!==0)return null;continue}
++   const [u,a,b]=l.path[i-1],dt=t-u,d=Math.hypot(x-a,y-b);
++   if(!(dt>0))return null;
++   const samples=Math.max(1,Math.ceil(d/3));
++   for(let j=1;j<samples;j++)if(!road(a+(x-a)*j/samples,b+(y-b)*j/samples)||!passable(a+(x-a)*j/samples,b+(y-b)*j/samples))return null;
++   metres+=d/24;maxSpeed=Math.max(maxSpeed,d/dt*150);
++  }
++  if(l.path.at(-1)[0]!==l.duration||maxSpeed>60)return null;
++  routes.push({name:l.name,metres,maxSpeed,duration:l.duration})
++ }
++ return routes;
++}
+diff --git a/site/city2d-cab-route.js b/site/city2d-cab-route.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..db359f420533e3ee3709d8893a5e69ee03ed0ff2
+--- /dev/null
++++ b/site/city2d-cab-route.js
+@@ -0,0 +1,2 @@
++// Generated from the surveyed Silver road circuit by tools/xl32-route.mjs
++export const cabLegs=[{"name":"银杏路","point":{"x":7843625,"y":8346762},"duration":16896,"signals":[{"at":2852,"axis":0,"node":{"key":"7843920-8346240","x":7844340,"y":8346680,"signal":true}},{"at":7518,"axis":0,"node":{"key":"7844760-8346240","x":7845180,"y":8346680,"signal":true}},{"at":10881,"axis":1,"node":{"key":"7844760-8346960","x":7845180,"y":8347240,"signal":true}},{"at":15454,"axis":0,"node":{"key":"7843920-8346960","x":7844340,"y":8347240,"signal":true}}],"path":[[0,7843589,8346716],[44,7843597,8346716],[89,7843605,8346716],[133,7843613,8346716],[178,7843621,8346716],[222,7843629,8346716],[267,7843637,8346716],[311,7843645,8346716],[356,7843653,8346716],[400,7843661,8346716],[444,7843669,8346716],[489,7843677,8346716],[533,7843685,8346716],[578,7843693,8346716],[622,7843701,8346716],[667,7843709,8346716],[711,7843717,8346716],[756,7843725,8346716],[800,7843733,8346716],[844,7843741,8346716],[889,7843749,8346716],[933,7843757,8346716],[978,7843765,8346716],[1022,7843773,8346716],[1067,7843781,8346716],[1111,7843789,8346716],[1156,7843797,8346716],[1200,7843805,8346716],[1244,7843813,8346716],[1289,7843821,8346716],[1333,7843829,8346716],[1378,7843837,8346716],[1422,7843845,8346716],[1467,7843853,8346716],[1511,7843861,8346716],[1556,7843869,8346716],[1600,7843877,8346716],[1644,7843885,8346716],[1689,7843893,8346716],[1733,7843901,8346716],[1778,7843909,8346716],[1822,7843917,8346716],[1867,7843925,8346716],[1911,7843933,8346716],[1956,7843941,8346716],[2000,7843949,8346716],[2044,7843957,8346716],[2089,7843965,8346716],[2133,7843973,8346716],[2178,7843981,8346716],[2222,7843989,8346716],[2267,7843997,8346716],[2311,7844005,8346716],[2356,7844013,8346716],[2400,7844021,8346716],[2444,7844029,8346716],[2489,7844037,8346716],[2533,7844045,8346716],[2578,7844053,8346716],[2622,7844061,8346716],[2667,7844069,8346716],[2711,7844077,8346716],[2756,7844085,8346716],[2800,7844093,8346716],[2844,7844101,8346716],[2889,7844109,8346716],[2933,7844117,8346716],[2978,7844125,8346716],[3022,7844133,8346716],[3067,7844141,8346716],[3111,7844149,8346716],[3156,7844157,8346716],[3200,7844165,8346716],[3244,7844173,8346716],[3289,7844181,8346716],[3333,7844189,8346716],[3378,7844197,8346716],[3422,7844205,8346716],[3467,7844213,8346716],[3511,7844221,8346716],[3556,7844229,8346716],[3600,7844237,8346716],[3644,7844245,8346716],[3689,7844253,8346716],[3733,7844261,8346716],[3778,7844269,8346716],[3822,7844277,8346716],[3867,7844285,8346716],[3911,7844293,8346716],[3956,7844301,8346716],[4000,7844309,8346716],[4044,7844317,8346716],[4089,7844325,8346716],[4133,7844333,8346716],[4178,7844341,8346716],[4222,7844349,8346716],[4267,7844357,8346716],[4311,7844365,8346716],[4356,7844373,8346716],[4400,7844381,8346716],[4444,7844389,8346716],[4489,7844397,8346716],[4533,7844405,8346716],[4578,7844413,8346716],[4622,7844421,8346716],[4667,7844429,8346716],[4711,7844437,8346716],[4756,7844445,8346716],[4800,7844453,8346716],[4844,7844461,8346716],[4889,7844469,8346716],[4933,7844477,8346716],[4978,7844485,8346716],[5022,7844493,8346716],[5067,7844501,8346716],[5111,7844509,8346716],[5156,7844517,8346716],[5200,7844525,8346716],[5244,7844533,8346716],[5289,7844541,8346716],[5333,7844549,8346716],[5378,7844557,8346716],[5422,7844565,8346716],[5467,7844573,8346716],[5511,7844581,8346716],[5556,7844589,8346716],[5600,7844597,8346716],[5644,7844605,8346716],[5689,7844613,8346716],[5733,7844621,8346716],[5778,7844629,8346716],[5822,7844637,8346716],[5867,7844645,8346716],[5911,7844653,8346716],[5956,7844661,8346716],[6000,7844669,8346716],[6044,7844677,8346716],[6089,7844685,8346716],[6133,7844693,8346716],[6178,7844701,8346716],[6222,7844709,8346716],[6267,7844717,8346716],[6311,7844725,8346716],[6356,7844733,8346716],[6400,7844741,8346716],[6444,7844749,8346716],[6489,7844757,8346716],[6533,7844765,8346716],[6578,7844773,8346716],[6622,7844781,8346716],[6667,7844789,8346716],[6711,7844797,8346716],[6756,7844805,8346716],[6800,7844813,8346716],[6844,7844821,8346716],[6889,7844829,8346716],[6933,7844837,8346716],[6978,7844845,8346716],[7022,7844853,8346716],[7067,7844861,8346716],[7111,7844869,8346716],[7156,7844877,8346716],[7200,7844885,8346716],[7244,7844893,8346716],[7289,7844901,8346716],[7333,7844909,8346716],[7378,7844917,8346716],[7422,7844925,8346716],[7467,7844933,8346716],[7511,7844941,8346716],[7556,7844949,8346716],[7600,7844957,8346716],[7644,7844965,8346716],[7689,7844973,8346716],[7733,7844981,8346716],[7778,7844989,8346716],[7822,7844997,8346716],[7867,7845005,8346716],[7911,7845013,8346716],[7956,7845021,8346716],[8000,7845029,8346716],[8044,7845037,8346716],[8089,7845045,8346716],[8133,7845053,8346716],[8178,7845061,8346716],[8253,7845069,8346716],[8301,7845074.1,8346716.2],[8349,7845079.2,8346716.7],[8396,7845084.1,8346717.5],[8443,7845088.9,8346718.7],[8489,7845093.6,8346720.1],[8535,7845098.2,8346721.9],[8581,7845102.6,8346723.9],[8627,7845106.9,8346726.2],[8672,7845110.9,8346728.8],[8717,7845114.8,8346731.6],[8763,7845118.5,8346734.7],[8808,7845122,8346738],[8853,7845125.3,8346741.5],[8898,7845128.4,8346745.2],[8943,7845131.2,8346749.1],[8989,7845133.8,8346753.1],[9034,7845136.1,8346757.4],[9080,7845138.1,8346761.8],[9126,7845139.9,8346766.4],[9172,7845141.3,8346771.1],[9219,7845142.5,8346775.9],[9266,7845143.3,8346780.8],[9314,7845143.8,8346785.9],[9362,7845144,8346791],[9406,7845144,8346798.9],[9450,7845144,8346806.7],[9493,7845144,8346814.6],[9537,7845144,8346822.4],[9581,7845144,8346830.3],[9624,7845144,8346838.2],[9668,7845144,8346846],[9712,7845144,8346853.9],[9755,7845144,8346861.7],[9799,7845144,8346869.6],[9843,7845144,8346877.5],[9886,7845144,8346885.3],[9930,7845144,8346893.2],[9974,7845144,8346901],[10017,7845144,8346908.9],[10061,7845144,8346916.8],[10105,7845144,8346924.6],[10148,7845144,8346932.5],[10192,7845144,8346940.3],[10236,7845144,8346948.2],[10279,7845144,8346956.1],[10323,7845144,8346963.9],[10367,7845144,8346971.8],[10410,7845144,8346979.7],[10454,7845144,8346987.5],[10498,7845144,8346995.4],[10541,7845144,8347003.2],[10585,7845144,8347011.1],[10629,7845144,8347019],[10672,7845144,8347026.8],[10716,7845144,8347034.7],[10760,7845144,8347042.5],[10803,7845144,8347050.4],[10847,7845144,8347058.3],[10891,7845144,8347066.1],[10934,7845144,8347074],[10978,7845144,8347081.8],[11022,7845144,8347089.7],[11065,7845144,8347097.6],[11109,7845144,8347105.4],[11153,7845144,8347113.3],[11196,7845144,8347121.1],[11271,7845144,8347129],[11319,7845143.8,8347134.1],[11367,7845143.3,8347139.2],[11414,7845142.5,8347144.1],[11460,7845141.3,8347148.9],[11507,7845139.9,8347153.6],[11553,7845138.1,8347158.2],[11599,7845136.1,8347162.6],[11644,7845133.8,8347166.9],[11689,7845131.2,8347170.9],[11735,7845128.4,8347174.8],[11780,7845125.3,8347178.5],[11825,7845122,8347182],[11870,7845118.5,8347185.3],[11916,7845114.8,8347188.4],[11961,7845110.9,8347191.2],[12006,7845106.9,8347193.8],[12052,7845102.6,8347196.1],[12098,7845098.2,8347198.1],[12144,7845093.6,8347199.9],[12190,7845088.9,8347201.3],[12237,7845084.1,8347202.5],[12284,7845079.2,8347203.3],[12331,7845074.1,8347203.8],[12380,7845069,8347204],[12424,7845061,8347204],[12468,7845053.1,8347204],[12513,7845045.1,8347204],[12557,7845037.1,8347204],[12601,7845029.1,8347204],[12645,7845021.2,8347204],[12690,7845013.2,8347204],[12734,7845005.2,8347204],[12778,7844997.3,8347204],[12823,7844989.3,8347204],[12867,7844981.3,8347204],[12911,7844973.4,8347204],[12955,7844965.4,8347204],[13000,7844957.4,8347204],[13044,7844949.4,8347204],[13088,7844941.5,8347204],[13133,7844933.5,8347204],[13177,7844925.5,8347204],[13221,7844917.6,8347204],[13265,7844909.6,8347204],[13310,7844901.6,8347204],[13354,7844893.6,8347204],[13398,7844885.7,8347204],[13443,7844877.7,8347204],[13487,7844869.7,8347204],[13531,7844861.8,8347204],[13575,7844853.8,8347204],[13620,7844845.8,8347204],[13664,7844837.9,8347204],[13708,7844829.9,8347204],[13752,7844821.9,8347204],[13797,7844813.9,8347204],[13841,7844806,8347204],[13885,7844798,8347204],[13930,7844790,8347204],[13974,7844782.1,8347204],[14018,7844774.1,8347204],[14062,7844766.1,8347204],[14107,7844758.1,8347204],[14151,7844750.2,8347204],[14195,7844742.2,8347204],[14240,7844734.2,8347204],[14284,7844726.3,8347204],[14328,7844718.3,8347204],[14372,7844710.3,8347204],[14417,7844702.4,8347204],[14461,7844694.4,8347204],[14505,7844686.4,8347204],[14550,7844678.4,8347204],[14594,7844670.5,8347204],[14638,7844662.5,8347204],[14682,7844654.5,8347204],[14727,7844646.6,8347204],[14771,7844638.6,8347204],[14815,7844630.6,8347204],[14860,7844622.6,8347204],[14904,7844614.7,8347204],[14948,7844606.7,8347204],[14992,7844598.7,8347204],[15037,7844590.8,8347204],[15081,7844582.8,8347204],[15125,7844574.8,8347204],[15169,7844566.9,8347204],[15214,7844558.9,8347204],[15258,7844550.9,8347204],[15302,7844542.9,8347204],[15347,7844535,8347204],[15391,7844527,8347204],[15435,7844519,8347204],[15479,7844511.1,8347204],[15524,7844503.1,8347204],[15568,7844495.1,8347204],[15612,7844487.1,8347204],[15657,7844479.2,8347204],[15701,7844471.2,8347204],[15745,7844463.2,8347204],[15789,7844455.3,8347204],[15834,7844447.3,8347204],[15878,7844439.3,8347204],[15922,7844431.4,8347204],[15967,7844423.4,8347204],[16011,7844415.4,8347204],[16055,7844407.4,8347204],[16099,7844399.5,8347204],[16144,7844391.5,8347204],[16188,7844383.5,8347204],[16232,7844375.6,8347204],[16277,7844367.6,8347204],[16321,7844359.6,8347204],[16365,7844351.6,8347204],[16409,7844343.7,8347204],[16454,7844335.7,8347204],[16498,7844327.7,8347204],[16542,7844319.8,8347204],[16586,7844311.8,8347204],[16631,7844303.8,8347204],[16675,7844295.9,8347204],[16719,7844287.9,8347204],[16764,7844279.9,8347204],[16808,7844271.9,8347204],[16852,7844264,8347204],[16896,7844256,8347204]]},{"name":"大学路","point":{"x":7844220,"y":8347161},"duration":17205,"signals":[{"at":3351,"axis":0,"node":{"key":"7843080-8346960","x":7843500,"y":8347240,"signal":true}},{"at":8144,"axis":0,"node":{"key":"7842240-8346960","x":7842660,"y":8347240,"signal":true}},{"at":10817,"axis":1,"node":{"key":"7842240-8346240","x":7842660,"y":8346680,"signal":true}},{"at":15735,"axis":0,"node":{"key":"7843080-8346240","x":7843500,"y":8346680,"signal":true}}],"path":[[0,7844256,8347204],[44,7844248,8347204],[89,7844240,8347204],[133,7844232,8347204],[177,7844224.1,8347204],[222,7844216.1,8347204],[266,7844208.1,8347204],[310,7844200.1,8347204],[355,7844192.1,8347204],[399,7844184.1,8347204],[444,7844176.2,8347204],[488,7844168.2,8347204],[532,7844160.2,8347204],[577,7844152.2,8347204],[621,7844144.2,8347204],[665,7844136.2,8347204],[710,7844128.3,8347204],[754,7844120.3,8347204],[798,7844112.3,8347204],[874,7844104.3,8347204],[949,7844096.3,8347204.4],[993,7844088.3,8347205.3],[1038,7844080.4,8347206.2],[1083,7844072.4,8347207.1],[1127,7844064.4,8347208],[1172,7844056.4,8347208.8],[1217,7844048.4,8347209.7],[1261,7844040.4,8347210.6],[1306,7844032.5,8347211.5],[1350,7844024.5,8347212.4],[1426,7844016.5,8347213.3],[1502,7844008.5,8347214],[1546,7844000.5,8347214],[1590,7843992.5,8347214],[1635,7843984.5,8347214],[1679,7843976.6,8347214],[1723,7843968.6,8347214],[1768,7843960.6,8347214],[1812,7843952.6,8347214],[1856,7843944.6,8347214],[1901,7843936.6,8347214],[1945,7843928.7,8347214],[1990,7843920.7,8347214],[2034,7843912.7,8347214],[2078,7843904.7,8347214],[2123,7843896.7,8347214],[2167,7843888.7,8347214],[2211,7843880.8,8347214],[2256,7843872.8,8347214],[2300,7843864.8,8347214],[2344,7843856.8,8347214],[2389,7843848.8,8347214],[2433,7843840.8,8347214],[2477,7843832.9,8347214],[2522,7843824.9,8347214],[2566,7843816.9,8347214],[2610,7843808.9,8347214],[2655,7843800.9,8347214],[2699,7843792.9,8347214],[2744,7843785,8347214],[2788,7843777,8347214],[2832,7843769,8347214],[2877,7843761,8347214],[2921,7843753,8347214],[2965,7843745,8347214],[3010,7843737,8347214],[3054,7843729.1,8347214],[3098,7843721.1,8347214],[3143,7843713.1,8347214],[3187,7843705.1,8347214],[3231,7843697.1,8347214],[3276,7843689.1,8347214],[3320,7843681.2,8347214],[3365,7843673.2,8347214],[3409,7843665.2,8347214],[3453,7843657.2,8347214],[3498,7843649.2,8347214],[3542,7843641.2,8347214],[3586,7843633.3,8347214],[3631,7843625.3,8347214],[3675,7843617.3,8347214],[3719,7843609.3,8347214],[3764,7843601.3,8347214],[3808,7843593.3,8347214],[3852,7843585.4,8347214],[3897,7843577.4,8347214],[3941,7843569.4,8347214],[3985,7843561.4,8347214],[4030,7843553.4,8347214],[4074,7843545.4,8347214],[4119,7843537.5,8347214],[4163,7843529.5,8347214],[4207,7843521.5,8347214],[4252,7843513.5,8347214],[4296,7843505.5,8347214],[4340,7843497.5,8347214],[4385,7843489.5,8347214],[4429,7843481.6,8347214],[4473,7843473.6,8347214],[4518,7843465.6,8347214],[4562,7843457.6,8347214],[4606,7843449.6,8347214],[4651,7843441.6,8347214],[4695,7843433.7,8347214],[4740,7843425.7,8347214],[4784,7843417.7,8347214],[4828,7843409.7,8347214],[4873,7843401.7,8347214],[4917,7843393.7,8347214],[4961,7843385.8,8347214],[5006,7843377.8,8347214],[5050,7843369.8,8347214],[5094,7843361.8,8347214],[5139,7843353.8,8347214],[5183,7843345.8,8347214],[5227,7843337.9,8347214],[5272,7843329.9,8347214],[5316,7843321.9,8347214],[5360,7843313.9,8347214],[5405,7843305.9,8347214],[5449,7843297.9,8347214],[5494,7843290,8347214],[5538,7843282,8347214],[5582,7843274,8347214],[5627,7843266,8347214],[5671,7843258,8347214],[5715,7843250,8347214],[5760,7843242,8347214],[5804,7843234.1,8347214],[5848,7843226.1,8347214],[5893,7843218.1,8347214],[5937,7843210.1,8347214],[5981,7843202.1,8347214],[6026,7843194.1,8347214],[6070,7843186.2,8347214],[6115,7843178.2,8347214],[6159,7843170.2,8347214],[6203,7843162.2,8347214],[6248,7843154.2,8347214],[6292,7843146.2,8347214],[6336,7843138.3,8347214],[6381,7843130.3,8347214],[6425,7843122.3,8347214],[6469,7843114.3,8347214],[6514,7843106.3,8347214],[6558,7843098.3,8347214],[6602,7843090.4,8347214],[6647,7843082.4,8347214],[6691,7843074.4,8347214],[6735,7843066.4,8347214],[6780,7843058.4,8347214],[6824,7843050.4,8347214],[6869,7843042.5,8347214],[6913,7843034.5,8347214],[6957,7843026.5,8347214],[7002,7843018.5,8347214],[7046,7843010.5,8347214],[7090,7843002.5,8347214],[7166,7842994.5,8347214],[7241,7842986.6,8347213.6],[7285,7842978.6,8347212.7],[7330,7842970.6,8347211.8],[7375,7842962.6,8347211],[7419,7842954.6,8347210.1],[7464,7842946.6,8347209.2],[7509,7842938.7,8347208.3],[7553,7842930.7,8347207.4],[7598,7842922.7,8347206.5],[7642,7842914.7,8347205.6],[7718,7842906.7,8347204.7],[7794,7842898.7,8347204],[7838,7842890.8,8347204],[7882,7842882.8,8347204],[7927,7842874.8,8347204],[7971,7842866.8,8347204],[8015,7842858.8,8347204],[8060,7842850.8,8347204],[8104,7842842.9,8347204],[8148,7842834.9,8347204],[8193,7842826.9,8347204],[8237,7842818.9,8347204],[8281,7842810.9,8347204],[8326,7842802.9,8347204],[8370,7842795,8347204],[8415,7842787,8347204],[8459,7842779,8347204],[8534,7842771,8347204],[8582,7842765.9,8347203.8],[8630,7842760.8,8347203.3],[8677,7842755.9,8347202.5],[8724,7842751.1,8347201.3],[8770,7842746.4,8347199.9],[8816,7842741.8,8347198.1],[8862,7842737.4,8347196.1],[8908,7842733.1,8347193.8],[8953,7842729.1,8347191.2],[8998,7842725.2,8347188.4],[9044,7842721.5,8347185.3],[9089,7842718,8347182],[9134,7842714.7,8347178.5],[9179,7842711.6,8347174.8],[9224,7842708.8,8347170.9],[9270,7842706.2,8347166.9],[9315,7842703.9,8347162.6],[9361,7842701.9,8347158.2],[9407,7842700.1,8347153.6],[9453,7842698.7,8347148.9],[9500,7842697.5,8347144.1],[9547,7842696.7,8347139.2],[9595,7842696.2,8347134.1],[9643,7842696,8347129],[9687,7842696,8347121.1],[9731,7842696,8347113.3],[9774,7842696,8347105.4],[9818,7842696,8347097.6],[9862,7842696,8347089.7],[9905,7842696,8347081.8],[9949,7842696,8347074],[9993,7842696,8347066.1],[10036,7842696,8347058.3],[10080,7842696,8347050.4],[10124,7842696,8347042.5],[10167,7842696,8347034.7],[10211,7842696,8347026.8],[10255,7842696,8347019],[10298,7842696,8347011.1],[10342,7842696,8347003.2],[10386,7842696,8346995.4],[10429,7842696,8346987.5],[10473,7842696,8346979.7],[10517,7842696,8346971.8],[10560,7842696,8346963.9],[10604,7842696,8346956.1],[10648,7842696,8346948.2],[10691,7842696,8346940.3],[10735,7842696,8346932.5],[10779,7842696,8346924.6],[10822,7842696,8346916.8],[10866,7842696,8346908.9],[10910,7842696,8346901],[10953,7842696,8346893.2],[10997,7842696,8346885.3],[11041,7842696,8346877.5],[11084,7842696,8346869.6],[11128,7842696,8346861.7],[11172,7842696,8346853.9],[11215,7842696,8346846],[11259,7842696,8346838.2],[11303,7842696,8346830.3],[11346,7842696,8346822.4],[11390,7842696,8346814.6],[11434,7842696,8346806.7],[11477,7842696,8346798.9],[11551,7842696,8346791],[11600,7842696.2,8346785.9],[11648,7842696.7,8346780.8],[11695,7842697.5,8346775.9],[11741,7842698.7,8346771.1],[11788,7842700.1,8346766.4],[11834,7842701.9,8346761.8],[11879,7842703.9,8346757.4],[11925,7842706.2,8346753.1],[11970,7842708.8,8346749.1],[12016,7842711.6,8346745.2],[12061,7842714.7,8346741.5],[12106,7842718,8346738],[12151,7842721.5,8346734.7],[12197,7842725.2,8346731.6],[12242,7842729.1,8346728.8],[12287,7842733.1,8346726.2],[12333,7842737.4,8346723.9],[12378,7842741.8,8346721.9],[12424,7842746.4,8346720.1],[12471,7842751.1,8346718.7],[12517,7842755.9,8346717.5],[12565,7842760.8,8346716.7],[12612,7842765.9,8346716.2],[12661,7842771,8346716],[12705,7842778.9,8346716],[12749,7842786.9,8346716],[12793,7842794.8,8346716],[12837,7842802.8,8346716],[12881,7842810.7,8346716],[12925,7842818.7,8346716],[12970,7842826.6,8346716],[13014,7842834.5,8346716],[13058,7842842.5,8346716],[13102,7842850.4,8346716],[13146,7842858.4,8346716],[13190,7842866.3,8346716],[13234,7842874.2,8346716],[13278,7842882.2,8346716],[13323,7842890.1,8346716],[13367,7842898.1,8346716],[13411,7842906,8346716],[13455,7842914,8346716],[13499,7842921.9,8346716],[13543,7842929.8,8346716],[13587,7842937.8,8346716],[13631,7842945.7,8346716],[13676,7842953.7,8346716],[13720,7842961.6,8346716],[13764,7842969.5,8346716],[13808,7842977.5,8346716],[13852,7842985.4,8346716],[13896,7842993.4,8346716],[13940,7843001.3,8346716],[13984,7843009.3,8346716],[14028,7843017.2,8346716],[14073,7843025.1,8346716],[14117,7843033.1,8346716],[14161,7843041,8346716],[14205,7843049,8346716],[14249,7843056.9,8346716],[14293,7843064.8,8346716],[14337,7843072.8,8346716],[14381,7843080.7,8346716],[14426,7843088.7,8346716],[14470,7843096.6,8346716],[14514,7843104.6,8346716],[14558,7843112.5,8346716],[14602,7843120.4,8346716],[14646,7843128.4,8346716],[14690,7843136.3,8346716],[14734,7843144.3,8346716],[14779,7843152.2,8346716],[14823,7843160.1,8346716],[14867,7843168.1,8346716],[14911,7843176,8346716],[14955,7843184,8346716],[14999,7843191.9,8346716],[15043,7843199.9,8346716],[15087,7843207.8,8346716],[15132,7843215.7,8346716],[15176,7843223.7,8346716],[15220,7843231.6,8346716],[15264,7843239.6,8346716],[15308,7843247.5,8346716],[15352,7843255.4,8346716],[15396,7843263.4,8346716],[15440,7843271.3,8346716],[15484,7843279.3,8346716],[15529,7843287.2,8346716],[15573,7843295.2,8346716],[15617,7843303.1,8346716],[15661,7843311,8346716],[15705,7843319,8346716],[15749,7843326.9,8346716],[15793,7843334.9,8346716],[15837,7843342.8,8346716],[15882,7843350.7,8346716],[15926,7843358.7,8346716],[15970,7843366.6,8346716],[16014,7843374.6,8346716],[16058,7843382.5,8346716],[16102,7843390.5,8346716],[16146,7843398.4,8346716],[16190,7843406.3,8346716],[16235,7843414.3,8346716],[16279,7843422.2,8346716],[16323,7843430.2,8346716],[16367,7843438.1,8346716],[16411,7843446,8346716],[16455,7843454,8346716],[16499,7843461.9,8346716],[16543,7843469.9,8346716],[16587,7843477.8,8346716],[16632,7843485.8,8346716],[16676,7843493.7,8346716],[16720,7843501.6,8346716],[16764,7843509.6,8346716],[16808,7843517.5,8346716],[16852,7843525.5,8346716],[16896,7843533.4,8346716],[16940,7843541.3,8346716],[16985,7843549.3,8346716],[17029,7843557.2,8346716],[17073,7843565.2,8346716],[17117,7843573.1,8346716],[17161,7843581.1,8346716],[17205,7843589,8346716]]}];
+diff --git a/site/city2d-rail-express-panel.js b/site/city2d-rail-express-panel.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..434c0ba0b9e387f1c81711660d8e28a25509e8a1
+--- /dev/null
++++ b/site/city2d-rail-express-panel.js
+@@ -0,0 +1,75 @@
++import {expressOptions,railConnections} from './city2d-rail-express.js';
++
++import {durationText} from './city2d-rail-time.js';
++import {timedConnections} from './city2d-rail-timetable.js';
++
++function durationLabel(ms){
++ return durationText(ms/1000);
++}
++
++// Show through options separately from the existing point-to-point buttons.
++// Booking is always a second, explicit action at the original physical gate.
++export function expressPicker(host,from,choose,ticket,scheduled=false,clock){
++ const plans=expressOptions(from,scheduled);
++ if(!plans.length)return;
++ const form=document.createElement('section'),label=document.createElement('label');
++ const select=document.createElement('select'),detail=document.createElement('p'),button=document.createElement('button');
++ label.textContent='跨城高铁 · 目的站 ';
++ for(const p of plans){
++  const option=document.createElement('option');
++  option.textContent=p.service+' → '+p.terminal;option.value=p.service+'/'+p.terminal;select.append(option);
++ }
++ const active=ticket??plans.reduce((a,b)=>a.duration>b.duration?a:b);
++ select.value=active.service+'/'+active.terminal;
++ const selected=()=>plans[select.selectedIndex];
++ detail.setAttribute('aria-live','polite');
++ function update(){
++  const p=selected(),seconds=p.duration/1000;
++  detail.textContent=[from,...p.legs.map(l=>l.to)].join(' → ')+'。现实用时约 '+durationText(seconds)+'，沿途可下车。';
++  button.textContent='选择 '+p.service+' 至 '+p.terminal;
++ }
++ button.type='button';
++ button.onclick=()=>choose(selected());
++ select.onchange=update;update();
++ label.append(select);form.append(label,detail,button);host.append(form);transferGuide(host,from,scheduled,clock);
++}
++
++function transferGuide(host,from,scheduled,clock){
++ const indirect=[...railConnections(from).values()].filter(p=>p.rides.length>1);
++ if(!indirect.length)return;
++ const box=document.createElement('details'),title=document.createElement('summary');
++ const select=document.createElement('select'),steps=document.createElement('ol');
++ const time=document.createElement('p');
++ title.textContent='跨线换乘查询';
++ select.setAttribute('aria-label','换乘目的站');
++ for(const route of indirect){
++  const option=document.createElement('option');
++  option.textContent=route.terminal;
++  select.append(option);
++ }
++ function update(){
++  steps.replaceChildren();
++  const {rides,duration}=indirect[select.selectedIndex];
++  const timing=scheduled&&timedConnections(rides,clock?.());
++  for(const [i,ride] of rides.entries()){
++   const row=document.createElement('li');
++   const code=!scheduled&&ride.legs.length===1?ride.legs[0].line.name:ride.service;
++   row.textContent=(i?'在 '+ride.origin+' 重新检票，':'从 '+ride.origin+' 出发，')+'乘 '+code+' 到 '+ride.terminal;
++   if(timing)row.textContent+=' · '+(i?'换乘等候 ':'距发车 ')+durationLabel(timing.legs[i].wait);
++   steps.append(row);
++  }
++  time.textContent=timing?'含候车约 '+durationLabel(timing.elapsed)+'，换乘预留完整检票时间。请分段选车，未预订座位。':
++   '车上时间约 '+durationLabel(duration)+'，另计换乘时间。请分段选车。';
++ }
++ if(scheduled){
++  let timer;
++  function refresh(){
++   clearTimeout(timer);
++   if(!box.open||!box.isConnected||!box.closest('dialog')?.open)return;
++   update();
++   timer=setTimeout(refresh,1000);
++  }
++  box.ontoggle=refresh;
++ }
++ select.onchange=update;box.append(title,select,steps,time);host.append(box);update();
++}
+diff --git a/site/city2d-rail-express.js b/site/city2d-rail-express.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..b4404ace5c037470d64ac2263351aa7141105d59
+--- /dev/null
++++ b/site/city2d-rail-express.js
+@@ -0,0 +1,81 @@
++// One through service in each direction. Segment trains remain authoritative
++// for alignment, station names and running time. No synthetic map stops.
++import {worldSecondsToMotion} from './city2d-rail-time.js';
++import {spines} from './city2d-rail-spines.js';
++import {connections,terminalFor} from './city2d-hubs.js';
++import {railwayPassage} from './city2d-rail-resume.js';
++export const expressLines=spines.flatMap(({forward,reverse,cities})=>{
++ const path=cities.map(city=>terminalFor(city,'高铁')?.name);
++ if(path.some(n=>!n))return [];
++ const tracks=path.slice(1).map((n,i)=>connections.find(l=>l.mode==='高铁'&&l.path.length===2&&
++  l.path.includes(n)&&l.path.includes(path[i])&&Number.isSafeInteger(l.seconds)&&l.seconds>0));
++ return tracks.every(Boolean)?[{forward,reverse,path,tracks}]:[];
++});
++export const expressStops=Object.freeze(expressLines[0]?.path??[]);
++export const dwellMs=worldSecondsToMotion(120);
++export function expressOptions(origin,includeAdjacent=false){
++ return expressLines.flatMap(({forward,reverse,path})=>{
++  const i=path.indexOf(origin);
++  if(i<0)return [];
++  return path.flatMap((terminal,j)=>Math.abs(i-j)>(includeAdjacent?0:1)?[expressPlan(origin,terminal,i<j?forward:reverse)]:[]);
++ });
++}
++export function expressPlan(origin,terminal,service){
++ const spine=expressLines.find(({forward,reverse,path})=>path.includes(origin)&&path.includes(terminal)&&
++   (service===undefined||service===forward||service===reverse));
++ if(!spine)return null;
++ const {forward,reverse,path,tracks}=spine;
++ const a=path.indexOf(origin),b=path.indexOf(terminal);
++ if(a===b)return null;
++ const d=Math.sign(b-a),legs=[],number=d===1?forward:reverse;
++ if(service!==undefined&&service!==number)return null;
++ let elapsed=0;
++ for(let i=a;i!==b;i+=d){
++  const line=tracks[Math.min(i,i+d)];
++  if(legs.length)elapsed+=dwellMs;
++  const depart=elapsed;
++  elapsed+=line.seconds*1000;
++  legs.push({line,from:path[i],to:path[i+d],depart,arrive:elapsed});
++ }
++ return {origin,terminal,service:number,legs,duration:elapsed};
++}
++export function expressJourney(journey,generation){
++ const x=journey?.express;
++ if(!x||!Number.isSafeInteger(x.index)||!Number.isSafeInteger(x.start)||x.start<0||
++    typeof x.run!=='string'||!x.run)return null;
++ const plan=expressPlan(x.origin,x.terminal,x.service),leg=plan?.legs[x.index];
++ if(!leg||plan.service!==x.service||leg.from!==journey.from||leg.to!==journey.to||
++    x.start+leg.depart!==journey.departMotion||!railwayPassage(journey,leg.line,generation))return null;
++ return {...plan,index:x.index,run:x.run,start:x.start,next:plan.legs[x.index+1]};
++}
++export function confirmedContinuation(previous,me){
++ const old=expressJourney(previous,me?.generation),current=expressJourney(me?.railJourney,me?.generation);
++ return !!old?.next&&current?.run===old.run&&current.index===old.index+1&&current.start===old.start&&
++  previous.express.departureId===me.railJourney.express.departureId&&current.origin===old.origin&&current.service===old.service&&current.terminal===old.terminal&&me.railHistory?.[0]?.id===previous.id;
++}
++
++// Minimize changes first, then total scheduled time. A path describes
++// gate-to-gate choices and never grants boarding on a connecting service.
++export function railConnections(origin){
++ const best=new Map([[origin,{terminal:origin,duration:0,rides:[]}]]);
++ const pending=[best.get(origin)];
++ while(pending.length){
++  const entry=pending.shift();
++  if(best.get(entry.terminal)!==entry)continue;
++  for(const {path,forward,reverse} of expressLines){
++   const i=path.indexOf(entry.terminal);
++   if(i<0)continue;
++   for(const [j,terminal] of path.entries()){
++    if(i===j)continue;
++    const ride=expressPlan(entry.terminal,terminal,i<j?forward:reverse);
++    const duration=entry.duration+ride.duration,old=best.get(terminal);
++    const count=entry.rides.length+1;
++    if(old&&(old.rides.length<count||old.rides.length===count&&old.duration<=duration))continue;
++    const candidate={terminal,duration,rides:[...entry.rides,ride]};
++    best.set(terminal,candidate);pending.push(candidate);
++   }
++  }
++ }
++ best.delete(origin);
++ return best;
++}
+diff --git a/site/city2d-rail-spines.js b/site/city2d-rail-spines.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..5782d3f941f953e1468d4da48f52fd474d939825
+--- /dev/null
++++ b/site/city2d-rail-spines.js
+@@ -0,0 +1,2 @@
++// Existing ten physical stations only. Future spines stay separate.
++export const spines=[{forward:'G901',reverse:'G902',cities:[0,2,1,3,4,5,6,7,8,9]}];
+diff --git a/site/city2d-rail-timetable.js b/site/city2d-rail-timetable.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..616efe3c7159592f9669d2016d2e6f7d7dad923e
+--- /dev/null
++++ b/site/city2d-rail-timetable.js
+@@ -0,0 +1,69 @@
++import {durationText} from './city2d-rail-time.js';
++import {expressLines,expressPlan,dwellMs} from './city2d-rail-express.js';
++
++// Optional sandbox timetable. The three services share the double-track
++// G102 section. Offset passage there, not departure from unrelated termini.
++// A conservative whole-section reservation. Round up to a whole
++// three-slot cycle, leaving clearance at the receiving platform.
++const blockMs=Math.max(0,...expressLines.flatMap(s=>s.tracks.map(line=>
++ (line.seconds*1000+dwellMs)*(line.name==='G102'?3:1))));
++export const headwayMs=(Math.floor(blockMs/60000)+1)*60000;
++const slots=new Map();
++for(const [index,{forward,reverse,path}] of expressLines.entries()){
++ for(const service of [forward,reverse]){
++  const stops=service===forward?path:[...path].reverse();
++  const full=expressPlan(stops[0],stops.at(-1),service);
++  const shared=full.legs.find(l=>l.line.name==='G102');
++  if(!shared)continue;
++  const offset=((index*(headwayMs/3)-shared.depart)%headwayMs+headwayMs)%headwayMs;
++  slots.set(service,{offset,full});
++ }
++}
++export function expressDeparture(service,origin,now){
++ if(!Number.isFinite(now)||now<0)return null;
++ const slot=slots.get(service);
++ const leg=slot?.full.legs.find(l=>l.from===origin);
++ if(!leg)return null;
++ const first=slot.offset+leg.depart;
++ const cycle=Math.max(0,Math.floor((now-first)/headwayMs)+1);
++ const depart=first+cycle*headwayMs;
++ const start=depart-leg.depart;
++ if(!Number.isSafeInteger(start+slot.full.duration))return null;
++ return {id:service+'@'+start,service,origin,depart,start,opens:depart-dwellMs,boarding:now>=depart-dwellMs};
++}
++
++// No auto-boarding. Recheck the same run when the user clicks the button.
++export function showExpressGate(button,plan,clock){
++ const label=button.textContent;
++ let shown;
++ function tick(){
++  if(!button.isConnected||!button.closest('dialog')?.open)return;
++  const now=clock(),run=expressDeparture(plan.service,plan.origin,now);
++  const remaining=run&&Math.ceil(((run.boarding?run.depart:run.opens)-now)/1000);
++  shown=run?.boarding?run.id:null;
++  button.disabled=!shown;
++  button.textContent=!run?'等待铁路时钟':shown?label+' · '+durationText(remaining)+'后关门':
++    plan.service+' · '+durationText(remaining)+'后检票';
++  setTimeout(tick,250);
++ }
++ tick();
++ return ()=>shown;
++}
++
++// At a transfer recommend a train with the full boarding window remaining.
++// This is a passenger estimate, never a reservation or permission to board.
++export function timedConnections(rides,now){
++ if(!Number.isFinite(now)||now<0||!rides?.length)return null;
++ let arrival=now;
++ const legs=[];
++ for(const ride of rides){
++  if(legs.length&&legs.at(-1).terminal!==ride.origin)return null;
++  const ready=legs.length?arrival+dwellMs-1:now;
++  const train=expressDeparture(ride.service,ride.origin,ready);
++  if(!train)return null;
++  const wait=train.depart-arrival;
++  arrival=train.depart+ride.duration;
++  legs.push({train,wait,arrival,terminal:ride.terminal});
++ }
++ return {legs,elapsed:arrival-now,arrival};
++}
+diff --git a/site/city2d-transit.js b/site/city2d-transit.js
+index 9e6ec8600708caa553b00a5b8b0a6851300af327..86d1466891888f1fd48cc59d56c46e9d2daa658d 100644
+--- a/site/city2d-transit.js
++++ b/site/city2d-transit.js
+@@ -1,3 +1,6 @@
++import {expressJourney,confirmedContinuation,dwellMs} from './city2d-rail-express.js';
++import {showExpressGate} from './city2d-rail-timetable.js';
++import {expressPicker} from './city2d-rail-express-panel.js';
+ import {railPosition,durationText} from './city2d-rail-time.js?v=xl32rail507-xl32rail507-54fbdc7d3533';
+ import {g102LuggageCarrying,g102LuggageCooldown,g102NearbyRack,g102NearbyWindow,isG102CabinLeg} from './city2d-g102-cabin.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533';
+ import {metro2Name,metro2Stops,metro2Link,metro2SampleAtMotion,metro2JourneyDuration} from './city2d-corridors.js?v=w63owner2-r149-pr71';
+@@ -362,11 +365,17 @@ export function railJourneyHud(world){
+  },requestStop(active,remaining){
+   left.textContent=active?'下站下车':'剩 '+remaining+' 站';
+   bar.setAttribute('aria-label',number.textContent+' · '+next.title+' · '+left.textContent)
++ },stationStop(station,destination,seconds){
++  const text=seconds>0?station+' · 停靠 '+seconds+' 秒':destination;
++  if(next.textContent===text)return;
++  next.textContent=text;
++  next.title=seconds>0?text:'下一站：'+destination;
++  bar.setAttribute('aria-label',number.textContent+' · '+next.title+' · '+left.textContent)
+  },collapse(){expanded(false)},hide(){
+   expanded(false);hud.hidden=true
+  }};
+ }
+-export function transport({passengerClock,flight,enforcePlatforms=false,formalVehicles=false,streetBus,navigateBusDestination,busPlatform,busWalkingConnection,findPlace,canDepart=()=>true,boardingIssue=()=> '世界时间当前未运行，请稍候。',atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,currentRailGate,tramPlatform,track,passenger,railLife,railRecord,railArrivalCheckpoint,railArrivalSaved,metro2,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
++export function transport({expressEnabled=()=>false,expressScheduled=()=>false,passengerClock,flight,enforcePlatforms=false,formalVehicles=false,streetBus,navigateBusDestination,busPlatform,busWalkingConnection,findPlace,canDepart=()=>true,boardingIssue=()=> '世界时间当前未运行，请稍候。',atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,currentRailGate,tramPlatform,track,passenger,railLife,railRecord,railArrivalCheckpoint,railArrivalSaved,metro2,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
+  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
+  const dialogHome=formalVehicles?dialog.parentElement:document.body;
+  const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
+@@ -501,6 +510,12 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
+    note('出行请用「找地点」启动自动导航。这里只办理当前实际站点的乘车操作。');
+    const stationMode=stops.get(shownFrom)?.mode;
+    const choices=connections.filter(line=>(line.mode===stationMode||stationMode==='高铁'&&line.mode==='普通铁路')&&line.path.includes(shownFrom));
++   if(stationMode==='高铁'&&expressEnabled()){
++    expressPicker(panel,shownFrom,p=>{
++     const first=p.legs[0];to=first.to;
++     plan(first.line,null,{express:p});panel.scrollTop=0;
++    },view.express,expressScheduled(),clock);
++   }
+    if(choices.length){
+     const local=add(panel,'div','');
+     for(const line of choices){
+@@ -604,6 +619,9 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
+    }else if(departureReady()&&flight)airService(origin,stops.get(firstLeg.to));
+    return
+   }
++  const ticket=view.express;
++  let departure=()=>null;
++  if(ticket&&(ticket.origin!==firstLeg.from||ticket.legs[0].line!==firstLeg.line||ticket.legs[0].to!==firstLeg.to))return;
+   const boardFromHere=()=>departureReady()&&atBoardingPoint(firstLeg)&&
+    airportGroundBoarding(legList,destination,origin,s=>atTransitStop(s,first.mode));
+   const board=()=>{
+@@ -614,11 +632,16 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
+     const [leg]=confirmed;
+     if(!railLife)return false;
+     ordinaryPending=true;
+-    const explain=message=>{if(dialog.open){plan(preferred);note(message)}};
+-    Promise.resolve().then(()=>railLife({op:'board',line:leg.line.name,from:leg.from,to:leg.to})).then(reply=>{
++    const departureId=departure();
++    const explain=message=>{if(dialog.open){plan(preferred,browsed,view);note(message)}};
++    Promise.resolve().then(()=>railLife({op:'board',line:leg.line.name,from:leg.from,to:leg.to,
++      ...(ticket?{service:ticket.service,...(departureId?{departureId}:{}),terminal:ticket.terminal,generation:railRecord?.()?.generation??0}:{})})).then(reply=>{
+      const auth=reply?.me?.railJourney;
+      const certified=railwayPassage(auth,leg.line,reply?.me?.generation);
+      const legacy=!enforcePlatforms&&Number.isFinite(auth?.until)&&Number.isFinite(reply?.now)&&auth.until>reply.now;
++     if(ticket&&(expressJourney(auth,reply?.me?.generation)?.terminal!==ticket.terminal||auth?.express?.service!==ticket.service||departureId&&auth?.express?.departureId!==departureId)){
++      explain(reply?.error||'贯通车未确认');return
++     }
+      if(!auth||reply.error||auth.line!==leg.line.name||auth.from!==leg.from||auth.to!==leg.to||(!certified&&!legacy)){
+       explain(reply?.error||'这趟列车尚未获得正式行程确认。');return
+      }
+@@ -666,9 +689,11 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
+    const firstAir=first.mode==='航空',endsAtAirport=available.length<legList.length&&!firstAir&&!presented?.gated.length;
+    note((endsAtAirport?'先乘地面交通到机场；到航站楼登机口再选航班。':firstAir&&available.length<legList.length?
+     '抵达后，请到下一程的登机口重新选航班。':'')+'本段 '+available.length+' 站 · 预计约 '+durationText(available.reduce((s,l)=>s+l.line.seconds,0)));
+-   btn(panel,firstAir&&national?'登机出发':endsAtAirport&&!presented?.gated.length?'先乘车到机场':'上车出发',()=>{
+-    if(!board())plan(preferred);
+-   }).className='primary';
++   const gateButton=btn(panel,ticket?'乘 '+ticket.service+' 至 '+ticket.terminal:firstAir&&national?'登机出发':endsAtAirport&&!presented?.gated.length?'先乘车到机场':'上车出发',()=>{
++    if(!board()&&!ordinaryPending)plan(preferred,browsed,view);
++   });
++   gateButton.className='primary';
++   if(ticket&&expressScheduled())departure=showExpressGate(gateButton,ticket,clock);
+   }
+   if(official)return;
+   if(stops.get(from)?.mode){
+@@ -736,6 +761,7 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
+   const leg=trip[0],{line}=leg,metroRide=verifiedMetro2.get(leg),verified=verifiedRail.get(leg);
+   // Keep the original boarding anchors even when the live snapshot changes.
+   const railTrip=verified&&{...verified.me.railJourney};
++  const express=expressJourney(railTrip,railTrip?.generation);
+   const sameRail=row=>!!railTrip&&row?.id===railTrip.id&&row.generation===railTrip.generation&&
+    row.from===leg.from&&row.to===leg.to&&row.line===line.name;
+   const railArrived=me=>!!railTrip&&(me?.generation??0)===railTrip.generation&&
+@@ -746,7 +772,7 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
+   const checkTime=passengerClock?.(me=>{
+    if(railTrip){
+     const live=railwayPassage(me.railJourney,line,me.generation);
+-    return railArrived(me)||sameRail(live)&&live.departMotion===railTrip.departMotion&&
++    return express&&confirmedContinuation(railTrip,me)||railArrived(me)||sameRail(live)&&live.departMotion===railTrip.departMotion&&
+      live.arriveMotion===railTrip.arriveMotion
+    }
+    if(metroRide)return me.metro2Journey?
+@@ -807,7 +833,8 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
+   if(railRide){
+    const alignment=railAxes.find(r=>r.name===(line.alignment??line.name));
+    route={alignment,color:line.color,origin:stops.get(leg.from),line:line.name,ordinary,focus:0};
+-   railHud.show(panel,{name:line.name,to:leg.to,remaining:trip.length});
++   railHud.show(panel,{name:express?.service??line.name,to:leg.to,remaining:express?express.legs.length-express.index:trip.length});
++   if(express)note(express.service+' · 终到 '+express.terminal+' · 余下 '+express.legs.slice(express.index).map(s=>s.to).join(' → '));
+    const cameraControl=railCameraControls({inside:()=>!!game.dataset.cabin,
+     setInside:inside=>restore.view(inside),repaint:paintRailPosition});
+    const left=btn(panel,'↶',()=>turnRail(-1,{relative:true}));
+@@ -1041,18 +1068,30 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
+    releaseKeys=()=>window.removeEventListener('keydown',listen,true)
+   }
+   const phase=line.mode==='航空'?add(flightHud||panel,'p','准备离港'):null;
+-  let alight=false;
++  let alight=!!(express?.next&&railTrip.stopRequested),stopPending=false;
+   if(trip.length>1||line.mode!=='航空'){
+-  const exit=btn(flightHud||panel,line.mode==='航空'?'抵达后出站':'下一站下车',()=>{
++  const exit=btn(flightHud||panel,line.mode==='航空'?'抵达后出站':'下一站下车',async()=>{
++   if(finishing||stopPending)return;
++   if(express?.next){
++    stopPending=true;exit.disabled=true;
++    try{
++     const reply=await railLife({op:'requestStop',journey:railTrip.id,generation:railTrip.generation,stop:!alight});
++     if(!sameRail(reply?.me?.railJourney)||reply.me.railJourney.stopRequested!==!alight){
++      note(reply?.error||'请重新确认下车请求');return
++     }
++    }catch{note('下车请求未确认，请重试');return}
++    finally{stopPending=false;exit.disabled=false}
++   }
+    alight=!alight;
+    exit.textContent=alight?'取消下车':line.mode==='航空'?'抵达后出站':'下一站下车';
+    exit.setAttribute('aria-pressed',String(alight));
+-   if(railRide)railHud.requestStop(alight,trip.length)
++   if(railRide)railHud.requestStop(alight,express?express.legs.length-express.index:trip.length)
+   });
+-  exit.setAttribute('aria-pressed','false');
++  exit.setAttribute('aria-pressed',String(alight));
++  if(alight){exit.textContent='取消下车';railHud.requestStop(true,express.legs.length-express.index)}
+   }
+   async function next(){
+-   if(finishing)return;
++   if(finishing||stopPending)return;
+    finishing=true;
+    if(metroRide){
+     const result=await settleMetro2Arrival(metroRide,railRecord,metro2,metroCid);
+@@ -1063,6 +1102,20 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
+     if(boarded){
+      const record=railRecord?.();
+      const alreadyArrived=railArrived(record);
++     if(express?.next&&sameRail(record?.railJourney))alight=record.railJourney.stopRequested===true;
++     if(express?.next&&!alreadyArrived&&(!alight||confirmedContinuation(railTrip,record))){
++      const result=confirmedContinuation(railTrip,record)?{me:record}:
++       await railLife({op:'onward',journey:railTrip.id,generation:railTrip.generation}).catch(()=>null);
++      if(!confirmedContinuation(railTrip,result?.me)){
++       progress.title=result?.error||'等待续乘确认';
++       setTimeout(()=>{finishing=false},1000);return
++      }
++      railHud.hide();dialog.append(panel);turnRail=drag=null;delete game.dataset.follow;track(null);
++      leave();
++      const nextLeg={...express.next};
++      verifiedRail.set(nextLeg,result);trip=[nextLeg];from=leg.to;
++      ride({through:true});return
++     }
+      if(railTrip)railArrivalCheckpoint?.(railTrip,verified.me,line);
+      const reply=alreadyArrived?{me:record}:await railLife({op:'arrive',line:line.name,...(railTrip?{journey:railTrip.id}:{})}).catch(()=>null);
+      if(!reply?.me||railTrip&&!railArrived(reply.me)){
+@@ -1114,6 +1167,12 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
+    if(metroRide)heading.textContent=t<start?'车门即将关闭 · '+line.name:line.mode+' · '+line.name;
+    if(wait)heading.textContent=t<start?'候车 · '+Math.ceil((start-t)/1000)+' 秒':line.mode+' · '+line.name;
+    paintCabinRest?.(t);paintCabinInquiry?.(t);paintCabinWindow?.(t);paintCabinLuggage?.(t);
++   if(express)railHud.stationStop(leg.from,leg.to,Math.ceil((railTrip.departMotion-t)/1000));
++   if(express&&t<railTrip.departMotion){
++    heading.textContent=express.service+' · '+leg.from+' 停靠中 · '+Math.ceil((railTrip.departMotion-t)/1000)+' 秒后开车';
++    railRatio=0;paintRailPosition();return
++   }
++   if(express)heading.textContent=express.service+' · 下一站 '+leg.to+' · 到站还需 '+durationText((railTrip.arriveMotion-t)/1000);
+    const elapsed=railTrip?railwayElapsed(railTrip,t):Math.max(0,t-start);
+    if(elapsed===null)return;
+    progress.value=elapsed;
+@@ -1374,7 +1433,7 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
+   if(!enforcePlatforms||trip||pendingFlight||ordinaryPending||!clockReady())return false;
+   const auth=me?.railJourney;
+   const line=connections.find(l=>l.name===auth?.line&&['高铁','普通铁路'].includes(l.mode));
+-  if(!railwayPassage(auth,line,me?.generation)||railwayElapsed(auth,clock())===null)return false;
++  if(!railwayPassage(auth,line,me?.generation)||(railwayElapsed(auth,clock())===null&&!(expressJourney(auth,me.generation)&&Number.isFinite(clock())&&clock()>=auth.departMotion-dwellMs)))return false;
+   const leg={line,from:auth.from,to:auth.to};
+   verifiedRail.set(leg,{me});trip=[leg];ride({resumed:true});return !!trip
+  };
+diff --git a/site/city2d.js b/site/city2d.js
+index 348e412d8b82e0dabd07e55b6fd82cab8cf31a20..b6ce36a0ddb61947cb1ff3439ab095a58fb1f079 100644
+--- a/site/city2d.js
++++ b/site/city2d.js
+@@ -1,3 +1,4 @@
++import {installCabPilotMap} from './city2d-cab-pilot-host.js';
+ import {configureRuralParcelShards,prepareRuralParcelDistrict,ruralParcelDistrictReady} from './city2d-rural-parcel-mount.js?v=rural-parcel-batch-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1';
+ import {createRuralDistrictShardLoader} from './city2d-rural-district-shard-loader.js?v=ruralDistrictShardV1-ruralDistrictShardV1';
+ import {createRuralTerrainGate} from './city2d-rural-terrain-gate.js?v=ruralDistrictShardV1-ruralDistrictShardV1';
+@@ -103,7 +104,7 @@ import {paintFor,liveryFor,paintNames,specialPermit} from './city2d-fleet.js?v=w
+ import {catalog,workingKits} from './city2d-catalog.js?v=w63owner2-r149-pr71';
+ import {tunnelView} from './city2d-network.js?v=w63owner2-r149-pr71';
+ import {tramCab,peerTram} from './city2d-cab.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+-let cab,perspective,trainRide,passage,drawingLandscape=false;
++let cab,perspective,trainRide,passage,drawingLandscape=false,cabPilotMap=null;
+ const policeMotion=createPoliceMotionTracker();
+ const exterior=()=>trainRide&&!canvas.dataset.cabin;
+ import {restoreResidentialLot,corridorLabel,activeHousing as verifiedHousing,matchesHomeAddress,homeReturnFeet} from './city2d-housing-return.js?v=home532-1d65680711';
+@@ -3236,6 +3237,12 @@ function draw(t){
+   streetCombat.recover(performance.now());
+   recoverStreetImpacts(performance.now());
+   resolveVehicleImpacts(performance.now());
++  if(!indoor()&&cabPilotMap?.frame()?.vehicle){
++   const v=cabPilotMap.frame().vehicle,route='xl32-cab-'+v.id;
++   const body={...v,route,shape:'sedan',style:'sedan',color:'#d6b729',stopped:cabPilotMap.frame().ready};
++   addRoadBody(body);
++   actors.push({x:v.x,y:v.y,draw:()=>motor(ctx,v.x,v.y,v.angle,'#d6b729',body.stopped,'sedan',{livery:0})});
++  }
+   if(roadsideChecks.size)drawRoadChecks(actors,ctx,performance.now());
+   crowd.sort((a,b)=>a.y-b.y);
+   let visiblePeople=0,visibleVisitors=0;
+@@ -3467,7 +3474,7 @@ function draw(t){
+ 
+   let pedestrianPainted=false,occluded=false;
+   function drawPlayer(){
+-   if(silverRide||coastRide||streetTramRide)return;
++   if(silverRide||coastRide||streetTramRide||cabPilotMap?.riding())return;
+    if(cab){cab.paint(ctx,x,y,t,figure);return}
+    if(cycleRide){drawTwoWheel(ctx,cycleRide,true);return}
+    ctx.beginPath();ctx.ellipse(x,y,16,6,0,0,Math.PI*2);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();
+@@ -4616,6 +4623,7 @@ function frame(t){
+   queueMainFrame();return
+  }
+  if(ruralTerrain&&!indoor()&&!ruralRegionReady(x,y,{view:true})){last=t;queueMainFrame();return}
++ if(cabPilotMap){cabPilotMap.tick();if(cabPilotMap.riding()){draw(t);last=t;queueMainFrame();return}}
+  const manual=streetMovementInput(stick,down).some(Boolean);
+  if(manual&&ruralTerrain){ruralTerrain.cancelRoute();ruralPendingRoute++}
+  if(world63OwnerPlay)syncOfficialVehicleAction();
+@@ -8255,7 +8263,7 @@ const newLongWalkingBudget=()=>{
+  };
+  return (from,to)=>longWalkingConnection(from,to,{width:world?.w,walkable,roadway,walkCost:(x,y)=>pedestrianWalkingPenalty(world?.at(x,y),x,y),budget:uiPathBudget,spend:kind=>kind==='roadside'?roadside-->0:remaining-->0})
+ };
+-const canPlanAtFeet=()=>!!world&&!indoor()&&!manualLakeFooting()&&!silverRide&&!coastRide&&!trainRide&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention();
++const canPlanAtFeet=()=>!!world&&!cabPilotMap?.riding()&&!indoor()&&!manualLakeFooting()&&!silverRide&&!coastRide&&!trainRide&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention();
+ let refreshTripPlanning=null,refreshPublicCoastMode=null;
+ const regionalPlanningAccess=240000;
+ const tripPlanner=currentTripPlanner(()=>canPlanAtFeet()?[x,y]:null,(from,destination,modes)=>({
+@@ -8664,6 +8672,33 @@ function currentRailGate(station,mode){
+ // its last accepted phase until a foreground read matches the original rider.
+ let travelEpoch=0;
+ function invalidateTravel(){travelEpoch++}
++// Default-off dedicated pilot. No ordinary player sees the entry until the
++// same-origin protected gateway proves the exact scoped pilot identity.
++if(world63OwnerPlay&&document.body.hasAttribute('data-world63-cab-pilot'))cabPilotMap=installCabPilotMap({travel:$('travel'),
++ scope:()=>visualScope&&visualScope===society?.visualReturnScope()?visualScope:null,
++ clock:()=>{const c=society?.tradeSnapshot()?.trafficClock,motion=society?.trafficTime();return c&&Number.isFinite(motion)?{...c,motionMs:Math.floor(motion)}:null},
++ feet:()=>canPlanAtFeet()?[x,y]:null,
++ onClaim:()=>{if(indoor()||car||cycleRide||cab||silverRide||coastRide||streetTramRide||passage||bridgeRide||roadTrip||trainRide||inDetention())return false;
++  if(autoTrip)cancelAutoTrip();stop();clearInput();return true},
++ canFollow:(prior,next,v)=>{
++  const a=prior??next,route='xl32-cab-'+v.id;
++  const from=localRoadBody({x:a.x,y:a.y,angle:v.angle,style:'sedan'}),to=localRoadBody({x:next.x,y:next.y,angle:v.angle,style:'sedan'});
++  if(!from||!to)return false;
++  const n=Math.max(1,Math.ceil(Math.hypot(next.x-a.x,next.y-a.y)/3));
++  for(let i=1;i<=n;i++){const u=a.x+(next.x-a.x)*i/n,w=a.y+(next.y-a.y)*i/n;
++   if(!onRoad(world.at(u,w),u,w)||blocker('street',u,w,world,false))return false}
++  return !roadVehicleContact(roadBodies.filter(b=>b.route!==route),from,to)&&!roadVehicleContact(roadWalkers,from,to)
++ },
++ canExit:(a,b,u,v)=>{
++  const route='xl32-cab-'+cabPilotMap?.frame()?.vehicleId;
++  const n=Math.max(1,Math.ceil(Math.hypot(u-a,v-b)/3));
++  for(let i=1;i<=n;i++){const x=a+(u-a)*i/n,y=b+(v-b)*i/n;if(!walkable(x,y,0))return false}
++  return !pedestrianVehicleBlocked(roadBodies.filter(q=>q.route!==route),a,b,u,v)
++ },
++ follow:p=>{x=p.x;y=p.y;canvas.dataset.passenger='出租车试点';canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)},
++ onExit:points=>{delete canvas.dataset.passenger;stop();path=points;nav='';refresh()},
++ onRelease:()=>{if(canvas.dataset.passenger==='出租车试点')delete canvas.dataset.passenger;stop();clearInput();refresh()},
++ onStatus:tell});
+ document.addEventListener('visibilitychange',invalidateTravel);
+ document.addEventListener('freeze',invalidateTravel);
+ window.addEventListener('pagehide',invalidateTravel);
+@@ -8773,6 +8808,8 @@ const openTransit=transport({
+    canvas.dataset.x=Math.round(route.playerX);canvas.dataset.y=Math.round(route.playerY)
+   }
+  },
++ expressEnabled:()=>society?.tradeSnapshot()?.xl32Express===true,
++ expressScheduled:()=>society?.tradeSnapshot()?.xl32Timetable===true,
+  railLife:async a=>{
+   if(!society.tradeSnapshot())return;
+   // A heartbeat may already be in flight. Only retry commands that have
+diff --git a/tests/xl32-cab-host-hold.test.mjs b/tests/xl32-cab-host-hold.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..5649f6304af8705697cd4b3dc11c29f0bc438ba0
+--- /dev/null
++++ b/tests/xl32-cab-host-hold.test.mjs
+@@ -0,0 +1,45 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {readFileSync} from 'node:fs';
++import {cabMapFrame,cabExitPath} from '../site/city2d-cab-map-frame.js';
++import {cabLegs} from '../site/city2d-cab-route.js';
++// Physical frame logic uses the real surveyed route, projection and receipt;
++// DOM, request transport, collision predicate and clock are deterministic fixtures.
++const source=readFileSync(new URL('../site/city2d-cab-pilot-host.js',import.meta.url),'utf8')
++ .replace(/^import .*;\s*$/gm,'').replace(/\bexport /g,'');
++test('empty cab and riding occupancy hold; no catch-up jump or premature board; scope release',async()=>{
++ let phase=9000,wall=0,scope='a'.repeat(64),panel,blocked=false,followed=0,release=0,commands=[],claim=0;
++ const id='j1',vehicleId='12345678-1234-4234-8234-123456789abc';
++ let data={pilot:true,scope,generation:2,balance:30,journey:null};
++ const clock=()=>({protocol:'world63-dual-phase-v1',rate:1.5,worldMs:100000+Math.round(phase*1.5),motionMs:phase,revision:1,paused:false});
++ const element=()=>({isConnected:false,open:false,append(){},prepend(b){b.isConnected=true;this.button=b},remove(){this.isConnected=false},
++  showModal(){this.open=true},close(){this.open=false;this.onclose?.()}});
++ const travel=element();travel.open=true;
++ const document={hidden:false,createElement:element,body:{append(){}}};let seq=0;
++ const install=new Function('cabMapFrame','cabExitPath','mountCab','cabLegs','document','MutationObserver','setInterval','clearInterval','performance','crypto',
++  source+';return installCabPilotMap')(cabMapFrame,cabExitPath,(_,opts)=>{panel=opts;return()=>{}},cabLegs,document,
++  class{observe(){} disconnect(){}},()=>1,()=>{}, {now:()=>wall},{randomUUID:()=>`req-${++seq}`});
++ const model=install({travel,scope:()=>scope,clock,feet:()=>[cabLegs[0].point.x,cabLegs[0].point.y],
++  canFollow:()=>!blocked,canExit:()=>true,follow:()=>followed++,onClaim:()=>{claim++;return true},onRelease:()=>release++,onStatus:()=>{},
++  fetcher:async(_,opts)=>{
++   if(opts.method==='POST'){
++    const c=JSON.parse(opts.body);commands.push(c.op);
++    if(c.op==='call')data={...data,journey:{id,vehicleId,index:0,city:0,generation:2,state:'waiting',mode:'出租车',from:cabLegs[0].name,
++     to:cabLegs[1].name,fare:6,quoteId:'q1',plan:{start:0,depart:phase,until:phase+cabLegs[1].duration,waits:[]},expires:phase+120000}};
++    if(c.op==='board'){const q={...data.journey,state:'riding',plan:{start:0,depart:phase,until:phase+cabLegs[0].duration,waits:[]}};
++     data={...data,journey:q,balance:24,receipt:{...q,receiptId:'b1',status:'settled'}}}
++   }
++   return {ok:true,json:async()=>JSON.parse(JSON.stringify(data))}
++  }});
++ model.tick();for(let i=0;i<20;i++)await Promise.resolve();assert.ok(travel.button);await travel.button.onclick();assert.ok(panel);
++ await panel.send({op:'call',mode:'出租车',from:cabLegs[0].name,to:cabLegs[1].name});model.tick();
++ assert.equal(model.frame().motionMs,phase);
++ blocked=true;const original=model.frame().motionMs;phase+=20000;wall+=20000;model.tick();assert.equal(model.frame().motionMs,original);
++ await assert.rejects(panel.send({op:'board',id}),/尚未安全/);assert.ok(!commands.includes('board'));
++ blocked=false;phase+=250;wall+=250;model.tick();assert.equal(model.frame().motionMs,original+250);
++ let ticks=0;while(!model.frame().ready&&ticks++<100){phase+=250;wall+=250;model.tick()}assert.ok(model.frame().ready);
++ await panel.send({op:'board',id});model.tick();assert.equal(model.frame().state,'riding');assert.equal(claim,1);assert.equal(followed,1);
++ const start=model.frame().motionMs;blocked=true;phase+=1000;wall+=1000;model.tick();assert.equal(model.frame().motionMs,start);
++ blocked=false;phase+=250;wall+=250;model.tick();assert.equal(model.frame().motionMs,start+250);
++ scope='b'.repeat(64);model.tick();assert.equal(release,1);assert.ok(!model.riding());model.dispose();
++});
+diff --git a/tests/xl32-cab-map-frame.test.mjs b/tests/xl32-cab-map-frame.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..eea83ac4c7af6bff10a6b0218844b649d27545b8
+--- /dev/null
++++ b/tests/xl32-cab-map-frame.test.mjs
+@@ -0,0 +1,29 @@
++import test from 'node:test';import assert from 'node:assert/strict';
++import {cabLegs} from '../site/city2d-cab-route.js';
++import {cabMapFrame,cabExitPath} from '../site/city2d-cab-map-frame.js';
++const scope='a'.repeat(64),id='12345678-1234-4234-8234-123456789abc',depart=33000000000;
++function fixture(state='riding'){
++ const leg=cabLegs[state==='riding'?0:1],q={id:'trip',mode:'出租车',city:0,index:0,from:cabLegs[0].name,to:cabLegs[1].name,generation:2,vehicleId:id,state,quoteId:'trip',fare:6,
++ plan:{start:0,waits:[],depart,until:depart+leg.duration},expires:depart+leg.duration+90000};
++ const receipt={...q,receiptId:'board',status:'settled'};
++ const clock={protocol:'world63-dual-phase-v1',revision:3,motionMs:depart,worldMs:1700000000000,paused:false,rate:1.5};
++ const f={journey:q,receipt,generation:2,scope,currentScope:scope,clock};return f;
++}
++test('authentic vehicle follows actual physical lane on each motion frame; waiting passenger remains at curb',()=>{
++ const f=fixture('waiting');const a=cabMapFrame(f);assert.equal(a.passenger,null);assert.equal(a.vehicle.x,cabLegs[1].path[0][1]);
++ f.clock.motionMs+=2000;const b=cabMapFrame({...f,previous:a});assert.ok(Math.hypot(a.vehicle.x-b.vehicle.x,a.vehicle.y-b.vehicle.y)>100);
++ assert.equal(b.passenger,null);
++});
++test('accepted passenger render follows exact vehicle; refresh restores same sample, no early door exit',()=>{
++ const f=fixture();f.clock.motionMs+=5000;const a=cabMapFrame(f),b=cabMapFrame(f);
++ assert.deepEqual(a,b);assert.equal(a.passenger.x,a.vehicle.x);assert.equal(a.exit,null);
++ for(const wrong of [{currentScope:'b'.repeat(64)},{generation:3},{receipt:{...f.receipt,fare:0}},{clock:{...f.clock,paused:true,rate:0}},{journey:{...f.journey,vehicleId:'invented'}}])assert.equal(cabMapFrame({...f,...wrong}),null);
++ f.clock.motionMs=f.journey.plan.until;const e=cabMapFrame({...f,previous:a});assert.equal(e.ready,true);assert.deepEqual(e.exit.to,[cabLegs[1].point.x,cabLegs[1].point.y]);
++ assert.equal(cabExitPath(e,()=>false),null);assert.deepEqual(cabExitPath(e,()=>true),[e.exit.to]);
++});
++test('fake plan, background rewind or impossible wait fail closed',()=>{
++ const f=fixture();const r=cabMapFrame(f);f.clock.motionMs+=1000;
++ assert.equal(cabMapFrame({...f,journey:{...f.journey,plan:{...f.journey.plan,until:depart+1}}}),null);
++ assert.equal(cabMapFrame({...f,previous:{...r,motionMs:depart+99999}}),null);
++ assert.equal(cabMapFrame({...f,journey:{...f.journey,plan:{...f.journey.plan,waits:[{at:40,arrival:40,until:80}]}}}),null);
++});
+diff --git a/tests/xl32-cab-owner-gateway.test.mjs b/tests/xl32-cab-owner-gateway.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..84e51bb78dc00a2e5754becaa0e2e446231f4d19
+--- /dev/null
++++ b/tests/xl32-cab-owner-gateway.test.mjs
+@@ -0,0 +1,53 @@
++import {cabPilotPageAvailable} from '../development/society/world63-cab-pilot-gateway.mjs';
++import test from 'node:test';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
++import {sandbox,guest} from '../development/society/preview.mjs';import {create} from '../development/society/model.mjs';import {newBlankPlayer} from '../development/society/player-shape.mjs';import {writeState} from '../development/society/storage.mjs';import {world63OwnerEntry} from '../development/society/world63-owner-entry.mjs';import {cabLegs} from '../site/city2d-cab-route.js';
++const instance='12345678-1234-4234-8234-123456789abc';
++const digest=d=>createHash('sha256').update(JSON.stringify(['society_world','society_entities','bank_accounts','society_receipts'].map(table=>d.prepare('SELECT * FROM '+table+' ORDER BY rowid').all()))).digest('hex');
++test('actual owner-route scoped independent database and real formal authentication: isolated charge only, wrong actor denied, formal state unchanged',async t=>{
++ const formal=sandbox(),pilot=sandbox();t.after(()=>{formal.db.close();pilot.db.close()});
++ const user=await guest(formal.db,100),other=await guest(formal.db,100),actor=await guest(pilot.db,30);
++ const clock={protocol:'world63-dual-phase-v1',revision:3,motionMs:33000000000,worldMs:1700000000000,paused:false,rate:1.5};
++ const f=create(clock.worldMs),s=create(clock.worldMs);const cid='formal-cab-pilot-role';
++ f.people[user.id]={...newBlankPlayer(),cid,generation:2};f.people[other.id]={...newBlankPlayer(),cid:'other',generation:2};
++ s.people[actor.id]={...newBlankPlayer(),cid:'isolated-cab-role',generation:2};
++ s.cabFleetPilot={scope:'isolated-cab-pilot-v1',vehicles:[{id:instance,mode:'出租车',city:0,ownerKind:'enterprise',operatorId:'pilot-company',licensed:true,serviceStatus:'active',stopIndex:1,seats:4}]};
++ formal.XILE_DB.batch([formal.XILE_DB.prepare("INSERT INTO society_receipts VALUES('','national-initial-world.formal.v1','initial-national-world',0,1,?)").bind(clock.worldMs),...writeState(formal.XILE_DB,f,7)]);
++ pilot.XILE_DB.batch(writeState(pilot.XILE_DB,s,7));
++ pilot.db.exec('CREATE TABLE xl32_cab_pilot_identity(singleton INTEGER PRIMARY KEY,marker TEXT,uid TEXT,cid TEXT,generation INTEGER,pilot_uid TEXT)');
++ pilot.db.prepare('INSERT INTO xl32_cab_pilot_identity VALUES(1,?,?,?,?,?)').run('isolated-cab-pilot-v1',user.id,cid,2,actor.id);
++ const env={...formal,SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',WORLD_CLOCK:{fetch:()=>Response.json(clock)},XL32_CAB_PILOT_DB:pilot.XILE_DB};
++ const app=world63OwnerEntry({});const origin='https://cab-owner-gateway.invalid';
++ const req=async(who,command)=>{
++  const {x,y}=cabLegs[0].point;
++  formal.db.prepare('INSERT OR REPLACE INTO society_presence(actor,room,x,y,vehicle,seen,alias) VALUES(?,?,?,?,?,?,?)').run(who.id,'street',x,y,0,Date.now(),'fixture');
++  const res=await app.fetch(new Request(origin+'/api/world/world63/cab-pilot',{headers:{origin,'Content-Type':'application/json',cookie:'__Host-xile_session='+who.token},...(command?{method:'POST',body:JSON.stringify(command)}:{})}),env);
++  return {status:res.status,data:await res.json()};
++ };
++ const before=digest(formal.db);
++ assert.equal(await cabPilotPageAvailable(env,user.id),false);
++ assert.equal((await req(user)).status,404);
++ env.XL32_CAB_PILOT='isolated-v1';env.XL32_CAB_PILOT_SCOPE=JSON.stringify({uid:user.id,cid,generation:2,pilotUid:actor.id});
++ assert.equal(await cabPilotPageAvailable(env,user.id),true);
++ assert.equal(await cabPilotPageAvailable(env,other.id),false);
++ for(const variant of [
++  {XL32_CAB_PILOT_DB:undefined},{XL32_CAB_PILOT_DB:formal.XILE_DB},
++  ...[{cid:'former-role'},{generation:3},{pilotUid:'other-operator'}].map(change=>({
++   XL32_CAB_PILOT_SCOPE:JSON.stringify({...JSON.parse(env.XL32_CAB_PILOT_SCOPE),...change})
++  }))
++ ])assert.equal(await cabPilotPageAvailable({...env,...variant},user.id),false);
++ assert.equal((await req(other)).status,403);
++ const read=await req(user);assert.equal(read.status,200,read.data.error);assert.equal(read.data.balance,30);
++ const command=(op,fields={})=>({op,request:crypto.randomUUID(),...fields});
++ const called=await req(user,command('call',{from:cabLegs[0].name,to:cabLegs[1].name,mode:'出租车'}));assert.equal(called.status,200,called.data.error);
++ const q=called.data.journey;assert.equal(q.vehicleId,instance);assert.equal(called.data.balance,30);
++ clock.worldMs+=Math.ceil((q.plan.until-clock.motionMs)*clock.rate);clock.motionMs=q.plan.until;
++ const board=command('board',{id:q.id,quoteId:q.quoteId,fare:q.fare});
++ const boarded=await req(user,board);assert.equal(boarded.status,200,boarded.data.error);assert.equal(boarded.data.balance,24);
++ const replay=await req(user,board);assert.equal(replay.status,200,replay.data.error);assert.equal(replay.data.balance,24);
++ const ride=boarded.data.journey;clock.worldMs+=Math.ceil((ride.plan.until-clock.motionMs)*clock.rate);clock.motionMs=ride.plan.until;
++ const arrived=await req(user,command('arrive',{id:q.id}));assert.equal(arrived.status,200,arrived.data.error);assert.equal(arrived.data.balance,24);
++ assert.equal(arrived.data.arrival.to,cabLegs[1].name);
++ assert.equal(digest(formal.db),before);assert.equal(formal.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user.id).deposit,100);
++ // Binding alias or wrong life must not expose the independent account.
++ env.XL32_CAB_PILOT_DB=formal.XILE_DB;assert.equal((await req(user)).status,404);
++});
+diff --git a/tests/xl32-cab-registered-pilot.test.mjs b/tests/xl32-cab-registered-pilot.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..ec3000cfb9c48245eb58e98bd9dae8f26dfdb649
+--- /dev/null
++++ b/tests/xl32-cab-registered-pilot.test.mjs
+@@ -0,0 +1,50 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {cabAction} from '../development/society/xl32-cab.mjs';
++import {cabLegs} from '../site/city2d-cab-route.js';
++const id='12345678-1234-4234-8234-123456789abc';
++const check=(ok,message)=>{if(!ok)throw Error(message||'not allowed')};
++function setup(){
++ const people={a:{cid:'role-a',generation:2},b:{cid:'role-b',generation:1}};
++ const car={id,mode:'出租车',city:0,ownerKind:'enterprise',operatorId:'pilot-operator',licensed:true,serviceStatus:'active',stopIndex:1,seats:4};
++ const s={people,firms:[],works:[],development:{},treasury:0,trafficOrders:[],assemblies:[],cabFleetPilot:{scope:'isolated-cab-pilot-v1',vehicles:[car]}};
++ const clock={protocol:'world63-dual-phase-v1',revision:3,motionMs:33000000000,worldMs:1700000000000,paused:false,rate:1.5};
++ const at=(actor,op,fields={},index=0)=>cabAction(s,people[actor],{op,generation:people[actor].generation,request:crypto.randomUUID(),...fields},check,{room:'street',...cabLegs[index].point,vehicle:0},clock,actor);
++ const call=(actor='a',index=0)=>at(actor,'call',{mode:'出租车',from:cabLegs[index].name,to:cabLegs[1-index].name},index);
++ const advance=t=>{clock.worldMs+=Math.round((t-clock.motionMs)*clock.rate);clock.motionMs=t;};
++ return {s,clock,car,people,at,call,advance};
++}
++test('registered licensed fleet refuses missing registry and unauthorized vehicles; no fabricated car',()=>{
++ const f=setup();f.car.licensed=false;assert.throws(()=>f.call(),/暂无空车/);
++ delete f.s.cabFleetPilot;assert.throws(()=>f.call(),/车队/);
++ assert.equal(f.s.treasury,0);assert.equal(f.people.a.cabJourney,undefined);
++});
++test('real opposite-stop pickup, one reservation, verified boarding, fee only once and final actual curb',()=>{
++ const f=setup();assert.equal(f.call()[0],0);const q=f.people.a.cabJourney;
++ assert.equal(q.vehicleId,id);assert.ok(q.plan.until-f.clock.motionMs>=cabLegs[1].duration);
++ assert.throws(()=>f.call('b'),/暂无空车/);
++ const fields={id:q.id,quoteId:q.quoteId,fare:q.fare};
++ assert.throws(()=>f.at('a','board',fields),/未到/);
++ f.advance(q.plan.until);
++ assert.throws(()=>f.at('a','board',{...fields,fare:99}),/报价/);
++ assert.throws(()=>f.at('a','board',fields,1),/原站/);
++ assert.equal(f.at('a','board',fields)[0],-6);assert.equal(f.s.treasury,6);
++ assert.throws(()=>f.at('a','board',fields),/未到/);assert.equal(f.s.treasury,6);
++ assert.throws(()=>f.at('b','arrive',{id:q.id}),/行程/);
++ assert.throws(()=>f.at('a','arrive',{id:q.id}),/尚未到站/);
++ f.advance(q.plan.until);assert.equal(f.at('a','arrive',{id:q.id})[0],0);
++ assert.equal(f.people.a.cabArrival.to,cabLegs[1].name);assert.equal(f.car.stopIndex,1);
++ assert.equal(f.car.reservation,undefined);assert.equal(f.s.treasury,6);
++});
++test('cancel during pickup continues empty physical reposition instead of teleporting or creating substitute fleet',()=>{
++ const f=setup();f.call();const q=f.people.a.cabJourney;const end=q.plan.until;
++ assert.equal(f.at('a','cancel',{id:q.id})[0],0);assert.equal(f.car.stopIndex,1);
++ assert.equal(f.car.reposition.until,end);assert.throws(()=>f.call('b'),/暂无空车/);
++ f.advance(end);assert.equal(f.call('b')[0],0);assert.equal(f.car.stopIndex,0);
++ assert.equal(f.people.b.cabJourney.plan.until,end);assert.equal(f.s.treasury,0);
++});
++test('expired reservation releases only at its physical pickup curb; no fee or duplicate occupation',()=>{
++ const f=setup();f.call();const q=f.people.a.cabJourney;f.advance(q.expires);
++ assert.equal(f.call('b')[0],0);assert.equal(f.car.stopIndex,0);
++ assert.equal(f.people.a.cabJourney,undefined);assert.equal(f.car.reservation.actor,'b');assert.equal(f.s.treasury,0);
++});
+diff --git a/tests/xl32-cab-registered-worker.test.mjs b/tests/xl32-cab-registered-worker.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..a843a4bceb6a7ca4173daa66980a1df347d994ff
+--- /dev/null
++++ b/tests/xl32-cab-registered-worker.test.mjs
+@@ -0,0 +1,56 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {sandbox,guest} from '../development/society/preview.mjs';
++import {create} from '../development/society/model.mjs';
++import {newBlankPlayer} from '../development/society/player-shape.mjs';
++import {writeState,readState} from '../development/society/storage.mjs';
++import worker from '../development/society/worker.mjs';
++import {cabLegs} from '../site/city2d-cab-route.js';
++const id='12345678-1234-4234-8234-123456789abc';
++test('actual isolated Worker: protected registry, one reservation, charge replay, low-balance rollback, arrival and persisted vehicle position',async t=>{
++ const env=sandbox(),{db,XILE_DB}=env;t.after(()=>db.close());
++ assert.equal(db.prepare('PRAGMA database_list').get().file,'');
++ env.WORLD63_DUAL_PHASE='isolated-v1';
++ const clock={protocol:'world63-dual-phase-v1',revision:3,motionMs:33000000000,worldMs:1700000000000,paused:false,rate:1.5};
++ env.WORLD_CLOCK={fetch:()=>Response.json(clock)};
++ const a=await guest(db,30),b=await guest(db,5),s=create(clock.worldMs);
++ for(const actor of [a,b])s.people[actor.id]={...newBlankPlayer(),cid:'cab-isolated-'+actor.id,generation:2};
++ s.cabFleetPilot={scope:'isolated-cab-pilot-v1',vehicles:[{id,mode:'出租车',city:0,ownerKind:'enterprise',operatorId:'pilot-operator',licensed:true,serviceStatus:'active',stopIndex:1,seats:4}]};
++ XILE_DB.batch(writeState(XILE_DB,s,7));
++ const positions=new Map();
++ function place(actor,index){positions.set(actor.id,index);const {x,y}=cabLegs[index].point;db.prepare('INSERT OR REPLACE INTO society_presence(actor,room,x,y,vehicle,seen,alias) VALUES(?,?,?,?,?,?,?)').run(actor.id,'street',Math.round(x),Math.round(y),0,Date.now(),'cabtest')}
++ const req=async(actor,cmd)=>{
++  if(positions.has(actor.id))place(actor,positions.get(actor.id));
++  const origin='https://cab-pilot-proof.invalid';
++  const res=await worker.fetch(new Request(origin+'/api/world/society',{headers:{origin,'Content-Type':'application/json',cookie:'trial_id='+actor.token},
++   ...(cmd?{method:'POST',body:JSON.stringify(cmd)}:{})}),env);
++  return {status:res.status,data:await res.json()};
++ };
++ const command=(op,fields={})=>({type:'xl32Cab',op,generation:2,request:crypto.randomUUID(),...fields});
++ const call=(i)=>command('call',{mode:'出租车',from:cabLegs[i].name,to:cabLegs[1-i].name});
++ const move=(motion)=>{clock.worldMs+=Math.ceil((motion-clock.motionMs)*clock.rate);clock.motionMs=motion;};
++ place(a,0);place(b,0);
++ assert.equal((await req(a,call(0))).status,409);
++ env.XL32_CAB='isolated-v1';
++ assert.equal((await req(a)).data.xl32CabAvailable,true);
++ const accepted=await req(a,call(0));assert.equal(accepted.status,200,accepted.data.error);
++ const q=accepted.data.me.cabJourney;assert.equal(q.vehicleId,id);assert.equal(accepted.data.account.deposit,30);
++ const competing=await req(b,call(0));assert.equal(competing.status,409);assert.match(competing.data.error,/暂无空车/);
++ const board=command('board',{id:q.id,quoteId:q.quoteId,fare:q.fare});
++ assert.equal((await req(a,board)).status,409);
++ move(q.plan.until);place(a,0);
++ const boarded=await req(a,board);assert.equal(boarded.status,200,boarded.data.error);
++ assert.equal(boarded.data.account.deposit,24);
++ const replay=await req(a,board);assert.equal(replay.status,200,replay.data.error);assert.equal(replay.data.account.deposit,24);
++ const ride=(await req(a)).data.me.cabJourney;
++ assert.equal(ride.id,q.id);assert.equal(ride.vehicleId,id);assert.equal((await req(a,command('arrive',{id:q.id}))).status,409);
++ move(ride.plan.until);const arr=await req(a,command('arrive',{id:q.id}));assert.equal(arr.status,200,arr.data.error);assert.equal(arr.data.account.deposit,24);
++ assert.equal(arr.data.me.cabArrival.to,cabLegs[1].name);
++ const state=await readState(XILE_DB);assert.equal(state.state.cabFleetPilot.vehicles[0].stopIndex,1);assert.equal(state.state.cabFleetPilot.vehicles[0].reservation,undefined);
++ place(b,1);const poor=await req(b,call(1));assert.equal(poor.status,200,poor.data.error);
++ const p=poor.data.me.cabJourney;assert.equal(p.plan.until,clock.motionMs);
++ const poorBoard=await req(b,command('board',{id:p.id,quoteId:p.quoteId,fare:p.fare}));assert.equal(poorBoard.status,409);
++ const restored=await req(b);assert.equal(restored.data.account.deposit,5);assert.equal(restored.data.me.cabJourney.state,'waiting');assert.equal(restored.data.me.cabReceipt,undefined);
++ assert.equal((await req(b,command('cancel',{id:p.id}))).status,200);
++ assert.equal((await req(b)).data.account.deposit,5);
++});
+diff --git a/tests/xl32-cab-resume.test.mjs b/tests/xl32-cab-resume.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..9755806d1c36bef525e0931567fb14662b38ad35
+--- /dev/null
++++ b/tests/xl32-cab-resume.test.mjs
+@@ -0,0 +1,35 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {rememberCabExit,pendingCabExit,clearCabExit} from '../site/city2d-cab-resume.js';
++import {cabLegs} from '../site/city2d-cab-route.js';
++const scope='a'.repeat(64);
++function setup(){
++ const data=new Map(),storage=()=>({setItem:(k,v)=>data.set(k,v),getItem:k=>data.get(k),removeItem:k=>data.delete(k)});
++ const ride={id:'r',mode:'网约车',city:0,from:cabLegs[0].name,to:cabLegs[1].name,vehicleId:'v',quoteId:'q',fare:8};
++ const me={cid:'abc',generation:2,cabJourney:{...ride,generation:2,state:'riding'},
++  cabReceipt:{...ride,receiptId:'paid',status:'settled'}};
++ assert.ok(rememberCabExit(storage,scope,me,'r'));
++ const query=(station=0,now=110)=>pendingCabExit(storage,scope,me,station,now);
++ assert.equal(query(),null);
++ delete me.cabJourney;
++ me.cabArrival={id:'r',generation:2,to:ride.to,point:cabLegs[1].point,motionMs:100};
++ return {storage,me,query};
++}
++test('recover only a confirmed, interrupted exit once in this tab',()=>{
++ const {storage,query}=setup();
++ assert.equal(query(null),null);assert.equal(query(0,99),null);
++ assert.deepEqual(query(),cabLegs[1].point);clearCabExit(storage);
++ assert.equal(query(),null);
++});
++test('wrong identity, conflicting ride, altered receipt and stale arrivals cannot move the player',()=>{
++ for(const mutate of [m=>m.cid='other',m=>m.generation++,m=>m.railJourney={},m=>m.incident={},
++   m=>m.cabReceipt.receiptId='old',m=>m.cabReceipt.status='pending',m=>m.cabArrival.point={x:0,y:0},
++   m=>m.cabArrival.id='earlier',m=>m.cabJourney={id:'new'}]){
++  const {me,query}=setup();mutate(me);assert.equal(query(),null);
++ }
++ for(const [at,now] of [[1,110],[0,120101],[-1,110]]){
++  const {query}=setup();assert.equal(query(at,now),null);assert.equal(query(),null);
++ }
++ const {storage,me,query}=setup();
++ assert.equal(pendingCabExit(storage,'b'.repeat(64),me,0,110),null);assert.equal(query(),null);
++});
+diff --git a/tests/xl32-cab-road-proof.test.mjs b/tests/xl32-cab-road-proof.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..365672da33d855caa5475b6aa6d5949b5bf7912f
+--- /dev/null
++++ b/tests/xl32-cab-road-proof.test.mjs
+@@ -0,0 +1,18 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {pilotCabRoadWorld,proveCabCorridor} from '../site/city2d-cab-road-proof.js';
++import {cabLegs} from '../site/city2d-cab-route.js';
++import {onRoad} from '../site/city2d-streets.js';
++import {blocker} from '../site/city2d-geometry.js';
++test('R515 map: both surveyed paths pass entire vehicle geometry sweep and actual station walking curb',()=>{
++ const w=pilotCabRoadWorld({firms:[],works:[],development:{}});
++ const proof=proveCabCorridor(w);assert.equal(proof?.length,2);
++ for(const q of proof){assert.ok(q.metres>50);assert.ok(q.maxSpeed<40)}
++ console.log(proof);
++});
++test('a new local road obstacle invalidates actual corridor even between sampled poses',()=>{
++ const w=pilotCabRoadWorld({firms:[],works:[],development:{}});
++ const path=cabLegs[0].path,i=10,[,x,y]=path[i],[,u,v]=path[i+1];
++ const point=[(x+u)/2,(y+v)/2];
++ assert.equal(proveCabCorridor(w,(a,b)=>Math.hypot(a-point[0],b-point[1])>=2&&!blocker('street',a,b,w,false),(a,b)=>onRoad(w.at(a,b),a,b)),null);
++});
+diff --git a/tests/xl32-transit.test.mjs b/tests/xl32-transit.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..0b097ddb57f949ce63b43dedf0147347673b4777
+--- /dev/null
++++ b/tests/xl32-transit.test.mjs
+@@ -0,0 +1,91 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {cabMayEnter,dispatchCab,cabFareConfirmed} from '../site/city2d-cab-dispatch.js';
++import {confirmedBusResumePhase} from '../site/city2d-bus-continuation.js';
++import {boardedAlightPoint,persistBoardedRide,readBoardedRide,restoreBoardedRide} from '../site/city2d-bus-ride-resume.js';
++import {checkpointRailArrival,confirmedPendingRailArrival,railMotionProtocol,railwayElapsed} from '../site/city2d-rail-resume.js';
++import {journeyGuide} from '../site/city2d-journey-guide.js';
++
++const scope='a'.repeat(64);
++const clock={protocol:railMotionProtocol,motionMs:0,worldMs:250000,paused:false,rate:50,revision:1};
++function storage(){
++ const data=new Map();
++ return {getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)}
++}
++
++test('small clock jitter holds the last bus phase, larger jumps await reconciliation',()=>{
++ const resume=motionMs=>confirmedBusResumePhase({before:5000,wallBefore:100,wallAfter:300,sample:{...clock,motionMs}});
++ assert.equal(resume(4950),5000);
++ assert.equal(resume(5100),5100);
++ assert.equal(resume(2500),null);
++ assert.equal(resume(7500),null);
++});
++test('unusable transfer legs do not displace the accepted seat',()=>{
++ const tab=storage(),ride={key:'B1',line:{mode:'公交',route:'B1'},from:'A',to:'B',lastPhase:21,arrivalPhase:400};
++ const onward={from:'B',to:'C',line:{mode:'地铁',route:'metro2:B>C'}};
++ for(const leg of [onward,{...onward,line:{mode:'地铁'}},{...onward,from:' '},{...onward,line:{mode:'高铁',route:'G102'}}]){
++  const trip={scope,index:0,destination:{x:2,y:3},legs:[ride,leg]};
++  assert.ok(persistBoardedRide(tab,scope,ride,trip));
++  const saved=readBoardedRide(tab,scope);
++  assert.equal(!!saved.autoTrip,leg===onward);
++  assert.equal(restoreBoardedRide(saved,scope).to,'B');
++  for(const edit of [{key:'B2'},{to:'A'},{lastPhase:-1},{arrivalPhase:'0'}]){
++   assert.equal(restoreBoardedRide({...saved,...edit},scope),null);
++  }
++ }
++});
++test('missing curb never drops passengers inside a vehicle',()=>{
++ const ride={key:'B1',to:'B'},bus={atStop:'B',route:'B1',stopped:true,x:10,y:11};
++ assert.equal(boardedAlightPoint({ride,bus}),null);
++ const at=b=>boardedAlightPoint({ride,bus:{...bus,footX:0,footY:15,...b}});
++ assert.deepEqual(at({}),{x:0,y:15});
++ for(const edit of [{stopped:false},{route:'B2'},{footX:NaN}])assert.equal(at(edit),null);
++});
++test('manual input during a sheet revokes the automatic boarding callback',()=>{
++ let held=false,there=false,count=0;
++ const guide=journeyGuide({suspended:()=>held,atPlatform:()=>there,canWalk:()=>true,currentPosition:()=>[0,0],
++  startWalk:()=>[],stopWalk(){},setMarker(){},clearMarker(){},publish(){}});
++ guide.start({name:'A'},'公交',{x:20,y:0},{onArrival:()=>count++});
++ held=true;guide.tick({manual:true});there=true;held=false;guide.tick();
++ assert.equal(count,0);
++});
++test('a stale high-speed rail checkpoint cannot revive after a direction change',()=>{
++ const tab=storage(),line={mode:'高铁',name:'G102',seconds:5,path:['A','B']};
++ const ride={line:line.name,id:'r',from:'A',to:'B',departedAt:100,generation:2,
++  departMotion:10,arriveMotion:5010,motionProtocol:railMotionProtocol};
++ const me={generation:2,cid:'test',railHistory:[{...ride,arrivedAt:300000}]};
++ const check=m=>confirmedPendingRailArrival(()=>tab,scope,m,[line]);
++ assert.ok(checkpointRailArrival(()=>tab,scope,ride,me,line));
++ assert.equal(check({...me,railJourney:{...ride,from:'B',to:'A'}}),null);
++ assert.equal(check(me),null);
++ assert.ok(checkpointRailArrival(()=>tab,scope,ride,me,line));
++ assert.equal(check({...me,railJourney:ride}),null);
++ assert.equal(check(me).to,'B');
++ assert.equal(railwayElapsed({...ride,arriveMotion:1},11),null);
++ assert.equal(railwayElapsed(ride,5500),5000);
++});
++for(const mode of ['出租车','网约车'])test(mode+' uses reachable available cars and a matching settled receipt',()=>{
++ const request={mode,id:'trip',city:0,from:'A',to:'B'};
++ const car={mode,city:0,available:true,freeSeats:1};
++ const fleet=[{...car,id:'c'},{...car,id:'b'},{...car,id:'a',tripId:'busy'},{...car,id:'d',city:2},
++  {...car,id:'e',freeSeats:0},{...car,id:'f'}];
++ const roadPlan=v=>v.id==='f'?null:{pickupMs:500,rideMs:1000};
++ assert.equal(dispatchCab(request,fleet,clock,roadPlan).vehicleId,'b');
++ assert.equal(dispatchCab(request,fleet.reverse(),clock,roadPlan).vehicleId,'b');
++ assert.equal(dispatchCab(request,fleet,clock,()=>null),null);
++ const quote={...request,vehicleId:'b',quoteId:'q',fare:8};
++ const receipt={...quote,receiptId:'s',status:'settled'};
++ assert.ok(cabFareConfirmed(quote,receipt));
++ for(const edit of [{status:'pending'},{fare:9},{vehicleId:'a'},{id:'old'},{quoteId:'old'}])
++  assert.equal(cabFareConfirmed(quote,{...receipt,...edit}),false);
++});
++test('dispatch respects dual phase, police override, clearance and occupied exits',()=>{
++ const node={x:0,y:0,key:'junction',signal:true};
++ const go=opts=>cabMayEnter({node,axis:0,clock,clear:true,orders:[],events:[],...opts});
++ assert.ok(go({}));assert.equal(go({axis:1}),false);
++ const orders=[{key:node.key,at:0,until:500000,mode:'南北放行'}];
++ assert.equal(go({orders}),false);assert.ok(go({orders,axis:1}));
++ assert.equal(go({orders,axis:1,clock:{...clock,worldMs:90000}}),false);
++ assert.equal(go({clear:false}),false);
++ assert.equal(go({clock:{...clock,paused:true,rate:0}}),false);
++});
+diff --git a/tools/build-city2d-worker.py b/tools/build-city2d-worker.py
+index 2ac7fa1ac2daa340f10cba8bf9c0cb7e116bf8d9..097b73892c895d98dbdef4881224b4169e01bf5c 100644
+--- a/tools/build-city2d-worker.py
++++ b/tools/build-city2d-worker.py
+@@ -100,6 +100,9 @@ for name in ('city2d-formal-encounter.js',
+              'city2d-housing-return.js','city2d-registered-owner.js','city2d-residential-units.js','city2d-road-view.js',
+              'city2d-steering.js','city2d-through-service.js','city2d-vehicle-owner.js','city2d-apricot-timing.js',
+              'city2d-crosstown-survey.js',
++             'city2d-rail-express-panel.js','city2d-rail-express.js','city2d-rail-spines.js','city2d-rail-timetable.js',
++             'city2d-cab-dispatch.js','city2d-cab-host.js','city2d-cab-map-frame.js','city2d-cab-panel.js',
++             'city2d-cab-pilot-host.js','city2d-cab-resume.js','city2d-cab-road-proof.js','city2d-cab-route.js',
+              'city2d-armory.js','city2d-armory-ui.js','city2d-armory-art.js','city2d-gear-catalog.js','city2d-weapon-art.js','city2d-police-visual.js','city2d-combat-fx.js','city2d-combat-controls.js','city2d-combat-vehicles.js','city2d-combat-parking.js','city2d-path-budget.js','city2d-vehicle-impact.js','city2d-npc-street-mobility.js','city2d-street-actions.js','city2d-street-combat.js','city2d-traffic-panic.js','city2d-equipment-panel.js','city2d-vehicle-durability.js','city2d-geometry.js','city2d-law.js','city2d-perspective.js','city2d-reactions.js','city2d-lesson.js','city2d-everyday.js','city2d-family.js','city2d-culture.js','city2d-region.js','city2d-roam.js','city2d-district-infill.js','city2d-district-infill-geography.js','city2d-district-infill-manifest.js','city2d-district-infill-polygons.js','city2d-landscape.js','city2d-sport.js','city2d-escort.js','city2d-quay.js','city2d-witness.js','city2d-trades.js','city2d-projection.js','city2d-orbit.js','city2d-cull.js','city2d-body.js','city2d-catalog.js','city2d-coachwork.js','city2d-incident.js','city2d-cab.js','city2d-network.js','city2d-towers.js','city2d-boulevard.js','city2d-footbridge-nav.js','city2d-corridors.js','city2d-streets.js','city2d-fleet.js','city2d-traffic-desk.js','city2d-road-camera.js','city2d-junction.js','city2d-traffic.js','city2d-ambient-motion.js','city2d-drive-ground.js','city2d-depot-bays.js','city2d-depot-aprons.js','city2d-depot-title.js','city2d-two-wheel.js','city2d-traffic-clock.js','city2d-auto-nav-progress.js','city2d-bus-ride-resume.js','city2d-physical-bus.js','city2d-federal-bus.js','city2d-campus-federal-bus.js','city2d-xuelin-bus.js','city2d-bus-continuation.js','city2d-apricot-civic-geometry.js','city2d-apricot-civic-bus.js','city2d-city-bus-certified.js','city2d-bus-schedule.js','city2d-bus-shared-timetable.js','city2d-apricot-short-bus.js','city2d-interlined-bus.js','city2d-regional-bus.js','city2d-northeast-civic-bus-specs.js','city2d-city-bus-southwest.js','city2d-city-bus-south.js','city2d-city-bus-west.js','city2d-city-bus-regional-gap.js','city2d-vehicles.js','city2d-vehicle-lights.js','city2d-pocket.js','city2d-map-hud.js','city2d-official-backpack.js','city2d-service.js','city2d-atlas.js','city2d-online.js','city2d-crowd.js','city2d-npc-activity.js','city2d-settlement-population.js','city2d-transit.js','city2d-journey-guide.js','city2d-destination-search.js','city2d-waypoint.js','city2d-society.js','city2d-formal-local-scene-render.js','city2d-formal-local-scene-overlay.js','city2d-committed-scene-density.js','city2d-stride-sync.js','city2d-super-walk.js','city2d-owner-equipment-refresh.js','city2d-personal-journal.js','city2d-jobs.js','city2d-territories.js','city-lab-engine.mjs'):
+     content = (site / name).read_text().replace('city-lab-engine.mjs','city2d-engine.mjs')
+     if name == 'open-world.html':
+diff --git a/tools/release507-through/verify-through-scoped.mjs b/tools/release507-through/verify-through-scoped.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..8801f30be5bd052d8392c40c3b17b0e390b52b65
+--- /dev/null
++++ b/tools/release507-through/verify-through-scoped.mjs
+@@ -0,0 +1,106 @@
++// Local public source fixture, isolated credentials and in-memory test data. All
++// clock advancement is synthetic; never send these requests to the real site.
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {pathToFileURL} from 'node:url';
++import {sandbox,guest} from '../../development/society/preview.mjs';
++import {create} from '../../development/society/model.mjs';
++import {newBlankPlayer} from '../../development/society/player-shape.mjs';
++import {writeState,readState} from '../../development/society/storage.mjs';
++const {world63OwnerEntry}=await import('../../development/society/world63-owner-entry.mjs');
++const assetRoot=new URL('../../site',import.meta.url).pathname;
++if(!process.env.CANDIDATE_PREVIOUS_TREE)throw Error('isolated original worktree required');
++const oldModule=await import(pathToFileURL(process.env.CANDIDATE_PREVIOUS_TREE+'/development/society/world63-owner-entry.mjs'));
++const oldApp=oldModule.world63OwnerEntry({}),app=world63OwnerEntry({});
++const {connections,terminals,ordinaryRailGate}=await import(pathToFileURL(assetRoot+'/city2d-hubs.js'));
++const {metro2Gate}=await import(pathToFileURL(assetRoot+'/city2d-corridors.js'));
++const {blockKey}=await import(pathToFileURL(assetRoot+'/city2d-grid.js'));
++const {railRunProfile,railPosition}=await import(pathToFileURL(assetRoot+'/city2d-rail-time.js'));
++const {railwayPassage,railwayElapsed,legacyRailArrival,railMotionProtocol}=await import(pathToFileURL(assetRoot+'/city2d-rail-resume.js'));
++assert.equal(process.env.CITY_NATIONAL,'1');
++const start=1700000000000;
++async function fixture(){
++ const env=sandbox(),{db,XILE_DB}=env;
++ assert.equal(db.prepare('PRAGMA database_list').get().file,'');
++ const actor=await guest(db,100),s=create(start);
++ const clock={worldMs:start,rate:1.5,paused:false,revision:3,offsetMinutes:480,protocol:railMotionProtocol,motionMs:33000000000};
++ Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',WORLD_CLOCK:{fetch:()=>Response.json(clock)}});
++ s.people[actor.id]={...newBlankPlayer(),cid:'isolated-rail507',generation:2};
++ XILE_DB.batch([XILE_DB.prepare("INSERT INTO society_receipts VALUES('','national-initial-world.formal.v1','initial-national-world',0,1,?)").bind(start),...writeState(XILE_DB,s,7)]);
++ const origin='https://rail507-proof.invalid',site=origin+'/api/world/world63/society';
++ const req=async(app,cmd)=>{
++  const res=await app.fetch(new Request(site,{headers:{origin,'Content-Type':'application/json','X-Xile-Map-Mode':'national-63',cookie:'__Host-xile_session='+actor.token},
++   ...(cmd?{method:'POST',body:JSON.stringify(cmd)}:{})}),env);
++  const data=await res.json();return {status:res.status,data};
++ };
++ const gate=(line,wrong=false,from=line.path[0])=>{
++  const terminal=terminals.find(t=>t.name===from&&t.mode==='高铁');
++  const g=line.mode==='普通铁路'?ordinaryRailGate:metro2Gate;
++  db.prepare('INSERT OR REPLACE INTO society_presence(actor,room,x,y,vehicle,seen,alias) VALUES(?,?,?,?,?,?,?)')
++   .run(actor.id,'metro-'+blockKey(terminal.i,terminal.j)+':1',wrong?g.x+80:g.x,g.y,0,Date.now(),'railfixture');
++ };
++ const move=motion=>{clock.worldMs+=Math.ceil((motion-clock.motionMs)*clock.rate);clock.motionMs=motion;};
++ return {db,env,req,gate,move,clock,actor};
++}
++
++const {expressLines,expressPlan,expressJourney,confirmedContinuation,dwellMs}=await import(pathToFileURL(assetRoot+'/city2d-rail-express.js'));
++const {expressDeparture}=await import(pathToFileURL(assetRoot+'/city2d-rail-timetable.js'));
++function cmd(op,extra={}){return {type:'railLife',op,request:crypto.randomUUID(),...extra}}
++const spine=expressLines[0];assert.equal(expressLines.length,1);assert.equal(spine.path.length,10);
++for(const service of ['G901','G902'])test(service+' exact clock, opt-in gate, all 9 legs and old account balance',async t=>{
++ const f=await fixture();t.after(()=>f.db.close());
++ const stops=service==='G901'?spine.path:[...spine.path].reverse(),plan=expressPlan(stops[0],stops.at(-1),service);
++ assert.equal(plan.legs.length,9);assert.equal(dwellMs,80000);
++ const first=plan.legs[0], run=expressDeparture(service,first.from,f.clock.motionMs);
++ f.move(Math.max(f.clock.motionMs,run.opens));
++ const board=(extra={})=>cmd('board',{line:first.line.name,from:first.from,to:first.to,service,terminal:plan.terminal,generation:2,departureId:run.id,useTimetable:false,...extra});
++ const disabled=await f.req(app);assert.equal(disabled.data.xl32Express,undefined);
++ f.gate(first.line,false,first.from);assert.equal((await f.req(app,board())).status,409);
++ f.env.XL32_RAIL='timetable-v1';
++ assert.equal((await f.req(app)).data.xl32Express,undefined);assert.equal((await f.req(app,board())).status,409);
++ for(const wrong of [{uid:'different',cid:'isolated-rail507',generation:2},{uid:f.actor.id,cid:'different',generation:2},{uid:f.actor.id,cid:'isolated-rail507',generation:3}]){
++  f.env.XL32_RAIL_PILOT_SCOPE=JSON.stringify(wrong);
++  assert.equal((await f.req(app)).data.xl32Express,undefined);
++  assert.equal((await f.req(app,board())).status,409);
++ }
++ f.env.XL32_RAIL_PILOT_SCOPE=JSON.stringify({uid:f.actor.id,cid:'isolated-rail507',generation:2});
++ assert.equal((await f.req(app)).data.xl32Express,true);
++ f.gate(first.line,true,first.from);assert.equal((await f.req(app,board())).status,409);
++ f.gate(first.line,false,first.from);assert.equal((await f.req(app,board({departureId:'invented'}))).status,409);
++ const accepted=await f.req(app,board());assert.equal(accepted.status,200,accepted.data.error);
++ const account=accepted.data.account.deposit;
++ let q=accepted.data.me.railJourney;assert.equal(q.departMotion,run.depart);assert.equal(q.express.departureId,run.id);
++ assert.ok(expressJourney(q,2));
++ delete f.env.XL32_RAIL;delete f.env.XL32_RAIL_PILOT_SCOPE;
++ assert.equal((await f.req(app)).data.xl32Express,undefined);
++ assert.equal((await f.req(app,cmd('onward',{journey:q.id,generation:2}))).status,409);
++ const stop=await f.req(app,cmd('requestStop',{journey:q.id,generation:2,stop:true}));assert.equal(stop.status,200,stop.data.error);assert.equal(stop.data.me.railJourney.stopRequested,true);
++ assert.equal((await f.req(app,cmd('requestStop',{journey:q.id,generation:2,stop:false}))).status,200);
++ for(let i=0;i<plan.legs.length;i++){
++   assert.equal(q.express.index,i);assert.equal(q.departMotion,run.depart+plan.legs[i].depart);
++   f.move(q.arriveMotion-1);
++   assert.equal((await f.req(app,cmd('arrive',{line:q.line,journey:q.id}))).status,409);
++   assert.equal((await f.req(app)).data.me.railJourney.id,q.id);
++   f.move(q.arriveMotion);
++   if(i+1<plan.legs.length){
++    const onward=cmd('onward',{journey:q.id,generation:2}),r=await f.req(app,onward);assert.equal(r.status,200,r.data.error);assert.ok(confirmedContinuation(q,r.data.me));assert.equal(r.data.account.deposit,account);
++    const replay=await f.req(app,onward);assert.equal(replay.status,200,replay.data.error);assert.equal(replay.data.me.railJourney.id,r.data.me.railJourney.id);
++    q=r.data.me.railJourney;
++   }else{
++    const r=await f.req(app,cmd('arrive',{line:q.line,journey:q.id}));assert.equal(r.status,200,r.data.error);assert.equal(r.data.me.railHistory[0].id,q.id);assert.equal(r.data.me.railHistory.filter(h=>h.express?.departureId===run.id).length,9);assert.equal(r.data.account.deposit,account);
++   }
++ }
++ console.log(service,{stops:stops.length,legs:plan.legs.length,durationSec:plan.duration/1000,account});
++});
++test('existing protected baseline ordinary single-leg ticket survives unchanged with through disabled',async t=>{
++ const f=await fixture();t.after(()=>f.db.close());
++ for(const name of ['G102','K102']){
++  const line=connections.find(q=>q.name===name);f.gate(line);
++  const r=await f.req(oldApp,cmd('board',{line:name,from:line.path[0],to:line.path[1]}));assert.equal(r.status,200,r.data.error);const q=r.data.me.railJourney;
++  f.move(q.departMotion+Math.floor((q.arriveMotion-q.departMotion)/2));
++  const next=(await f.req(app)).data.me.railJourney;assert.deepEqual(next,q);
++  assert.equal((await f.req(app,cmd('arrive',{line:name,journey:q.id}))).status,409);
++  f.move(q.arriveMotion);
++  const end=await f.req(app,cmd('arrive',{line:name,journey:q.id}));assert.equal(end.status,200,end.data.error);assert.equal(end.data.account.deposit,r.data.account.deposit);
++ }
++});
