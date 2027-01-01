@@ -1,0 +1,143 @@
+{
+  "sourceOnly": true,
+  "signedMap": false,
+  "mayActivate": false,
+  "authorizesWrite": false,
+  "actualCivilConstructionRights": null,
+  "actualOperatingService": null,
+  "actualTrainMovement": null,
+  "rows": [
+    {
+      "district": "YD-XL-03-D02",
+      "line": "xlr-through-4e85cc74efd285aa5217",
+      "depthM": 18,
+      "oldCover": 10.2,
+      "newCover": 19.799999999999997,
+      "offenders": [
+        {
+          "id": "xlb-yd-xl-03-town-0010-1v",
+          "type": "tower",
+          "levels": 18,
+          "requiredM": 19.799999999999997,
+          "actualDepth": 18,
+          "oldRect": [
+            7151573.5,
+            6448976,
+            544,
+            480
+          ],
+          "candidateRect": [
+            7148297.5,
+            6445376,
+            544,
+            480
+          ],
+          "oldPoint": [
+            7151845.5,
+            6448952
+          ],
+          "newPoint": [
+            7148569.5,
+            6445352
+          ],
+          "blockKey": "YD-XL-03/town/0010:67:8513,8956",
+          "oldGrid": [
+            8513,
+            8956,
+            3,
+            2,
+            0
+          ],
+          "newParts": [
+            [
+              8509,
+              8951,
+              4,
+              3,
+              0
+            ]
+          ],
+          "exampleTrack": [
+            [
+              7148746.598,
+              6445349.217
+            ],
+            [
+              7148562.278,
+              6445291.521
+            ]
+          ]
+        }
+      ],
+      "originalRunningTrackUnchanged": true,
+      "signingBlocked": true
+    },
+    {
+      "district": "YD-FY-01-D01",
+      "line": "xlr-local-xlb-yd-fy-01-main-0001-njx",
+      "depthM": 18,
+      "oldCover": 12.6,
+      "newCover": 22.799999999999997,
+      "offenders": [
+        {
+          "id": "xlb-yd-fy-01-main-0001-7g",
+          "type": "tower",
+          "levels": 23,
+          "requiredM": 22.799999999999997,
+          "actualDepth": 18,
+          "oldRect": [
+            10160343.5,
+            12830896,
+            592,
+            464
+          ],
+          "candidateRect": [
+            10178403.5,
+            12872656,
+            592,
+            464
+          ],
+          "oldPoint": [
+            10160639.5,
+            12830872
+          ],
+          "newPoint": [
+            10178699.5,
+            12872632
+          ],
+          "blockKey": "YD-FY-01/main/0001:266:12094,17820",
+          "oldGrid": [
+            12094,
+            17820,
+            3,
+            2,
+            0
+          ],
+          "newParts": [
+            [
+              12115,
+              17878,
+              4,
+              3,
+              0
+            ]
+          ],
+          "exampleTrack": [
+            [
+              10178967.958279636,
+              12872927.485883629
+            ],
+            [
+              10182666.810468983,
+              12870961.810148718
+            ]
+          ]
+        }
+      ],
+      "originalRunningTrackUnchanged": true,
+      "signingBlocked": true
+    }
+  ],
+  "digest": "eed1b0453cba24d85c2967e9fb90ea36f086217380dce27ce86ffbd5aed861c8",
+  "actualGeotechnicalPileEvidence": null
+}
