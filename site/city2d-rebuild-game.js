@@ -736,7 +736,15 @@ export async function prepareRebuildGame(binding) {
     if(nativeArrivalUI.painted&&[pendingParkNotice,'位置正在同步，仍可正常行走。'].includes(readout?.textContent))readout.hidden=true;
     nativeArrivalUI=null;
   }
-  function beginNativeAlight(p){
+  function beginNativeAlight(p,equipment=null){
+    if(equipment||session.nativeArrivalNotice?.()?.equipment){
+      if(!session.beginVehicleArrival?.(p,equipment))return false;
+      // Invalidate an older asynchronous read before the next frame. Its
+      // completion must not close or repaint this later observation.
+      away=true;
+      nativeArrivalUI={point:[...p],busy:false,attempts:0,started:performance.now(),next:0,painted:false};
+      return true;
+    }
     away=true;
     if(distance(p,session.street())<=.01&&!session.nativeArrivalNotice?.()?.ownerMarker){
       away=false;return false;

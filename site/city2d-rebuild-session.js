@@ -767,16 +767,45 @@ export async function openRebuildSession(binding) {
   let refusedHandoff=null,retriedHandoff=null;
   const nativeChunkSize=256;
   const nativeChunkKey=(journal,index)=>nativeArrivalKey+':'+journal+':'+index;
+  let nativeRaw=null,arrivalGeneration=0;
+  function nativeHeadCurrent(){
+    if(!nativeArrivalKey)return true;
+    try{return localStorage.getItem(nativeArrivalKey)===nativeRaw}
+    catch{return !nativeStored&&nativeRaw===null}
+  }
+  const priorRideKey=id=>nativeArrivalKey+':prior:'+id;
+  const rideId=id=>typeof id==='string'&&/^[a-f0-9-]{36}$/.test(id);
+  // Completed local segments are evidence, never walking legs between
+  // vehicles. Keep them out of the active tail and its owner matching.
+  function clearPriorRides(id){
+    const seen=new Set();
+    while(rideId(id)&&!seen.has(id)&&seen.size<64){
+      seen.add(id);
+      try{
+        const row=JSON.parse(localStorage.getItem(priorRideKey(id)));
+        if(row?.journal!==id||!Number.isSafeInteger(row.sealed)||row.sealed<0||
+           row.sealed>localTailPoints||row.sealed%nativeChunkSize)return;
+        for(let i=0;i<row.sealed/nativeChunkSize;i++)localStorage.removeItem(nativeChunkKey(id,i));
+        localStorage.removeItem(priorRideKey(id));id=row.priorRide;
+      }catch{return}
+    }
+  }
   function clearNativeChunks(){
     if(!nativeJournal)return;
     for(let i=0;i<nativeSealed/nativeChunkSize;i++)try{localStorage.removeItem(nativeChunkKey(nativeJournal,i))}catch{}
     nativeJournal=null;nativeSealed=0;
   }
   function storeNativePending(value){
+    const previous=nativePending;
     nativePending=value;
     if(!nativeArrivalKey)return;
     try{
-      if(!value){localStorage.removeItem(nativeArrivalKey);clearNativeChunks();nativeStored=false;return;}
+      // Do not let a late observer overwrite a newer ride in another tab.
+      if(localStorage.getItem(nativeArrivalKey)!==nativeRaw){nativeStored=false;return}
+      if(!value){
+        localStorage.removeItem(nativeArrivalKey);nativeRaw=null;
+        clearNativeChunks();clearPriorRides(previous?.priorRide);nativeStored=false;return;
+      }
       if(!nativeJournal)nativeJournal=crypto.randomUUID();
       const tail=value.tail??[];
       // Leave the last (possibly collinearly coalesced) vertex unsealed.
@@ -786,13 +815,19 @@ export async function openRebuildSession(binding) {
         localStorage.setItem(nativeChunkKey(nativeJournal,index),JSON.stringify(tail.slice(nativeSealed,nativeSealed+nativeChunkSize)));
         nativeSealed+=nativeChunkSize;
       }
-      localStorage.setItem(nativeArrivalKey,JSON.stringify({...value,journal:nativeJournal,sealed:nativeSealed,tail:tail.slice(nativeSealed)}));nativeStored=true;
+      const nextRaw=JSON.stringify({...value,journal:nativeJournal,sealed:nativeSealed,tail:tail.slice(nativeSealed)});
+      if(nextRaw!==nativeRaw){
+        if(localStorage.getItem(nativeArrivalKey)!==nativeRaw){nativeStored=false;return}
+        localStorage.setItem(nativeArrivalKey,nextRaw);nativeRaw=nextRaw;
+      }
+      nativeStored=true;
     }catch{nativeStored=false}
   }
   function restoreNativePending(){
     if(!nativeArrivalKey)return;
     try{
-      const r=JSON.parse(localStorage.getItem(nativeArrivalKey)??'null');
+      nativeRaw=localStorage.getItem(nativeArrivalKey);
+      const r=JSON.parse(nativeRaw??'null');
       if(!r||saved.scene!=='street'||!Number.isSafeInteger(r.seq)||r.seq>saved.seq||!point(r.base)||
          r.point!==null&&!point(r.point)||typeof r.sent!=='boolean'||typeof r.ownerMarker!=='boolean'||
          r.tail!==undefined&&(!Array.isArray(r.tail)||r.tail.length>localTailPoints||!r.tail.every(point))||
@@ -833,7 +868,37 @@ export async function openRebuildSession(binding) {
     storeNativePending({seq:sameBase?nativePending.seq:saved.seq,base:sameBase?nativePending.base:[...saved.point],point:observed,tail,
       latest:sameBase?(nativePending.latest??tail.at(-1)??observed):observed,
       ...sameBase&&nativePending.overflow?{overflow:true}:{},
+      ...sameBase&&nativePending.equipment?{equipment:nativePending.equipment}:{},
+      ...sameBase&&nativePending.priorRide?{priorRide:nativePending.priorRide}:{},
       ownerMarker:marker||!!(sameBase&&nativePending.ownerMarker),sent:sent||!!(sameBase&&nativePending.sent)});
+  }
+  function beginVehicleArrival(foot,vehicle){
+    if(!point(foot)||!nativeArrivalKey||fault||riding()||floor||metro.pose()||metro.pending()||
+       saved.scene!=='street'||sending||steps.length)return false;
+    const old=nativePending;
+    const confirmedPark=!vehicle&&old?.equipment&&old.seq<saved.seq&&confirmedLocalPark?.seq===saved.seq&&
+      same(confirmedLocalPark.point,saved.point)&&sameNativePoint(foot,saved.point);
+    if(old&&(old.ownerMarker||old.sent||!point(old.point)||
+       !confirmedPark&&(old.seq!==saved.seq||!same(old.base,saved.point))))return false;
+    // An earlier observation can still be awaiting an authenticated GET.
+    // Archive its head and leave its sealed chunks intact. Never replay a
+    // previous vehicle's path as the new walk, even for a very short ride.
+    let priorRide;
+    if(old){
+      if(!nativeStored||!nativeJournal)return false;
+      try{
+        const raw=localStorage.getItem(nativeArrivalKey),head=JSON.parse(raw);
+        if(raw!==nativeRaw||head?.journal!==nativeJournal||head.seq!==old.seq||!same(head.base,old.base)||!same(head.point,old.point)||
+           !same(head.latest??head.point,nativeArrivalVisual())||head.sent||head.ownerMarker)return false;
+        priorRide=nativeJournal;
+        localStorage.setItem(priorRideKey(priorRide),raw);
+      }catch{return false}
+      nativeJournal=null;nativeSealed=0;
+    }
+    arrivalGeneration++;refusedHandoff=retriedHandoff=null;
+    storeNativePending({seq:saved.seq,base:[...saved.point],point:[...foot],latest:[...foot],tail:[],
+      ownerMarker:false,sent:false,...vehicle?{equipment:{...vehicle}}:{},priorRide});
+    return true;
   }
   function beginNativeArrival(expected){
     if(fault||riding()||floor||metro.pose()||metro.pending()||saved.scene!=='street'||sending||steps.length||
@@ -1096,6 +1161,7 @@ export async function openRebuildSession(binding) {
       // A slow response must not monopolize the read-only recovery loop.
       let reply=null,timer;
       try{
+        if(first&&!nativeHeadCurrent())return false;
         const post=exchange('pose',{action:'handoff',pin,seq,points:[]},!!first);
         reply=first?await Promise.race([
           post,
@@ -1152,7 +1218,8 @@ export async function openRebuildSession(binding) {
     try{return await Promise.race([exchange('pose',null,false,controller.signal),timeout])}
     finally{clearTimeout(timer)}
   }
-  async function recoverNativeArrival(expected=null,first=null,stillCurrent=()=>true){
+  async function recoverNativeArrival(expected=null,first=null,viewCurrent=()=>true){
+    const generation=arrivalGeneration,stillCurrent=()=>generation===arrivalGeneration&&viewCurrent()&&nativeHeadCurrent();
     if(locked||fault||riding()||metro.pose()||metro.pending()||saved.scene!=='street'||
        sending||steps.length||!stillCurrent()||expected!==null&&!point(expected))return false;
     const before=saved;
@@ -1170,6 +1237,8 @@ export async function openRebuildSession(binding) {
       let snapshot=first??await automaticPositionRead(),p=bind(snapshot);
       if(!stillCurrent()||saved!==before)return false;
       if(snapshot.parkArrivalPending===true){
+        // An equipment stop cannot claim an ordinary registered-car marker.
+        if(nativePending?.equipment)return false;
         // The original handoff POST still belongs to its exact source
         // marker. A current later unrelated marker may never inherit an
         // earlier native gesture. An unknown POST is not re-sent here.
@@ -1181,7 +1250,9 @@ export async function openRebuildSession(binding) {
            globalThis.navigator?.onLine===false)return false;
         if(retry)retriedHandoff=before;
         refusedHandoff=null;
+        if(!stillCurrent())return false;
         rememberNativePending(expected,true,true);
+        if(!stillCurrent())return false;
         locked=false;
         const confirmed=await confirmRegisteredPark(null,snapshot);
         locked=true;
@@ -2458,7 +2529,7 @@ export async function openRebuildSession(binding) {
     return true;
   }
   return Object.freeze({
-    pin,map,world,scope,advance,ready,flush,mark,movementBackpressure,localMovementAllowed,timingAutomaticPending,timingOwnerCheck,holdStreetFoot,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,recoverNativeArrival,beginNativeArrival,nativeArrivalVisual,nativeArrivalCanWalk,nativeArrivalStored:()=>nativeStored,nativeArrivalNotice:()=>{const q=nativePending;return q?{...q,point:q.point&&[...q.point],base:[...q.base],get tail(){return (q.tail??[]).map(p=>[...p])}}:null},nativeHandoffGuard:2,nativeArrivalViewGuard:1,canRecoverMovement,recoverMovementFault,canRecoverBuilding,recoverBuildingFault,canRecoverLinkLanding,recoverLinkLandingFault,canRecoverMetroLanding,recoverMetroLandingFault,canRecoverMetroAlight,recoverMetroAlightFault,metroRideNotice:()=>metroRideNotice,canRecoverAirLanding,recoverAirLandingFault,guide:()=>guide,walkOnlyGuide:()=>!!guide&&guide===walkingDoor,
+    pin,map,world,scope,advance,ready,flush,mark,movementBackpressure,localMovementAllowed,timingAutomaticPending,timingOwnerCheck,holdStreetFoot,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,recoverNativeArrival,beginNativeArrival,beginVehicleArrival,nativeArrivalVisual,nativeArrivalCanWalk,nativeArrivalStored:()=>nativeStored,nativeArrivalNotice:()=>{const q=nativePending;return q?{...q,point:q.point&&[...q.point],base:[...q.base],get tail(){return (q.tail??[]).map(p=>[...p])}}:null},nativeHandoffGuard:2,nativeArrivalViewGuard:1,canRecoverMovement,recoverMovementFault,canRecoverBuilding,recoverBuildingFault,canRecoverLinkLanding,recoverLinkLandingFault,canRecoverMetroLanding,recoverMetroLandingFault,canRecoverMetroAlight,recoverMetroAlightFault,metroRideNotice:()=>metroRideNotice,canRecoverAirLanding,recoverAirLandingFault,guide:()=>guide,walkOnlyGuide:()=>!!guide&&guide===walkingDoor,
     travel,linkRecoveryPending:()=>linkWriteUnknown,journey:kind=>transfers[kind],
     async claimWage(receipt){
       if(locked||fault||!await flush())return false;
