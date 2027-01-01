@@ -393,3 +393,7 @@ CITY_NATIONAL=1 node --test --test-isolation=none test/{driving,route,region,cha
 ## RT-01/04/05 · 按站长要求上传未测试草稿
 
 原样保留 src/action-input.mjs 客户端动作输入草稿。尚未接入正式入口、联调或测试。此前复测不含该文件。开发继续暂停。
+
+## 追加本地练习构建与测试档案
+
+[离线复现材料](evidence/offline-replay/README.md)含地图构建、依赖锁、脱敏日志及原始测量。仅归档，未重启长测，开发仍暂停。
