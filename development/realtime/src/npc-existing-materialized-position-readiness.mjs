@@ -30,6 +30,20 @@ export const existingMaterializedPositionFinalFenceSQL=`SELECT 1 ok
  SELECT 1 FROM society_pop_append_tranche_activations v JOIN society_pop_append_tranche_scope t ON t.tranche_id=v.tranche_id
  WHERE v.activation_id=?13 AND v.approval_id=?12 AND v.tranche_id=?14 AND v.epoch_id=m.epoch_id AND v.epoch_at=m.epoch_at AND t.c38_manifest_id=c.manifest_id
  AND v.world_version<=w.version AND t.old_range_plan_hash=p.plan_hash AND NOT EXISTS(SELECT 1 FROM society_pop_append_tranche_revocations z WHERE z.approval_id=v.approval_id OR z.tranche_id=v.tranche_id))))`;
+// The original observer's exact current player head and immutable receipt,
+// independently re-fenced in the same snapshot as the selected NPC's head.
+// No new viewer query, arbitrary user, or authority beyond the existing scope.
+export const exactExistingMaterializedObserverFenceSQL=`SELECT 1 ok
+ FROM world63_formal_motion_heads h JOIN world63_formal_motion_receipts r
+ ON (r.epoch_id,r.epoch_at,r.subject_kind,r.subject_key,r.cid,r.generation,r.request_id,r.expected_seq+1,r.x,r.y,r.topology_hash,r.world_ms,r.real_ms,r.world_version)=(h.epoch_id,h.epoch_at,h.subject_kind,h.subject_key,h.cid,h.generation,h.last_request,h.seq,h.x,h.y,h.topology_hash,h.world_ms,h.real_ms,h.world_version)
+ JOIN users u ON u.id=h.subject_key JOIN society_entities e ON e.kind='people' AND e.entity_id=u.id
+ WHERE h.epoch_id=?1 AND h.epoch_at=?2 AND h.subject_kind='player' AND h.subject_key=?3 AND h.cid=?4 AND h.generation=?5 AND h.seq=?6 AND h.last_request=?7 AND h.topology_hash=?8 AND h.x=?9 AND h.y=?10
+ AND json_extract(e.body,'$.cid')=h.cid AND json_extract(e.body,'$.generation')=h.generation
+ AND COALESCE(json_extract(e.body,'$.suspended'),0)=0 AND COALESCE(json_extract(e.body,'$.deceased'),0)=0 AND COALESCE(json_extract(e.body,'$.lifeStatus'),'')<>'deceased'
+ AND COALESCE(json_extract(e.body,'$.incident.stage'),'') NOT IN ('dead','driving','intercept')
+ AND COALESCE(json_extract(e.body,'$.armory.case.stage'),'') NOT IN ('custody','criminalHold','sentence')
+ AND COALESCE(json_extract(e.body,'$.tram'),0)=0 AND COALESCE(json_extract(e.body,'$.railJourney'),0)=0
+ AND length(r.payload_hash)=64 AND r.payload_hash NOT GLOB '*[^0-9a-f]*'`;
 const headFields=['cid','generation','seq','lastRequest','topologyHash','x','y','realMs','worldMs','worldVersion','kind','receiptHash'];
 const output=(ok,code,flags={})=>Object.freeze({ok,code,source:'existing-materialized-original-position-readiness-v1',readOnly:true,writes:0,authorizesAnyWrite:false,authorizesPlacement:false,authorizesMovement:false,authorizesAttendance:false,authorizesAssets:false,actualPresence:false,publicPresenceAuthority:false,requiresSeparateMotionGrant:true,...flags});
 
@@ -63,7 +77,7 @@ export function createExistingMaterializedPositionReadiness({loadOriginalScene,l
    const url=new URL(request.url),scope=C.readOriginalScope(env);
    if(!scope||url.pathname!==path||url.search||request.headers.get('X-Xile-Map-Mode')!=='national-63'||await authorize(request,env)!==scope.uid)return output(false,'original-approved-target-or-session-required');
    const [scene,motion]=await Promise.all([loadOriginalScene(),loadOriginalEncounter()]);
-   if(typeof scene?.readFormalMotionContext!=='function'||typeof scene.formalMotionContextAuthority!=='symbol'||typeof motion?.readVerifiedFormalObserver!=='function'||typeof motion?.readFormalScenePosition!=='function'||typeof motion?.readHistoricalGeneratedSceneStatus!=='function'||typeof motion.formalMotionEncounterAuthority!=='symbol')return output(false,'original-owner-capability-unavailable');
+   if(typeof scene?.readFormalMotionContext!=='function'||typeof scene.formalMotionContextAuthority!=='symbol'||typeof scene.staticMotionReleaseRuntime?.contextFence!=='function'||typeof motion?.readVerifiedFormalObserver!=='function'||typeof motion?.readFormalScenePosition!=='function'||typeof motion?.readHistoricalGeneratedSceneStatus!=='function'||typeof motion.formalMotionEncounterAuthority!=='symbol')return output(false,'original-owner-capability-unavailable');
    const db=env.XILE_DB,ctx=async()=>scene.readFormalMotionContext(env,scope.uid,await readAuthority(env,scope.uid),scene.formalMotionContextAuthority),
     observer=c=>motion.readVerifiedFormalObserver(db,scope.uid,c,motion.formalMotionEncounterAuthority,true),
     head=()=>db.prepare(existingFormalTargetHeadSQL).bind(scope.epochId,scope.epochAt,scope.targetOrdinal).first(),
@@ -98,13 +112,19 @@ export function createExistingMaterializedPositionReadiness({loadOriginalScene,l
    }
    const final=await ctx();
    if(env.XILE_DB!==db||!C.scopeSame(scope,C.readOriginalScope(env))||!C.frameValid(final,scope,now())||!C.frameSame(b,final)||await authorize(request,env)!==scope.uid)return output(false,'original-frame-or-session-changed');
+   // Use the original released-map geometry/revision predicate, not a copied
+   // approximation. v2 active release is mandatory for this advisory.
+   const mapFence=scene.staticMotionReleaseRuntime.contextFence(final);
+   if(final.staticMotionFence?.phase!=='active'||typeof mapFence?.sql!=='string'||!Array.isArray(mapFence.bind))return output(false,'original-active-map-fence-unavailable');
    const rows=await db.batch([
     db.prepare(existingMaterializedPositionFinalFenceSQL).bind(i.epochId,i.epochAt,i.ordinal,i.cid,i.overlayRevision,final.worldVersion,final.processedMs,i.baseRangePlanHash,i.manifestId,i.originDistrict,i.admissionSource,i.rangeApprovalId,i.activationId,i.trancheId),
-    db.prepare(existingFormalTargetHeadSQL).bind(scope.epochId,scope.epochAt,scope.targetOrdinal)]);
-   if(env.XILE_DB!==db||!C.scopeSame(scope,C.readOriginalScope(env))||!Array.isArray(rows)||rows.length!==2||rows.some(r=>r?.success===false)||rows[0]?.results?.length!==1||rows[0].results[0].ok!==1||!Array.isArray(rows[1]?.results)||rows[1].results.length>1)return output(false,'existing-materialized-final-fence-changed');
+    db.prepare(existingFormalTargetHeadSQL).bind(scope.epochId,scope.epochAt,scope.targetOrdinal),
+    db.prepare(exactExistingMaterializedObserverFenceSQL).bind(scope.epochId,scope.epochAt,scope.uid,obs2.actorCid,obs2.actorGeneration,obs2.receiptRevision,obs2.receiptId,obs2.topologyHash,...obs2.position),
+    db.prepare('SELECT 1 ok WHERE '+mapFence.sql).bind(...mapFence.bind)]);
+   if(env.XILE_DB!==db||!C.scopeSame(scope,C.readOriginalScope(env))||!Array.isArray(rows)||rows.length!==4||rows.some(r=>r?.success===false)||[0,2,3].some(i=>rows[i]?.results?.length!==1||rows[i].results[0].ok!==1)||!Array.isArray(rows[1]?.results)||rows[1].results.length>1)return output(false,'existing-materialized-final-fence-changed');
    const last=rows[1].results[0];
    if(h?!eq(h,last,headFields):!!last)return output(false,'existing-head-changed');
-   return output(true,mode,{materializedIdentityVerified:true,existingPositionVerified:mode==='existing-authoritative-position-reusable'||mode==='existing-authoritative-position-outside-observer-viewport',originalObserverViewportMatched:mode==='existing-authoritative-position-reusable',historicalPositionVerified:mode==='existing-historical-position-reverification-required',requiresOriginalStaticReverification:mode==='existing-historical-position-reverification-required',requiresSeparateMaterializedPositionOwner:mode==='materialized-position-owner-required',mayRequestNewAnchor:false});
+   return output(true,mode,{materializedIdentityVerified:true,existingPositionVerified:mode==='existing-authoritative-position-reusable'||mode==='existing-authoritative-position-outside-observer-viewport',originalObserverViewportMatched:mode==='existing-authoritative-position-reusable',observerAndActiveMapVerifiedAtReadBatch:true,historicalPositionVerified:mode==='existing-historical-position-reverification-required',requiresOriginalStaticReverification:mode==='existing-historical-position-reverification-required',requiresSeparateMaterializedPositionOwner:mode==='materialized-position-owner-required',mayRequestNewAnchor:false});
   }catch{return output(false,'existing-materialized-position-source-unavailable')}
  }});
 }
