@@ -1,0 +1,32 @@
+{
+  "ok": true,
+  "basePin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-01d8bea03c29def0a16893cb",
+    "manifestDigest": "b73f9d63ed56aed95120d67af80feac98b07ecffae19fcb1182c412a82027cb9"
+  },
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-abaac880d253f4eb34be3271",
+    "manifestDigest": "83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee"
+  },
+  "ledgerDigest": "7c5455f01f215f3042b4f8eb186d68c88cc67795860b7a035d71b6b6338c1436",
+  "districts": 296,
+  "doors": 4936772,
+  "oldDoors": 79582,
+  "newDoors": 4857190,
+  "blocks": 664597,
+  "anchors": 16629,
+  "retiredParking": 0,
+  "retiredParkingDigest": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+  "writes": 0,
+  "authorizesWrite": false
+}

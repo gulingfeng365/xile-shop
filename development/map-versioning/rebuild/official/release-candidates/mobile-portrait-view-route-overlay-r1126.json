@@ -1,0 +1,23 @@
+{
+  "kind": "official-map-mobile-portrait-view-route-overlay",
+  "status": "candidate",
+  "worker": "xile-world63-official",
+  "member": "world63-map296-entry.mjs",
+  "baselineVersion": "c0cb94ab-8f8c-4698-9931-1e50f53d5e74",
+  "baselineDeployment": "f7645a47-20e8-4f0f-bfee-67568940a922",
+  "mapRevision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+  "asset": "city2d-rebuild.css",
+  "before": "dfa5a2a3fea5d78c6e73c21e228a68dea906ac6c2ffec35b15242630fddc52fe",
+  "after": "4b1562a8a688f4eb005ce8bdf16c1c72c366f8d1614625a02214373b33e07689",
+  "reverse": "dfa5a2a3fea5d78c6e73c21e228a68dea906ac6c2ffec35b15242630fddc52fe",
+  "edits": [
+    {
+      "before": "  #xlMapInformation{font-size:12px;max-width:calc(100% - 12px)}\n}\n@media (orientation:landscape) and (max-height:500px){\n",
+      "after": "  #xlMapInformation{font-size:12px;max-width:calc(100% - 12px)}\n}\n/* Keep the ordinary portrait camera tray reachable while it is open. */\n@media (pointer:coarse) and (orientation:portrait) and (max-width:680px){\n  .frame:not([data-map-presentation]):not(:fullscreen) .world[data-map-scene=street][data-view-tools-open]:not(:fullscreen) > #xlMapChoices{\n    visibility:hidden;\n    pointer-events:none;\n  }\n}\n@media (orientation:landscape) and (max-height:500px){\n"
+    }
+  ],
+  "officialEvidence": {
+    "before": "At 390 × 844, an ordinary mobile account with a saved walking destination opened View. The center of the orbit and fade controls hit xlMapConnection instead. The exact released desktop and mobile landscape fade flow passed. Native portrait fullscreen has a separate street-sign and View-button overlap.",
+    "acceptance": "Open and close View on an ordinary portrait with a saved route. With View open, tap each camera control and verify the map and other controls stay in place. Close View and verify the same signed route controls are reachable again and the old route retained its state."
+  }
+}

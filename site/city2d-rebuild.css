@@ -1,0 +1,431 @@
+/* Shared /open-world viewport. Keep input, focus and exit controls above
+   the same canvas when a passenger or an indoor camera owns the scene. */
+.world[data-map-scene] :is(#xlMapControls,#xlMapInformation,#xlMapChoices){
+  position:absolute;z-index:10;left:50%;transform:translateX(-50%);
+  width:max-content;max-width:calc(100% - 20px);line-height:1.35;
+  box-shadow:0 3px 16px #142f3033;border-radius:16px;
+}
+.world[data-map-scene] :is(#xlMapControls,#xlMapInformation,#xlMapChoices)[hidden]{display:none!important}
+#xlMapChoices,#xlMapInformation{top:max(12px,env(safe-area-inset-top));font-weight:700}
+#xlMapChoices{display:flex;gap:5px;justify-content:center;align-items:center;flex-wrap:wrap;
+  max-width:min(58%,640px);box-shadow:none}
+#xlMapChoices [hidden]{display:none!important}
+#xlMapLines,#xlMapStops{height:auto;min-height:40px;max-width:100%;border:1px solid #234f4638;
+  font:inherit;font-weight:700;color:#103e35;background:#f5faed;border-radius:10px;padding:7px 10px}
+#xlMapChoices button{max-width:100%;height:auto;white-space:normal;border-radius:14px;color:#164137;background:#fff8e4;border:1px solid #234f4640;min-height:40px;padding:8px 16px}
+#xlMapChoices #xlMapConnection{background:#164137;color:#fff9e8}
+#xlMapChoices button:hover{background:#ffe4a1}
+#xlMapInformation{padding:9px 16px;background:#143e38ec;color:#ffe8b2;text-align:center;pointer-events:none}
+#xlMapControls{bottom:max(12px,env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;
+  flex-wrap:wrap;gap:5px;padding:5px;background:#123f39f2}
+#xlMapControls:empty{display:none}
+.world:is([data-map-scene=air],[data-map-scene=link],[data-map-scene=metro]) #xlMapControls{max-height:40%;overflow-y:auto;overscroll-behavior:contain}
+#xlMapControls button{padding:8px 14px;min-height:40px;max-width:100%;height:auto;
+  color:#143e37;background:#fff9e8;border-radius:12px;font-weight:700;white-space:normal}
+#xlMapControls button:first-child{background:#f7cc69}
+#xlMapControls button[data-map-action=recommended]{background:#f7cc69}
+#xlMapControls button:disabled{background:#cad6c9;color:#476760;opacity:1}
+#xlFloorEye{display:block;position:absolute;inset:0;z-index:2;width:100%;height:100%;touch-action:none}
+.world:is([data-map-scene=floor],:is([data-map-scene=air],[data-map-scene=link],[data-map-scene=metro])) :is(#tools,#pin,#orbit,#wallet,#world63Condition,#viewToolsToggle,#zoom,#thumb,#formalSceneStatus,#meet,#walkingWith,#streetActions,#breath,#useItem,#combatFire),
+.world:is([data-map-scene=air],[data-map-scene=link],[data-map-scene=metro]) #stick,
+main:has(.world:is([data-map-scene=air],[data-map-scene=link],[data-map-scene=metro])) #play .act > #action,
+main:has(.world:is(:is([data-map-scene=air],[data-map-scene=link],[data-map-scene=metro]),[data-map-scene=floor])) :is(.directions,#routeCard){display:none!important}
+.world[data-map-scene=floor] #stick{z-index:11}
+@media (max-width:760px),(max-height:500px){
+  .world[data-map-scene=street] #xlMapChoices{
+    top:94px;left:10px;transform:none;max-width:calc(100% - 20px);justify-content:flex-start;
+  }
+  .world[data-map-scene=street]:has(>#task:not([hidden]),>#bearing:not([hidden]):not([data-walking])) #xlMapChoices{top:158px}
+  .world[data-map-scene=street]:has(>#bearing[data-walking]:not([hidden])) #xlMapChoices{top:110px}
+  #xlMapChoices button{
+    font-size:12px;padding:6px 10px;min-height:36px;
+  }
+  .world[data-map-scene=floor] #xlMapControls{left:auto;right:8px;transform:none;max-width:calc(100% - 146px)}
+  #xlMapControls button{min-height:36px;font-size:12px;padding:6px 10px}
+  #xlMapLines,#xlMapStops{min-height:36px;font-size:13px;padding:6px 8px}
+  #xlMapInformation{font-size:12px;max-width:calc(100% - 12px)}
+}
+/* Keep the ordinary portrait camera tray reachable while it is open. */
+@media (pointer:coarse) and (orientation:portrait) and (max-width:680px){
+  .frame:not([data-map-presentation]):not(:fullscreen) .world[data-map-scene=street][data-view-tools-open]:not(:fullscreen) > #xlMapChoices{
+    visibility:hidden;
+    pointer-events:none;
+  }
+}
+@media (orientation:landscape) and (max-height:500px){
+  .world[data-map-scene=street] #xlMapChoices:not([hidden]){
+    left:auto;right:74px;top:8px;max-width:calc(100% - 280px);justify-content:flex-end
+  }
+}
+
+/* Station passenger information and the measured underground yard. */
+#xlMapControls button[data-map-action=line-panel]{color:#e1fff2;background:#235f57;border:1px solid #99d4b8}
+#xlMapControls button[data-map-action^="transfer:"]{color:#153934;background:#a3e5cf}
+#xlMapControls button[data-map-action^="transfer:"]:disabled{background:#bed4ca}
+#xlRailPanel{box-sizing:border-box;position:fixed;inset:0;width:min(560px,95vw);max-width:95vw;
+  max-height:min(780px,91dvh);padding:0;margin:auto;color:#123d36;background:#f9f8ef;
+  border:none;border-radius:22px;box-shadow:0 20px 82px #08211ed4;overflow:hidden;
+  font:15px/1.45 system-ui,sans-serif;text-align:left;letter-spacing:0;isolation:isolate}
+#xlRailPanel[open]{display:flex;flex-direction:column}
+#xlRailPanel::backdrop{background:#001d1caa;backdrop-filter:blur(5px)}
+#xlRailPanel *{box-sizing:border-box;touch-action:manipulation}
+#xlRailPanel :is(button,select){position:static;width:auto;margin:0;min-height:40px;max-width:100%;
+  height:auto;border:1px solid #23514838;background:#fcfbf3;color:#174941;padding:8px 14px;border-radius:12px;
+  font:700 14px/1.3 system-ui,sans-serif;box-shadow:none;white-space:normal}
+#xlRailPanel button:hover{filter:brightness(.95)}
+#xlRailPanel :focus-visible{outline:3px solid #eda43f;outline-offset:1px}
+#xlRailPanel .xlRailHead{display:flex;align-items:center;gap:12px;justify-content:space-between;
+  padding:16px 20px 12px;background:#104840;color:#fffcf0;flex-shrink:0}
+#xlRailPanel h2{color:inherit;font-size:clamp(16px,4.5vw,21px);line-height:1.3;font-weight:800;
+  text-align:left;letter-spacing:.015em;margin:0;overflow-wrap:anywhere}
+#xlRailPanel .xlRailClose{color:#fffcec;border-color:#d0e6c95c;flex:none;background:#17574e}
+#xlRailPanel .xlRailTabs{display:flex;gap:5px;padding:0 18px 14px;background:#104840;flex:none}
+#xlRailPanel .xlRailTabs button{background:transparent;color:#d7f5e5;border:0}
+#xlRailPanel .xlRailTabs button[aria-pressed=true]{background:#fed581;color:#1a443e}
+#xlRailPanel .xlRailBody{padding:16px 20px 18px;overflow-y:auto;overscroll-behavior:contain;
+  min-height:0;scrollbar-width:thin;scrollbar-color:#699b88 transparent;touch-action:pan-y}
+#xlRailPanel .xlRailNumbers{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;
+  border-bottom:1px solid #cdded0;padding:2px 0 14px;margin-bottom:6px}
+#xlRailPanel .xlRailNumbers b{display:block;font-size:15px;font-variant-numeric:tabular-nums;line-height:1.35}
+#xlRailPanel small{display:block;color:#53746b;margin-top:4px;line-height:1.5;font-size:12px}
+#xlRailPanel small.xlRailDetails{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:5px}
+#xlRailPanel .xlRailDetails span{white-space:nowrap}
+#xlRailPanel .xlRailDetails span+span::before{content:"·";margin-right:5px}
+#xlRailPanel .xlRailStops{margin:0;padding:0;list-style:none}
+#xlRailPanel .xlRailStops li{position:relative;display:grid;grid-template-columns:28px 1fr auto;align-items:center;
+  gap:12px;padding:12px 0;line-height:1.45;font-size:15px}
+#xlRailPanel .xlRailStops li:not(:last-child)::after{content:"";position:absolute;top:50%;left:12px;
+  width:4px;height:100%;background:#38a184}
+#xlRailPanel .xlRailRound{position:relative;z-index:1;display:grid;place-items:center;width:28px;height:28px;
+  border-radius:50%;border:2px solid #179172;background:#fffdf3;color:#11654d;font-size:12px;font-weight:800}
+#xlRailPanel [data-here] .xlRailRound{background:#145f50;color:#fff;border-color:#184f44}
+#xlRailPanel [data-selected] .xlRailRound{background:#ffd579;border-color:#bb7e1e;color:#643e09}
+#xlRailPanel .xlRailBadge{display:inline-block;padding:2px 6px;font-size:11px;background:#dbeade;
+  color:#1a6749;font-weight:700;margin-left:6px;border-radius:5px;vertical-align:middle}
+#xlRailPanel .xlRailLink{font-size:13px;color:#975015;font-weight:700;margin-top:4px;overflow-wrap:anywhere}
+#xlRailPanel .xlRailSet{font-size:13px;padding:8px 12px}
+#xlRailPanel .xlRailCanvas{display:block;position:static;width:100%;height:clamp(175px,30dvh,275px);
+  max-width:none;border-radius:14px;background:#0a3332;cursor:auto;transform:none;touch-action:pan-y}
+#xlRailPanel .xlRailTools{display:flex;align-items:stretch;gap:10px;margin:14px 0 6px}
+#xlRailPanel .xlRailTools select{min-width:0;flex:1}
+#xlRailPanel .xlRailPlay{background:#175749;color:#fffcec;flex:none}
+#xlRailPanel input[type=range]{display:block;width:100%;accent-color:#11715a;touch-action:none;
+  min-height:34px;margin:0;position:static}
+#xlRailPanel .xlRailYardName{margin:10px 0;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#xlRailPanel .xlRailWalk{font-size:13px;flex:none;padding:7px 11px}
+#xlRailPanel .xlRailWalk[aria-pressed=true]{background:#fed581;color:#1a443e}
+@media(max-width:540px){
+  #xlRailPanel .xlRailNumbers{grid-template-columns:1fr 1fr}
+  #xlRailPanel .xlRailBody{padding:14px}
+  #xlRailPanel .xlRailStops li{gap:8px}
+  #xlMapControls{max-height:40dvh;overflow-y:auto;overscroll-behavior:contain}
+  #xlMapControls button{padding:7px 11px;font-size:14px}
+}
+/* The street sign is also a touch target. Leave the owner's location,
+   controls, status bar, nearby gate and bearing overlay unobscured. */
+.world[data-map-scene] .xl-sign{
+ position:absolute;z-index:9;top:10px;right:212px;max-width:min(26%,230px);
+ display:flex;gap:8px;align-items:center;padding:0 12px;height:42px;min-height:0;
+ color:#fefbee;border:1px solid #cbe7dc;box-shadow:0 2px 5px #18383b30;
+ border-radius:12px;background:#14524c;font-weight:700;font-size:14px;line-height:1.2;white-space:nowrap}
+.world .xl-sign:hover,.world .xl-sign:focus-visible{background:#0b413e}
+.world .xl-sign[hidden],.world:not([data-map-scene=street]) .xl-sign{display:none!important}
+.xl-sign-title{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.xl-sign-end{font-size:20px;color:#ffdc8d}
+.xl-compass{width:16px;height:16px;flex:none;background:#f8d07c;clip-path:polygon(0 3%,100% 43%,61% 56%,43% 100%);transform:rotate(90deg)}
+@media(max-width:1000px){
+ .world[data-map-scene] .xl-sign{right:76px;max-width:24vw;gap:5px}
+}
+@media(max-width:760px){
+ .world[data-map-scene] .xl-sign{right:66px;max-width:min(35vw,156px);padding:0 9px;gap:6px;font-size:12px}
+ .world[data-map-scene=street] #pin{max-width:calc(63% - 77px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media(max-width:355px){.world[data-map-scene] .xl-sign{max-width:104px}.xl-sign .xl-sign-end{display:none}}
+@media (pointer:coarse) and (orientation:portrait) and (min-width:320px) and (min-height:480px) and (max-width:680px){
+ /* The fullscreen frame already pads the map for the device safe area.
+    Reserve a 44px sign directly below the 44px Exit control. */
+ .frame[data-map-presentation=native]:fullscreen > main > .world[data-map-scene=street]{
+  --native-street-sign-top:54px;
+  --native-street-sign-height:44px;
+ }
+ .frame[data-map-presentation=native]:fullscreen > main > .world[data-map-scene=street]:not(.eye-level,.flying,.onHighway,.riding,.combat-armed):not(:has(> #game:is([data-car="true"],[data-passenger]),> :is(#task,#walkingWith):not([hidden]))) > #xlStreetSign{
+  top:var(--native-street-sign-top);right:8px;height:var(--native-street-sign-height);
+ }
+ /* Active walking has its own lower choices row; keep that row in place. */
+ .frame[data-map-presentation=native]:fullscreen > main > .world[data-map-scene=street]:not(.eye-level,.flying,.onHighway,.riding,.combat-armed):not(:has(> #game:is([data-car="true"],[data-passenger]),> :is(#task,#walkingWith,#bearing):not([hidden]))):has(> #xlStreetSign:not([hidden])) > #xlMapChoices{
+  top:calc(var(--native-street-sign-top) + var(--native-street-sign-height) + 2px);
+ }
+ .frame[data-map-presentation=native]:fullscreen > main > .world[data-map-scene=street][data-view-tools-open]:not(.eye-level,.flying,.onHighway,.riding,.combat-armed):not(:has(> #game:is([data-car="true"],[data-passenger]),> :is(#task,#walkingWith):not([hidden]))) > :is(#xlStreetSign,#xlMapChoices){
+  visibility:hidden;pointer-events:none;
+ }
+ @media (max-width:355px){
+  .frame[data-map-presentation=native]:fullscreen > main > .world[data-map-scene=street][data-view-tools-open]:not(.eye-level,.flying,.onHighway,.riding,.combat-armed):not(:has(> #game:is([data-car="true"],[data-passenger]),> :is(#task,#walkingWith):not([hidden]))) > #zoom{
+   right:12px;
+  }
+ }
+ /* A direction marker and the role readout use the first two rows.
+    Leave both at their existing positions and place View below them. */
+ .frame[data-map-presentation=native]:fullscreen > main > .world[data-map-scene=street][data-view-tools-open]:not(.eye-level,.flying,.onHighway,.riding,.combat-armed):has(> #bearing:not([hidden],[data-walking])):not(:has(> #game:is([data-car="true"],[data-passenger]),> :is(#task,#walkingWith,#streetActions,#detentionBanner):not([hidden])))::after{
+  top:152px;
+ }
+ .frame[data-map-presentation=native]:fullscreen > main > .world[data-map-scene=street][data-view-tools-open]:not(.eye-level,.flying,.onHighway,.riding,.combat-armed):has(> #bearing:not([hidden],[data-walking])):not(:has(> #game:is([data-car="true"],[data-passenger]),> :is(#task,#walkingWith,#streetActions,#detentionBanner):not([hidden]))) > #zoom{
+  top:154px;
+ }
+ .frame[data-map-presentation=native]:fullscreen > main > .world[data-map-scene=street][data-view-tools-open]:not(.eye-level,.flying,.onHighway,.riding,.combat-armed):has(> #bearing:not([hidden],[data-walking])):not(:has(> #game:is([data-car="true"],[data-passenger]),> :is(#task,#walkingWith,#streetActions,#detentionBanner):not([hidden]))) > #orbit:not([hidden]){
+  top:200px;
+ }
+}
+#xlCityGuide{
+ box-sizing:border-box;color:#143b39;background:#f7f6ec;position:fixed;inset:0;margin:auto;
+ width:min(calc(100vw - 22px),506px);max-width:100%;padding:0;max-height:min(88dvh,714px);
+ overscroll-behavior:contain;border:0;border-radius:21px;box-shadow:0 24px 56px #122b3470;
+ text-align:left;font-size:15px;line-height:1.46;touch-action:pan-y;overflow:auto}
+#xlCityGuide::backdrop{background:#102f33a3;backdrop-filter:blur(3px)}
+#xlCityGuide .xl-header{width:auto;margin:0;padding:15px 18px 5px 20px;display:flex;align-items:center;
+ justify-content:space-between;position:static;background:#164943;color:#fff8e3;height:auto;border:0}
+#xlCityGuide h2{font-size:20px;font-weight:750;letter-spacing:.05em;margin:0;color:inherit}
+#xlCityGuide :is(button,input,select,.xl-destination){
+ display:flex;align-items:center;font:inherit;font-weight:650;box-sizing:border-box;margin:0;
+ min-height:40px;max-width:100%;border:1px solid transparent;height:auto;border-radius:11px;
+ background:#fffdf4;color:#173f38;white-space:normal;text-align:left;text-decoration:none;padding:7px 12px}
+#xlCityGuide :is(input,select):focus-visible,#xlCityGuide :is(button,a):focus-visible{outline:3px solid #418f77;outline-offset:1px}
+#xlCityGuide :is(button,a):hover{background:#fff1c6}
+#xlCityGuide .xl-close{font-size:25px;width:40px;height:40px;justify-content:center;
+ padding:0;border-radius:50%;background:#245f57;color:white}
+#xlCityGuide .xl-where{padding:0 20px 18px;line-height:1.45;font-size:14px;color:#e7cc86;background:#164943}
+#xlCityGuide .xl-panes{display:grid;grid-template-columns:repeat(4,1fr);margin:14px 18px 0;
+ gap:4px;background:#e2eae0;padding:4px;border-radius:14px}
+#xlCityGuide .xl-panes button{justify-content:center;background:none;font-size:14px;min-width:0;padding:0}
+#xlCityGuide .xl-panes button[aria-pressed=true]{background:#fffdf4;box-shadow:0 2px 6px #143b3921}
+#xlCityGuide .xl-body{padding:16px 18px 20px}
+#xlCityGuide .xl-lookup,#xlCityGuide .xl-tariff-row{display:flex;align-items:center;gap:8px;margin:0}
+#xlCityGuide .xl-lookup{display:grid;grid-template-columns:minmax(0,1fr) auto}
+#xlCityGuide .xl-lookup input{box-sizing:border-box;width:100%}
+#xlCityGuide .xl-lookup .xl-search,#xlCityGuide .xl-chips .xl-chip{width:auto;flex:0 0 auto}
+#xlCityGuide input,#xlCityGuide select{flex:1;min-width:0;border-color:#bccac2;font-size:16px;min-height:44px;font-weight:500}
+#xlCityGuide select{display:block;flex:1.6}
+#xlCityGuide .xl-search{min-height:44px;color:#153938;background:#f9cd70;font-size:15px;font-weight:700}
+#xlCityGuide .xl-chips{display:flex;gap:6px;margin:9px 0 14px;flex-wrap:wrap}
+#xlCityGuide .xl-chip{font-size:13px;background:#e5eddf;color:#255448;border-radius:20px;min-height:34px;padding:4px 9px}
+#xlCityGuide .xl-section{color:#46645e;font-size:14px;font-weight:700;margin:14px 0 8px}
+#xlCityGuide .xl-section:first-child{margin-top:0}
+#xlCityGuide .xl-destination{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;
+ border-color:#d8e1d9;padding:12px 14px;border-radius:15px;margin-top:7px}
+#xlCityGuide .xl-dest{display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
+#xlCityGuide .xl-door-pair{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+ gap:6px;margin-top:7px}
+#xlCityGuide .xl-door-pair .xl-destination:only-child{grid-column:1/-1}
+#xlCityGuide .xl-door-pair .xl-destination{margin-top:0;min-width:0}
+#xlCityGuide .xl-door-pair .xl-measure{min-height:44px;justify-content:center;border:1px solid #c4dacc}
+#xlCityGuide .xl-door-pair .xl-measure[aria-disabled="true"]{opacity:.75}
+#xlCityGuide .xl-dest strong{font-size:15px;line-height:1.38}
+#xlCityGuide .xl-dest small{color:#54706a;font-size:12px;font-weight:450;line-height:1.55}
+#xlCityGuide .xl-cta{flex:none;font-size:13px;color:#046454;background:#dceee3;padding:5px 9px;border-radius:16px}
+#xlCityGuide .xl-note{font-size:13px;line-height:1.6;color:#526960;margin:10px 0 0}
+#xlCityGuide .xl-access-status{position:sticky;bottom:0;background:#fff1c5;color:#694823;font-size:14px;padding:11px 18px}
+#xlCityGuide .xl-card{color:#f4efdc;background:#174d47;padding:18px 20px 16px;border-radius:17px}
+#xlCityGuide .xl-card strong{display:block;font-size:22px;line-height:1.2;margin-top:16px;color:#ffda87}
+#xlCityGuide .xl-card p{font-size:13px;line-height:1.5;margin:8px 0 0;color:#d4eae5}
+#xlCityGuide .xl-tag{float:right;padding:2px 10px;border:1px solid #b3d2c9;border-radius:20px;font-size:12px}
+#xlCityGuide .xl-estimator{margin-top:14px;background:#fffdf6;border:1px solid #d6ded5;padding:14px;border-radius:15px}
+#xlCityGuide output{display:block;padding:12px 0 0;color:#0c6256;font-size:17px;font-weight:700}
+@media(max-width:390px){#xlCityGuide .xl-body{padding:12px}#xlCityGuide .xl-panes{margin:12px 12px 0}
+ #xlCityGuide .xl-tariff-row{gap:6px;font-size:13px}#xlCityGuide :is(input,select){padding-left:7px;padding-right:3px}}
+
+.world :is(#xl-air-controls,#xl-air-info,#xl-link-controls,#xl-link-info)[hidden]{display:none!important}
+.world:not([data-map-scene=link]) :is(#xl-link-controls,#xl-link-info),
+.world:not([data-map-scene=air]) :is(#xl-air-controls,#xl-air-info){display:none!important}
+.world[data-map-scene=link] :is(#xl-link-controls,#xl-link-info){
+  box-sizing:border-box;position:absolute;left:50%;transform:translateX(-50%);z-index:12;
+  background:#0b3a38f5;color:#eff5e9;font:700 14px/1.4 system-ui,sans-serif;
+  border:1px solid #87b9aa59;border-radius:17px;text-align:center;
+  width:max-content;max-width:calc(100% - 20px);box-shadow:0 5px 18px #061a2538;
+}
+#xl-link-info{top:max(8px,env(safe-area-inset-top));padding:9px 16px;pointer-events:none}
+#xl-link-controls{bottom:max(10px,env(safe-area-inset-bottom));padding:7px;overflow-y:auto;max-height:44%;overscroll-behavior:contain}
+#xl-link-controls:empty{display:none}
+#xl-link-controls :is(button,select){touch-action:manipulation;position:static;display:inline-block;
+  letter-spacing:0;font:inherit;max-width:100%;white-space:normal;width:auto;height:auto;min-height:40px;
+  box-sizing:border-box;border:1px solid #95c4ba5c;background:#24564f;color:#fff9ed;
+  border-radius:11px;padding:8px 12px;cursor:pointer}
+#xl-link-controls select{max-width:min(430px,calc(100vw - 56px));background:#f8f6ec;color:#13463b}
+#xl-link-controls :is(select,button):focus-visible{outline:3px solid #ffcf71;outline-offset:1px}
+#xl-link-controls button:hover{background:#397168}
+#xl-link-controls button[aria-pressed=true],#xl-link-controls button[data-primary]{background:#ffd77c;color:#113831}
+#xl-link-controls :disabled{opacity:.62;cursor:auto}
+@media(max-width:520px),(max-height:460px){
+  #xl-link-controls :is(button,select){font-size:13px;min-height:38px;padding:7px 9px}
+  #xl-link-controls{max-height:40%;padding:5px}
+}
+
+/* The same modal works over both a small embedded phone and fullscreen. */
+dialog#xlMetroAtlas{
+  color:#123d39;background:#f8f6eb;box-sizing:border-box;position:fixed;inset:0;
+  width:min(95vw,620px);height:min(91dvh,850px);max-height:calc(100% - 14px);
+  max-width:calc(100% - 12px);margin:auto;padding:0;border:0;border-radius:22px;
+  box-shadow:0 22px 72px #05292666;overflow:hidden;isolation:isolate;
+  font:15px/1.38 "Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif;text-align:left;
+}
+#xlMetroAtlas[open]{display:flex;flex-direction:column}
+#xlMetroAtlas::backdrop{background:#072e2ab0;backdrop-filter:blur(5px)}
+#xlMetroAtlas *{box-sizing:border-box;letter-spacing:0;touch-action:manipulation}
+#xlMetroAtlas [hidden]{display:none!important}
+#xlMetroAtlas :is(h2,h3,p){padding:0;margin:0;font-family:inherit;line-height:1.35;text-align:left}
+#xlMetroAtlas :is(button,select,input){position:static;display:block;flex:none;max-width:100%;min-width:0;
+  color:inherit;background:#fffdf6;border:1px solid #1b483b29;margin:0;box-shadow:none;
+  width:auto;height:auto;min-height:40px;padding:8px 12px;font:inherit;font-weight:700;white-space:normal;
+  border-radius:11px;cursor:pointer;line-height:1.35}
+#xlMetroAtlas :is(button,select,input):focus-visible{outline:3px solid #e89d36;outline-offset:1px}
+#xlMetroAtlas :is(header,.xl-ma-loc,.xl-ma-back,.xl-ma-gate,.xl-ma-filters){
+  display:flex;align-items:center;justify-content:space-between;gap:6px}
+#xlMetroAtlas header{padding:12px 16px;background:#104741;color:#fff9e5;flex:none}
+#xlMetroAtlas h2{font-size:20px;font-weight:850;color:inherit}
+#xlMetroAtlas .xl-ma-close{color:#fff8e4;border-color:#a8dace59;background:#ffffff13}
+#xlMetroAtlas .xl-ma-loc{padding:12px 14px 0}
+#xlMetroAtlas select{flex:1 1 100px;padding:7px}
+#xlMetroAtlas .xl-ma-tools{padding:9px 14px 11px}
+#xlMetroAtlas .xl-ma-summary{font-size:13px;color:#507467;padding:0 1px 8px}
+#xlMetroAtlas input[type=search]{width:100%;min-height:44px;font-size:16px;cursor:text}
+#xlMetroAtlas .xl-ma-filters{margin-top:9px}
+#xlMetroAtlas .xl-ma-filters button{flex:1;padding:8px 4px;font-size:14px}
+#xlMetroAtlas .xl-ma-main,#xlMetroAtlas .xl-ma-filters button[aria-pressed=true]{color:#fffdf4;background:#146052}
+#xlMetroAtlas .xl-ma-body{overflow-y:auto;overscroll-behavior:contain;flex:1;min-height:0;padding:0 14px 14px}
+#xlMetroAtlas .xl-ma-route{display:flex;align-items:center;justify-content:space-between;gap:11px;
+  width:100%;padding:13px 11px;text-align:left;border-radius:15px;margin-bottom:8px}
+#xlMetroAtlas .xl-ma-route:hover,#xlMetroAtlas .xl-ma-station:hover{background:#edf4e6}
+#xlMetroAtlas .xl-ma-bubble{align-self:center;text-align:center;flex:none;font-size:13px;
+  background:#d9ece2;padding:7px;border-radius:9px;color:#1a5847;min-width:48px}
+#xlMetroAtlas .xl-ma-desc{flex:1;overflow-wrap:anywhere}
+#xlMetroAtlas strong{font-weight:850}
+#xlMetroAtlas small{display:block;color:#526d67;font-weight:500;font-size:13px;margin-top:3px}
+#xlMetroAtlas .xl-ma-change{color:#197262;font-weight:800}
+#xlMetroAtlas .xl-ma-back{margin:10px 0}
+#xlMetroAtlas .xl-ma-map{background:#123d40;color:#fff9e8;padding:12px 12px 4px;border-radius:16px;
+  position:relative;overflow:hidden}
+#xlMetroAtlas .xl-ma-map strong{font-size:17px;line-height:1.3}
+#xlMetroAtlas .xl-ma-map small{color:#bbe5d7}
+#xlMetroAtlas svg{display:block;width:100%;height:auto;max-width:430px;margin:3px auto;cursor:pointer;
+ overflow:hidden;font-family:inherit}
+#xlMetroAtlas .xl-ma-stop{padding:12px;background:#fffdf7;border-radius:15px;border:1px solid #1b483b29;margin-top:8px}
+#xlMetroAtlas h3{font-size:16px;font-weight:850}
+#xlMetroAtlas .xl-ma-gate{margin-top:8px;font-size:14px}
+#xlMetroAtlas .xl-ma-xfer{width:100%;margin-top:7px;text-align:left;font-size:14px;background:#e5f1e4}
+#xlMetroAtlas .xl-ma-kicker{padding:14px 0 8px;color:#557368;font-weight:700;font-size:13px}
+#xlMetroAtlas .xl-ma-station{display:grid;align-items:center;grid-template-columns:27px 1fr auto;
+  width:100%;margin:0;text-align:left;padding:10px;gap:8px;border-width:0 0 1px;border-radius:0}
+#xlMetroAtlas .xl-ma-station[aria-pressed=true]{background:#fceabd}
+#xlMetroAtlas .xl-ma-station:first-child{border-radius:14px 14px 0 0}
+#xlMetroAtlas .xl-ma-station:last-child{border-radius:0 0 14px 14px}
+#xlMetroAtlas .xl-ma-index{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;
+  background:#176151;color:#fdfbeb;font-size:12px;font-variant-numeric:tabular-nums}
+#xlMetroAtlas output{color:#7b3713;background:#fff0ce;padding:11px 15px;font-size:14px;font-weight:700}
+@media(max-height:480px){
+ #xlMetroAtlas[open]{display:block;overflow-y:auto;overscroll-behavior:contain}
+ #xlMetroAtlas .xl-ma-body{overflow:visible}
+ #xlMetroAtlas header{padding:7px 14px}
+}
+
+/* Confirm one vehicle on the authenticated leg. Avoid the lower thumb bar. */
+#xlFareGate {
+  padding:0;width:min(360px,calc(100vw - 30px));border:0;border-radius:21px;
+  background:#fbf8ef;color:#123c3a;box-shadow:0 22px 66px #031f2960;
+  max-height:calc(100dvh - 40px);overflow:auto;font:15px/1.5 system-ui,sans-serif;
+  margin:auto;box-sizing:border-box;position:fixed;inset:0;
+}
+#xlFareGate::backdrop{background:#0b302ea6;backdrop-filter:blur(3px)}
+#xlFareGate h2{font-size:18px;padding:17px 20px 10px;margin:0;color:white;background:#144541}
+#xlFareGate .xl-fee-summary{padding:4px 20px 19px;color:#ecf7ed;background:#144541}
+#xlFareGate .xl-fee-summary>span{font-size:13px;opacity:.85}
+#xlFareGate .xl-fee-summary strong{display:block;color:#ffda87;font-size:30px;margin-top:8px}
+#xlFareGate .xl-fare-route{font-size:16px;margin-top:6px}
+#xlFareGate .xl-fare-arrow{color:#78d9b8}
+#xlFareGate .xl-fee-details{padding:14px 20px}
+#xlFareGate .xl-fee-details p{color:#486864;font-size:14px;margin:10px 0 0}
+#xlFareGate .xl-fee-buttons{display:grid;grid-template-columns:1fr 2fr;gap:9px;padding:5px 18px 18px}
+#xlFareGate button{min-height:46px;color:#133e3a;border:1px solid #bdcec4;border-radius:12px;
+ background:#fffdf7;font:600 15px/1.33 system-ui,sans-serif}
+#xlFareGate button[data-fare-action="approve"]{color:white;background:#106454;border-color:#106454}
+#xlCityGuide .xl-card progress{display:block;width:100%;height:7px;margin:11px 0 6px;accent-color:#ffda87}
+#xlCityGuide .xl-card progress::-webkit-progress-bar{background:#42716a;border-radius:8px}
+#xlCityGuide .xl-card progress::-webkit-progress-value{background:#ffda87;border-radius:8px}
+#xlCityGuide .xl-card .xl-card-credit{color:#ffdf99}
+#xlCityGuide .xl-bill-panel{display:grid;gap:10px}
+#xlCityGuide .xl-bill-panel:empty{display:none}
+#xlCityGuide .xl-transit-book,#xlMetroAtlas .xl-transit-book{background:#fffdf7;padding:13px 15px;border-radius:14px;border:1px solid #dce4d4;line-height:1.45}
+#xlMetroAtlas .xl-transit-book{padding:0;border:0;margin:11px 0 0}
+#xlMetroAtlas .xl-ma-accounts{margin-top:10px;width:100%;color:#12604e;background:#f5f8ed}
+#xlCityGuide .xl-transit-book>strong,#xlMetroAtlas .xl-transit-book>strong{display:block;font-weight:700;font-size:16px;margin:0 0 6px}
+#xlCityGuide .xl-fare-item,#xlFareGate .xl-fare-item,#xlMetroAtlas .xl-fare-item{
+ display:grid;grid-template-columns:1fr auto;gap:1px 10px;font-size:14px;padding:6px 0;color:#16463e;
+ border-bottom:1px solid #e5e9dd;font-variant-numeric:tabular-nums}
+#xlCityGuide .xl-fare-item small{grid-column:1/-1;color:#577069;font-size:12px}
+#xlCityGuide .xl-book-net,#xlMetroAtlas .xl-book-net{font-weight:bold;color:#0d6153}
+#xlCityGuide .xl-transit-book p,#xlMetroAtlas .xl-transit-book p{margin:8px 0 0;color:#577069;line-height:1.45;font-size:13px}
+
+#xlCityGuide .xl-people-switch{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:6px;margin:14px 0}
+#xlCityGuide .xl-people-switch button{justify-content:center;border:1px solid #b8ccc2;padding:0;font-size:14px}
+#xlCityGuide .xl-people-switch button[aria-pressed=true]{background:#185c51;color:#fffcee;border-color:#185c51}
+
+/* Ordinary authorized floor visitors use the exact existing personal-item
+   shortcuts. Do not restore street navigation/actions or passenger tools. */
+body[data-world63-owner-play]:not([data-world63-auth-readonly]) .world[data-map-scene=floor] #tools:not([hidden]):has(:is(#pocket,#equipmentShortcut):not([hidden])){
+  display:flex!important;top:max(12px,env(safe-area-inset-top));right:8px;bottom:auto;left:auto;transform:none;z-index:10;gap:2px;padding:3px;width:max-content;
+}
+body[data-world63-owner-play]:not([data-world63-auth-readonly]) .world[data-map-scene=floor] #tools:not([hidden]) > :not(:is(#pocket,#equipmentShortcut)){
+  display:none!important;
+}
+body[data-world63-owner-play]:not([data-world63-auth-readonly]) .world[data-map-scene=floor] #tools:not([hidden]) > :is(#pocket,#equipmentShortcut):not([hidden]){
+  display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:4px 6px;font-size:12px;
+}
+body[data-world63-owner-play]:not([data-world63-auth-readonly]) .world[data-map-scene=floor]:has(#tools:not([hidden]) :is(#pocket,#equipmentShortcut):not([hidden])) #xlMapInformation{
+  left:8px;right:auto;transform:none;max-width:calc(100% - 122px);overflow-wrap:anywhere;
+}
+
+
+/* In a phone portrait presentation the actual exit-fullscreen button is
+   in the frame's top-right corner. Keep the existing authorized floor
+   shortcuts fully below it; do not move them in the ordinary or landscape
+   layout, or restore any hidden/unauthorized control. */
+@media (pointer:coarse) and (orientation:portrait) and (max-width:680px){
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]) .frame[data-map-presentation]:has(> #mapPresentationExit:not([hidden])) .world[data-map-scene=floor] #tools:not([hidden]):has(:is(#pocket,#equipmentShortcut):not([hidden])){
+  top:calc(max(12px,env(safe-area-inset-top)) + 48px)
+ }
+}
+
+
+/* Nearby transit and an existing guide may keep several legal choices
+   visible while the player moves. In a short phone's ordinary street
+   layout, the signed choices and existing city actions share one
+   horizontal 44px toolbar, never the steering/route/task touch HUD. */
+@media (pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:412px) and (min-height:480px) and (max-height:620px),
+       (pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:430px) and (min-height:621px){
+ body[data-world63-owner-play]:not([data-world63-auth-readonly]) .frame:not([data-map-presentation]) > main > .directions[data-street-choice-dock]:has(> :is(#xlMapChoices,#xlStreetSign):not([hidden])){
+  display:flex;flex-wrap:nowrap;align-items:center;height:44px;min-height:44px;max-height:44px;
+  overflow-x:auto;overflow-y:hidden;box-sizing:border-box;gap:4px;touch-action:pan-x;overscroll-behavior-x:contain;scrollbar-width:none
+ }
+ .directions[data-street-choice-dock] > #xlMapChoices[hidden]{display:none!important}
+ .directions[data-street-choice-dock] > #xlMapChoices:not([hidden]){
+  display:flex;position:static;inset:auto;transform:none;flex:0 0 auto;align-items:center;justify-content:flex-start;
+  flex-wrap:nowrap;width:max-content;max-width:none;height:44px;gap:4px;box-shadow:none
+ }
+ .directions[data-street-choice-dock] > #xlMapChoices :is(button,select):not([hidden]){
+  flex:none;min-width:44px;min-height:44px;height:44px;max-width:none;width:max-content;white-space:nowrap;padding:4px 10px
+ }
+ .directions[data-street-choice-dock] > #xlMapChoices [hidden]{display:none!important}
+ .directions[data-street-choice-dock] > #xlStreetSign[hidden]{display:none!important}
+ .directions[data-street-choice-dock] > #xlStreetSign:not([hidden]){
+  position:static;inset:auto;transform:none;display:flex;align-items:center;justify-content:center;
+  flex:0 0 auto;width:max-content;max-width:100px;min-width:44px;height:44px;min-height:44px;
+  padding:4px 8px;gap:4px;border:1px solid #cbe7dc;border-radius:12px;background:#14524c;
+  color:#fefbee;font-weight:700;font-size:12px;line-height:1.2;white-space:nowrap
+ }
+ .directions[data-street-choice-dock] > #xlStreetSign .xl-compass{width:12px;height:12px}
+ .directions[data-street-choice-dock] > #xlStreetSign .xl-sign-end{display:none}
+
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) > main > .directions[data-street-choice-dock]:has(> :is(#xlMapChoices,#xlStreetSign):not([hidden])) > :is(#routes,#places):not([hidden]){
+  flex:0 0 auto;min-width:max-content;white-space:nowrap
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) > main > .directions[data-street-choice-dock]:has(> :is(#xlMapChoices,#xlStreetSign):not([hidden])) > #routes:not([hidden]){
+  grid-template-columns:repeat(3,max-content)
+ }
+}

@@ -39,9 +39,12 @@ if(import.meta.main){
   env.SOCIETY_WORLD_EVENTS='isolated';
   if(process.env.SOCIETY_WORLD_EVENT_ARCHIVE==='auto-isolated')env.SOCIETY_WORLD_EVENT_ARCHIVE='auto-isolated';
  }
+ const candidate=process.env.CITY_REBUILD_BUNDLE
+   ?await (await import('../map-versioning/rebuild/preview.mjs')).previewMap(process.env,env.db):null;
  setInterval(()=>processWorld(env).catch(console.error),30000);
  const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
+  if(candidate&&await candidate.serve(req,res,url))return;
   let file=url.pathname.slice(1)||(process.env.CITY_NATIONAL==='1'?'index':'life');
   if(['api/world/society','api/world/society/presence','api/world/society/official-backpack'].includes(file)){
    const chunks=[];for await(const chunk of req)chunks.push(chunk);
@@ -49,14 +52,17 @@ if(import.meta.main){
    const forwarded=req.headers['x-forwarded-host']||req.headers.host;
    const origin=req.headers['sec-fetch-site']==='same-origin'&&/^https:\/\/[a-z0-9-]+\.preview\.chatgpt\.site$/.test(req.headers.origin)
     ?req.headers.origin:(req.headers['x-forwarded-proto']==='https'?'https':'http')+'://'+forwarded;
-   const response=await worker.fetch(new Request(origin+url.pathname+url.search,{method:req.method,headers:req.headers,
+   let response=await worker.fetch(new Request(origin+url.pathname+url.search,{method:req.method,headers:req.headers,
     body:req.method==='POST'?Buffer.concat(chunks):undefined}),env);
+   if(candidate&&file==='api/world/society')response=await candidate.project(req,response);
    res.writeHead(response.status,Object.fromEntries(response.headers));res.end(await response.text());return
   }
   if(file==='open-world/')file='open-world';
   if(file==='map')file='index';
   if(['index','open-world','life','city2d','phone'].includes(file))file+='.html';
-  if(!/^(index|district-map|site-nav|assembly-notice|cart-badge|city-hall|street-return|open-world|life|city2d(-[a-z0-9]+)*|city-lab-engine|phone(-embed)?|immersion-overlay|neighbors)\.(html|css|js|mjs)$/.test(file)){res.writeHead(404);res.end();return}
+  if(file.startsWith('world63-assets/')&&(candidate||/\.(?:css|m?js)$/.test(file)))file=file.slice('world63-assets/'.length);
+  const vendor=/^three-walk\/vendor\/three\.(core|module)\.min\.js$/.test(file);
+  if(!vendor&&!/^(index|district-map|site-nav|assembly-notice|cart-badge|city-hall|street-return|open-world|life|city2d(-[a-z0-9]+)*|city-lab-engine|phone(-embed)?|immersion-overlay|neighbors)\.(html|css|js|mjs)$/.test(file)){res.writeHead(404);res.end();return}
   if(['open-world.html','city2d.html'].includes(file)&&!req.headers.cookie?.includes('trial_id=')){
    const {token,id}=await guest(env.db,Number(process.env.TRIAL_DEPOSIT||2000));
    if(officialSkuFixture){
@@ -70,6 +76,7 @@ if(import.meta.main){
   }
   try{const data=read('site/'+file);
    res.setHeader('Content-Type',({'html':'text/html',css:'text/css'}[file.split('.').pop()]||'text/javascript')+'; charset=utf-8');
+   if(candidate&&file==='open-world.html'){res.setHeader('Cache-Control','no-store');res.end(candidate.entry(data));return}
    res.end(file==='open-world.html'&&process.env.CITY_NATIONAL==='1'
     ?data.replace('<html ','<html data-nation="63" '):data)
   }catch{res.writeHead(404);res.end()}

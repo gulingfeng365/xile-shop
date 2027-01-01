@@ -1,0 +1,23 @@
+{
+  "baseline": "3c65c24c4e57a75bca6177587ee70d58845f6fd6",
+  "scope": "CSS only. Restore existing native fullscreen action for ordinary on-foot street view menu; retain fixture, read-only, passenger and scene restrictions.",
+  "changes": {
+    "path": "/city2d.css",
+    "before": "ddd563d735fc3f607fb63f21a57607cd475920f06bfb594ef1c95e40dfcf76a4",
+    "after": "baa386a652a5c73f59390ee50f3ebbbe4a47296a2290acca21535d399a260e84"
+  },
+  "rollback": "919c5cda-5ab0-490c-b27a-986b501d7931",
+  "verification": "1146: off-screen CSS rule hid the existing button even with the menu expanded. Independently reviewed the street selector and native fullscreen checks. Browser recheck after activation.",
+  "version": "919c5cda-5ab0-490c-b27a-986b501d7931",
+  "deployment": "f35c26c4-52a5-434f-8378-bf2cd712e96e",
+  "baseTree": "2bc5ea3442d383fc0e5056714942c508f07712b0f644b9ce489f2a038852ac38",
+  "oldEntry": "159febb8561406bbd39323913d47bef7c406ad883ce6c9ddf455dc6161015a6d",
+  "entrySha256": "c974c863d697d410e2a54e15c7231ea1142ed174fdfced75a6144307030ce327",
+  "releaseDigest": "cccdc5510bbbb88a40de6d21550ff9d98ae29a58225c016b5d0d3afff324754b",
+  "modules": 71,
+  "tree": "ef1387433f896e925463561d5b2bd06cbb2563fa030814a44ec60ce7b724a955",
+  "retained": "2648d42a8a79583663f2ba1648ca4ebf3891a26a51e2f38d8938aa80b5276bfd",
+  "runtime": "518425aa4af2d538722304db3030c7f108567b7a1ace27e8bda7449222f7af63",
+  "bindings": "9377912d30f871c6212b066409bca65dd64617da2a748f95e335195af7b0a7e5",
+  "assets": 177
+}

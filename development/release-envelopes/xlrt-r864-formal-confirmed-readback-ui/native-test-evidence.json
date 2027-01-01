@@ -1,0 +1,41 @@
+{
+  "ui": {
+    "passed": 3,
+    "actualDOMFixture": true,
+    "actualResponseShape": true
+  },
+  "originalOwner": {
+    "checks": [
+      {
+        "name": "actual original static V2 reanchor POST exact head then protected GET reads persisted seq15 and original point",
+        "ok": true
+      },
+      {
+        "name": "ordinary no-prior player original approved start creates seq0 then original GET returns exact legal anchor",
+        "ok": true
+      }
+    ],
+    "passed": 2,
+    "actualOriginalStaticOwner": true,
+    "actualOriginalMotionGateway": true,
+    "nativeSqlite": true,
+    "fixtureMapAndAuth": true,
+    "production": false
+  },
+  "officialReadOnlyHead": {
+    "head": true,
+    "seq": 15,
+    "roleMatches": true,
+    "currentTopology": true,
+    "latestKind": "hold",
+    "latestMatched": true,
+    "latestReanchor": true,
+    "samePriorPoint": true,
+    "latestReceiptAgeMs": 30980,
+    "reanchorIntents": 1,
+    "headWorldVersion": 6569,
+    "worldVersion": 6569,
+    "worldProcessedMs": 1804993124059
+  },
+  "productionWrites": 0
+}

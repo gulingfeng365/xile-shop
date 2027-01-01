@@ -9,7 +9,9 @@ const combatKinds=new Set(['firearm','throwable','melee']);
 export function heldCombatItem(armory){
  const model=armory?.selected;
  if(!model)return null;
- return armory.items?.[model]||null;
+ const item=armory.items?.[model];
+ if(!item||typeof item!=='object')return null;
+ return item.model==null&&combatSpec(model)?{...item,model}:item;
 }
 export function combatSpec(model){
  return catalogItem(model)||models[model]||null;
@@ -46,6 +48,8 @@ export function mapTapIntent(armory){
  return isCombatHeld(armory)?'aim':'walk';
 }
 export function magazineSize(model){
+ if(model==='mgl')return 6;
+ if(['m79','at4','rpg7'].includes(model))return 1;
  const cls=weaponClassOf(model);
  if(cls==='lmg')return 60;
  if(cls==='shotgun')return 8;
@@ -105,7 +109,7 @@ export function fireButtonState(armory){
  if(!item||!isCombatHeld(armory))return {visible:false};
  const throwable=isThrowableHeld(armory);
  const melee=isMeleeHeld(armory);
- const rounds=Number.isSafeInteger(item.rounds)?item.rounds:magazineSize(item.model);
+ const rounds=Number.isSafeInteger(item.rounds)&&item.rounds>=0?item.rounds:0;
  const reserve=throwable||melee?0:reserveAmmo(armory,ammoLabel(item.model));
  return {
   visible:true,
@@ -230,4 +234,74 @@ export function releaseFireAction({model,gesture}={}){
  if(!gesture||gesture.mode==='cancel')return 'abort';
  if(isReleaseFire(model))return 'fire';
  return gesture.dragged?'stop':'stop';
+}
+
+// A contact that starts unarmed can only position the crosshair. Once
+// armed, the next contact may fire on release or become a moving burst.
+export function bindTapAim(surface,{scope,aim,reticle,auto,fire,start,stop,ready,signal,canPress=()=>true,primaryOnly=true}){
+ let press=null,armed=null;
+ const valid=key=>key!=null&&!document.hidden&&scope()===key;
+ const reset=()=>{
+  const g=press;press=null;armed=null;
+  if(g){clearTimeout(g.timer);if(g.started)stop()}
+ };
+ const active=g=>valid(g.key)&&canPress()&&surface.hasPointerCapture(g.id);
+ // Once armed the finger operates a trigger anywhere on the canvas.
+ // Start a drag from the existing sight, never from the trigger contact.
+ const clamp=(v,max)=>Math.max(15,Math.min(max-15,v));
+ function track(e,g){
+  const b=surface.getBoundingClientRect();
+  if(!(e.clientX>=b.left&&e.clientX<b.right&&e.clientY>=b.top&&e.clientY<b.bottom))return false;
+  // Match drawReticle's 15px inset. An initial press at the edge must
+  // select the visible crosshair centre, just like a subsequent sweep.
+  const place=(x,y)=>aim({clientX:b.left+clamp(x,b.width),clientY:b.top+clamp(y,b.height)});
+  if(!g.canFire)return place(e.clientX-b.left,e.clientY-b.top);
+  // Movement and trigger timing are independent. Never wait for the
+  // long-press timer to catch up with a moving finger.
+  const dx=e.clientX-g.x,dy=e.clientY-g.y;
+  if(!g.dragging&&Math.hypot(dx,dy)<(e.pointerType==='mouse'?2:5))return true;
+  if(dx===0&&dy===0)return true;
+  // Compute each increment against the current view, including movement
+  // from the other thumb. Reversing at the edge should work immediately.
+  const origin=reticle();
+  if(!origin||!origin.every(Number.isFinite))return false;
+  g.dragging=true;g.x=e.clientX;g.y=e.clientY;
+  return place(clamp(origin[0],b.width)+dx,clamp(origin[1],b.height)+dy);
+ }
+ const on=(target,name,fn)=>target.addEventListener(name,fn,{signal});
+ on(surface,'pointerdown',e=>{
+  if(press||(primaryOnly&&!e.isPrimary)||e.button!==0){reset();return}
+  const key=scope();
+  if(!valid(key)||!canPress())return reset();
+  try{surface.setPointerCapture(e.pointerId)}catch{return reset()}
+  const canFire=armed===key,origin=canFire?reticle():null;
+  if(canFire&&(!origin||!origin.every(Number.isFinite)))return reset();
+  const g=press={id:e.pointerId,key,canFire,started:false,at:e.timeStamp,x:e.clientX,y:e.clientY};
+  if(!track(e,g))return reset();
+  if(g.canFire)g.timer=setTimeout(()=>{
+   if(press!==g)return;
+   if(!active(g))return reset();
+   if(auto()){g.started=true;start()}
+  },145);
+ });
+ on(surface,'pointermove',e=>{
+  const g=press;
+  if(g&&g.id===e.pointerId&&(!active(g)||!(e.buttons&1)||!track(e,g)))reset()
+ });
+ on(surface,'pointerup',e=>{
+  const g=press;
+  if(!g||g.id!==e.pointerId)return;
+  if(!valid(g.key)||!canPress()||e.button!==0||!track(e,g))return reset();
+  press=null;clearTimeout(g.timer);
+  if(g.started){stop();return}
+  if(g.canFire){fire({dragged:!!g.dragging,duration:e.timeStamp-g.at});return}
+  armed=g.key;ready()
+ });
+ for(const type of ['pointercancel','lostpointercapture'])on(surface,type,e=>{if(e.pointerId===press?.id)reset()});
+ on(window,'blur',reset);on(window,'pagehide',reset);
+ on(document,'visibilitychange',reset);
+ signal?.addEventListener('abort',reset,{once:true});
+ return {reset,pressed:()=>press!==null,armed:()=>armed!==null&&valid(armed),check(){
+  if((press&&!active(press))||(armed!==null&&(!valid(armed)||!canPress())))reset()
+ }};
 }

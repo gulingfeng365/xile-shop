@@ -1,0 +1,25 @@
+{
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "startMs": 17982110634,
+  "summary": {
+    "terminals": 30,
+    "walk": 22,
+    "metro": 8,
+    "verifiedDirections": 60,
+    "metroTrips": 16,
+    "maxGateShiftM": 0,
+    "maxHallOffsetM": 2758.4513066413033,
+    "maxFootRouteM": 3597.738431018866,
+    "maxActualWalkingM": 529.1647514768556,
+    "maxShuttleWalkingM": 89.11666666669362,
+    "maxWaitMs": 304738
+  }
+}

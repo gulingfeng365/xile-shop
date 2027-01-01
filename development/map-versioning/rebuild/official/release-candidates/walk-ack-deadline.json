@@ -1,0 +1,35 @@
+{
+  "baseline": "653bc3eba92fe3c480d9b40468ca4d2e7c0fddee",
+  "scope": "Bound the reviewed browser walk acknowledgement wait and owner reads. Retain the original write and require a fresh check after a proven rejection. No new command, map, owner, storage format, binding or clock change.",
+  "version": "683c4f09-3d6f-4959-943a-be68a3af9df8",
+  "deployment": "db9e1e7e-e2b7-4ae9-a839-4f8fe12e0923",
+  "baseTree": "209203ec4a84ecdac34fc4aa49d80789e51a0c8f6c4ccdbd4ac1180b49ff02d3",
+  "oldEntry": "1679224aa3e348e6ef498789f29854b51618fb0e2d304cdeda98a6b4692844f2",
+  "entrySha256": "07f3169e3ea97e6d128050596462e465251c8c32fb767950febb88fb14e61fbb",
+  "releaseDigest": "4f9086a770218f3558d6ee2f9d54ddda44399c955eb1db2be1b9270343a14ae7",
+  "modules": 71,
+  "tree": "7d9bd371b6d963bd6071e21bfa0d4a7f630bd6068f4b4bd5ab8bb6e0a067853a",
+  "retained": "19e07f6f33ddfe4daedae369fd8373063cfcfc10d9c3dd9ac79c9ed68e493f5d",
+  "runtime": "518425aa4af2d538722304db3030c7f108567b7a1ace27e8bda7449222f7af63",
+  "bindings": "735b85bb2123df49527b3b7016129da240dd0b4a86fea582081a30dd8e05f58b",
+  "configuration": "a957ded094a7334de5dce7a776bab98d995741da53b28530a6c33709072b35d2",
+  "bindingCount": 91,
+  "handlers": [
+    "fetch",
+    "scheduled"
+  ],
+  "assets": 177,
+  "rollback": "683c4f09-3d6f-4959-943a-be68a3af9df8",
+  "updated": {
+    "/city2d-rebuild-session.js": {
+      "before": "7e8c06bd552fe50e10b4c17ce70e4c03fddee0eb5be23e7eba0f7e601f058cdc",
+      "after": "60c5db25a7586563e63eed96f848cc7cc882aed0bc307d6fe7fd8f0a9aee9a5a"
+    }
+  },
+  "status": "candidate",
+  "checks": [
+    "Syntax and diff checks only. No local game or fixture execution.",
+    "Reversible single asset replacement against World 1150. Preserve the other 70 modules.",
+    "After deployment verify the original official login, walk, reload, and fresh login with dedicated ordinary QA accounts."
+  ]
+}

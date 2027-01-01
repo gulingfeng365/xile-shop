@@ -1,0 +1,49 @@
+{
+  "source": "55f6024b7fd19e18f91ccbf9431f100a790b772b",
+  "entry": "76f7b50d088a58ee72dcdcd5628b063a16bc2431ed5e2361763916e7dfe90f4f",
+  "out": {
+    "/city2d-rebuild-session.js": {
+      "base": "469a757d918df5a4bc711f6b4ac1edfca9a2a2d99fa64be4c6967fe69fa15339",
+      "candidate": "1fab13f0a9a6e06e7e618b01958c9f32121390e05d6cdcc2e13d19729c8531a9",
+      "reverse": "469a757d918df5a4bc711f6b4ac1edfca9a2a2d99fa64be4c6967fe69fa15339",
+      "anchors": 2
+    },
+    "/city2d-rebuild-game.js": {
+      "base": "b133d5150f719d8aea9291e405642669643747dddb86931ebf8e1b2f6a0854c0",
+      "candidate": "692dd850e934ddaae333b0f93e4f04f982cec41868cda38f8218771946e80124",
+      "reverse": "b133d5150f719d8aea9291e405642669643747dddb86931ebf8e1b2f6a0854c0",
+      "anchors": 1
+    },
+    "/city2d.js": {
+      "base": "7c1cb6e82a4a44c5aca1443d4237e30630c64b0ef0ef47689abcd581aaf36b62",
+      "candidate": "f2c8bb08c83306ba6d596ab0aeaf6ef84213b921b292651fe85b5994226a9311",
+      "reverse": "7c1cb6e82a4a44c5aca1443d4237e30630c64b0ef0ef47689abcd581aaf36b62",
+      "anchors": 1
+    }
+  },
+  "patches": {
+    "/city2d-rebuild-session.js": [
+      [
+        "// Civilian terminal visitors and boarded passengers only. A job, training",
+        "// The stable current visit and its original receipt are separate from\n// time-projected doors, pose, or transient actions. No local ticket is made.\nconst ordinaryLinkVisit=r=>!!(r?.pose&&['bus','tram','ferry'].includes(r.model?.leg?.mode)&&r.model?.visit&&!r.model.visit.legacy);\nfunction sameOrdinaryVisit(a,b){\n  if(!ordinaryLinkVisit(a)||!ordinaryLinkVisit(b))return false;\n  const x=a.model,y=b.model;\n  return point(x.visit.start)&&point(y.visit.start)&&Number.isSafeInteger(x.visit.enteredMs)&&\n    x.visit.enteredMs>=0&&same(x.visit.start,y.visit.start)&&x.visit.enteredMs===y.visit.enteredMs&&\n    ['mode','siteId','service','from','to'].every(k=>x.leg[k]===y.leg[k])\n}\nfunction sameOrdinaryReceipt(a,b){\n  if(!a||!b)return !a&&!b;\n  return typeof a.id==='string'&&!!a.id&&\n    ['id','amount','mode','service','from','to','runId'].every(k=>a[k]===b[k])\n}\n// Civilian terminal visitors and boarded passengers only. A job, training"
+      ],
+      [
+        "      if(mode==='link'&&!request&&linkWriteUnknown&&!last.pose){\n        // An unknown initial wait has no confirmed visit yet. The link\n        // mirror alone cannot prove which role owns the old street foot.\n        // Resolve only the current authenticated combined snapshot; a\n        // different ground sequence/scene or scope stays held.\n        if(response.held)return response;\n        const snapshot=await exchange('pose'),p=verified(snapshot),link=snapshot.link;\n        if(!snapshot.ok||!snapshot.journey?.ok||snapshot.journey.pose||\n           snapshot.parkArrivalPending===true||inTransit(snapshot.air)||\n           p.scene!=='street'||p.seq!==saved.seq||!same(p.point,saved.point)||\n           !link?.ok||link.held&&!link.pose||link.seq!==response.seq||link.nowMs<last.nowMs||\n           !!link.pose!==!!response.pose)throw Error('unconfirmed waiting position');\n        expectRevision(link.pin,pin);\n        transfers.link=link;guide=snapshot.guide??null;linkWriteUnknown=false;\n        return link\n      }\n",
+        "      if(mode==='link'&&!request&&linkWriteUnknown&&(!last.pose||ordinaryLinkVisit(last))){\n        // A delayed link GET can describe a real but already obsolete\n        // visit if another same-role page commits ground before its reply.\n        // Prove the held original street foot in the authenticated combined\n        // read, not merely the independent transport mirror.\n        if(response.held)return response;\n        const snapshot=await exchange('pose'),p=verified(snapshot),link=snapshot.link;\n        if(!snapshot.ok||!snapshot.journey?.ok||snapshot.journey.pose||\n           snapshot.parkArrivalPending===true||inTransit(snapshot.air)||\n           p.scene!=='street'||!link?.ok||link.held&&!link.pose||\n           link.seq!==response.seq||link.nowMs<last.nowMs||\n           !!link.pose!==!!response.pose)throw Error('unconfirmed transport position');\n        expectRevision(link.pin,pin);\n        if(last.pose){\n          // Only one uncertain write was sent by this tab. An independently\n          // completed or replaced visit requires a normal owner reconnect;\n          // never call it our arrival or copy a different page's position.\n          if(!link.pose||link.seq>last.seq+1||!sameOrdinaryVisit(last,link)){\n            fault='原交通行程已在其他页面改变，请重新连接核对当前位置。';\n            return null\n          }\n          if(!sameOrdinaryVisit(response,link)||\n             !sameOrdinaryReceipt(response.receipt,link.receipt)||\n             last.receipt&&!sameOrdinaryReceipt(last.receipt,link.receipt)||\n             link.receipt&&link.model.visit.runId!==link.receipt.runId)\n            throw Error('unconfirmed transport receipt');\n        }\n        if(p.seq!==saved.seq||!same(p.point,saved.point))throw Error('unconfirmed waiting position');\n        transfers.link=link;guide=snapshot.guide??null;linkWriteUnknown=false;\n        return link\n      }\n"
+      ]
+    ],
+    "/city2d-rebuild-game.js": [
+      [
+        "./city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1",
+        "./city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1"
+      ]
+    ],
+    "/city2d.js": [
+      [
+        "./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1",
+        "./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1"
+      ]
+    ]
+  },
+  "note": "Only ordinary public transport uncertain in-transit read: original same actor, same visit/receipt and authenticated combined street. No new ticket, fee, ownership, save field, or production mutation."
+}

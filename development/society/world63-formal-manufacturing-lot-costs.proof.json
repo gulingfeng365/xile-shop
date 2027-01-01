@@ -1,0 +1,110 @@
+{
+  "sourcePins": {
+    "manufacturing": "c741c0841041483d9115dc9c16f78fe7e3af28619f2c1dce6f0652544ea9d3b0",
+    "lots": "e3532f285d1e2551535171adaf6a8a46d32d0e43d42984fea5edb68c96bf3291",
+    "freight": "687e7a84ac1e70f9f840d0724bdae095ff9da1b39f727b228ccda749906b6499",
+    "reader": "82f8dd630a35b00fdd1c68b67d7f82d8e23c8ed6651dc874d13e32aa31c8f630"
+  },
+  "actual": {
+    "h": {
+      "worldVersion": 6582,
+      "worldMs": 1805007644290,
+      "epochId": "national-initial-world.formal.v2",
+      "epochAt": 1802479753842
+    },
+    "sameHead": true,
+    "elapsedMs": 975,
+    "coverage": {
+      "firmsScanned": 819,
+      "receiptsScanned": 6582,
+      "observedLots": 1,
+      "verifiedLots": 1,
+      "observedFreightTags": 1,
+      "verifiedFreightTags": 1
+    },
+    "out": {
+      "schema": "xl5-formal-manufacturing-lot-costs-v1",
+      "formal": true,
+      "readOnly": true,
+      "unit": "federation-coin",
+      "epochId": "national-initial-world.formal.v2",
+      "epochAt": 1802479753842,
+      "worldVersion": 6582,
+      "worldMs": 1805007644290,
+      "coverage": {
+        "firmsScanned": 819,
+        "receiptsScanned": 6582,
+        "observedLots": 1,
+        "verifiedLots": 1,
+        "observedFreightTags": 1,
+        "verifiedFreightTags": 1
+      },
+      "regions": [
+        {
+          "city": 0,
+          "lots": 1,
+          "units": 2,
+          "held": 1,
+          "shipped": 1,
+          "released": 0,
+          "localRawLots": 1,
+          "receivedRawLots": 0,
+          "rawPurchaseCash": 30,
+          "processingFee": 2,
+          "operatorWageEscrow": 12,
+          "inspectionWageEscrow": 16,
+          "inspectedLots": 1,
+          "verifiedFreightUnits": 1,
+          "knownBookedCashOut": 60,
+          "unresolvedShippedUnits": 0,
+          "paidOperatorWages": null,
+          "paidInspectorWages": null,
+          "totalProductionCost": null,
+          "netProfit": null
+        }
+      ],
+      "freight": [
+        {
+          "sourceCity": 0,
+          "buyerCity": 1,
+          "status": "consumed",
+          "entries": 1,
+          "sourcePayment": 30,
+          "carrierFee": 3,
+          "buyerDispatchCost": 33
+        }
+      ],
+      "district": null,
+      "costOfGoodsSold": null,
+      "paidPayroll": null,
+      "totalProductionCost": null,
+      "netProfit": null,
+      "gdp": null,
+      "basis": "Verified original lot and cross-city dispatch/arrival/consumption tag. Original manufacturing receipt costs overlap the existing regional manufacturing report. Source payment and buyer dispatch cost represent one transfer, not GDP. Inspector/operator wage escrow is not paid wage; received input cost and subsequent cost of goods sold unknown."
+    }
+  },
+  "native": {
+    "actualOriginalLotFreightOwners": true,
+    "lotUnits": 2,
+    "held": 1,
+    "shipped": 1,
+    "rawCash": 30,
+    "fee": 2,
+    "operatorEscrow": 12,
+    "inspectorEscrow": 16,
+    "knownBookedCashOut": 60,
+    "sellerPayment": 30,
+    "carrierFee": 3,
+    "buyerDispatchCost": 33,
+    "downstreamConsumed": true,
+    "cashConserved": true,
+    "duplicateOrTamperedTransferDenied": true,
+    "buyerTagMismatchDenied": true,
+    "productionTamperDenied": true,
+    "inspectorGenerationDenied": true,
+    "ownerAuthorityAndHeadDenied": true,
+    "aggregateNoWrites": true,
+    "netProfitUnknown": true
+  },
+  "limitation": "Actual original source-only read, bounded historical receipt subset and current buyer contract/inspector identity verification. Exploratory unconstrained join timed out; bounded final query passed actual same-head in 975ms connector time. No production mutation or stats mount."
+}

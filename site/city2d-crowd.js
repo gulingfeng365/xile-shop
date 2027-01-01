@@ -37,7 +37,7 @@ function schoolYear(p,lot){
  if(!p.child||lot.use!=='education')return;
  p.schoolStage=schools[lot.schoolIndex]?.stage??(/小学/.test(lot.name)?0:/中学/.test(lot.name)?1:/大学|学院/.test(lot.name)?3:undefined)
 }
-function person(key,i,role,x,y,dir,step){
+export function person(key,i,role,x,y,dir,step){
   const n=(Math.imul(key+1,2654435761)+i*479)>>>0;
   const [job,greeting,reply]=voices[role];
   return {id:key+'-'+i,name:family[n%family.length]+given[Math.floor(n/37)%given.length],
@@ -213,21 +213,24 @@ function onDistrictPath(points,f){
 export function outsideCrowd(tile,ms,hour=9,interrupted=false,scheduled=false,platformMs=ms,scale=1){
   if(tile.wilderness)return [];
   const {key,x,y,dy}=tile,people=[];
-  let reserved=0;
+  let reserved=0,localCount=0;
+  // Native household actors have their own IDs. Their availability must not
+  // create or renumber the ordinary public walkers (or alter their clocks).
+  const slot=()=>people.length-localCount;
   const add=(role,u,v,d=0,s=0,trip=null)=>{
     if(tile.fourLane&&role==='wait'&&s===0&&v===dy+201){
      const spot=u<300?164:206,points=districtPath(tile,spot,280,spot+1,280);
      if(points.length)[u,v]=points[0]
     }
-    const p=person(key,people.length+reserved,role,x+u,y+v,d,s);
+    const p=person(key,slot()+reserved,role,x+u,y+v,d,s);
     people.push(trip?annotateAmbient(p,tile,trip):p);
   };
   const walk=(role,a,b,u,v,phase)=>{
     if(tile.fourLane){
       const points=districtPath(tile,a,b,u,v);
       if(points.length){
-       const speed=clampWalkSpeed(24+(people.length*5)%11);
-       const trip=purposeTrip(ms/1000,4*(points.length-1),speed,key*31+Math.round(phase*10)+people.length,roleAnchors(tile,role),scale);
+       const speed=clampWalkSpeed(24+(slot()*5)%11);
+       const trip=purposeTrip(ms/1000,4*(points.length-1),speed,key*31+Math.round(phase*10)+slot(),roleAnchors(tile,role),scale);
        const [uu,vv]=onDistrictPath(points,trip.f);
        add(role,uu,vv,Math.sign(u-a||1)*trip.dir,trip.step,trip);
        return
@@ -241,13 +244,13 @@ export function outsideCrowd(tile,ms,hour=9,interrupted=false,scheduled=false,pl
       }
       const length=Math.hypot(u-a,v-b);
       if(tile.lake){
-        const [dist,d,step]=leg(ms/1000,length,23+(people.length*7)%15,key*31+Math.round(phase*10)+people.length,scale);
+        const [dist,d,step]=leg(ms/1000,length,23+(slot()*7)%15,key*31+Math.round(phase*10)+slot(),scale);
         const f=d>0?dist/length:1-dist/length;
         add(role,a+(u-a)*f,b+(v-b)*f,Math.sign(u-a)*d,step);
         return;
       }
-      const speed=clampWalkSpeed(24+(people.length*5)%11);
-      const trip=purposeTrip(ms/1000,length,speed,key*31+Math.round(phase*10)+people.length,roleAnchors(tile,role),scale);
+      const speed=clampWalkSpeed(24+(slot()*5)%11);
+      const trip=purposeTrip(ms/1000,length,speed,key*31+Math.round(phase*10)+slot(),roleAnchors(tile,role),scale);
       const [uu,vv]=clearAlong(tile,a,b,u,v,trip.f);
       add(role,uu,vv,Math.sign(u-a||1)*trip.dir,trip.step,trip);
       return;
@@ -262,8 +265,8 @@ export function outsideCrowd(tile,ms,hour=9,interrupted=false,scheduled=false,pl
      [a,b,u,v]=segment
     }
     const length=Math.hypot(u-a,v-b);
-    const speed=clampWalkSpeed(24+(people.length*5)%11);
-    const trip=purposeTrip(ms/1000,length,speed,key*31+Math.round(phase*10)+people.length,roleAnchors(tile,role),scale);
+    const speed=clampWalkSpeed(24+(slot()*5)%11);
+    const trip=purposeTrip(ms/1000,length,speed,key*31+Math.round(phase*10)+slot(),roleAnchors(tile,role),scale);
     const [uu,vv]=clearAlong(tile,a,b,u,v,trip.f);
     add(role,uu,vv,Math.sign(u-a||1)*trip.dir,trip.step,trip);
   };
@@ -320,8 +323,10 @@ export function outsideCrowd(tile,ms,hour=9,interrupted=false,scheduled=false,pl
   // the reserved slots so later pedestrians retain their daytime IDs.
   if(!tile.rural&&!tile.place?.promenade)reserved=2;
   if(tile.place?.area){
-    const home=tile.lots[0].address;
-    if(!scheduled)for(const [k,p] of locals(home,hour,-1).entries()){
+    const home=tile.lots[0]?.address,beforeLocals=people.length;
+    // Some original plots have no household address at all. Keep the native
+    // public walkers, but never infer a household from the ward name.
+    if(!scheduled&&home?.area&&Number.isSafeInteger(home.i)&&Number.isSafeInteger(home.j))for(const [k,p] of locals(home,hour,-1).entries()){
       const v=sidewalkBand(tile,k%4<2?373:522),mid=roadCenter(tile,v);
       const start=k%2?mid+87:38,end=k%2?736:mid-92;
       const points=tile.fourLane?districtPath(tile,k%2?590:38,v,k%2?790:250,v):null;
@@ -335,6 +340,7 @@ export function outsideCrowd(tile,ms,hour=9,interrupted=false,scheduled=false,pl
       const u=start+(end-start)*trip.f;
       people.push(annotateAmbient({...p,x:x+u,y:y+v,dir:trip.dir,step:trip.step},tile,trip))
     }
+    localCount=people.length-beforeLocals;
     walk('wait',36,390,249,390,1);
     walk('errand',roadCenter(tile,521)+83,521,780,521,4);
     return people
@@ -523,10 +529,10 @@ export function rosterPeople(tile,room,companies,clock,floor=1){
  for(const l of lots){
   if(l.sector==null||l.site||l.closed)continue;
   const i=l.firm??l.city*12+l.sector,f=companies[i];
-  if(!f||!f.crew||f.sites?.length&&l.plotId!=='front-'+f.city+'-'+f.sites[0])continue;
+  if(!Array.isArray(f?.crew)||f.sites?.length&&l.plotId!=='front-'+f.city+'-'+f.sites[0])continue;
   const phase=room?(floor===3?'office':floor===1?'lobby':'none'):'street';
   for(const q of f.crew){
-   if(q.detained||q.resting||residentLocation(f,q)!==phase)continue;
+   if(!q||q.detained||q.resting||residentLocation(f,q)!==phase)continue;
    const role=q.index%5,job=jobAt(f,role);
    const p=person(41000+q.index,role,'office',0,0,0,0);
    const [dist,d,step]=leg(clock/1000,80,17+role*2,q.index);

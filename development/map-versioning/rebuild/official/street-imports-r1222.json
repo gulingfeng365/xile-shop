@@ -1,0 +1,257 @@
+{
+  "release": 1222,
+  "parent": "4ffb9a09e6765bb85b6110e3fac67da82d3fa213",
+  "rules": [
+    {
+      "module": "city2d-traffic.js",
+      "pin": "?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2-own-civil-portal-solid-v1-contact-episode-r1072-v1-retained-junction-live-signal-v1-quiet-queue-cue-v1",
+      "reference": "city2d.js",
+      "consumers": [
+        "city2d-ambient-motion.js",
+        "city2d-crosstown.js"
+      ]
+    },
+    {
+      "module": "city2d-projection.js",
+      "pin": "?v=w63owner2-r149-pr71-civil-contact-camera-v1",
+      "reference": "city2d.js",
+      "consumers": [
+        "city2d-armory-ui.js",
+        "city2d-art.js",
+        "city2d-rebuild-impact-art.js"
+      ]
+    },
+    {
+      "module": "city2d-gear-catalog.js",
+      "pin": "?v=w63owner2-r149-pr71",
+      "reference": "city2d.js",
+      "consumers": [
+        "city2d-combat-vehicles.js",
+        "city2d-rebuild-armor-art.js",
+        "city2d-rebuild-damage.js",
+        "city2d-rebuild-impact-art.js",
+        "city2d-rebuild-weapon-detail.js"
+      ]
+    },
+    {
+      "module": "city2d-combat-controls.js",
+      "pin": "?v=street-pinned-1178",
+      "reference": "city2d-armory-ui.js",
+      "consumers": [
+        "city2d-combat-vehicles.js"
+      ]
+    },
+    {
+      "module": "city2d-combat-fx.js",
+      "pin": "?v=w63owner2-r149-pr71",
+      "reference": "city2d.js",
+      "consumers": [
+        "city2d-armory-ui.js"
+      ]
+    },
+    {
+      "module": "city2d-district-infill-polygons.js",
+      "pin": "?v=districtInfill692-8e069f14",
+      "reference": "city2d-district-infill-geography.js",
+      "consumers": [
+        "city2d-rebuild-place-roads.js",
+        "city2d-rebuild-world.js"
+      ]
+    },
+    {
+      "module": "city2d-rebuild-population.js",
+      "pin": "?v=retail-current-model-v1",
+      "reference": "city2d-rebuild-game.js",
+      "consumers": [
+        "city2d-rebuild-access.js"
+      ]
+    },
+    {
+      "module": "city2d-rebuild-guide.js",
+      "pin": "?v=w63owner3-nation296",
+      "reference": "city2d-rebuild-session.js",
+      "consumers": [
+        "city2d-rebuild-game.js"
+      ]
+    },
+    {
+      "module": "city2d-rebuild-link-motion.js",
+      "pin": "?v=w63owner3-nation296",
+      "reference": "city2d-rebuild-link-plan.js",
+      "consumers": [
+        "city2d-rebuild-link-game.js"
+      ]
+    }
+  ],
+  "guard": {
+    "/city2d-traffic.js": "998f52f0d9fb7e3dedc2d539b0b4cc14ed194f0dc6b102ef0786e7fe96794c02",
+    "/city2d.js": "f46a742f6f8141571b4d1cb53f6fe4ee14bfdf9eefaa134b69dddfcabb5ea9cb",
+    "/city2d-projection.js": "2c9c4f9a6c985400d64133561e22c46d0dfd08d9705b0d3f475da7c08d80b6f4",
+    "/city2d-gear-catalog.js": "857d40b0f10700f1762e7b2fba71fec57b636648f8a573e95a8a414f926e7823",
+    "/city2d-combat-controls.js": "bbe28b186e3b8ef91577932d900b41fc6ca9c8a3fcc10ca1a8428432296f2486",
+    "/city2d-armory-ui.js": "b6df91487158579668bafa257c06729090924c82aa64ee3209b069f412bb9a7b",
+    "/city2d-combat-fx.js": "c27a2590b370da97ac6bc08b1fb00a92258cfa78dbf554e4c202d04538875f95",
+    "/city2d-district-infill-polygons.js": "8f66577ef14ac8d5dabc74bf9bfef83b994c3d23eedcc4c6df6636e4ce789b41",
+    "/city2d-district-infill-geography.js": "630f3ab5885b322fd45ce6b246da351b5c80373b5575f025acab7bcb82037214",
+    "/city2d-rebuild-population.js": "855976367fb2370fb9d204f5f3e10cde91a8d639afd977a34dde42ad05a5949c",
+    "/city2d-rebuild-game.js": "b9409ba4ac01597121f5bfab961889054c028f8203ab614da21a97302f42c67d",
+    "/city2d-rebuild-guide.js": "5ecc5e0dbf022097855670af3958593c41a6b06aff9a5906c3396a6af010f870",
+    "/city2d-rebuild-session.js": "bd3e269049b283e5870a2c5be116ecf204f206037d3eb7571c81280eb81b3570",
+    "/city2d-rebuild-link-motion.js": "cecb6c07e34b06ea1464c5d5942bf18081a1943cae9f18887634ca4b26ca08a9",
+    "/city2d-rebuild-link-plan.js": "4974741e1613b5550e2eb3157f159833cf20ce989c90e7409e1a299ca775691e"
+  },
+  "changes": {
+    "/city2d-ambient-motion.js": {
+      "before": "119b6ea57c78f3a3db79c78e832e00eb0632b40b6884c174dec57126301b22bf",
+      "edits": [
+        [
+          "'./city2d-traffic.js'",
+          "'./city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2-own-civil-portal-solid-v1-contact-episode-r1072-v1-retained-junction-live-signal-v1-quiet-queue-cue-v1'"
+        ]
+      ],
+      "after": "3ced8fdaa3c51772d5412a122b4983b99358cdaf4197c2c6ebbf8ccb4fd75560"
+    },
+    "/city2d-crosstown.js": {
+      "before": "d8be31046933595170f29519c3abb241854a1a049605e30ca6472e85155cd5c7",
+      "edits": [
+        [
+          "'./city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2'",
+          "'./city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2-own-civil-portal-solid-v1-contact-episode-r1072-v1-retained-junction-live-signal-v1-quiet-queue-cue-v1'"
+        ]
+      ],
+      "after": "3afc7775a1b0a707f7ff663610de0e1f6e594193f967197a5147264db4dbf50c"
+    },
+    "/city2d-armory-ui.js": {
+      "before": "b6df91487158579668bafa257c06729090924c82aa64ee3209b069f412bb9a7b",
+      "edits": [
+        [
+          "'./city2d-projection.js'",
+          "'./city2d-projection.js?v=w63owner2-r149-pr71-civil-contact-camera-v1'"
+        ],
+        [
+          "'./city2d-combat-fx.js'",
+          "'./city2d-combat-fx.js?v=w63owner2-r149-pr71'"
+        ]
+      ],
+      "after": "fb983bf3f79b9c0a3b4db0d90f33912bb087653d9fc5a923085e94e4b69a5560"
+    },
+    "/city2d-art.js": {
+      "before": "4d927c89e9c3e1f84e40f7955658feb2409d53c408dc26124e4362eac9f460df",
+      "edits": [
+        [
+          "'./city2d-projection.js'",
+          "'./city2d-projection.js?v=w63owner2-r149-pr71-civil-contact-camera-v1'"
+        ]
+      ],
+      "after": "c1c9d46e13022019fc4a5fd886715c44ea456b35d1b10c5303253cd2a537cabe"
+    },
+    "/city2d-rebuild-impact-art.js": {
+      "before": "cf7ff1703a81e62c67b98fd129de506db5b7f2ed75176b18020d6eaef7f1c102",
+      "edits": [
+        [
+          "'./city2d-projection.js?v=w63owner3-nation296'",
+          "'./city2d-projection.js?v=w63owner2-r149-pr71-civil-contact-camera-v1'"
+        ],
+        [
+          "'./city2d-gear-catalog.js?v=w63owner3-nation296'",
+          "'./city2d-gear-catalog.js?v=w63owner2-r149-pr71'"
+        ]
+      ],
+      "after": "02f40b24fc947cf48e4221c94c83f7d89334e1d68ffe31a400e9e1d10b6decc1"
+    },
+    "/city2d-combat-vehicles.js": {
+      "before": "eea068fd025c2d013d5caf1a7eeeaf808cd8172de348a005ce68c6126e5cf671",
+      "edits": [
+        [
+          "'./city2d-gear-catalog.js'",
+          "'./city2d-gear-catalog.js?v=w63owner2-r149-pr71'"
+        ],
+        [
+          "'./city2d-combat-controls.js?v=w63owner2-r149-pr71'",
+          "'./city2d-combat-controls.js?v=street-pinned-1178'"
+        ]
+      ],
+      "after": "d2001ac8f4de72fab886382b65ff2da349c2f8199b03f45a4e2cd696cd6e032d"
+    },
+    "/city2d-rebuild-armor-art.js": {
+      "before": "ef5e0f20b8be11a339393860492e18a3c4bddd5a58fd62a261629e060ce3003b",
+      "edits": [
+        [
+          "'./city2d-gear-catalog.js?v=w63owner3-nation296'",
+          "'./city2d-gear-catalog.js?v=w63owner2-r149-pr71'"
+        ]
+      ],
+      "after": "be21459e0fd891cbef46f9f30fa3d6f12f149d57d284d2216f31d554ad32c494"
+    },
+    "/city2d-rebuild-damage.js": {
+      "before": "f6e7f6dd3766680634bd02133f7ed639e57a638aee3502d8db2676e71c667c11",
+      "edits": [
+        [
+          "'./city2d-gear-catalog.js?v=w63owner3-nation296'",
+          "'./city2d-gear-catalog.js?v=w63owner2-r149-pr71'"
+        ]
+      ],
+      "after": "fa0716d8fef847b3110673a97f2682eac40ef71dd8e51c6abd26a5af8359ceea"
+    },
+    "/city2d-rebuild-weapon-detail.js": {
+      "before": "9ab5f593d5e73337c45494887c6019cd49d4360e52858d2ae45111f8738f74c0",
+      "edits": [
+        [
+          "'./city2d-gear-catalog.js?v=w63owner3-nation296'",
+          "'./city2d-gear-catalog.js?v=w63owner2-r149-pr71'"
+        ]
+      ],
+      "after": "8bb97d4eb7e1b0376ca991ac645afb82437673bb03d4810fb181ac909e8af4e0"
+    },
+    "/city2d-rebuild-place-roads.js": {
+      "before": "fc4ef62cb9bbd74a3e372942395d60377a9b1b880a53ebfd7c396573df799800",
+      "edits": [
+        [
+          "'./city2d-district-infill-polygons.js?v=w63owner3-nation296'",
+          "'./city2d-district-infill-polygons.js?v=districtInfill692-8e069f14'"
+        ]
+      ],
+      "after": "7992e60cc0433536dbf9dbdbc33d35f5d5f0358cb215366d77c22b97df7362ac"
+    },
+    "/city2d-rebuild-world.js": {
+      "before": "bc261d446e1557dd62880d9a73309b1dd78c36efb8d592e8ac2585f526b02a23",
+      "edits": [
+        [
+          "'./city2d-district-infill-polygons.js?v=w63owner3-nation296'",
+          "'./city2d-district-infill-polygons.js?v=districtInfill692-8e069f14'"
+        ]
+      ],
+      "after": "e420febca1bbc43c8ee637dcc5cf7feece68ec67fce8a895cdbeb16fadf9b92b"
+    },
+    "/city2d-rebuild-access.js": {
+      "before": "94a490422d385f44f34078a1be3182d9927810726ce9676ad288db462522a796",
+      "edits": [
+        [
+          "'./city2d-rebuild-population.js?v=w63owner3-nation296'",
+          "'./city2d-rebuild-population.js?v=retail-current-model-v1'"
+        ]
+      ],
+      "after": "d4036f8be5e61d250bb5c14ce3e1a27021f5d97ada44f08d004f22652ae99089"
+    },
+    "/city2d-rebuild-game.js": {
+      "before": "b9409ba4ac01597121f5bfab961889054c028f8203ab614da21a97302f42c67d",
+      "edits": [
+        [
+          "'./city2d-rebuild-guide.js'",
+          "'./city2d-rebuild-guide.js?v=w63owner3-nation296'"
+        ]
+      ],
+      "after": "623f4e6e997edb3465e250f16f3ab7e3cc426591060a2729c8c010d4f11c39b1"
+    },
+    "/city2d-rebuild-link-game.js": {
+      "before": "c826b00420ede8f6ea506520b9be418115f818d3aa2365f31496463a1dd2ca40",
+      "edits": [
+        [
+          "'./city2d-rebuild-link-motion.js'",
+          "'./city2d-rebuild-link-motion.js?v=w63owner3-nation296'"
+        ]
+      ],
+      "after": "3bd14be1694ba678123f565690ee26e768499306743f1c13d3e442feb947c031"
+    }
+  }
+}

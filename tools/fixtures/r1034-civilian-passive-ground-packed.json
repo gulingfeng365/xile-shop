@@ -1,0 +1,45 @@
+{
+  "source": "48d8f2adfcc289ccea0480f0cd19e8aee9ef5234",
+  "entry": "6f5a3303a23e587ccd3f47b5d881cde9720aeb4b9b26d90d7c6f4d16777093f3",
+  "out": {
+    "/city2d.js": {
+      "base": "9121d0172aa8be0f43a033264c594de63d9be9368e0fa0c9fd7b4bea84dce6f9",
+      "candidate": "f7b03022d4f5dbfccbc7e09fb08d0f9381a315746b00850ad3ba4b0ee549b410",
+      "reverse": "9121d0172aa8be0f43a033264c594de63d9be9368e0fa0c9fd7b4bea84dce6f9",
+      "anchors": 1
+    },
+    "/city2d-rebuild-game.js": {
+      "base": "cca6508f60810a60a12de10915ca79468d34b538c5e4c581d728f3bffeea063d",
+      "candidate": "708c8ee3d699379008b55da4dbf69f2bacdaec441fea842e61ae6fc592dfa5a4",
+      "reverse": "cca6508f60810a60a12de10915ca79468d34b538c5e4c581d728f3bffeea063d",
+      "anchors": 1
+    },
+    "/city2d-rebuild-session.js": {
+      "base": "54f30198738a4f69420852e4058fe50c18d8049a407b388ad7b21183feecb68f",
+      "candidate": "904372d70936f370db39ed058afd668d6f4567290a9d17733eb16125b48b78b6",
+      "reverse": "54f30198738a4f69420852e4058fe50c18d8049a407b388ad7b21183feecb68f",
+      "anchors": 1
+    }
+  },
+  "patches": {
+    "/city2d.js": [
+      [
+        "./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1",
+        "./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1"
+      ]
+    ],
+    "/city2d-rebuild-game.js": [
+      [
+        "./city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1",
+        "./city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-same-walk-cas-v1-street-window-owner-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1"
+      ]
+    ],
+    "/city2d-rebuild-session.js": [
+      [
+        "      if(response.settled||inTransit(last)&&!inTransit(response)){\n        const snapshot=await exchange('pose');",
+        "      // A normal independent journey read cannot acknowledge another\n      // page's completed civilian trip or install its later ground. This\n      // tab's own ACK and the combined ground receipt are handled above.\n      // Preserve the old active mirror until an ordinary owner reconnect.\n      if(!request&&!inTransit(response)&&\n         (mode==='link'&&ordinaryLinkVisit(last)||\n          mode==='air'&&last.pose?.kind==='air'&&last.itinerary?.kind==='air'&&!last.itinerary.role)){\n        fault='原交通行程已在其他页面结束，请重新连接核对当前位置。';return null\n      }\n      if(response.settled||inTransit(last)&&!inTransit(response)){\n        const snapshot=await exchange('pose');"
+      ]
+    ]
+  },
+  "note": "Only ordinary civilian passive GET of a disappeared active visit. Previous own ACK/unknown link verified paths remain before this guard; other page arrival and later walking are never installed in the old active tab. No new public state, owner, fees or data."
+}

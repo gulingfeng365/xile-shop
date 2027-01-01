@@ -1,0 +1,22 @@
+{
+  "module": "worker.js",
+  "old": "ed1c7f640703059810c02cd4eef1b76ac281fb29cebc6bf52cee0681d7b7bef0",
+  "next": "a908134f5721c09e7d33b92cb35053f4bef928a77784a328e00613514a875758",
+  "undo": "ed1c7f640703059810c02cd4eef1b76ac281fb29cebc6bf52cee0681d7b7bef0",
+  "patches": [
+    [
+      "t===\"\\u884C\\u653F\\u62D8\\u7559\\u671F\\u6EE1\"?\"completed\"",
+      "(t===\"\\u884C\\u653F\\u62D8\\u7559\\u671F\\u6EE1\"||t===\"\\u884C\\u653F\\u62D8\\u7559\\u671F\\u6EE1\\uFF0C\\u81EA\\u52A8\\u79BB\\u6240\")?\"completed\""
+    ],
+    [
+      "t===\"\\u5211\\u671F\\u5C4A\\u6EE1\\uFF0C\\u529E\\u7406\\u51FA\\u6240\"?\"completed\"",
+      "(t===\"\\u5211\\u671F\\u5C4A\\u6EE1\\uFF0C\\u529E\\u7406\\u51FA\\u6240\"||t===\"\\u5211\\u671F\\u5C4A\\u6EE1\\uFF0C\\u81EA\\u52A8\\u79BB\\u6240\")?\"completed\""
+    ]
+  ],
+  "projector": "function xh(e){let t=typeof e.label==\"string\"&&e.label.length<=120?e.label:\"\";switch(e.classification){case\"\\u8FDD\\u6CD5\":return[\"violation\",/^[A-Z0-9-]{1,18} 次列车内吸烟$/.test(t)?\"rail-smoking\":\"recorded\"];case\"\\u72AF\\u7F6A\":return[\"criminal\",\"recorded\"];case\"\\u884C\\u653F\\u5904\\u7F6E\":return[\"administrative\",t===\"\\u884C\\u653F\\u62D8\\u7559\\u671F\\u6EE1\"?\"completed\":t===\"\\u884C\\u653F\\u62D8\\u7559\"?\"detained\":\"recorded\"];case\"\\u5211\\u4E8B\\u7A0B\\u5E8F\":return[\"procedure\",t.startsWith(\"\\u5211\\u4E8B\\u62D8\\u7559\")?\"detained\":\"recorded\"];case\"\\u5211\\u4E8B\\u5224\\u51B3\":return[\"judgment\",t.startsWith(\"\\u6CD5\\u9662\\u5BA3\\u5224\")?\"decided\":t===\"\\u6CD5\\u9662\\u590D\\u6838\\u540E\\u7EF4\\u6301\\u5224\\u51B3\"?\"upheld\":t.startsWith(\"\\u6CD5\\u9662\\u590D\\u6838\\u540E\\u51CF\\u8F7B\")?\"adjusted\":t===\"\\u5211\\u671F\\u5C4A\\u6EE1\\uFF0C\\u529E\\u7406\\u51FA\\u6240\"?\"completed\":\"recorded\"];default:return null}}function mc(e){let t=e?.armory?.records;return Array.isArray(t)?t.slice(0,24).flatMap(n=>{if(!U1(n?.at))return[];let r=xh(n);return r?[{worldMs:n.at,category:r[0],outcome:r[1]}]:[]}).sort((n,r)=>r.worldMs-n.worldMs).slice(0,12):[]}",
+  "timeGuard": "var U1=e=>Number.isSafeInteger(e)&&e>=0;",
+  "clientSha": "f0d3e72f346a5a3050443b0ea58532de4978fdcb10732903d6cb935f73a2044d",
+  "clientPublicFixture": "const number=n=>Number.isSafeInteger(n)&&n>=0;\nconst entries=(v,check)=>Array.isArray(v)&&v.length<=20&&v.every(check);\nconst smallText=s=>typeof s==='string'&&s.length>0&&s.length<=100;\nconst legalLabels=new Map([\n ['violation',new Map([['recorded','违法事件已记录'],['rail-smoking','列车禁烟违规已记录']])],\n ['criminal',new Map([['recorded','犯罪类事件已记录，非判决']])],\n ['administrative',new Map([['recorded','行政处置已记录'],['detained','行政拘留'],['completed','行政拘留期满']])],\n ['procedure',new Map([['recorded','刑事程序已记录'],['detained','刑事拘留已记录']])],\n ['judgment',new Map([['recorded','判决环节已有记录'],['decided','法院已宣判'],['upheld','法院复核维持原判'],\n  ['adjusted','法院复核调整判决'],['completed','刑期届满']])]\n]);\nconst legalLabel=row=>legalLabels.get(row?.category)?.get(row?.outcome);\nconst trafficLabels=new Map([['pending','交通罚单 · 待缴'],['paid','交通罚单 · 已缴清'],\n ['recorded','交通罚单已记录，缴款状态待核验']]);\nconst positiveFine=n=>number(n)&&n>0;\nfunction trafficRows(value){\n if(!Array.isArray(value)||value.length>6)return [];\n return value.flatMap(row=>number(row?.worldMs)&&trafficLabels.has(row.outcome)\n  ?[{worldMs:row.worldMs,category:'traffic',outcome:row.outcome,...(positiveFine(row.fine)?{fine:row.fine}:{})}]:[]);\n}\nexport function formatLegalJournalRow(row,trafficClock,calendar){\n const traffic=row?.category==='traffic';\n const baseLabel=traffic?trafficLabels.get(row.outcome):legalLabel(row);\n const label=baseLabel&&traffic&&positiveFine(row.fine)?baseLabel+' · 游戏内 '+row.fine+' 联邦币':baseLabel;\n const clock=readPublicClock(trafficClock);\n if(!label)return '';\n const stamp=clock&&number(row.worldMs)&&row.worldMs<=clock.worldMs?gameStamp(row.worldMs,clock,calendar):'';\n return stamp?stamp+' · '+label:label;\n}\n",
+  "sourceBase": "d46186d0bea463c9c0e9b1bad587645fef81b84f",
+  "scope": "Private current account read-only projector; both authoritative automatic release labels already written; exact two whitelist comparisons; no new law/penalty, phase/clock, identity, permission, or data write."
+}

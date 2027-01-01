@@ -1,0 +1,63 @@
+{
+  "format": "xl-map-02-official-candidate-v1",
+  "predecessor": "72945253-458d-4673-8358-5e9e29a28385",
+  "deployment": "19fe01eb-055c-4f75-b5ef-31ba55dd0083",
+  "base": "09553a6085e432d79b030109a50bed4f22486854",
+  "baseDigest": "7ba37e885b2ce2a9122cbe73b15d77d99e81bd5236e8c270bb5cd9aebfe1ee00",
+  "mainSha": "e5bbe4b49c2aa307563e3a5011e9868d9169d604be0c0bcb96f6f7fd7c9f3bff",
+  "releaseDigest": "33323811228c4ca34a0538ac0214b828ca40f1f23ee93da85a5f58995e1d52a4",
+  "bundleDigest": "9f566aefaa78049b905c313a62de51735b907898a0be790d429f9390bef51bb7",
+  "deltaAssets": "ea800bd16d7855aa42ddb0be4e595ee2da618f475aebe3010026703a5bdc1460",
+  "runtimeDigest": "da13c20a96977887a3baeff36ef7fba53fc5429dea828353d108918720620e08",
+  "added": 40,
+  "modified": 11,
+  "changes": 81,
+  "relocated": [
+    [
+      "/city2d-rural-district-shard-loader.js",
+      1
+    ],
+    [
+      "/city2d-rural-shard-index.js",
+      44
+    ],
+    [
+      "/city2d.js",
+      1
+    ]
+  ],
+  "total": 34222326,
+  "modules": 69,
+  "tree": "30e831a674ea4de22c5d9c65ce529b99b52733acc2c558a9d4d911d4611ddf79",
+  "links": 954,
+  "scripts": 307,
+  "unresolved": 0,
+  "stagedFiles": 298,
+  "bytes": 95512692,
+  "releases": 0,
+  "workerTest": {
+    "simulation": "workerd",
+    "scope": "isolated",
+    "integration": 8,
+    "probe": "authenticated HTML, pinned JSON, own pose, global id search, category search, guide, readback, unauthenticated denial",
+    "realUserActions": 0
+  },
+  "browser": {
+    "scope": "local authenticated shell, disposable SQLite, production mode",
+    "name": "Chromium",
+    "size": "390x844",
+    "loaded": 226,
+    "errors": 0,
+    "passed": [
+      "restore shop floor",
+      "confirmed fullscreen first-person",
+      "return to top-down",
+      "exit",
+      "cold worker reload",
+      "same position",
+      "re-enter"
+    ]
+  },
+  "unversioned": 0,
+  "versionedPainter": true
+}

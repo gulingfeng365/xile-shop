@@ -1,0 +1,59 @@
+{
+  "sourceBase": "88b77aa41a395009af700fed1c08dc6dfeb6a0b1",
+  "release": "R1067",
+  "scope": "Rail/Metro2 historical original arrival initial recovery only; same actor, verified original receipt and ground pin/location/time, request-bound original shop negative and zero-delta food nonmovement allowlist. Explicit later movement, malformed/unknown receipts remain fences. Source and packed old/new semantically exact. Parking external shared module untouched.",
+  "source": {
+    "path": "development/map-versioning/rebuild/links/legacy-arrived.mjs",
+    "beforeSha256": "917fedea6d70a726e2fc18473dad1eb81bbce0cfc9874daa6378a3f9a1b6ec7a",
+    "afterSha256": "0996a95dbb8068a33527af4dd1dfcf351e535cd2210b10b3b1d128b2aa4347fe",
+    "anchors": [
+      {
+        "old": "const latest=(db,user)=>first(db,'SELECT request_id,version FROM society_receipts WHERE actor=? ORDER BY version DESC LIMIT 1',user);",
+        "new": "const latest=(db,user,arrivalWorldMs)=>first(db,`SELECT request_id,version FROM society_receipts n WHERE n.actor=? AND (CASE WHEN json_valid(n.command) THEN\n CASE WHEN json_extract(n.command,'$.request')=n.request_id AND n.world_ms>=? AND\n ((json_extract(n.command,'$.type')='shop' AND n.delta<0) OR\n (json_extract(n.command,'$.type') IN ('divideMeal','eat','eatServing') AND n.delta=0)) THEN 0 ELSE 1 END ELSE 1 END)=1 ORDER BY version DESC LIMIT 1`,user,arrivalWorldMs);"
+      },
+      {
+        "old": "n.actor=z.actor AND n.version>z.version)",
+        "new": "n.actor=z.actor AND n.version>z.version AND (CASE WHEN json_valid(n.command) THEN\n CASE WHEN json_extract(n.command,'$.request')=n.request_id AND n.world_ms>=z.world_ms AND\n ((json_extract(n.command,'$.type')='shop' AND n.delta<0) OR\n (json_extract(n.command,'$.type') IN ('divideMeal','eat','eatServing') AND n.delta=0)) THEN 0 ELSE 1 END ELSE 1 END)=1)"
+      },
+      {
+        "old": "const z=await latest(db,user);",
+        "new": "const z=await latest(db,user,q.arrival.world_ms);"
+      },
+      {
+        "old": "  // The original receipt must be the newest own command when first\n  // recovered. A held recovery may finish after unrelated subsequent reads.",
+        "new": "  // The original arrival must be the newest own position-relevant receipt.\n  // Only proven same-actor request-bound original shop/food commands may be\n  // newer; unknown, malformed and real mobility receipts still fence it.\n  // A held recovery may finish under its existing independent map proof."
+      }
+    ]
+  },
+  "packed": [
+    {
+      "beforeSha256": "d5977c595ee4ecb4f088f195ca63bffa7b03b336331a4115c3996a82939b6f8e",
+      "afterSha256": "2bf819d449272172ad1b0978deef73b529e6c8d3745814076769e7b96d25cc90",
+      "reverse": true,
+      "anchors": [
+        {
+          "old": "PR=(t,e)=>GY(t,\"SELECT request_id,version FROM society_receipts WHERE actor=? ORDER BY version DESC LIMIT 1\",e),IY=",
+          "new": "PR=(t,e,n)=>GY(t,`SELECT request_id,version FROM society_receipts n WHERE n.actor=? AND (CASE WHEN json_valid(n.command) THEN\n CASE WHEN json_extract(n.command,'$.request')=n.request_id AND n.world_ms>=? AND\n ((json_extract(n.command,'$.type')='shop' AND n.delta<0) OR\n (json_extract(n.command,'$.type') IN ('divideMeal','eat','eatServing') AND n.delta=0)) THEN 0 ELSE 1 END ELSE 1 END)=1 ORDER BY version DESC LIMIT 1`,e,n),IY="
+        },
+        {
+          "old": "AND NOT EXISTS(SELECT 1 FROM society_receipts n WHERE n.actor=z.actor AND n.version>z.version)\n AND ((json_extract(z.command,'$.type')='railLife'",
+          "new": "AND NOT EXISTS(SELECT 1 FROM society_receipts n WHERE n.actor=z.actor AND n.version>z.version AND (CASE WHEN json_valid(n.command) THEN\n CASE WHEN json_extract(n.command,'$.request')=n.request_id AND n.world_ms>=z.world_ms AND\n ((json_extract(n.command,'$.type')='shop' AND n.delta<0) OR\n (json_extract(n.command,'$.type') IN ('divideMeal','eat','eatServing') AND n.delta=0)) THEN 0 ELSE 1 END ELSE 1 END)=1)\n AND ((json_extract(z.command,'$.type')='railLife'"
+        },
+        {
+          "old": "let M=await PR(t,e);if(M?.request_id!==x.arrival.request_id",
+          "new": "let M=await PR(t,e,x.arrival.world_ms);if(M?.request_id!==x.arrival.request_id"
+        }
+      ],
+      "oldLatestCalls": 1,
+      "newLatestCalls": 1,
+      "scope": "legacy rail/Metro2 actual arrival only; external parking shared not touched",
+      "path": "world63-map296-runtime.mjs"
+    }
+  ],
+  "validation": {
+    "original": "True old baseline 4 reds, 2 existing tests pass; original actual railAction/metro2Action and actual model.act shopping/meal receipts isolate.",
+    "candidate": "Syntax checked; candidate test runner started; environment then disconnected. Completion not observed. Do not deploy until original and candidate specific 11 tests report actual result.",
+    "command": "CITY_NATIONAL=1 node --test development/map-versioning/rebuild/links/legacy-arrived-nonmovement-r1067.test.mjs development/map-versioning/rebuild/links/legacy-arrived.test.mjs",
+    "testSha256": "d621a655254b9d20622ca5199f88f1f2e3eb11bb3d3543a8b2476974cfae2dab"
+  }
+}

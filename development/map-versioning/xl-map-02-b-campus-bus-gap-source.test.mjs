@@ -1,0 +1,19 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync,writeFileSync} from 'node:fs';
+import {pathToFileURL} from 'node:url';
+import {join} from 'node:path';
+import {createHash} from 'node:crypto';
+import {createAccessMap} from './xl-map-02-b-access.mjs';
+import {createFullLocalBusSourceReview} from './xl-map-02-b-full-local-bus-source.mjs';
+import {reviewCampusGapMarkerSources} from './xl-map-02-b-campus-bus-gap-source.mjs';
+const A=process.env.XL_MAP_A_DIR?pathToFileURL(process.env.XL_MAP_A_DIR+'/xl-map-02-a-manifest.mjs'):new URL('./xl-map-02-a-manifest.mjs',import.meta.url),D=process.env.XL_MAP_D_CAMPUS_DIR?pathToFileURL(process.env.XL_MAP_D_CAMPUS_DIR+'/xl-map-02-d-multiparcel-campus.mjs'):new URL('./xl-map-02-d-multiparcel-campus.mjs',import.meta.url),load=x=>import(new URL('./'+x,A).href),directory=process.env.XL_MAP_A_ARCHIVE_DIR,archiveDigest=process.env.XL_MAP_A_ARCHIVE_DIGEST,dDirectory=process.env.XL_MAP_D_CAMPUS_ARCHIVE,summaryFile=process.env.XL_MAP_B_FULL_LOCAL_BUS_SUMMARY,save=process.env.XL_MAP_B_CAMPUS_BUS_GAP_EVIDENCE;
+test('campus raw original gap marker proof refuses missing source pins',()=>assert.throws(()=>reviewCampusGapMarkerSources({},{}),/pins required/));
+test('actual D original education doors and old A missing source marker, no old A-pinned candidate route or passenger operation',{skip:!directory||!archiveDigest||!dDirectory||!existsSync(D)||!summaryFile||!existsSync(summaryFile)||!existsSync(new URL('./xl-map-02-a-registry-archive.mjs',A))},async t=>{
+ const [AF,AM,AA,DD]=await Promise.all([load('xl-map-02-a-object-delta-fixture.mjs'),load('xl-map-02-a-manifest.mjs'),load('xl-map-02-a-registry-archive.mjs'),import(D.href)]),w=createAccessMap(),manifest=AF.manifest,index=AM.createMapManifestReader(manifest).readMapManifest({world:'YD',revision:manifest.sourceRevision,manifestDigest:manifest.manifestDigest}),registry=AA.openPublicRegistryArchive({directory,expectedArchiveDigest:archiveDigest}),registryPin=registry.pin(),current={indexPin:index.pin,registryPin,shardDigests:Object.fromEntries(index.shards.map(s=>[s.districtId,s.digest]))},busService=createFullLocalBusSourceReview(w,{index,registry,registryPin,readCurrentPins:()=>current});
+ const bytes=readFileSync(summaryFile),summary=JSON.parse(bytes),dManifest=JSON.parse(readFileSync(join(dDirectory,'manifest.json')));assert.equal(createHash('sha256').update(bytes).digest('hex'),'55d26d61f9e0833b55eef68d98fa6252b0d95da68da7ebf69b3a88ea5514b19a');
+ const expectedDManifestDigest='fc3571f0205b6b971929074c1d7714818f34f091db21767cac1e9c65fba3c777',readD=(id,q)=>DD.readCampusCandidateDistrict({manifest:dManifest,expectedManifestDigest:q.expectedManifestDigest,districtId:id,json:readFileSync(join(dDirectory,id+'.json'),'utf8')});
+ const r=reviewCampusGapMarkerSources(w,{busService,reviews:summary.reviews,registry,registryPin,dManifest,expectedDManifestDigest,readD});assert.equal(r.districts,296);assert.equal(r.candidatesScanned,1417);assert.equal(r.nearbyGapMarkerPairs,3);assert.equal(r.originalSourceWalkCount,3);assert.equal(r.currentARegistryPinnedWalkCount,0);assert(r.rows.every(x=>x.originalAStationPinMissing&&x.campusType==='education-campus'&&x.walk.apronRoadSamples===26&&x.actualBoardingPermission===null&&x.recommendationEligible===false&&!x.formalArrival));
+ assert.deepEqual(new Set(r.rows.map(x=>x.sourceBuildingId)),new Set(['road-758618988','road-911496296','road-689358220']));
+ assert.deepEqual(r,JSON.parse(readFileSync(new URL('./xl-map-02-b-campus-bus-gap-source-observation.json',import.meta.url))));if(save)writeFileSync(save,JSON.stringify(r,null,2)+'\n');t.diagnostic(JSON.stringify({reviewDigest:r.reviewDigest,rows:r.rows.map(x=>({door:x.sourceBuildingId,station:x.markerId,distance:x.walk.distanceMetres,roadLip:x.walk.apronRoadSamples,pathDigest:x.walk.pathDigest}))}));
+});

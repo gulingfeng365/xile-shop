@@ -1,0 +1,136 @@
+{
+  "format": "xl-map-02-journey-replay-v1",
+  "scope": "Isolated Chromium and disposable signed-in SQLite fixture with a single test actor. Native game controls and running clock. No live account.",
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "bundleDigest": "9f566aefaa78049b905c313a62de51735b907898a0be790d429f9390bef51bb7",
+  "runtimeDigest": "da13c20a96977887a3baeff36ef7fba53fc5429dea828353d108918720620e08",
+  "approvedMode": true,
+  "viewport": [
+    390,
+    844
+  ],
+  "fixture": "synthetic lease in room 101 by the first gate only",
+  "realTime": true,
+  "serverRecreatedOnReload": true,
+  "resumedRideChecks": 2,
+  "resumedSelection": true,
+  "resumedTransfer": true,
+  "resumedStreet": true,
+  "journeyRows": 1,
+  "seq": 71,
+  "assets": 223,
+  "errors": 0,
+  "ok": true,
+  "actions": [
+    "enter",
+    "choose",
+    "wait",
+    "board",
+    "alight",
+    "transfer",
+    "choose",
+    "wait",
+    "board",
+    "alight",
+    "exit"
+  ],
+  "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+  "steps": [
+    [
+      "enter",
+      "xlr-urban-yd-xl-xlc-yx-xlb-yd-xl-xlc-main-0001-sqo",
+      "xlr-through-d452178842c3fc21a999",
+      "35"
+    ],
+    [
+      "platform",
+      "xlr-urban-yd-xl-xlc-yx-xlb-yd-xl-xlc-main-0001-sqo",
+      "xlr-through-d452178842c3fc21a999",
+      "69"
+    ],
+    [
+      "platform",
+      "xlr-urban-yd-xl-xlc-yx-xlb-yd-xl-xlc-main-0001-sqo",
+      "xlr-through-d452178842c3fc21a999",
+      "29"
+    ],
+    [
+      "ride",
+      "xlr-urban-yd-xl-xlc-yx-xlb-yd-xl-xlc-main-0001-sqo",
+      "xlr-through-d452178842c3fc21a999",
+      "188"
+    ],
+    [
+      "ride",
+      "xlr-urban-yd-xl-xlc-yx-xlb-yd-xl-xlc-main-0001-sqo",
+      "xlr-through-d452178842c3fc21a999",
+      "155"
+    ],
+    [
+      "platform",
+      "xlr-urban-yd-xl-xlc-yx-xlb-yd-xl-xlc-main-0001-qn8",
+      "xlr-through-d452178842c3fc21a999",
+      "45"
+    ],
+    [
+      "transfer",
+      "xlu-yd-xl-xlc-main-0001-l1-s7",
+      "xlu-yd-xl-xlc-main-0001-l1",
+      "284"
+    ],
+    [
+      "transfer",
+      "xlu-yd-xl-xlc-main-0001-l1-s7",
+      "xlu-yd-xl-xlc-main-0001-l1",
+      "261"
+    ],
+    [
+      "platform",
+      "xlu-yd-xl-xlc-main-0001-l1-s7",
+      "xlu-yd-xl-xlc-main-0001-l1",
+      "116"
+    ],
+    [
+      "ride",
+      "xlu-yd-xl-xlc-main-0001-l1-s7",
+      "xlu-yd-xl-xlc-main-0001-l1",
+      "94"
+    ],
+    [
+      "ride",
+      "xlu-yd-xl-xlc-main-0001-l1-s7",
+      "xlu-yd-xl-xlc-main-0001-l1",
+      "60"
+    ],
+    [
+      "platform",
+      "xlu-yd-xl-xlc-main-0001-l1-s8",
+      "xlu-yd-xl-xlc-main-0001-l1",
+      "21"
+    ],
+    [
+      "exit",
+      "xlu-yd-xl-xlc-main-0001-l1-s8",
+      "xlu-yd-xl-xlc-main-0001-l1",
+      "91"
+    ]
+  ],
+  "line": "喜乐城外缘联络线",
+  "stops": 20,
+  "transfers": 5,
+  "yard": "喜乐城西·20站车辆段",
+  "bayOptions": 20,
+  "arrival": "喜乐北61站",
+  "persisted": {
+    "seq": 71,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9"
+  }
+}

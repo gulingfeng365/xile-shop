@@ -1,0 +1,4 @@
+// Portable isolated Workerd bundle. Does not deploy or need production credentials.
+import {resolve,dirname} from 'node:path';
+const {build}=await import(process.env.XILE_ESBUILD_MODULE||'esbuild'),root=resolve(import.meta.dirname,'..'),output=process.env.XILE_ANON_STREET_WORKER_BUNDLE||resolve(root,'.anonymous-workerd/fixture-bundle.mjs');
+await build({entryPoints:[resolve(root,'development/society/world63-current-anonymous-street-workerd-fixture.mjs')],bundle:true,platform:'neutral',format:'esm',target:'es2022',outfile:output,plugins:[{name:'browser-cache-version-to-local-module',setup(b){b.onResolve({filter:/\?v=/},a=>({path:a.path.startsWith('/world63-assets/')?resolve(root,'site',a.path.split('?')[0].slice('/world63-assets/'.length)):resolve(dirname(a.importer),a.path.split('?')[0])}))}}]});

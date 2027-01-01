@@ -1,0 +1,56 @@
+{
+  "source": "4cabfb1f8276a17ec109eb3400c1aa71651014a6",
+  "entry": "f430dd513cdecff77a01263a29b270c3dbfcad3104a9a75ab73116dc8c0586c0",
+  "assets": {
+    "/city2d.js": {
+      "base": "1d07eba003421f234ae9376793f26ecb1b75ae4fb621a2dd23c39f67bc69098b",
+      "newHash": "9ada1b8c344facd72380deb19a471a4774d935bfd5cd3162d199b213ec78df70",
+      "reverse": "1d07eba003421f234ae9376793f26ecb1b75ae4fb621a2dd23c39f67bc69098b",
+      "exact": true,
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "newBytes": 816725
+    },
+    "/city2d-rebuild-game.js": {
+      "base": "8fee230b09161198cce75e5fec7141c6e8664f38e85479348687677b900360fc",
+      "newHash": "e06fa75e86f7fb60571efa8971361a55db1f0cafc4ae7540717bff9c3d53fe9b",
+      "reverse": "8fee230b09161198cce75e5fec7141c6e8664f38e85479348687677b900360fc",
+      "exact": true,
+      "counts": [
+        1
+      ],
+      "newBytes": 31915
+    },
+    "/city2d-rebuild-session.js": {
+      "base": "7deb84fc2a414c95b7ea0496782669a4f0ba4a675fbf2d389a92d69070390bd2",
+      "newHash": "192afa74527d94a4d901c71a9aa9af36b3834e520fac120819ab97d29fd611a2",
+      "reverse": "7deb84fc2a414c95b7ea0496782669a4f0ba4a675fbf2d389a92d69070390bd2",
+      "exact": true,
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "newBytes": 38000
+    }
+  },
+  "anchors": 19,
+  "reverseExact": true,
+  "staticOnly": true,
+  "proof": "actual original gzip assets read in memory; no upload; three narrow asset payload pairs",
+  "tests": "56/56 relevant across original ordinary walk/metro/indoor/pickup, plus actual signed formal permit red old claimSeq1/currentSeq3 mounted, new 1/1 original depart succeeds; actual timeout releases legal foot and refuses stale permit; mixed old session no prepare."
+}

@@ -1,0 +1,201 @@
+{
+  "status": "source and isolated actual signed map candidate, no production upload/boarding/route mutation",
+  "baseSource": "da43aea5c6ec7699eb62fb218470e98682a9317d R1021",
+  "actualCurrentEntry": "916b71e2e5f26b1b4ff6732aff9f5fea0714f6f9aa897ccdaa7d9e35218653ba",
+  "actualPriorCrosstown": "Public GET on R1019 current national existing prior path; HTTP 200, private,no-store; Vary Cookie; nosniff, exact current source Git blob plus its two existing version query imports. R1021 still prior no patch; current source blob unchanged.",
+  "actualAssets": [
+    {
+      "path": "/city2d-crosstown.js",
+      "existingMode": "prior",
+      "before": {
+        "bytes": 19716,
+        "sha256": "51372bd9c87641e35080a7e3954748704bbb3fa7505039c10112126cca014137"
+      },
+      "after": {
+        "bytes": 24134,
+        "sha256": "d8be31046933595170f29519c3abb241854a1a049605e30ca6472e85155cd5c7"
+      },
+      "edits": [
+        [
+          "import {streetTop,streetInset,metre,blockKey} from './city2d-grid.js?v=w63owner2-r149-pr71';",
+          "import {streetTop,streetInset,metre,blockKey} from './city2d-grid.js?v=w63owner2-r149-pr71';\nimport {roadVehicleFootprint} from './city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2';\nimport {onRoad} from './city2d-streets.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';\nimport {clearDriveHull} from './city2d-drive-ground.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-fixtureCue-aa6c9b3d0391';"
+        ],
+        [
+          "function checkedRouteGround(w,r,revision){\n  if(!w||typeof w.at!=='function'||!Number.isSafeInteger(revision)||revision<0)return null;\n  if(w!==proofWorld||revision!==proofRevision){proofWorld=w;proofRevision=revision;proofCache=new Map()}\n  const cached=proofCache.get(r.key);",
+          "function checkedRouteGround(w,r,revision,visualCache=null){\n  if(!w||typeof w.at!=='function'||!Number.isSafeInteger(revision)||revision<0)return null;\n  if(!visualCache&&(w!==proofWorld||revision!==proofRevision)){proofWorld=w;proofRevision=revision;proofCache=new Map()}\n  const cache=visualCache??proofCache,cached=cache.get(r.key);"
+        ],
+        [
+          "const fail=()=>{proofCache.set(r.key,{value:null,at:performance.now()});return null};",
+          "const save=record=>visualCache?remember(cache,r.key,record):cache.set(r.key,record);\n  const fail=(known=true)=>{save({value:null,at:performance.now(),known});return null};"
+        ],
+        [
+          "if(!tile||tile.key!==blockKey(i,p.j)||tile.x!==i*840||tile.y+tile.dy+280!==y||\n       tile.fourLane!==true||tile.roadWorks||tile.network?.closed||tile.water||tile.lake||\n       tile.harbor||tile.place?.promenade||typeof tile.streetSection!=='function'||\n       !Array.isArray(tile.boxes)||!Array.isArray(tile.streetLights))return fail();",
+          "if(!tile)return fail(false);\n    if(tile.key!==blockKey(i,p.j)||tile.x!==i*840||tile.y+tile.dy+280!==y||\n       tile.fourLane!==true||tile.roadWorks||tile.network?.closed||tile.water||tile.lake||\n       tile.harbor||tile.place?.promenade)return fail();\n    if(typeof tile.streetSection!=='function'||!Array.isArray(tile.boxes)||!Array.isArray(tile.streetLights))return fail(false);"
+        ],
+        [
+          "if(!tile||tile.key!==blockKey(stop.i,stop.j)||\n       tile.boxes.some(b=>{",
+          "if(!tile)return fail(false);\n    if(tile.key!==blockKey(stop.i,stop.j)||\n       tile.boxes.some(b=>{"
+        ],
+        [
+          "proofCache.set(r.key,{value,at:performance.now()});return value\n  }catch{return fail()}",
+          "save({value,at:performance.now(),known:true});return value\n  }catch{return fail(false)}"
+        ],
+        [
+          " // Recover the actual scheduled vehicle, not the current occupant of a",
+          " // Cold visibility is deliberately separate from the original passenger\n // receipt owner. Only verified, resident signed geometry can establish that\n // an old surveyed run (or its current cold hull) is actually blocked.\n // Keep a small run/vehicle-cycle cache for continuity across viewport changes;\n // no formal vehicle, route, timetable, passenger or alighting state is written.\n let visualWorld=null,visualPin=null,visualRevision=null,visualArea=null,visualAt=null;\n let visualProofs=new Map(),visualCoverage=new Map(),knownRuns=new Map(),admitted=new Map();\n function remember(map,key,value,limit=256){\n  map.delete(key);map.set(key,value);\n  while(map.size>limit)map.delete(map.keys().next().value);\n  return value\n }\n function visualContext(w,t){\n  // Old source + new world and new source + old world both remain compatible.\n  if(typeof w?.crosstownGroundScope!=='function')return null;\n  try{\n   const scope=w.crosstownGroundScope(),pin=scope?.pin,revision=w.busGroundRevision?.()??0;\n   if(!pin||typeof pin.revision!=='string'||typeof pin.manifestDigest!=='string'||\n     typeof scope.covers!=='function'||!Number.isSafeInteger(revision)||revision<0)return null;\n   const identity=pin.revision+'|'+pin.manifestDigest;\n   if(w!==visualWorld||identity!==visualPin||revision!==visualRevision){\n    visualWorld=w;visualPin=identity;visualRevision=revision;visualArea=null;\n    visualProofs=new Map();visualCoverage=new Map();knownRuns=new Map();admitted=new Map();visualAt=null\n   }\n   if(visualArea!==scope.area){visualArea=scope.area;visualProofs=new Map();visualCoverage=new Map()}\n   if(Number.isFinite(visualAt)&&t<visualAt)admitted=new Map();\n   visualAt=t;\n   return {scope,revision}\n  }catch{return null}\n }\n function fullRunVerdict(w,r,ctx){\n  const {scope,revision}=ctx;\n  if(!visualCoverage.has(r.key)){\n   const a=point(r.p),b=point(r.q),y=localY(r.p.j),d=r.p.d;\n   remember(visualCoverage,r.key,scope.covers(Math.min(a.x,b.x)-166,y+Math.min(-26*d,140*d),\n    Math.max(a.x,b.x)+166,y+Math.max(-26*d,140*d)));\n  }\n  if(visualCoverage.get(r.key)===true){\n   const value=checkedRouteGround(w,r,revision,visualProofs),record=visualProofs.get(r.key);\n   if(record?.known)remember(knownRuns,r.key,!!value);\n  }\n  return knownRuns.has(r.key)?knownRuns.get(r.key):null\n }\n function localHullVerdict(w,b,scope){\n  try{\n   const shape=roadVehicleFootprint(b);\n   if(!shape)return null;\n   const wx=Math.abs(shape.c)*shape.halfLength+Math.abs(shape.s)*shape.halfWidth;\n   const wy=Math.abs(shape.s)*shape.halfLength+Math.abs(shape.c)*shape.halfWidth;\n   if(!scope.covers(shape.x-wx,shape.y-wy,shape.x+wx,shape.y+wy))return null;\n   const tile=w.at(b.x,b.y);\n   if(!tile)return null;\n   if(!onRoad(tile,b.x,b.y))return false;\n   let unknown=false;\n   const read=Object.assign(Object.create(w),{at(x,y){const tile=w.at(x,y);if(!tile)unknown=true;return tile}});\n   const clear=clearDriveHull(read,[shape.halfLength,shape.halfWidth],b.x,b.y,b.angle);\n   return unknown?null:clear;\n  }catch{return null}\n }\n function admitVisual(w,r,b,ctx){\n  if(!ctx)return true;\n  const key=b.vehicleId+'|'+r.key,seen=admitted.get(key);\n  // A bus with a verified admission doesn't pop out when a neighbouring\n  // district unloads. A rejected cold run cannot pop back in mid-leg.\n  if(seen!==undefined)return seen;\n  let full;\n  try{full=fullRunVerdict(w,r,ctx)}catch{return true} // incomplete owner scope, not a proof\n  if(full===false)return remember(admitted,key,false);\n  if(full===true)return remember(admitted,key,true);\n  const local=localHullVerdict(w,b,ctx.scope);\n  if(local===null)return true; // no proof: original unverified model strategy\n  return remember(admitted,key,local);\n }\n // Recover the actual scheduled vehicle, not the current occupant of a"
+        ],
+        [
+          "nearby(w,t,x,y){\n   const out=[];",
+          "nearby(w,t,x,y){\n   const out=[],ctx=visualContext(w,t);"
+        ],
+        [
+          "if(b&&Math.abs(b.x-x)<=1700&&Math.abs(b.y-y)<=1700)out.push(b)",
+          "if(b&&Math.abs(b.x-x)<=1700&&Math.abs(b.y-y)<=1700&&admitVisual(w,run,b,ctx))out.push(b)"
+        ]
+      ],
+      "rollback": "Remove only new patched public path override; retain existing prior path and original owner. Direct anchor inverse recovers exact original public body.",
+      "reverseExact": true
+    },
+    {
+      "path": "/city2d-rebuild-world.js",
+      "existingMode": "patched",
+      "before": {
+        "bytes": 15184,
+        "sha256": "c479d8d40e905248b021ff70d258b79e34b9ee65c185168ff4db7c90a84fb3ce"
+      },
+      "after": {
+        "bytes": 16421,
+        "sha256": "1ba667b80265d2d08ccc37fee9a5d289a80ea36891c256e5edecd519a08d363e"
+      },
+      "edits": [
+        [
+          "let newest=null;",
+          "let newest=null,crosstownScopeArea=null,crosstownScopeToken=null;"
+        ],
+        [
+          "    world.at=at;\n    return world;",
+          "    world.at=at;\n    // This synchronous scope describes only the currently loaded signed\n    // district references, never native fallback or a remote map request.\n    // The old transit adapter can ask whether its exact swept rectangle is\n    // fully covered without generating or registering distant tiles.\n    world.crosstownGroundScope=()=>{\n      const pin=map.pin(),ownerArea=area;\n      const resident=!!(ownerArea&&localKey&&sameRevision(rev,pin));\n      if(crosstownScopeArea!==ownerArea){crosstownScopeArea=ownerArea;crosstownScopeToken=Object.freeze({})}\n      return {pin,area:resident?crosstownScopeToken:null,covers(left,top,right,bottom){\n        if(!resident||ownerArea!==area||!sameRevision(pin,map.pin())||\n          ![left,top,right,bottom].every(Number.isFinite)||left>=right||top>=bottom||\n          left<0||top<world.top||right>world.w||bottom>world.h)return false;\n        const box=[left-1,top-1,right-left+2,bottom-top+2];let found=false;\n        for(const district of extents){\n          if(!district.boxes.some(bounds=>overlaps(bounds,box)))continue;\n          found=true;if(!ownerArea.districts.has(district.id))return false;\n        }\n        return found;\n      }};\n    };\n    return world;"
+        ]
+      ],
+      "rollback": "Restore exact original patch body via reverse anchors",
+      "reverseExact": true
+    }
+  ],
+  "sourceBaseBlobs": {
+    "site/city2d-crosstown.js": "ed954770dd2d09ef3bcc6a4eba7c41aaab69c53d",
+    "site/city2d-rebuild-world.js": "2b3b6fd50ef6a7b49605415512bda3667d1d03e4"
+  },
+  "fixtureProof": {
+    "pin": "83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee",
+    "fixtureYX": "8dde41e2dd3cb43bc5b4f79b6e83b59d868c0d6494909b0e780b9553920b70a4",
+    "invalid": [
+      {
+        "key": "ct329/0|1/1/13",
+        "total": 400,
+        "noRoad": 68,
+        "noHull": 66,
+        "oldShown": 400,
+        "newShown": 0,
+        "lazyShown": 0,
+        "completeGround": true,
+        "originalStrictProof": false,
+        "oldReceiptUnchanged": true,
+        "localColdRejected": true,
+        "unknownPreserved": true,
+        "oldHookFallback": true,
+        "noReappearanceAfterResidentUnload": true
+      },
+      {
+        "key": "ct329/0|1/-1/12",
+        "total": 400,
+        "noRoad": 68,
+        "noHull": 66,
+        "oldShown": 400,
+        "newShown": 0,
+        "lazyShown": 0,
+        "completeGround": true,
+        "originalStrictProof": false,
+        "oldReceiptUnchanged": true,
+        "localColdRejected": true,
+        "unknownPreserved": true,
+        "oldHookFallback": true,
+        "noReappearanceAfterResidentUnload": true
+      }
+    ],
+    "legal": [
+      {
+        "key": "ct329/0|1/1/2",
+        "count": 176,
+        "completeGround": true,
+        "strictProof": true,
+        "exactArrivalAndRide": true,
+        "realResidentScopeChanged": true,
+        "remoteCoverageUnknown": true,
+        "identityContinuous": true
+      },
+      {
+        "key": "ct329/0|1/-1/23",
+        "count": 176,
+        "completeGround": true,
+        "strictProof": true,
+        "exactArrivalAndRide": true,
+        "realResidentScopeChanged": true,
+        "remoteCoverageUnknown": true,
+        "identityContinuous": true
+      }
+    ],
+    "noAdditionalMapReadsDuringVisualChecks": true,
+    "scope": "real original signed map reader, isolated vehicle model, no production scheduling/boarding"
+  },
+  "portableTest": {
+    "command": "CITY_NATIONAL=1 XILE_SIGNED_MAP_ROOT=<verified signed original public 296-district fixture> XILE_CROSSTOWN_BASE_MODULE=<original R1021 crosstown source module with original relative site dependencies> node tools/world63-crosstown-visual-signed-proof.test.mjs",
+    "result": "PASSED actual portable source replay",
+    "baselineModuleBlob": "ed954770dd2d09ef3bcc6a4eba7c41aaab69c53d",
+    "baselineModulePrepare": "For local isolated test, git show da43aea5c6ec7699eb62fb218470e98682a9317d:site/city2d-crosstown.js > site/.crosstown-baseline-r1021.mjs; point XILE_CROSSTOWN_BASE_MODULE at that temporary file, remove after test."
+  },
+  "originalDirectTests": {
+    "baseline": [
+      "✔ 真实6路 survey：无关地块 revision 变化可复核同车，封路、错车和提前到站拒绝",
+      "✔ R463实际6路原班次：同页面临时封路与跨刷新一致，邻路不阻断，解除可恢复原车",
+      "✔ 实际公共活动边界：同页公交受真实生成的沿线活动影响而非外城市活动",
+      "✔ 实际生成地图：隔离无关施工变更可重认6路，实际原路段封闭必须拒绝",
+      "✖ 跨段续乘若真实地面复核拒绝，不把旧段标成新段或跳站",
+      "✔ initial route directory, retained keys and terrain do not construct every city",
+      "✔ lazy and complete timetables preserve every route, platform, leg and boarding order",
+      "✔ a conflicting platform cannot leave a partially published city",
+      "✔ R450 measured positions match same timetable instance before reload, after reload and one later leg",
+      "✖ real boarding gate, pagehide, cold restore, confirmed clock and later route segment keep the actual vehicle ID",
+      "✖ pre-patch manual save with no vehicle or cycle restores only the exact original arrival stamp",
+      "✖ same-document tick consumes changing event snapshot, keeps the original seat and recovers without substitution",
+      "✔ 跨区线双向里程、车门、全程同车、时钟恢复和到站凭据",
+      "✔ 起步时前缘及车身中心经过停车线均为绿灯"
+    ],
+    "candidate": [
+      "✔ 真实6路 survey：无关地块 revision 变化可复核同车，封路、错车和提前到站拒绝",
+      "✔ R463实际6路原班次：同页面临时封路与跨刷新一致，邻路不阻断，解除可恢复原车",
+      "✔ 实际公共活动边界：同页公交受真实生成的沿线活动影响而非外城市活动",
+      "✔ 实际生成地图：隔离无关施工变更可重认6路，实际原路段封闭必须拒绝",
+      "✖ 跨段续乘若真实地面复核拒绝，不把旧段标成新段或跳站",
+      "✔ initial route directory, retained keys and terrain do not construct every city",
+      "✔ lazy and complete timetables preserve every route, platform, leg and boarding order",
+      "✔ a conflicting platform cannot leave a partially published city",
+      "✔ R450 measured positions match same timetable instance before reload, after reload and one later leg",
+      "✖ real boarding gate, pagehide, cold restore, confirmed clock and later route segment keep the actual vehicle ID",
+      "✖ pre-patch manual save with no vehicle or cycle restores only the exact original arrival stamp",
+      "✖ same-document tick consumes changing event snapshot, keeps the original seat and recovers without substitution",
+      "✔ 跨区线双向里程、车门、全程同车、时钟恢复和到站凭据",
+      "✔ 起步时前缘及车身中心经过停车线均为绿灯"
+    ],
+    "sameNamedResults": true,
+    "baselinePassing": 10,
+    "candidatePassing": 10,
+    "upstreamFailingSame": 4,
+    "reason": "Old extracted host VM stubs do not define existing current host world63OwnerPlay/rebuilt; same ReferenceError both exact old crosstown and candidate. All six original host sections used by tests compare exact source. We do not change unrelated mocks or claim all tests passed."
+  },
+  "boundaries": [
+    "Only visual cold admission at existing nearby(); no route, departure, fare, passenger/board/persist/arrival change, no formal writes",
+    "Unknown signed district coverage does not itself prove illegal; existing known/verified admitted model identity continues in unknown scope; known cold rejection cannot spawn mid-leg on same cycle merely after a resident reset; previously accepted original run is not moved/retimed",
+    "Positive and negative complete-run proofs use same exact original checkedRouteGround independent visual bounded cache; existing ride fast path unchanged. Near-end known illegal cold check uses same existing ordinary road center and full hull; only if actual hull scope resident coverage proof is available; no per-frame pose filtering or extra map district reads",
+    "Old mixed world without scope hook retains prior behavior; hook uses opaque area identity and known resident extents only, no map request/geometry edits"
+  ]
+}

@@ -1,0 +1,346 @@
+// One scene record per signed-in life and national world epoch. All owner
+// facts come from the original services. No ownership or session data is
+// copied into the journey table, sent to another user or returned as a key.
+import {legacyLinkColumns,legacyLinkOwner} from '../links/legacy.mjs';
+import {readUnclaimedLegacyArrival,latestOriginalArrivalGuard} from '../links/legacy-arrived.mjs';
+import {openCommerce} from '../mobility/account.mjs';
+import {travelOffers} from '../mobility/travel-offers.mjs';
+import {housingAccess} from '../../../society/home-market.mjs';
+import {world63VisualReturnScope} from '../../../society/world63-visual-return.mjs';
+import {hasCoastPilot} from '../../../society/world63-coast-pilot-gate.mjs';
+import {readPublicClock} from '../../../../site/city2d-world-calendar.js';
+import {railMotionProtocol} from '../../../../site/city2d-rail-resume.js';
+import {housingSlots} from '../../../../site/city2d-rebuild-housing.js';
+import {sameRecord} from '../json-equal.mjs';
+import {projectEntry,resolveBirth,formerStreet} from './entry-point.mjs';
+import {originalParkStillCurrent,readParkMapArrival} from './registered-park-handoff.mjs';
+import {journeyRevision} from './journey-revision.mjs';
+import {createPoseHost} from '../pose-host.mjs';
+
+const epoch=`SELECT request_id,world_ms FROM society_receipts
+ WHERE actor='' AND command='initial-national-world' AND delta=0
+ AND ((request_id='national-initial-world.formal.v1' AND version=1) OR
+      (request_id='national-initial-world.formal.v2' AND version=2))
+ ORDER BY version DESC LIMIT 1`;
+const active=`p.kind='people' AND p.entity_id=?1 AND w.singleton=1
+ AND p.revision<=w.version AND json_extract(w.body,'$.format')=2
+ AND coalesce(json_extract(p.body,'$.lifeStatus'),'')!='deceased'
+ AND coalesce(json_extract(p.body,'$.deceased'),0)=0
+ AND coalesce(json_extract(p.body,'$.incident.stage'),'')!='dead'`;
+const actorSQL=`SELECT e.request_id epochId,e.world_ms epochAt,p.revision,w.version AS worldVersion,
+ EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='world63_transit_operations_v1') AS commerce,
+ json_extract(p.body,'$.caravan.vehicleParking.footHead.mapArrival.receiptId') AS mapParkReceipt,
+ json_extract(p.body,'$.caravan.vehicleParking.footHead.mapArrival.groundSeq') AS mapParkSeq,
+ json_extract(p.body,'$.cid') cid,coalesce(json_extract(p.body,'$.generation'),1) generation,
+ json_extract(w.body,'$.tick') tick,json_extract(w.body,'$.now') worldMs,
+ json_extract(p.body,'$.homeTitle') title,json_extract(p.body,'$.homeRevision') homeRevision,
+ json_extract(p.body,'$.lease') lease,json_extract(p.body,'$.birthHome') birth,
+ ${legacyLinkColumns},
+ (SELECT json_group_array(COALESCE(json_extract(j.value,'$.delayUntil'),0))
+   FROM json_each(w.body,'$.districts') j) AS tramDelayUntil,
+ json_extract(p.body,'$.unit.branch') branch,
+ CASE WHEN json_extract(p.body,'$.work') IS NOT NULL THEN
+  coalesce(json_extract(p.body,'$.work.job'),json_extract(p.body,'$.role'),'duty') END work,
+ json_extract(p.body,'$.assignment') IS NOT NULL OR json_extract(p.body,'$.work') IS NOT NULL AS assigned,
+ json_extract(p.body,'$.tram') IS NOT NULL OR json_extract(p.body,'$.ride') IS NOT NULL OR
+ json_extract(p.body,'$.busRide') IS NOT NULL OR json_extract(p.body,'$.coastRide') IS NOT NULL OR
+ coalesce(json_extract(p.body,'$.flight.until'),0)>json_extract(w.body,'$.now') OR
+ coalesce(json_extract(p.body,'$.swimming.active'),0)<>0 OR
+ coalesce(json_extract(p.body,'$.armory.case.stage'),'') IN ('custody','criminalHold','sentence') OR
+ coalesce(json_extract(p.body,'$.knockedOutUntil'),0)>json_extract(w.body,'$.now') AS occupied,
+ a.room,a.x,a.y,a.vehicle, h.x mx,h.y my,h.real_ms since,a.seen
+ FROM society_entities p CROSS JOIN society_world w CROSS JOIN (${epoch}) e
+ LEFT JOIN society_presence a ON a.actor=p.entity_id
+ LEFT JOIN world63_formal_motion_heads h ON h.cid=json_extract(p.body,'$.cid')
+ AND h.generation=coalesce(json_extract(p.body,'$.generation'),1)
+ AND h.epoch_id=e.request_id AND h.epoch_at=e.world_ms AND h.subject_kind='player'
+ WHERE ${active} ORDER BY h.real_ms DESC LIMIT 1`;
+// The original civilian attendance heartbeat writes these four time cursors.
+ // Only an authenticated, validated ordinary foot CAS may ignore them.
+ // Keep all other body fields (including offSite, duty/role, health and any
+ // new fields) as a fail-closed exact witness; no client supplies this value.
+const ordinaryBodySQL="json_remove(p.body,'$.work.elapsed','$.work.last','$.work.checked','$.work.away')";
+const movementActorSQL=actorSQL.replace('p.revision,w.version AS worldVersion,',
+  `p.revision,w.version AS worldVersion,${ordinaryBodySQL} AS ordinaryBodyFence,`);
+const ownerGuard=`SELECT 1 FROM society_entities p CROSS JOIN society_world w CROSS JOIN (${epoch}) e
+ WHERE ${active} AND p.revision=?2 AND e.request_id=?3 AND e.world_ms=?4
+ AND json_extract(p.body,'$.cid')=?5 AND coalesce(json_extract(p.body,'$.generation'),1)=?6
+ AND (?7 IS NULL OR json_extract(w.body,'$.tick')<?7)
+ AND json_extract(w.body,'$.now')>=?8`;
+// The original authenticated presence has already recorded this
+// same-role, signed-head-bound position witness. Read it only in the
+// following private CAS, never grant a parking or economic receipt.
+const nativePositionGuard=ownerGuard.replace('p.revision=?2',
+ `p.revision=json_extract(?2,'$.revision') AND EXISTS(SELECT 1 FROM society_presence a JOIN society_outfits o ON o.actor=a.actor
+ WHERE a.actor=?1 AND a.room='street' AND a.vehicle=0
+ AND json_extract(o.detail,'$.nativePositionArrival')=json_extract(?2,'$.proof')
+ AND json_extract(o.detail,'$.nativePositionArrival.expires')>=CAST(unixepoch('subsec')*1000 AS INTEGER))
+ AND json_array(json_extract(p.body,'$.caravan.vehicleInstanceId'),json_extract(p.body,'$.caravan.plate'),
+   json_extract(p.body,'$.caravan.purchased'),json_extract(p.body,'$.caravan.model'),
+   json_extract(p.body,'$.caravan.city'),json_extract(p.body,'$.caravan.rentedUntil'))=json_extract(?2,'$.title')
+ AND json_extract(p.body,'$.caravan.condition')>0
+ AND coalesce(json_extract(p.body,'$.caravan.vehicleParking.status'),'')!='driving'
+ AND json_extract(p.body,'$.caravan.vehicleParking.lastPickupProof.mapDeparture') IS NULL
+ AND (CASE WHEN json_type(p.body,'$.caravan.rentedUntil') IS NOT NULL THEN json_extract(p.body,'$.caravan.rentedUntil')
+       ELSE json_extract(p.body,'$.caravan.insuredUntil') END)>json_extract(w.body,'$.now')`);
+const atFoot=ownerGuard+` AND NOT EXISTS(SELECT 1 FROM society_presence
+ WHERE actor=?1 AND coalesce(vehicle,0)<>0)`;
+const ordinaryFootGuard=atFoot.replace('p.revision=?2',
+ `p.revision>=json_extract(?2,'$.revision') AND ${ordinaryBodySQL}=json_extract(?2,'$.body')`);
+// First placement may use only the original accepted same-account ordinary
+// street coordinate. Pin that exact row at the same owner/life insert; a
+// moving presence heartbeat cannot be silently overwritten by a stale read.
+const initialPresenceGuard=ownerGuard.replace('p.revision=?2',
+ `p.revision=json_extract(?2,'$.revision') AND EXISTS(SELECT 1 FROM society_presence a
+ WHERE a.actor=?1 AND a.room='street' AND coalesce(a.vehicle,0)=0
+ AND a.x=json_extract(?2,'$.point[0]') AND a.y=json_extract(?2,'$.point[1]')
+ AND a.seen=json_extract(?2,'$.seen'))`);
+const current=`SELECT revision,seq,state_json FROM world63_map_journeys_v1 WHERE scope=?1`;
+// An old request can never recreate a missing row at an arbitrary sequence
+// or replace an existing journey using a different map or life. RETURNING
+// distinguishes a successful commit from a stale read or race.
+const insert=`INSERT INTO world63_map_journeys_v1(scope,revision,seq,state_json)
+ SELECT ?9,?10,1,?11 WHERE EXISTS(${ownerGuard})
+ ON CONFLICT(scope) DO NOTHING RETURNING seq`;
+const update=`UPDATE world63_map_journeys_v1 SET seq=seq+1,state_json=?11
+ WHERE scope=?9 AND revision=?10 AND seq=?12 AND EXISTS(${ownerGuard}) RETURNING seq`;
+const readGuard=`SELECT seq FROM world63_map_journeys_v1 WHERE scope=?9 AND revision=?10
+ AND seq=?11 AND EXISTS(${ownerGuard})`;
+const nat=n=>Number.isSafeInteger(n)&&n>=0;
+const parse=s=>s===null?null:JSON.parse(s);
+const check=v=>{if(!v)throw Error('unavailable scene owner')};
+
+export async function lifeScope(user,subject){
+ const {epochId,epochAt,cid,generation}=subject;
+ const key=new TextEncoder().encode(JSON.stringify(['world63-map-life-v1',epochId,epochAt,user,cid,generation]));
+ return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',key)),b=>b.toString(16).padStart(2,'0')).join('');
+}
+function residence(row) {
+ // Birth and last presence are navigation anchors only. They are not a
+ // grant of access, and an expired lease cannot reopen an apartment.
+ const title=parse(row.title),lease=parse(row.lease);
+ if(title&&lease?.until>row.tick)return null;
+ const valid=housingAccess({homeTitle:title,homeRevision:row.homeRevision,lease});
+ if(!valid||!title&&(!nat(valid.until)||valid.until<=row.tick))return null;
+ const {home,door,room,floor}=valid;
+ if(typeof door!=='string'||!nat(floor)||floor<1||typeof room!=='string'||home!==door+'#'+room)return null;
+ return {home,door,room,floor,expires:title?null:valid.until};
+}
+function visible(token,lot) {
+ if(!token||lot.id!==token.door||lot.spec.kind!=='housing'||token.floor>lot.spec.levels)return [];
+ return housingSlots(lot.spec,token.floor).some(u=>u.room===token.room)?[token.room]:[];
+}
+// The caller is createReviewedMapAssets, which authenticated the request
+// with the original World63 entry and verified the active release digest.
+export function liveActor({view,original,readClock,activeRelease,redirects,onJourneyHold}){
+ const normal=journeyRevision(view,ownerGuard,onJourneyHold,original);
+ const parkGuard=ownerGuard+originalParkStillCurrent;
+ const parked=normal&&journeyRevision(view,parkGuard,onJourneyHold,original);
+ const walking=normal&&journeyRevision(view,atFoot,onJourneyHold,original);
+ const ordinary=normal&&journeyRevision(view,ordinaryFootGuard,onJourneyHold,original);
+ const initialPresenceOwner=normal&&journeyRevision(view,initialPresenceGuard,onJourneyHold,original);
+ const nativePositionOwner=normal&&journeyRevision(view,nativePositionGuard,onJourneyHold,original);
+ const arrivedGuard=atFoot+latestOriginalArrivalGuard;
+ const arrived=normal&&journeyRevision(view,arrivedGuard,onJourneyHold,original);
+ return async function openActor(env,context){
+  const {user,pin,bundleDigest,releaseDigest}=context,db=env.XILE_DB;
+  check(user&&sameRecord(view.pin,pin)&&activeRelease()===releaseDigest);
+  const building=context.action==='pose'?context.buildingStep:null;
+  const ordinaryIntent=context.action==='pose'&&(context.ordinaryFootCandidate===true||
+    ['enter','exit','level'].includes(building?.kind));
+  const [row,clock]=await Promise.all([db.prepare(ordinaryIntent?movementActorSQL:actorSQL).bind(user).first(),readClock(env)]);
+  check(row&&typeof row.cid==='string'&&row.cid&&nat(row.generation)&&row.generation>0&&
+   nat(row.revision)&&nat(row.tick)&&nat(row.epochAt)&&nat(row.worldMs)&&row.worldMs>=row.epochAt&&
+   readPublicClock(clock)?.epoch===railMotionProtocol&&clock.worldMs>=row.worldMs);
+  const {epochId,epochAt,cid,generation}=row;
+  // The authenticated browser already checks this public identity receipt.
+  // Keep its exact encoding. The private storage key additionally binds CID.
+  const subject={epochId,epochAt,cid,generation},key=await lifeScope(user,subject);
+  const scope=await world63VisualReturnScope(db,user,{generation},{request_id:epochId,world_ms:epochAt});
+  check(scope);
+  const legacy=legacyLinkOwner(row);
+  const rights={branch:row.branch,assigned:!!row.assigned,work:row.work==null?null:String(row.work),
+   vehicle:!!row.vehicle,tramDelayUntil:JSON.parse(row.tramDelayUntil??'[]')};
+  const transport=['air','link','metro'].includes(context.action)&&!rights.vehicle;
+  const revised=transport?walking:normal;
+  const branch=revised?await revised({db,key,subject,vehicle:row.vehicle}):null;
+  const saved=branch?null:await db.prepare(current).bind(key).first();
+  const version=branch?.version??saved?.seq??0;
+  const data=branch?branch.data:saved?parse(saved.state_json):null;
+  check(!saved||saved.revision===pin.revision&&data?.scope===key&&sameRecord(data.pin,pin));
+  const record=data?{...data,scope,subject}:null;
+  // The life key already binds the current subject. Do not duplicate
+  // personal identifiers inside flight progress in the database.
+  if(record?.air)record.air={...record.air,scope,subject};
+  if(record&&!row.occupied&&!row.vehicle&&['pose','link'].includes(context.action)&&!branch?.migrate){
+   const unclaimed=await readUnclaimedLegacyArrival({db,user,subject,scope,clock,worldVersion:row.worldVersion,
+    legacy,record,view,original,pin});
+   if(unclaimed)legacy.unclaimedArrival=unclaimed;
+  }
+  const coastPilot=(context.action==='link'||context.action==='pose'&&record?.link?.trip?.siteId?.startsWith('coast-ferry:'))&&await hasCoastPilot(env,user,clock);
+  const commerce=transport&&row.commerce?await openCommerce({db,key,user,subject,clock,record,
+   action:context.action,version,rights,ground:record?.ground?.pose}):null;
+  const claim=residence(row);
+  const visibleUnits=lot=>visible(claim,lot);
+  const birth=parse(row.birth);
+  const initial=record?{}:await projectEntry({row,claim,birth,view,original,redirects,
+   allowOriginalPresence:context.initialPositionRead===true&&generation===1&&!legacy.active&&!legacy.unclaimedArrival&&!row.occupied&&!row.vehicle});
+  const ownerArgs=[user,row.revision,epochId,epochAt,cid,generation,claim?.expires??null,row.worldMs];
+  const args=[...ownerArgs,key,pin.revision];
+  // Only an internal original parking issuer receives this function. Prepare a
+  // statement, never execute it here. Original map subject/parent/head/clock
+  // and geometry remain the owners of the foot pose.
+  async function stageParkFoot(endpoint,nativeClock,roadside=false){
+   if(!branch||branch.migrate||!record||record.ground?.pose?.scene!=='street'||
+    !Array.isArray(endpoint)||endpoint.length!==2||!endpoint.every(Number.isSafeInteger)||
+    nativeClock?.protocol!==clock.protocol||nativeClock.revision!==clock.revision||nativeClock.rate!==clock.rate||
+    nativeClock.paused!==false||clock.paused||!nat(nativeClock.motionMs)||!nat(nativeClock.worldMs)||
+    nativeClock.motionMs>clock.motionMs||nativeClock.worldMs>clock.worldMs||nativeClock.worldMs<epochAt||activeRelease()!==releaseDigest||
+    row.occupied||legacy.active||legacy.unclaimedArrival||record.transit?.saved||record.air?.trip||record.link?.trip)return null;
+   const pose=createPoseHost({pin,view,original,clock:()=>nativeClock,resumeOnly:true,validScope:s=>s===scope});
+   const from=await pose.restore(scope,record.ground);
+   if(!sameRecord(from,record.ground.pose))return null;
+   const move=await pose.handoff(scope,from.seq,endpoint,roadside),ground=pose.checkpoint(scope);
+   if(move?.ok!==true||ground?.pose?.seq!==from.seq+1||ground.pose.scene!=='street'||!sameRecord(ground.pose.point,endpoint))return null;
+   if(activeRelease()!==releaseDigest)return null;
+   let statement=null;
+   const staged=await branch.finish(ownerArgs,{...branch.data,ground},q=>{statement=q;return true});
+   return staged===true&&statement?{statement,ground,version:version+1}:null;
+  }
+  async function stageNativePositionFoot(proof){
+   if(!record||branch?.migrate||row.vehicle||row.occupied||legacy.active||legacy.unclaimedArrival||
+    record.transit?.saved||record.air?.trip||record.link?.trip||record.ground?.pose?.scene!=='street'||
+    proof?.key!==(branch?.key??key)||proof.cid!==cid||proof.generation!==generation||proof.epochId!==epochId||
+    proof.epochAt!==epochAt||proof.pin!==pin.manifestDigest||proof.version!==version||
+    proof.seq!==record.ground.pose.seq||!sameRecord(proof.origin,record.ground.pose.point)||
+    !Array.isArray(proof.point)||proof.point.length!==2||!proof.point.every(Number.isSafeInteger)||
+    !nat(proof.expires)||proof.expires<Date.now()||clock.paused||activeRelease()!==releaseDigest)return null;
+   const host=createPoseHost({pin,view,original,clock:()=>clock,resumeOnly:true,validScope:s=>s===scope});
+   const from=await host.restore(scope,record.ground);
+   if(!sameRecord(from,record.ground.pose))return null;
+   const result=await host.observedNativePosition(scope,from.seq,proof.point),ground=host.checkpoint(scope);
+   if(!result.ok||ground?.pose?.seq!==from.seq+1||!sameRecord(ground.pose.point,proof.point)||activeRelease()!==releaseDigest)return null;
+   const a=[user,JSON.stringify({revision:row.revision,proof:JSON.stringify(proof),title:proof.title}),...ownerArgs.slice(2)];
+   if(branch){
+    const exact=await nativePositionOwner({db,key,subject,vehicle:row.vehicle});
+    if(exact.migrate||exact.version!==version||!sameRecord(exact.data,branch.data))return null;
+    let statement=null;
+    const staged=await exact.finish(a,{...branch.data,ground},q=>{statement=q;return true});
+    return staged===true&&statement?{statement,version:version+1}:null;
+   }
+   const {subject:who,...journey}=record;
+   const json=JSON.stringify({...journey,ground,scope:key});check(json.length<=65536);
+   const statement=db.prepare(update.replace(ownerGuard,nativePositionGuard)).bind(...a,key,pin.revision,json,version);
+   return {statement,version:version+1};
+  }
+  let currentPark=null;
+  const canCheckPark=!!(row.mapParkReceipt&&record?.ground?.pose?.scene==='street'&&
+   row.mapParkSeq===record.ground.pose.seq&&!row.occupied&&!legacy.active&&!legacy.unclaimedArrival&&
+   !record?.transit?.saved&&!record?.air?.trip&&!record?.link?.trip);
+  return {canCheckPark,
+   // Only server-side code called by the existing registered-car owner can see this.
+   parkingCheckpoint(){return !record||branch?.migrate||row.occupied||legacy.active||legacy.unclaimedArrival?null:{key:branch?.key??key,scope,subject,version,pin,record,stageParkFoot,stageNativePositionFoot}},
+   async readArrival(ground){
+    if(!canCheckPark||!sameRecord(ground,record.ground.pose))return null;
+    currentPark=await readParkMapArrival(db,{user,scope,...subject,revision:row.revision},ground,clock);
+    return currentPark;
+   },verified:true,user,scope,pin,bundleDigest,releaseDigest,subject,version,record,clock,worldVersion:row.worldVersion,visibleUnits,...initial,
+   mobility:{tick:row.tick,rights,legacy,coastPilot,occupied:!!row.occupied,tickets:commerce?.tickets??travelOffers(),
+    commerce,airServices:commerce?.airServices},
+   async destinationKey(term){
+    const q=term.trim().toLowerCase();
+    if(['我的家','回家','我的住宅'].includes(q)){
+     if(claim&&view.districtFor(claim.door))return claim.door;
+     return await resolveBirth(view,birth,redirects)??term;
+    }
+    if(['出生地','出生住宅','我的出生住宅','出生门牌',birth?.door].includes(q))
+     return await resolveBirth(view,birth,redirects)??term;
+    if(q===row.room?.split(':')[0]&&!view.districtFor(q)&&formerStreet(q)){
+     return (await projectEntry({row:{room:row.room},birth,claim,view,original,redirects})).initialDoor;
+    }
+    return term;
+   },
+   async finish(change){
+    if(change.scope!==scope||change.context!==context||change.version!==version||
+      change.context.releaseDigest!==activeRelease())return false;
+    const consume=change.arrival!=null;
+    if(consume&&(!currentPark||currentPark.receiptId!==change.arrival||
+      change.record?.ground?.pose?.seq!==currentPark.fromSeq+1||change.record.ground.pose.scene!=='street'||
+      !sameRecord(change.record.ground.pose.point,currentPark.position)))return false;
+    const next=change.record??(branch?.migrate?record:null);
+    if(!next){
+     if(branch)return branch.finish(ownerArgs,null);
+     const q=await db.prepare(readGuard).bind(...args,version).first();
+     return q?.seq===version;
+    }
+    const {subject:who,...journey}=next;
+    check(who.cid===cid&&who.generation===generation&&who.epochId===epochId&&who.epochAt===epochAt&&
+      journey.scope===scope&&sameRecord(journey.pin,pin));
+    if(journey.air){
+     const {scope:airScope,subject:airSubject,...flight}=journey.air;
+     check(airScope===scope&&sameRecord(airSubject,subject));
+     journey.air=flight;
+    }
+    const recovering=journey.link?.trip?.legacy?.historical===true&&!record?.link?.trip;
+    // Native parking arrival and an original rail arrival are independent
+    // mutually exclusive authority paths, never one another's receipt.
+    if(recovering&&(consume||!legacy.unclaimedArrival||journey.link.trip.legacy.proof!==legacy.unclaimedArrival.proof))return false;
+    const post=commerce?.attach(journey);
+    // Recheck the marker from createOwnerScene and use the same exact
+    // original child/parent CAS. Only monotonic work heartbeat counters
+    // are outside this witness. A legacy/new occupation or changed role,
+    // transport, parking, residence or any other field still rejects.
+    const from=record?.ground?.pose,to=journey.ground?.pose;
+    const validBuilding=change.ordinaryBuilding===true&&from&&to&&(
+      building?.kind==='enter'&&from.scene==='street'&&to.scene==='indoor'&&to.door===building.door&&to.level===1||
+      building?.kind==='exit'&&from.scene==='indoor'&&from.level===1&&to.scene==='street'&&from.district===to.district||
+      building?.kind==='level'&&from.scene==='indoor'&&to.scene==='indoor'&&from.door===to.door&&
+        from.district===to.district&&from.level!==to.level&&to.level===building.level);
+    const stableStep=ordinaryIntent&&record&&!branch?.migrate&&
+      !consume&&!recovering&&!commerce&&!row.occupied&&!row.vehicle&&!legacy.active&&!legacy.unclaimedArrival&&
+      !canCheckPark&&!record.transit?.saved&&!record.air?.trip&&!record.link?.trip&&
+      journey.ground?.pose?.seq===record.ground.pose.seq+1&&
+      (change.ordinaryFoot===true&&context.ordinaryFootCandidate===true&&to.scene===from.scene||validBuilding)&&
+      typeof row.ordinaryBodyFence==='string'&&row.ordinaryBodyFence.length<=65536;
+    const stableArgs=stableStep?[user,JSON.stringify({revision:row.revision,body:row.ordinaryBodyFence}),...ownerArgs.slice(2)]:ownerArgs;
+    const firstPresence=version===0&&!record&&!branch?.migrate&&context.initialPositionRead===true&&context.action==='pose'&&
+      initial.initialPresence&&to?.scene==='street'&&sameRecord(to.point,initial.initialPresence.point)&&
+      !consume&&!recovering&&!commerce&&!row.occupied&&!row.vehicle&&!legacy.active&&!legacy.unclaimedArrival;
+    // The first original presence projection is never a new authority for
+    // traffic, vehicles or assets. Existing formal position always wins.
+    if(initial.initialPresence&&!firstPresence)return false;
+    const presenceArgs=firstPresence?[user,JSON.stringify({revision:row.revision,...initial.initialPresence}),...ownerArgs.slice(2)]:ownerArgs;
+    if(branch){
+     if(firstPresence){
+      const exact=await initialPresenceOwner({db,key,subject,vehicle:row.vehicle});
+      if(exact.migrate||exact.version!==version||!sameRecord(exact.data,branch.data))return false;
+      return exact.finish(presenceArgs,journey,post);
+     }
+     if(stableStep){
+      const exact=await ordinary({db,key,subject,vehicle:row.vehicle});
+      if(exact.migrate||exact.version!==version||!sameRecord(exact.data,branch.data))return false;
+      return exact.finish(stableArgs,journey,post);
+     }
+     if(!consume&&!recovering)return branch.finish(ownerArgs,journey,post);
+     const exact=await (consume?parked:arrived)({db,key,subject,vehicle:row.vehicle});
+     if(exact.migrate||exact.version!==version||!sameRecord(exact.data,branch.data))return false;
+     return exact.finish(ownerArgs,journey,post);
+    }
+    const json=JSON.stringify({...journey,scope:key});
+    check(json.length<=65536);
+    const prepare=sql=>db.prepare(firstPresence?sql.replace(ownerGuard,initialPresenceGuard):
+      stableStep?sql.replace(ownerGuard,ordinaryFootGuard):
+      consume?sql.replace(ownerGuard,parkGuard):recovering?sql.replace(ownerGuard,arrivedGuard):transport?sql.replace(ownerGuard,atFoot):sql);
+    const commitArgs=firstPresence?[...presenceArgs,key,pin.revision]:stableStep?[...stableArgs,key,pin.revision]:args;
+    const s=version===0?prepare(insert).bind(...commitArgs,json):
+     prepare(update).bind(...commitArgs,json,version);
+    if(post)return post(s,key,version+1);
+    const q=await s.first();
+    return q?.seq===version+1;
+   }
+  };
+ };
+}
+export async function playableAccount(db,user){
+ return !!await db.prepare(`SELECT 1 present FROM society_entities p CROSS JOIN society_world w WHERE ${active}`).bind(user).first();
+}

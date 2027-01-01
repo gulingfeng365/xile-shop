@@ -1,0 +1,22 @@
+{
+  "originalVersion": "911124f3-2f0a-4341-8174-cebb96323a0b",
+  "oldMain": "04843ed3f63da7f06db6d421e4af339035cf6426937c5f05563b50419f79ade6",
+  "candidateMain": "8c3379de966c20a9b94ea7fc658b426a8afbe88ea3d2b4c428e06ccba77e9f40",
+  "originalModuleCount": 57,
+  "newModuleCount": 58,
+  "unchangedOriginalAuxModules": 56,
+  "added": [
+    {
+      "name": "xlrt-qa-formal-write-gate.mjs",
+      "sha": "4faf515b32cd6efcde81b975a9adfcafcc6d25c5a16c32a7870a777d1523f45a"
+    }
+  ],
+  "unchangedAssets": 267,
+  "bindingsBefore": 80,
+  "bindingsAfter": 80,
+  "exactScopePreserved": true,
+  "exactMainReversible": true,
+  "productionWrites": 0,
+  "scopeOnly": "QA2 existing formal encounter POST only",
+  "productionMutation": false
+}

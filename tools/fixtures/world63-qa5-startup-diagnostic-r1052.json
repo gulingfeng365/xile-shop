@@ -1,0 +1,80 @@
+{
+  "status": "QA5-only temporary startup diagnostics, not a root-cause fix; no official diagnosis yet",
+  "parent": "e6a270cb3b2844437485427b4379efd04adfd41d",
+  "entryBefore": "27d33f4e14ddffc8ea23140b5df7b93272433072902716b1741be09f0870aff6",
+  "files": {
+    "city2d.js": {
+      "beforeSha256": "c594d2dc3bd4eddd1013b75e5ef02b8fb346dfb08223de41a45ba4f5c5894030",
+      "afterSha256": "937a0c58d740069ebabd977e378f134b787a525f371a6b09dc6b506205c240da",
+      "reverseSha256": "c594d2dc3bd4eddd1013b75e5ef02b8fb346dfb08223de41a45ba4f5c5894030",
+      "exactReverse": true,
+      "anchors": [
+        {
+          "old": "const rebuildBinding=world63OwnerPlay&&national&&document.getElementById('nationalMapBinding');\nasync function loadRebuild(){",
+          "next": "const rebuildBinding=world63OwnerPlay&&national&&document.getElementById('nationalMapBinding');\n// Temporary startup visibility for the specifically admitted QA5 page only.\n// No account, location, journey or returned private value is displayed.\nconst qa5StartupDiagnostic=(()=>{if(location.origin!=='https://qa5.xn--fjqs1p.shop'||!rebuildBinding)return false;\n try{return JSON.parse(rebuildBinding.textContent).mode==='approved'}catch{return false}})();\nfunction qa5StartupPhase(phase){\n if(qa5StartupDiagnostic&&document.body.dataset.qa5StartupStage!==phase)document.body.dataset.qa5StartupStage=phase;\n}\nfunction qa5StartupFrame(state,changed,painted,waiting,society,locked){\n if(!qa5StartupDiagnostic||painted)return;\n const scope=society?.visualReturnScope?.(),read=society?.mapScopeReadState?.();\n const value=JSON.stringify({state:['ready','waiting','identity-changed'].includes(state)?state:'unknown',\n  changed:!!changed,resumeWaiting:!!waiting,society:!!society,clockReady:!!society?.sceneClockReady?.(),\n  pending:!!society?.visualReturnPending?.(),scope:typeof scope==='string'&&/^[a-f0-9]{64}$/.test(scope),\n  hasMe:!!society?.tradeSnapshot?.()?.me,rejected:!!society?.sessionRejected?.(),locked:!!locked,hidden:!!document.hidden,\n  scopeRead:['initial','confirmed','transient','rejected','unavailable'].includes(read)?read:'unknown'});\n if(document.body.dataset.qa5StartupFrame!==value)document.body.dataset.qa5StartupFrame=value;\n qa5StartupPhase(waiting?'frame-resume-wait':changed?'frame-resume-change':state==='ready'?'frame-ready':'frame-waiting');\n}\nqa5StartupPhase('map-loading');\nasync function loadRebuild(){"
+        },
+        {
+          "old": "  throw Error('registered vehicle release gate not loaded');",
+          "next": "  qa5StartupPhase('map-module-incompatible');\n  throw Error('registered vehicle release gate not loaded');"
+        },
+        {
+          "old": "  if(note)note.textContent='全国地图或行程尚未核实，请重新连接。原存档已保留。';\n  throw error;",
+          "next": "  if(note)note.textContent='全国地图或行程尚未核实，请重新连接。原存档已保留。';\n  qa5StartupPhase('map-rejected');\n  throw error;"
+        },
+        {
+          "old": "const rebuilt=rebuildBinding?await loadRebuild():null;",
+          "next": "const rebuilt=rebuildBinding?await loadRebuild():null;\nqa5StartupPhase('map-prepared');"
+        },
+        {
+          "old": " const changed=state==='identity-changed'||state==='ready'&&!resumeStreetView();\n if(ruralResumeWaiting||reviewedDriveResumeWaiting)",
+          "next": " const changed=state==='identity-changed'||state==='ready'&&!resumeStreetView();\n if(qa5StartupDiagnostic)qa5StartupFrame(state,changed,mapEntryPainted,ruralResumeWaiting||reviewedDriveResumeWaiting,society,visualReturn?.locked());\n if(ruralResumeWaiting||reviewedDriveResumeWaiting)"
+        }
+      ],
+      "fetchCountSame": true
+    },
+    "city2d-society.js": {
+      "beforeSha256": "29198b374f92e317091bd762d4699c28ba344d46f8fa1c0d702cd9fe369af459",
+      "afterSha256": "3af48f7bbe6ef0c186d313c1025f00b1932058b858c8762b4f5edee5000c8034",
+      "reverseSha256": "29198b374f92e317091bd762d4699c28ba344d46f8fa1c0d702cd9fe369af459",
+      "exactReverse": true,
+      "anchors": [
+        {
+          "old": "const world63OwnerPlay=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-owner-play');",
+          "next": "const world63OwnerPlay=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-owner-play');\n// Temporary QA5 startup diagnosis, based only on the existing natural\n// authenticated overview. Do not copy any private field, string or error.\nfunction qa5OverviewEnabled(doc,origin){\n if(!world63OwnerPlay||origin!=='https://qa5.xn--fjqs1p.shop'||!doc.body.hasAttribute('data-world63-map-loading'))return false;\n try{return JSON.parse(doc.getElementById('nationalMapBinding')?.textContent??'null')?.mode==='approved'}catch{return false}\n}\nfunction qa5OverviewFields(report,result){\n if(!report)return;\n report.hasMe=!!result?.me;\n report.hasClock=!!result?.trafficClock;\n report.dualPhase=result?.trafficClock?.protocol==='world63-dual-phase-v1';\n report.hasCalendar=!!result?.calendar;\n report.hasScope=typeof result?.visualReturnScope==='string'&&/^[a-f0-9]{64}$/.test(result.visualReturnScope);\n report.modeMismatch=result?.error==='地图运行模式不匹配。';\n report.admission=['new-player','world-not-ready'].includes(result?.admission)?result.admission:'none';\n}\nfunction qa5OverviewEmit(doc,report,final=false){\n if(!report)return;\n const value=JSON.stringify(report);\n doc.body.dataset.qa5StartupOverview=value;\n if(final&&!doc.body.dataset.qa5StartupFirst)doc.body.dataset.qa5StartupFirst=value;\n}"
+        },
+        {
+          "old": "  if(!command)overviewGrace.clear();\n  let admissionReceived=",
+          "next": "  if(!command)overviewGrace.clear();\n  const qa5Overview=!command&&qa5OverviewEnabled(document,location.origin)?\n   {stage:'waiting',httpStatus:null,decoded:false,hidden:!!document.hidden}:null;\n  qa5OverviewEmit(document,qa5Overview);\n  let admissionReceived="
+        },
+        {
+          "old": "    overviewStatus=res.status;\n    if(res.status===401||res.status===403)",
+          "next": "    overviewStatus=res.status;\n    if(qa5Overview){qa5Overview.httpStatus=Number.isInteger(res.status)&&res.status>=100&&res.status<=599?res.status:null;qa5Overview.stage='headers';qa5OverviewEmit(document,qa5Overview)}\n    if(res.status===401||res.status===403)"
+        },
+        {
+          "old": "   const result=await readSocietyResponse(res,Boolean(command));responseDecoded=true;\n   if(!command){",
+          "next": "   const result=await readSocietyResponse(res,Boolean(command));responseDecoded=true;\n   if(qa5Overview){qa5Overview.decoded=true;qa5Overview.stage='decoded';qa5OverviewFields(qa5Overview,result);qa5OverviewEmit(document,qa5Overview)}\n   if(!command){"
+        },
+        {
+          "old": "   if(!command)visualReturnPending=false;\n   busy=false;\n   clinicFlight=null;",
+          "next": "   if(!command)visualReturnPending=false;\n   if(qa5Overview){\n    qa5Overview.stage=responseDecoded?'decoded':overviewStatus===null?'no-response':'response-invalid';\n    qa5Overview.clockReady=!!sceneClock.ready();qa5Overview.clockAdmitted=!!effortClockAccepted;\n    qa5Overview.foreground=!!issuedInForeground;qa5Overview.hidden=!!document.hidden;\n    qa5Overview.scopeRead=['initial','confirmed','transient','rejected','unavailable'].includes(mapScopeReadState)?mapScopeReadState:'unknown';\n    qa5OverviewEmit(document,qa5Overview,true);\n   }\n   busy=false;\n   clinicFlight=null;"
+        }
+      ],
+      "fetchCountSame": true
+    }
+  },
+  "diagnostic": {
+    "stage": "data-qa5-startup-stage",
+    "frame": "data-qa5-startup-frame",
+    "latestOverview": "data-qa5-startup-overview",
+    "firstCompletedOverview": "data-qa5-startup-first",
+    "eligibility": "QA5 exact origin + approved owner signed map only (overview only while startup loading)",
+    "fields": "fixed stage/status integer/booleans and small whitelisted enum; no returned identifiers, scope values, coordinate, error text, body or URLs; no extra request, state or permission",
+    "usage": "after root release one natural QA5 startup, inspect these DOM attributes only; no direct raw JSON or header spoofing"
+  },
+  "evidence": {
+    "sourceAndActualPackedFragmentTests": "6/6 independent Node VM runs exact source additions; actual packed before/after inverse verified",
+    "existingGET": "   const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{headers:{'X-Xile-Map-Mode':'national-63'}});",
+    "actualDirectGET": "QA5 official unheadered direct GET returns original map-mode mismatch; client NATURAL request already uses national-63 header; not evidence of same failure",
+    "timeoutOwner": "separate Shop candidate; merge diagnostic after readStillCurrent/responseDecoded, only current generation finally before busy release"
+  }
+}

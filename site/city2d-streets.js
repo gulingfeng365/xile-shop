@@ -2,6 +2,7 @@ import {localLane,national,streetTrafficPace} from './city2d-grid.js';
 import {upright as stand,screenLift} from './city2d-projection.js';
 import {spineHalf,onRamp} from './city2d-network.js';
 import {section,rail,express,laneOffset} from './city2d-corridors.js';
+import {coastCrossingAt,paintCoastCrossings} from './city2d-coast-port-access.js';
 // Coordinates are shared with the traffic, pedestrian and navigation layers.
 // Horizontal streets use right-hand traffic, 3 m lanes. Stop bars always
 // precede the zebra crossing on the approaching lane.
@@ -18,7 +19,7 @@ export function layout(block={}){
  const rural=!!block.rural&&!place;
  const walk=!!place?.promenade;
  const cx=420+(place?.bend||0),cy=280+dy;
- return {cx,cy,city,rural,walk,signal:!rural&&!walk&&!block.lake,stop:Math.min(240,cx-185),end:560+dy}
+ return {cx,cy,city,rural,walk,signal:!rural&&!walk&&!block.lake&&!block.rebuild,stop:Math.min(240,cx-185),end:560+dy}
 }
 function turning(c,x,y,s,t){
  c.save();c.translate(x,y);c.scale(s,t);c.translate(23,26);
@@ -313,13 +314,29 @@ export function boulevardZebraOffset(tile){
  return 86+(tile?.avenue?.tram&&tile.network?.spine?roadSignalGround(tile).bars[0]-109:0);
 }
 export function pedestrianRoadPlace(tile,x,y){
- if(!tile||tile.lake||tile.network?.tunnel||![x,y].every(Number.isFinite))return null;
- const u=x-tile.x,v=y-tile.y,{cx,cy,rural,walk}=layout(tile);
+ if(tile?.rebuild)return tile.rebuild.place(x,y);
+ if(!tile||tile.lake||![x,y].every(Number.isFinite))return null;
+ const u=x-tile.x,v=y-tile.y;
+ if(tile.network?.tunnel){
+  // This plot contains an upper express carriageway and the approaches
+  // to the lower spine. Only the actual lower deck is a separate level;
+  // the upper traffic must still recognise a pedestrian on its asphalt.
+  // roadDetails replaces the old boulevard stripes: no zebra is granted.
+  if(!tile.avenue||tile.avenue.tram||!tile.network.spine)return null;
+  const {mid,half,mix}=section(tile.avenue,u),side=Math.abs(v-mid);
+  const upper=side<=half&&side>8*mix;
+  const approach=Math.abs(v-rail.mid)>=express.half&&Math.abs(u-420)<spineHalf(tile,v);
+  return upper||approach||onRamp(tile,u,v)?'road':null;
+ }
+ if(coastCrossingAt(tile,x,y)&&onRoad(tile,x,y))return 'zebra';
+ const {cx,cy,rural,walk}=layout(tile);
  if(tile.avenue){
   const road=tile.avenue,half=road.tram?rail.half:express.half;
   if([-1,1].some(d=>u>=352&&u<=488&&Math.abs(v-boulevardSideZebraY(road,d))<=24))return 'zebra';
+  // boulevard() paints a 5.5-unit stripe every ten units across BOTH
+  // carriageways. Use the last painted edge, including the gaps in between.
   if(!road.bridge&&[-1,1].some(d=>Math.abs(u-(420+d*boulevardZebraOffset(tile)))<=10&&
-       v>=rail.mid-half+3&&v<=rail.mid-half+3+5*(Math.ceil(half/5)-1)+5.5))return 'zebra';
+       v>=rail.mid-half+3&&v<=rail.mid-half+3+10*(Math.ceil(half/5)-1)+5.5))return 'zebra';
   return onRoad(tile,x,y)?'road':null;
  }
  if(tile.fourLane){
@@ -422,7 +439,7 @@ export function streetSurface(c,block={}){
  if(block.fourLane)return districtStreet(c,block);
  const {city,cx,cy,rural,walk,stop,end}=layout(block);
  if(rural&&block.roadTier==null&&!block.network&&!block.avenue&&!block.center&&!block.harbor&&!block.lake){
-  farmJunction(c,block,cy,end);return
+  farmJunction(c,block,cy,end);paintCoastCrossings(c,block,onRoad);return
  }
  const bend=cx-420;
  c.save();c.lineCap='butt';c.lineJoin='round';
@@ -544,7 +561,7 @@ export function streetSurface(c,block={}){
    c.fillText('施工',x,cy+83)
   }
  }
- c.restore()
+ c.restore();paintCoastCrossings(c,block,onRoad)
 }
 // Shared road reference used by the painted stop bar, the patrol, and traffic.
 export function roadSignalGround(tile,geometry=layout(tile)){
@@ -594,6 +611,7 @@ export function roadCenter(tile,v){
 }
 // Bay coordinates drive striping, parking assistance and the driving envelope.
 export function parkingBays(block){
+ if(block.rebuild)return block.rebuild.bays;
  const {cx,cy,rural}=layout(block);
  if(rural||block.lake||block.avenue||block.fourLane||block.busCourt)return [];
  const slots=[];
@@ -609,6 +627,7 @@ export function parkingBays(block){
  return slots
 }
 export function onRoad(tile,x,y){
+ if(tile?.rebuild)return tile.rebuild.onRoad(x,y);
  if(!tile)return false;
  const u=x-tile.x,v=y-tile.y,dy=v-tile.dy-280;
  if(tile.fourLane)return Math.abs(dy)<=roadHalf(tile,0,u)||Math.abs(u-420)<=roadHalf(tile,1,v);
@@ -746,6 +765,33 @@ export function prepareRoadPlantings(tile){
  return tile
 }
 
+// Avenue end lamps must clear the complete long civil vehicle hull, not
+// merely the asphalt directly underneath the post. The outer lane curves
+// into the ordinary street; its front/rear can pass outside the local edge.
+// The two terminal templates share the same canonical 360-unit taper.
+const avenueLampChecks=new Map();
+export function avenueFixtureClear(road,x,y,px=7,py=8){
+ if(!road.edge)return true;
+ const key=[road.edge,Number(road.tram),x,y,px,py].join('/');
+ if(avenueLampChecks.has(key))return avenueLampChecks.get(key);
+ const end=road.edge<0?0:840,offsets=road.tram?[rail.inner,rail.outer]:express.lanes;
+ // Longest current ordinary civil coach: half-length 132, half-width 30.
+ // Add an explicit 4-unit sample/plate margin, not a reduced collider.
+ const L=132,W=30;
+ let clear=true;
+ outer:for(const lane of offsets)for(const d of [-1,1]){
+  const height=u=>{const {mid,mix}=section(road,u);return mid+d*(36+(lane-36)*mix)};
+  for(let u=-152;u<=512;u+=4){
+   const at=end-road.edge*u,dx=x-at;
+   if(Math.abs(dx)>L+W+px)continue;
+   const yaw=Math.atan((height(at+2)-height(at-2))/4),c=Math.cos(yaw),z=Math.sin(yaw),a=Math.abs(c),b=Math.abs(z),dy=y-height(at);
+   if(Math.abs(dx)>a*L+b*W+px||Math.abs(dy)>b*L+a*W+py||
+      Math.abs(dx*c+dy*z)>L+px*a+py*b||Math.abs(-dx*z+dy*c)>W+px*b+py*a)continue;
+   clear=false;break outer
+  }
+ }
+ avenueLampChecks.set(key,clear);return clear
+}
 // The same instance positions drive the post sprite, ground illumination
 // and exact post base. Power and visual state come from the official day.
 export function installStreetLights(tile,coreBoxes=[]){
@@ -766,13 +812,20 @@ export function installStreetLights(tile,coreBoxes=[]){
   }
   if(tile.place?.canal&&y<108||tile.place?.city===1&&y>679&& !tile.avenue)return;
   if(fixtures.some(p=>Math.hypot(p.x-x,p.y-y)<85))return;
-  fixtures.push({x,y,height,reach,base:[x-3,y-4,6,8]});
+  fixtures.push({x,y,height,reach,base:[x-3,y-4,6,8]});return true;
  }
  if(tile.avenue){
   for(const side of [-1,1])for(const x of side<0?[63,253,592,788]:[97,293,639,804]){
-   const {mid,half}=section(tile.avenue,x);
-   // Outside asphalt and on the street verge, away from station doors and rail.
-   admit(x,mid+side*(half+43),125,64)
+   const verge=u=>{const {mid,half}=section(tile.avenue,u);return mid+side*(half+43)};
+   const y=verge(x);
+   // Preserve the regular verge positions outside the actual taper sweep.
+   // For a conflicting terminal post use the closest safe point on that
+   // same verge, retaining the real 6×8 collider and lamp/lighting instance.
+   if(avenueFixtureClear(tile.avenue,x,y))admit(x,y,125,64);
+   else for(const delta of [16,-16,32,-32,48,-48,64,-64,80,-80,96,-96,112,-112,128,-128]){
+    const u=x+delta,v=verge(u);
+    if(u>=14&&u<=826&&avenueFixtureClear(tile.avenue,u,v)&&admit(u,v,125,64))break
+   }
   }
  }else if(tile.fourLane){
   if(!rural||tile.roadTier>=2)for(const s of [-1,1])for(const x of [54,780])admit(x,cy+s*152,138,62)

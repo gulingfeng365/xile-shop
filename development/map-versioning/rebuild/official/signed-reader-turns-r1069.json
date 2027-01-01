@@ -1,0 +1,17 @@
+{
+  "retained": {
+    "city2d-map-reader.js": "5d4a60eda0ba2cf3588ae482fd97664990470a87ff808d268c843fcc18077ba8",
+    "city2d-grid.js": "cc1eebfd4ebaca7d15c3ebbd04a38a06b34a64eb911b73dadcef1a40b734dd0e",
+    "city2d-district-infill-geography.js": "1dfc2daef40a37ef8a0a04a9ed066ec85d461a9d2ff324445042bbb879f4fac0",
+    "city2d-rebuild-district.js": "9d3e0755a941236031eaa4da96b0ae7c948f920c1e8fb976d00fef834652dc29",
+    "city2d-map-contract.js": "0821aae9c125a36a2cdcf5625e158f5d28e6d90f6062fb78ef2357add1239d14",
+    "city2d-map-updates.js": "b482edaf9de7d039c614439cb065e922aebdf75c0c5f2947068fa8caaf4241dc",
+    "city2d-nation-data.js": "f03f315e689ac55a465bfed49b6f756333d48d391833a642e3583d81fc3f2604",
+    "city2d-district-infill-polygons.js": "8f66577ef14ac8d5dabc74bf9bfef83b994c3d23eedcc4c6df6636e4ce789b41",
+    "city2d-rebuild-block.js": "ce9859d03e184c14ef476388121920d4ed425512f16ade3659f4c334899f8bb4"
+  },
+  "candidateSha256": "a4c3833550b895a07a6ebf6428983f7c082565c5cd84ed6268de1df087eb287a",
+  "baseGit": "bbc0a6e4f2ca773c9a5645ffb286a0c14fe14856",
+  "pin": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+  "manifest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+}

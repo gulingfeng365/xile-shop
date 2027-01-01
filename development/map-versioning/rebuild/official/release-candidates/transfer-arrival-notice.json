@@ -1,0 +1,32 @@
+{
+  "kind": "official-map-transfer-arrival-notice",
+  "status": "candidate",
+  "worker": "xile-world63-official",
+  "member": "world63-map296-entry.mjs",
+  "baselineVersion": "aec564cb-8032-45d6-bba8-8173dde1fc94",
+  "baselineDeployment": "0601ea58-29bc-457d-9616-9b3176531011",
+  "asset": "city2d.js",
+  "before": "c02933085c1f9b3d5d70c0240762fae3a0a819a56c7373423f6467b9048daa80",
+  "after": "76d7b5bef33e17c137dc1afdf6c434c9ce7c89a34f0f749eaf7c5a7a33d2da0a",
+  "reverse": "c02933085c1f9b3d5d70c0240762fae3a0a819a56c7373423f6467b9048daa80",
+  "edits": [
+    {
+      "before": "const local=()=>indoor()?pois():world.at(x,y).stops;\nlet x=coreX+160,y=coreY+200,nav='',path=[],dir=0,phase=0,zoom=1,last=0,stick=[0,0],stickPointer=null;\nlet crossingWaitNotice=null;\nfunction tellCrossingWait(message){\n crossingWaitNotice={route:path,message};\n tell(message);\n",
+      "after": "const local=()=>indoor()?pois():world.at(x,y).stops;\nlet x=coreX+160,y=coreY+200,nav='',path=[],dir=0,phase=0,zoom=1,last=0,stick=[0,0],stickPointer=null;\nlet crossingWaitNotice=null;\nlet transferArrivalNotice=null;\nfunction tellCrossingWait(message){\n crossingWaitNotice={route:path,message};\n tell(message);\n"
+    },
+    {
+      "before": "  }\n  canvas.dataset.marching=String(walkingMarch);\n  const before=near(),px=x,py=y,old=local(),waterBefore=manualLakeFooting();\n  const wants=(!world63OwnerPlay||!document.hidden)&&(running||down.has('ShiftLeft')||down.has('ShiftRight'));\n  const {exerting:requested,sprint,walking,pace,pathPace}=footGait({\n   wantsRun:wants&&!waterBefore,moving:!!(a||b||path.length),outside:!car&&!indoor(),formal:world63OwnerPlay,stride,seconds:dt,alreadyRan:frameSprintSeconds});\n",
+      "after": "  }\n  canvas.dataset.marching=String(walkingMarch);\n  const before=near(),px=x,py=y,old=local(),waterBefore=manualLakeFooting();\n  let arrivedAtTransfer=false;\n  const wants=(!world63OwnerPlay||!document.hidden)&&(running||down.has('ShiftLeft')||down.has('ShiftRight'));\n  const {exerting:requested,sprint,walking,pace,pathPace}=footGait({\n   wantsRun:wants&&!waterBefore,moving:!!(a||b||path.length),outside:!car&&!indoor(),formal:world63OwnerPlay,stride,seconds:dt,alreadyRan:frameSprintSeconds});\n"
+    },
+    {
+      "before": "       if($('status').textContent===message)tell('');\n      }\n    }\n    if(!path.length){nav='';refresh();if(!waypoint?.transit)tell(near()?'到了。'+$('action').textContent+'。':'已到达。')}\n  }else{phase=0;return}\n  const k=near();\n  const dist=Math.hypot(px-x,py-y);phase=dist?phase+dist*.15:0;noteStep();\n  if(old!==local())destinations();\n  if(old!==local()||before!==k||canvas.dataset.location!==here()) {\n    refresh();\n    if(!path.length&&!car&&!suppressPassByPrompt(k,{official:world63OwnerPlay,outside:!indoor(),manual:!!(a||b)}))\n     tell(k?'到了。'+$('action').textContent+'。':'请走近入口，或点「带路」。')\n  }\n  const waterHere=manualLakeFooting();\n",
+      "after": "       if($('status').textContent===message)tell('');\n      }\n    }\n    if(!path.length){\n      nav='';refresh();\n      if(transferArrivalNotice?.route===path){\n        arrivedAtTransfer=true;\n        tell(transferArrivalNotice.message);\n        transferArrivalNotice=null;\n      }else if(!waypoint?.transit)tell(near()?'到了。'+$('action').textContent+'。':'已到达。');\n    }\n  }else{phase=0;return}\n  const k=near();\n  const dist=Math.hypot(px-x,py-y);phase=dist?phase+dist*.15:0;noteStep();\n  if(old!==local())destinations();\n  if(old!==local()||before!==k||canvas.dataset.location!==here()) {\n    refresh();\n    if(!arrivedAtTransfer&&!path.length&&!car&&!suppressPassByPrompt(k,{official:world63OwnerPlay,outside:!indoor(),manual:!!(a||b)}))\n     tell(k?'到了。'+$('action').textContent+'。':'请走近入口，或点「带路」。')\n  }\n  const waterHere=manualLakeFooting();\n"
+    },
+    {
+      "before": "   if(autoTrip)cancelAutoTrip();\n   transitGuide?.cancel();setWaypoint(null);clearInput();stop();\n },\n follow:({id,points,message})=>{\n   path=rebuilt.crossing.follow(points);nav=path.length&&street[id]?id:'';\n   const ownedPath=path;\n   canvas.dataset.destinationClickAt=String(performance.now());\n   refresh();tell(message);\n   // A natural route completion shifts the original array to empty. An\n",
+      "after": "   if(autoTrip)cancelAutoTrip();\n   transitGuide?.cancel();setWaypoint(null);clearInput();stop();\n },\n follow:({id,points,message,transfer})=>{\n   path=rebuilt.crossing.follow(points);nav=path.length&&street[id]?id:'';\n   const ownedPath=path;\n   const gate=transfer&&rebuilt.session.world.gate(id);\n   transferArrivalNotice=gate&&path.length?{\n     route:ownedPath,\n     message:gate.passage?'已到地道口 · '+gate.entry.name+'。请选择过地道。':\n       '已到换乘口 · '+gate.entry.name+'。请选择进站。'\n   }:null;\n   canvas.dataset.destinationClickAt=String(performance.now());\n   refresh();tell(message);\n   // A natural route completion shifts the original array to empty. An\n"
+    }
+  ],
+  "officialEvidence": "正常 G102 官网行前引导的换乘口结束主提示为「到了。进入杏林医院。」而实际后续动作是「进站 · 喜乐东15站」。两次原步骤观察一致，点击正确动作获得正式进站回执。",
+  "acceptance": "使用官网普通测试账号自然走完本版铁路规划第一段至签图换乘口，核对正确车站提示、原进站按钮和普通街面路线提示。"
+}

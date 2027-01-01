@@ -1,9 +1,16 @@
+import {bindCaseTiming,finishDispatch,finishPlayerInjuries} from './world63-case-timing.mjs';
+import {mountedQuery,prepareArmoryField} from './world63-armory-field.mjs';
 import {municipalAction,municipalView} from './world63-municipal-formal.mjs';
 import {highwayEnabled} from './highway-authority.mjs';
 import {farmAction,farmAllowed} from './world63-farm-trade.mjs';
+import {ordinarySeatRecoveryAvailable,mayStopOrdinaryCar,stagedParkingMapWitness,readReviewedMapParkingFoot,reviewedMapFootSource} from '../map-versioning/rebuild/official/registered-park-handoff.mjs';
+import {combineStaticMotionFences} from './world63-static-motion-release-adapter.mjs';
+import {currentExamCancellation} from './world63-exam-cancel.mjs';
 import {world63VisualReturnScope} from './world63-visual-return.mjs';
+import {prepareVehicleWaterActionWorld} from './world63-vehicle-water-map.mjs';
+import {waterCommandFence} from './world63-vehicle-water-presence-fence.mjs';
 import {formalHighSpeedBoard} from './rail-life.mjs';
-import {hasRailwayRoleBinding,railwayRoleBinding,sameRailwayRole} from '../../site/city2d-rail-resume.js';
+import {hasRailwayRoleBinding,railwayRoleBinding,sameRailwayRole,railMotionProtocol} from '../../site/city2d-rail-resume.js';
 import {homeMarketView} from './home-market.mjs';
 import {keepOfficialPayEvidence} from './world63-official-pay-evidence.mjs';
 import {continuationBlocked,continuationBlockedMessage,world63LifePolicy} from './world63-life-policy.mjs';
@@ -61,12 +68,36 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
  for(let attempt=0;attempt<5;attempt++){
   let row;
   try{row=await readState(db)}catch(cause){throw new Error('state',{cause})}
-  const clock=await readClock(env),{worldMs:now,paused,calendar}=clock;
-  if(paused&&command)throw new RuleError('世界时钟已暂停');
-  if(env[existingWorld63]&&(!validWorld63(row.state)||!Object.hasOwn(row.state.people??{},user)))
-   throw new RuleError('全国世界或角色尚未建立，未写入数据');
-  const farmScope=user&&env[existingWorld63]&&await farmAllowed(env,user)?
+  // For an already authenticated armory command, the idempotency lookup
+  // and the clock are independent. Read after this attempt's world state,
+  // never reuse either across a CAS retry. Position checks still run later.
+  const admitted=env[existingWorld63]&&validWorld63(row.state)&&Object.hasOwn(row.state.people??{},user);
+  const directGear=env[existingWorld63]===true&&user&&command?.type==='armory'&&
+   ['issue','equip','stow','unequip','reload','fire'].includes(command.op)&&
+   typeof command.request==='string'&&admitted;
+  // The farm projection needs only the immutable initialization receipt
+  // and this attempt's admitted player. Settle it before advancing the
+  // world. A missing scope stays missing, and retries re-read everything.
+  const readFarmScope=async()=>user&&env[existingWorld63]&&await farmAllowed(env,user)?
    await world63VisualReturnScope(db,user,row.state.people[user]):null;
+  // Observe errors immediately but keep clock, pause and admission errors
+  // first. A paused action does not wait for this optional projection.
+  // The regular street overview occupies the same client slot as an
+  // action. Overlap its optional scope read without looking up an action
+  // request ID. Keep any world advancement and its commit in order.
+  const overview=command===null&&!policeFeed&&env[existingWorld63]===true&&!!user&&admitted;
+  const parallelView=directGear||overview;
+  const scopeRead=parallelView?readFarmScope().then(value=>({value}),error=>({error})):null;
+  const [clock,gearReceipt]=directGear?await Promise.all([
+   readClock(env),query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first()
+  ]):[await readClock(env),null];
+  const {worldMs:now,paused,calendar}=clock;
+  if(paused&&command)throw new RuleError('世界时钟已暂停');
+  if(env[existingWorld63]&&!admitted)
+   throw new RuleError('全国世界或角色尚未建立，未写入数据');
+  const scopeResult=parallelView?await scopeRead:null;
+  if(scopeResult&&'error' in scopeResult)throw scopeResult.error;
+  const farmScope=parallelView?scopeResult.value:await readFarmScope();
   const farmAccess=farmScope?{scope:farmScope}:farmEnabled&&!env[existingWorld63]?{sandbox:true}:null;
   if(farmAction(command)&&(!farmAccess||farmScope&&command.scope!==farmScope))
    throw new RuleError('请核对农场权限与当前角色');
@@ -110,11 +141,22 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   // An idle map may still send a pursuit heartbeat after the expiry deadline.
   const pursuitBefore=env[existingWorld63]===true&&command?.type==='armory'&&command.op==='police'
    ?s.people[user]?.armory?.case:null;
+  // A successful surrender cannot also take return fire in its own tick.
+  // Validation failures abort the whole transaction. A replay cannot claim protection.
+  const priorCase=s.people[user]?.armory?.case;
+  const surrender=env[existingWorld63]===true&&command?.type==='armory'&&command.op==='surrender';
+  const surrenderReceipt=surrender?await query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first():null;
+  if(env[existingWorld63]===true)bindCaseTiming(s,clock,surrender&&!surrenderReceipt?s.people[user]:null);
   const courtChanged=!paused&&advance(s,now,observers,{formalWorld63:env[existingWorld63]===true});
-  let delta=0,replay=false,payout,parkingFence;
+  let delta=0,replay=false,payout,parkingFence,stagedParkFoot;
   if(command){
-   const receipt=await query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first();
+   const receipt=directGear?gearReceipt:surrenderReceipt??await query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first();
    if(receipt&&receipt.command!==JSON.stringify(command))throw new RuleError('请求编号已被使用');
+   if(env[existingWorld63]===true&&command.type==='exam'&&command.op==='cancel'){
+    const actor=s.people[user],scope=await world63VisualReturnScope(db,user,actor);
+    if(!scope||scope!==command.scope)throw new RuleError('请刷新页面，重新核对当前角色和试卷。');
+    if(!receipt&&!currentExamCancellation(actor?.exam,command,scope))throw new RuleError('原岗位考核已变化，请重新查看当前试卷。');
+   }
    // Authenticate the existing passage even for a repeated request. No client
    // scope, new receipt or historical identity is manufactured on a replay.
    const railActor=command.type==='railLife'&&!['lighter','matches','stock'].includes(command.op)?s.people[user]:null;
@@ -132,6 +174,20 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
      if(!railBinding)throw new RuleError('当前角色身份或正式世界尚未核实，请重新同步后检票。');
     }
    }
+   // Same original authoritative role binding, also for ordinary Metro 2.
+   const metroActor=command.type==='metro2'?s.people[user]:null;
+   const newMetro=!!metroActor&&env[existingWorld63]===true&&!receipt&&command.op==='board'&&clock?.protocol===railMotionProtocol;
+   const boundMetro=hasRailwayRoleBinding(metroActor?.metro2Journey)?metroActor.metro2Journey:null;
+   const mh=metroActor?.metro2History,boundMetroHistory=receipt&&hasRailwayRoleBinding(mh)&&
+    (mh.boardRequest===command.request||mh.arrivalRequest===command.request)?mh:null;
+   let metroBinding=null;
+   if(newMetro||boundMetro||boundMetroHistory){
+    const scope=env[existingWorld63]===true?await world63VisualReturnScope(db,user,metroActor):null;
+    if(boundMetro&&!sameRailwayRole(boundMetro,metroActor,scope)||boundMetroHistory&&!sameRailwayRole(boundMetroHistory,metroActor,scope))
+     throw new RuleError('地铁行程不属于当前正式角色或世界，请重新同步。');
+    if(newMetro){metroBinding=railwayRoleBinding(metroActor,scope);if(!metroBinding)
+     throw new RuleError('当前角色身份或正式世界尚未核实，请重新同步后检票。')}
+   }
    if(receipt){if(row.version<receipt.version)continue;replay=true}
    else{
     if(env.SOCIETY==='sandbox'&&env.SOCIETY_WORLD_EVENTS==='isolated'&&env.SOCIETY_WORLD_EVENT_ARCHIVE==='auto-isolated'){
@@ -140,11 +196,24 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
      if(rotation.rotated)continue;
     }
     let at,peers;
-    if(command.type==='vehicleWater')at=await query(`SELECT p.room,p.x,p.y,p.vehicle,p.seen,json_extract(o.detail,'$.style') AS style,json_extract(o.detail,'$.angle') AS angle FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
+    if(command.type==='vehicleWater'){at=await query(`SELECT p.room,p.x,p.y,p.vehicle,p.seen,json_extract(o.detail,'$.style') AS style,json_extract(o.detail,'$.angle') AS angle FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
+     if(at){
+      try{
+       const waterWorld=await prepareVehicleWaterActionWorld(db,s,user,command,at);
+       if(waterWorld){
+        Object.defineProperty(at,'waterWorld',{value:waterWorld});
+        // This and vehicleParking are mutually exclusive owner commands.
+        // Reuse the original receipt transaction's authoritative CAS guard.
+        parkingFence=waterCommandFence(user,at,Date.now()-5000);
+       }
+      }catch{throw new RuleError('正式地图涉水地形未核实，请保留当前车辆位置后重试')}
+     }
+    }
     if(command.type==='vehicleParking'){
      at=await query(`SELECT p.room,p.x,p.y,p.vehicle,p.seen,json_extract(o.detail,'$.style') AS style,json_extract(o.detail,'$.angle') AS angle,json_extract(o.detail,'$.registeredMotion') AS motion FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
      if(!at&&command.op==='footStep')at={};
      if(at){at.registeredMotion=JSON.parse(at.motion||'null');delete at.motion;at.serverNow=Date.now();
+      if(command.op==='park')at.allowRoadsideExit=mayStopOrdinaryCar(env,user,s.people[user]);
       if(command.op==='startArrivalFoot'){
        const {readParkingRailArrival}=await import('./world63-parking-arrival-anchor.mjs');
        const arrival=await readParkingRailArrival(env,user,{person:s.people[user],now,worldVersion:row.version});
@@ -159,6 +228,18 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
        at.footAuthority=await readParkingFootProof(env,user,{resume:command.op==='depart'});at.serverNow=Date.now();
        const expiresAt=command.op==='depart'?s.people[user]?.caravan?.vehicleParking?.pickup?.expiresAtReal:null;
        if(at.footAuthority&&(expiresAt===null||Number.isSafeInteger(expiresAt)))parkingFence=parkingHeadFence(at.footAuthority,expiresAt);
+      }
+      // The reviewed national map may be the sole genuine current foot
+      // source. Do not switch an already-issued permit's authority.
+      if(['preparePickup','depart'].includes(command.op)){
+       const me=s.people[user],permitSource=me?.caravan?.vehicleParking?.pickup?.proof?.source;
+       const native=command.op==='depart'&&permitSource!==reviewedMapFootSource?null:
+        (!at.footAuthority||permitSource===reviewedMapFootSource)?await (await import('./world63-parking-arrival-anchor.mjs')).readParkingCurrentMap(env,user,me,row.version):null;
+       if(native){
+        const mapped=await readReviewedMapParkingFoot(env,user,command,me,clock,native);
+        if(mapped){at.allowSeatedAnchor=mapped.allowSeatedAnchor===true;at.footAuthority=mapped.proof;at.parkingMap=native.map;at.parkingContext=native;parkingFence=mapped.fence}
+       }
+       if(command.op==='depart'&&permitSource===reviewedMapFootSource&&at.footAuthority?.source!==reviewedMapFootSource)at.footAuthority=null;
       }
       if(Number.isSafeInteger(at.x)&&Number.isSafeInteger(at.y)){const {results}=await query(`SELECT p.x,p.y,json_extract(o.detail,'$.style') AS style,json_extract(o.detail,'$.angle') AS angle FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor<>? AND p.room='street' AND p.vehicle=1 AND p.seen>? AND p.x BETWEEN ? AND ? AND p.y BETWEEN ? AND ? LIMIT 64`,user,Date.now()-5000,at.x-400,at.x+400,at.y-400,at.y+400).all();peers=results;}
      }
@@ -178,8 +259,9 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
     if(command.type==='armory'){
      const drivingCannon=command.mounted===true&&['fire','reload'].includes(command.op);
      at=await query(drivingCannon
-      ?'SELECT room,x,y,alias,vehicle FROM society_presence WHERE actor=? AND seen>?'
+      ?mountedQuery
       :'SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?',user,walkingPresenceSince()).first();
+     await prepareArmoryField(env,command,at);
     }
     if(at&&(command.type==='social'||command.type==='leisure'&&command.op==='join')&&typeof command.alias==='string'){
      peers=(await query('SELECT actor,alias,x,y FROM society_presence WHERE alias=? AND actor<>? AND room=? AND vehicle=0 AND seen>? LIMIT 1',
@@ -190,7 +272,31 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
      if(!Number.isInteger(i)||at?.room!=='district-'+Math.floor(i/12)+'-'+i%12+':1'||Math.hypot(at.x-166,at.y-236)>65)
       throw new RuleError('请走到一楼物品柜前，等位置同步后再试')
     }
-    if(at&&(command.type==='armory'&&['fire','surrender'].includes(command.op)||command.type==='legal'&&command.op==='verbal')){
+    if(at&&command.type==='armory'&&command.op==='fire'){
+     // Only bound the candidate read. armoryAction still verifies equipment,
+     // clips the ray to its authoritative range and resolves walls/protection.
+     const {room,x,y}=at,dx=Number(command.dx),dy=Number(command.dy);
+     const maxRange=310,playerRadius=12; // catalog maximum and armory-impact player circle
+     const length=Math.hypot(dx,dy);
+     peers=[];
+     if(Number.isFinite(length)&&length>=1){
+      const scale=Math.min(1,maxRange/length),pad=playerRadius+1e-6;
+      const endX=x+dx*scale,endY=y+dy*scale;
+      const ux=dx/length,uy=dy/length;
+      // Keep the 64-row budget. Drop bodies ignored by hitCircle before
+      // limiting. Centre order is a broad phase, not exact entry order.
+      peers=(await query(`SELECT actor,alias,x,y FROM society_presence
+       WHERE room=? AND actor<>? AND vehicle=0 AND seen>?
+       AND x BETWEEN ? AND ? AND y BETWEEN ? AND ?
+       AND (x-?)*(x-?)+(y-?)*(y-?) >= 4
+       AND (x-?)*?+(y-?)*? > 0 AND abs((x-?)*?-(y-?)*?) <= ?
+       AND (x-?)*?+(y-?)*? <= ?
+       ORDER BY (x-?)*?+(y-?)*?,actor LIMIT 64`,
+       room,user,Date.now()-3000,Math.min(x,endX)-pad,Math.max(x,endX)+pad,
+       Math.min(y,endY)-pad,Math.max(y,endY)+pad,
+       x,x,y,y,x,ux,y,uy,x,uy,y,ux,pad,x,ux,y,uy,Math.min(maxRange,length)+pad,x,ux,y,uy).all()).results;
+     }
+    }else if(at&&(command.type==='armory'&&command.op==='surrender'||command.type==='legal'&&command.op==='verbal')){
      const {room,x,y}=at;
      peers=(await query('SELECT actor,alias,x,y FROM society_presence WHERE room=? AND actor<>? AND vehicle=0 AND seen>? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ? LIMIT 64',
       room,user,Date.now()-3000,x-252,x+252,y-252,y+252).all()).results;
@@ -248,14 +354,26 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
     const pursuitExpired=pursuitBefore&&['dispatch','pursuit'].includes(pursuitBefore.stage)&&
      at&&at.room===pursuitBefore.room&&now>=pursuitBefore.arrival&&
      !s.people[user].incident&&!s.people[user].armory?.case;
+    const witnessedPark=env[existingWorld63]===true&&command.type==='vehicleParking'&&['depart','park'].includes(command.op)?s.people[user]?.caravan?.vehicleParking:null;
     if(!pursuitExpired)delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt,env[existingWorld63]===true,homeMarketEnabled,
      env.WORLD63_VEHICLE_INSTANCE==='new-issues-v1'&&(env[existingWorld63]===true||env.SOCIETY==='sandbox'),
      command.type==='highwayJourney'&&highwayEnabled(env,env[existingWorld63]===true)?{stamp:Date.now(),scope:env[existingWorld63]===true?await world63VisualReturnScope(db,user,s.people[user]):user}:null);
+    if(witnessedPark&&delta===0){
+     const mapPark=await stagedParkingMapWitness(env,user,s.people[user],witnessedPark,command,clock);
+     stagedParkFoot=mapPark?.staged;
+     parkingFence=combineStaticMotionFences(parkingFence,mapPark);
+    }
     if(railBinding){
      const issued=s.people[user]?.railJourney;
      if(!issued||issued.id!==command.request||issued.generation!==railBinding.generation)
       throw new RuleError('未核对到本次正式铁路行程，未写入数据。');
      Object.assign(issued,railBinding);
+    }
+    if(metroBinding){
+     const issued=s.people[user]?.metro2Journey;
+     if(!issued||issued.id!==command.service||issued.generation!==metroBinding.generation||clock?.protocol!==railMotionProtocol)
+      throw new RuleError('未核对到本次正式地铁行程，未写入数据。');
+     Object.assign(issued,metroBinding,{boardRequest:command.request,boardedWorldMs:now,boardedMotionMs:clock.motionMs});
     }
     if(formalBefore)keepOfficialPayEvidence(s.people[user],{command,before:formalBefore,amount:delta,worldMs:now});
     if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,previousAppointment,archivedAppointment,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount,previousLoan,archivedLoan,previousLife});
@@ -269,16 +387,23 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   }
   if(lifeRule&&!paused&&!finishWorld63LifeCommit(lifeBefore,s))
    throw new RuleError('开发阶段不允许写入角色死亡、移除或替换，原有伤情和记录保持不变。');
+  let shotCommit;
   if(!paused&&(!row.version||before!==s.tick||courtChanged||s.shipments!==shipments||command&&!replay)){
    const version=(row?.version||0)+1;
    const posted=command&&!replay;
+   if(posted&&env[existingWorld63]===true)finishDispatch(s,s.people[user],priorCase);
+   if(env[existingWorld63]===true)finishPlayerInjuries(s);
    try{
     await db.batch([
+     ...(posted&&parkingFence&&stagedParkFoot?[stagedParkFoot]:[]),
      posted&&parkingFence?query('INSERT INTO society_receipts VALUES(?,?,?,?,CASE WHEN '+parkingFence.sql+' THEN ? ELSE -1 END,?)',user,command.request,JSON.stringify(command),delta,...parkingFence.bind,version,now):
      query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',posted?user:'',posted?command.request:crypto.randomUUID(),posted?JSON.stringify(command):'tick',delta,version,now),
      ...(payout?[query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',payout.actor,'sale:'+version,'sale',payout.amount,version,now)]:[]),
      ...writeState(db,s,version,row.previous)
-    ])
+    ]);
+    // The original CAS batch has committed. A replay, refusal or failed
+    // attempt cannot supply the ordering proof for a new trigger input.
+    if(posted&&env[existingWorld63]===true&&command.type==='armory'&&command.op==='fire')shotCommit=version;
    }catch(e){
     if(/society_conflict|UNIQUE constraint/.test(e.message))continue;
     if(e.message.includes('society_bank'))throw new RuleError('请检查银行开户、冻结状态和存款余额');
@@ -287,8 +412,13 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   }
   if(!user)return;
   if(policeFeed)return caseDesk(db,s,user,{worldMs:now,paused});
-  const account=await query('SELECT deposit,frozen FROM bank_accounts WHERE user_id=?',user).first();
-  const ledger=(await query('SELECT delta,world_ms FROM society_receipts WHERE actor=? AND delta!=0 ORDER BY version DESC LIMIT 8',user).all()).results;
+  // Keep the financial view after the write, including on replay. Group
+  // the two existing SELECTs into one read batch, never into the CAS.
+  const accountRead=query('SELECT deposit,frozen FROM bank_accounts WHERE user_id=?',user);
+  const ledgerRead=query('SELECT delta,world_ms FROM society_receipts WHERE actor=? AND delta!=0 ORDER BY version DESC LIMIT 8',user);
+  const [account,ledger]=parallelView?
+   await db.batch([accountRead,ledgerRead]).then(([a,b])=>[a.results[0]??null,b.results]):
+   [await accountRead.first(),(await ledgerRead.all()).results];
   let appointmentHistory,employmentHistory,lineageHistory;
   if(env.SOCIETY==='sandbox'&&env.SOCIETY_WORLD_EVENTS==='isolated'){
    employmentHistory=await readEmploymentHistory(db,s,user);
@@ -304,6 +434,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
    }
   }
   const projected=view(s,user,focus);
+  if(env[existingWorld63]===true&&user&&projected.me&&ordinarySeatRecoveryAvailable(env,user,s.people[user]))projected.me.ordinarySeatRecovery=true;
   if(env[existingWorld63]===true&&s.people[user]?.caravan?.vehicleParking?.status==='driving'){
    const ownMotion=await query("SELECT json_extract(detail,'$.registeredMotion') AS motion FROM society_outfits WHERE actor=?",user).first();
    const resume=verifiedParkingResume(s.people[user].caravan,s.people[user],JSON.parse(ownMotion?.motion||'null'));
@@ -316,7 +447,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   if(!cultureEnabled)for(const g of projected.associations.groups)for(const i of g.issues){
    delete i.reviews;delete i.ownReview;delete i.mayReview;
   }
-  return {...projected,account,ledger,paused,...(lifeRule?{worldLifePolicy:lifeRule}:{}),...(env[existingWorld63]?{trafficClock:trafficClockProjection(clock)}:{}),...(calendar?{calendar}:{}),replay,...(env.SOCIETY==='sandbox'&&env.SOCIETY_OFFICIAL_BACKPACK==='isolated'?{officialBackpackAvailable:true}:{}),preview:env.SOCIETY==='sandbox',appointmentHistory,employmentHistory,lineageHistory,...(farmEnabled?{farmTrial:projectFarmTrial(s,user)}:{}),...(cultureEnabled?{culture:cultureView(s,user)}:{})}
+  return {...projected,...(shotCommit?{shotCommit}:{}),account,ledger,paused,...(lifeRule?{worldLifePolicy:lifeRule}:{}),...(env[existingWorld63]?{trafficClock:trafficClockProjection(clock)}:{}),...(calendar?{calendar}:{}),replay,...(env.SOCIETY==='sandbox'&&env.SOCIETY_OFFICIAL_BACKPACK==='isolated'?{officialBackpackAvailable:true}:{}),preview:env.SOCIETY==='sandbox',appointmentHistory,employmentHistory,lineageHistory,...(farmEnabled?{farmTrial:projectFarmTrial(s,user)}:{}),...(cultureEnabled?{culture:cultureView(s,user)}:{})}
  }
  throw new RuleError('城市繁忙，请重试')
 }
@@ -385,7 +516,7 @@ export default {
      const view=await presence(env.XILE_DB,session.user_id,a,Date.now(),clock.now,async event=>{
       const data=await processWorld(env,session.user_id,{type:'camera',request:crypto.randomUUID(),event});
       return data.me.tickets?.find(t=>t.at===event.at&&t.key===event.key)
-     },env[existingWorld63]===true);
+     },env[existingWorld63]===true,env);
      return reply({...view,...crop});
     }
     if(a?.type==='camera')return reply({error:'仅限路口自动抓拍'},403);

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN" data-nation="63">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src data: %%HASHES%%; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>原耽国 · 全国地图验收</title>
+<style>%%STYLE%%</style>
+<script type="importmap">%%MAP%%</script>
+</head>
+<body>
+<header>
+  <div class="head wrap">
+    <svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true"><rect rx="13" width="44" height="44" fill="#ffcb67"/><path d="M7 30 17 18 27 24 37 10M17 18 11 9M27 24 35 34" stroke="#123d34" fill="none" stroke-width="3.8"/><g fill="#123d34"><circle cx="17" cy="18" r="4.5"/><circle cx="27" cy="24" r="4.5"/></g></svg>
+    <div><p>原耽国　12 州 · 63 市 · 296 区</p><h1>全国地图验收</h1></div>
+    <div class="state"><span>全国版 · </span>离线查阅</div>
+    <button id="about" class="soft">核验口径</button>
+  </div>
+</header>
+<main class="wrap">
+  <section class="totals" aria-label="全国合计" id="totals"></section>
+  <section class="tools" aria-label="定位">
+    <label>州<select id="province" aria-label="选择州"></select></label>
+    <label>市<select id="city" aria-label="选择市"></select></label>
+    <label>区<select id="district" aria-label="选择区"></select></label>
+    <form id="search"><input id="query" aria-label="查找地区、门牌、线路、车站或场站" placeholder="地名、门牌、线路、站名或场站 ID" maxlength="256" autocomplete="off"><button>查找</button></form>
+  </section>
+  <div id="message" role="status">正在读取全国目录…</div>
+  <div id="matches" hidden></div>
+  <section class="work">
+    <div class="stage">
+      <nav id="modes" aria-label="视图">
+        <button data-mode="country" aria-pressed="true">全国</button>
+        <button data-mode="street">街区</button>
+        <button data-mode="floor">室内</button>
+        <button data-mode="metro">地铁</button>
+        <button id="fit">复位</button>
+      </nav>
+      <div id="map">
+        <canvas aria-label="地图，可拖动和缩放" id="drawing"></canvas>
+        <div class="north" aria-hidden="true"><b>北</b><svg viewBox="0 0 24 32"><path fill="#134539" d="M12 0 24 32 12 25 0 32Z"/><path fill="#78b0a1" d="M12 0v25L0 32Z"/></svg></div>
+        <div id="tip" hidden></div>
+        <div class="zoom"><button id="in" aria-label="放大">＋</button><button id="out" aria-label="缩小">−</button></div>
+        <div id="scale"></div>
+      </div>
+      <div class="key" id="key"></div>
+    </div>
+    <aside id="detail" aria-live="polite"></aside>
+  </section>
+  <footer><span>原耽国虚构地理　·　24 游戏单位 = 1 米　·　仅含公开设计数据</span><code id="version"></code></footer>
+</main>
+<dialog id="method" aria-labelledby="method-title">
+  <form method="dialog"><button>关闭</button></form>
+  <h2 id="method-title">怎样读这张图</h2>
+  <h3>全国和分区</h3>
+  <p>选择地图上的区，或用上方选择器定位。每区显示本区汇总。全国边界和 350,000 平方公里国土来自同一份游戏地理设计。颜色表示各区模型人口总数。</p>
+  <h3>建筑、车位和可走空间</h3>
+  <p>点街区的建筑可换楼。金色线框圈出所选楼，圆点是门前落脚点。图内按实际地面尺寸绘制，车位按编号保留，装饰车辆不代表真实占用。室内按楼层显示户型设计，图上正门统一朝下。</p>
+  <p>可用面积合计各功能房间，不计公共交通空间。可走面积按半径 8 游戏单位的角色中心可站立范围计算，扣除固定墙体和家具，包含可通行的公共空间。两项统计口径不同。</p>
+  <h3>地铁和住房</h3>
+  <p>输入全国线路名、站名、站口 ID 或场站 ID 可跨区查找。旧线路编号也能查接续方案。点击「看站表与场站」可查看全线车站、出入口方向、换乘和库区调车演示。调车演示使用独立时钟。</p>
+  <p>在街区选住宅可查购物目的地。逐楼路线列出步行距离、车程和需要换乘的线路。进出站按往返较长一侧核算，包含升降井和地下通道。每段接驳最多 800 米，轨道里程单独计算。点击店名查看门牌。</p>
+  <p>输入线路 ID 可以跨区定位。虚线从地面站口连到站台。铺轨长度分别计入去回轨道，共用轨道只计一次。发车间隔根据本版时刻表的车数和往返周期计算。模型家庭分组以六档收入和家庭人数的边际统计估算，不含个人收入。所有容量均为设计值。</p>
+  <h3>边界与版本</h3>
+  <p>离线文件包含全国目录和全部 296 个区片。打开时核对目录，再逐区校验摘要。浏览不会读写游戏账号、产权、租约或存档。住房权利和乘车进度以官网游戏内记录为准。</p>
+  <code id="pin"></code>
+</dialog>
+<script id="payload" type="application/json">%%DATA%%</script>
+<script type="module">%%SCRIPT%%</script>
+</body></html>

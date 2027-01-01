@@ -1,0 +1,52 @@
+{
+  "source": "8d0070571b671503c4554f283fd868e03d85741b",
+  "files": [
+    {
+      "path": "site/city2d-enterprise.js",
+      "oldSha256": "207b7c28fbbf943d26fdf1dd1b521ed56cb691d79522de3c81d5fa258a23e90c",
+      "newSha256": "211491df1c22ef3aa51fedea81ca07ada1b2fbe6bb57594598c793ffd9605fde",
+      "liveOldSha256": "ef0a091b1863b68cae46cc80b097f0062edde3bea11d3f4c3d4538ee01dffb33",
+      "hunks": [
+        {
+          "old": "import {readPublicClock} from './city2d-world-calendar.js';\n\n",
+          "new": "import {readPublicClock} from './city2d-world-calendar.js';\nimport {localDay} from './city2d-leisure.js';\n\n"
+        },
+        {
+          "old": "\nfunction retailStockNotice(shop){\n",
+          "new": "\n// The existing service is an immediate in-world benefit, not a stored\n// meal/medical item, room title or tuition entitlement. Only show a known\n// original refusal from this actor's current authorized read. The original\n// world owner still decides and applies any purchase.\nexport function licensedServiceAvailability(snapshot,kind){\n const me=snapshot?.me;\n if(snapshot?.preview!==false||!me)return {blocked:false,note:''};\n if(kind===0||kind===1){\n  if(Number.isFinite(me.energy))return {blocked:me.energy>=100,note:me.energy>=100?'当前体力已满，暂不能购买此即时体力恢复服务。':''};\n  return {blocked:false,note:'本人当前体力待核实；服务仍以原柜台审核为准。'};\n }\n if(kind===2){\n  if(Number.isFinite(me.health))return {blocked:me.health>=100,note:me.health>=100?'当前健康已满，暂时无需康复服务。':''};\n  return {blocked:false,note:'本人当前健康状态待核实；服务仍以原柜台审核为准。'};\n }\n if(kind===3){\n  const clock=readPublicClock(snapshot.trafficClock),day=me.tuitionDay;\n  // Only the same original accumulated world-time day is meaningful. A\n  // displayed calendar, local wall clock or unverified legacy date cannot\n  // establish this daily limit.\n  if(!clock||!Number.isSafeInteger(snapshot.now)||snapshot.now<0||clock.worldMs<snapshot.now||!Number.isSafeInteger(day)||day<0){\n   return {blocked:false,note:'本日补习记录待核实；每日一次仍以原柜台审核为准。'};\n  }\n  const blocked=day===localDay(clock.worldMs);\n  return {blocked,note:blocked?'已完成本游戏日的补习，每日可办理一次。':''};\n }\n return {blocked:false,note:''};\n}\nfunction retailStockNotice(shop){\n"
+        },
+        {
+          "old": "       op&&needsCounterRead(modal,key))return;\n    const flight={key,op};counterFlights.set(modal,flight);\n",
+          "new": "       op&&needsCounterRead(modal,key))return;\n    if(op==='buy'){\n     const latest=society.tradeSnapshot();\n     if((!viewGuard||viewGuard.accepts(latest))&&latest?.enterprises?.[id]?.kind===kind&&licensedServiceAvailability(latest,kind).blocked){\n      show(latest);return;\n     }\n    }\n    const flight={key,op};counterFlights.set(modal,flight);\n"
+        },
+        {
+          "old": "   if(foodShop&&shop.open&&knownStock&&shop.stock>0&&!foodQuoteKnown)text.push('现行报价待核实，请刷新账目。');\n   if(shop.open&&(foodShop?knownStock&&shop.stock>0&&foodQuoteKnown:shop.stock))add(licence.service+' · '+shop.price+' 元','buy',shop.price);\n   if(shop.mine){\n",
+          "new": "   if(foodShop&&shop.open&&knownStock&&shop.stock>0&&!foodQuoteKnown)text.push('现行报价待核实，请刷新账目。');\n   if(shop.open&&(foodShop?knownStock&&shop.stock>0&&foodQuoteKnown:shop.stock)){\n    const service=shop.kind===kind?licensedServiceAvailability(data,kind):{blocked:false,note:''};\n    if(service.note)text.push(service.note);\n    if(!service.blocked)add(licence.service+' · '+shop.price+' 元','buy',shop.price);\n   }\n   if(shop.mine){\n"
+        }
+      ],
+      "liveNewSha256": "bed607b1173b1abb42f73ea2569a0e7e1506fd3009cb0168cfe050e7fc5ff223",
+      "liveHunks": [
+        {
+          "old": "import {readPublicClock} from './city2d-world-calendar.js?v=w63owner2-r149-pr71';\n\n",
+          "new": "import {readPublicClock} from './city2d-world-calendar.js?v=w63owner2-r149-pr71';\nimport {localDay} from './city2d-leisure.js?v=w63owner2-r149-pr71-culture532-0bf2e4940e';\n\n"
+        },
+        {
+          "old": "\nfunction retailStockNotice(shop){\n",
+          "new": "\n// The existing service is an immediate in-world benefit, not a stored\n// meal/medical item, room title or tuition entitlement. Only show a known\n// original refusal from this actor's current authorized read. The original\n// world owner still decides and applies any purchase.\nexport function licensedServiceAvailability(snapshot,kind){\n const me=snapshot?.me;\n if(snapshot?.preview!==false||!me)return {blocked:false,note:''};\n if(kind===0||kind===1){\n  if(Number.isFinite(me.energy))return {blocked:me.energy>=100,note:me.energy>=100?'当前体力已满，暂不能购买此即时体力恢复服务。':''};\n  return {blocked:false,note:'本人当前体力待核实；服务仍以原柜台审核为准。'};\n }\n if(kind===2){\n  if(Number.isFinite(me.health))return {blocked:me.health>=100,note:me.health>=100?'当前健康已满，暂时无需康复服务。':''};\n  return {blocked:false,note:'本人当前健康状态待核实；服务仍以原柜台审核为准。'};\n }\n if(kind===3){\n  const clock=readPublicClock(snapshot.trafficClock),day=me.tuitionDay;\n  // Only the same original accumulated world-time day is meaningful. A\n  // displayed calendar, local wall clock or unverified legacy date cannot\n  // establish this daily limit.\n  if(!clock||!Number.isSafeInteger(snapshot.now)||snapshot.now<0||clock.worldMs<snapshot.now||!Number.isSafeInteger(day)||day<0){\n   return {blocked:false,note:'本日补习记录待核实；每日一次仍以原柜台审核为准。'};\n  }\n  const blocked=day===localDay(clock.worldMs);\n  return {blocked,note:blocked?'已完成本游戏日的补习，每日可办理一次。':''};\n }\n return {blocked:false,note:''};\n}\nfunction retailStockNotice(shop){\n"
+        },
+        {
+          "old": "       op&&needsCounterRead(modal,key))return;\n    const flight={key,op};counterFlights.set(modal,flight);\n",
+          "new": "       op&&needsCounterRead(modal,key))return;\n    if(op==='buy'){\n     const latest=society.tradeSnapshot();\n     if((!viewGuard||viewGuard.accepts(latest))&&latest?.enterprises?.[id]?.kind===kind&&licensedServiceAvailability(latest,kind).blocked){\n      show(latest);return;\n     }\n    }\n    const flight={key,op};counterFlights.set(modal,flight);\n"
+        },
+        {
+          "old": "   if(foodShop&&shop.open&&knownStock&&shop.stock>0&&!foodQuoteKnown)text.push('现行报价待核实，请刷新账目。');\n   if(shop.open&&(foodShop?knownStock&&shop.stock>0&&foodQuoteKnown:shop.stock))add(licence.service+' · '+shop.price+' 联邦币','buy',shop.price);\n   if(shop.mine){\n",
+          "new": "   if(foodShop&&shop.open&&knownStock&&shop.stock>0&&!foodQuoteKnown)text.push('现行报价待核实，请刷新账目。');\n   if(shop.open&&(foodShop?knownStock&&shop.stock>0&&foodQuoteKnown:shop.stock)){\n    const service=shop.kind===kind?licensedServiceAvailability(data,kind):{blocked:false,note:''};\n    if(service.note)text.push(service.note);\n    if(!service.blocked)add(licence.service+' · '+shop.price+' 联邦币','buy',shop.price);\n   }\n   if(shop.mine){\n"
+        }
+      ],
+      "liveCanonicalLeisureImport": "./city2d-leisure.js?v=w63owner2-r149-pr71-culture532-0bf2e4940e",
+      "liveLocalDayExportVerified": true,
+      "liveRoundTrip": true
+    }
+  ],
+  "releaseCacheHint": "import {shopCounter,createLicensedShopViewGuard,shopDoorNotice,similarShopDestinations,nearbyShopChoices,currentOriginalDevelopmentOrder,sunnyMallFloor,sunnyShowcase,showcaseLight,paintSunnyShowcaseLight} from './city2d-enterprise.js?v=w63owner2-r149-pr71-licensed-scope-v2-nearby-price-v1-development-order-v1'; -> append -licensed-service-state-v1 on import URL; host cache chain release owner coordinates."
+}

@@ -1,0 +1,22 @@
+// Apply existing fixture reference geometry to the independent local-only
+// B41/B42 candidate archives. Outputs only district aggregates, no actual
+// original IDs, room IDs, marker points, coordinates or sample layouts.
+import {createHash} from 'node:crypto';import {territories} from '../../site/city2d-territories.js';
+import {createTeachingOfficeFixtureReader,createServiceFurnitureFixtureReader,createIndustrialFurnitureFixtureReader,createInstitutionFurnitureFixtureReader} from './xl-map-02-d-teaching-office-fixtures.mjs';
+import {createClinicalFixtureReader} from './xl-map-02-d-clinical-room-fixtures.mjs';
+const h=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex'),sha=x=>createHash('sha256').update(x).digest('hex'),ids=territories.filter(t=>t.tier==='district').map(t=>t.id),kinds=['infill-neighbor-additive','remaining-infill-additive','capital-neighborhood-additive'];
+const auth={actualLandRights:null,actualOperatingCapacity:null,actualEquipment:null,actualClinicalCapacity:null,actualPublicServiceCapacity:null,actualJobs:null,actualFireEgressVerified:null,formalWriteAuthorized:false,activationEligible:false};
+const furnitureFields=['rooms','layoutVerifiedRooms','unknownLayoutRooms','zeroFixtureGeometryRooms','fixtureCount','roomAreaM2','fixtureEnvelopeM2','circulationReserveM2','unallocatedAreaM2'],clinicalFields=['rooms','verifiedReferenceLayouts','unverifiedReferenceLayouts','sourceRoomM2','verifiedReferenceRoomM2','unverifiedRoomM2','fixtureAreaM2','sanitationReserveM2','unallocatedClearReferenceAreaM2'];
+export function createNewSourceFixtureAggregate({manifestJson,manifestDigest,readArchive,decodeDistrict}={}){
+ if(typeof manifestJson!=='string'||sha(manifestJson)!==manifestDigest||typeof readArchive!=='function'||typeof decodeDistrict!=='function')throw Error('exact local original source archive required');const m=JSON.parse(manifestJson),refs=new Map(m.districts.map(d=>[d.districtId,d]));if(!kinds.includes(m.archiveKind)||m.completeNationalScope!==true||refs.size!==296||m.formalWriteAuthorized!==false||m.overlapWithHistoricalRepresentativeBuildings!==0||ids.some(id=>!refs.has(id)))throw Error('separate local source scope required');
+ let rawReads=0,activeId=null,activeRaw=null;const reader=id=>{if(id===activeId&&activeRaw!==null)return activeRaw;const r=refs.get(id),raw=readArchive(id),a=decodeDistrict(raw,r.digest);rawReads++;if(!a||a.mapRevision!==m.mapRevision||a.districtId!==id||a.archiveKind!==m.archiveKind||a.plans.length!==r.buildingCount)throw Error('local source district changed');activeId=id;activeRaw=raw;return raw};
+ const options={manifestJson,manifestDigest,readArchive:reader},owners={teachingOffice:createTeachingOfficeFixtureReader(options),retailWaiting:createServiceFurnitureFixtureReader(options),industrial:createIndustrialFurnitureFixtureReader(options),institutional:createInstitutionFurnitureFixtureReader(options),clinical:createClinicalFixtureReader(options)},cache=new Map();
+ function readDistrict(id){if(!refs.has(id))return null;if(cache.has(id))return structuredClone(cache.get(id));const d=refs.get(id),groups={};
+  for(const [k,o] of Object.entries(owners)){const r=o.readDistrict(id);if(!r||r.sourceDistrictDigest!==d.digest||r.formalWriteAuthorized!==false||r.activationEligible!==false)throw Error('original fixture owner district mismatch');
+   const fields=k==='clinical'?clinicalFields:furnitureFields;
+   groups[k]={ownerDistrictDigest:r.digest,rows:r.rows.map(x=>({...x.programme?{programme:x.programme}:{},variant:x.variant,use:x.use,...Object.fromEntries(fields.map(f=>[f,x[f]])),...(k!=='clinical'?{knownLayoutRoomAreaM2:x.knownLayoutRoomAreaM2??(x.unknownLayoutRooms===0?x.roomAreaM2:null),unknownLayoutRoomAreaM2:x.unknownLayoutRoomAreaM2??(x.unknownLayoutRooms===0?0:null)}:{})}))};
+  }
+  const core={scope:'new-source-fixture-safe-district-aggregate-v1',districtId:id,sourceDistrictDigest:d.digest,sourceBuildings:d.buildingCount,groups,originalSourceCohort:m.archiveKind,variantsNeverAdditive:true,...auth},report={...core,digest:h(core)};cache.set(id,report);return structuredClone(report)
+ }
+ return Object.freeze({readDistrict,stats:()=>({rawReads}),readNational(){const core={scope:'new-source-fixture-safe-national-aggregate-v1',sourceRevision:m.mapRevision,manifestDigest,originalSourceCohort:m.archiveKind,districts:ids.map(readDistrict),historicalRepresentativeNotCombined:true,otherSourceCohortsNotCombined:true,...auth};return {...core,digest:h(core)}}});
+}

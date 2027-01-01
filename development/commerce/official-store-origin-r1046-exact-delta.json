@@ -1,0 +1,57 @@
+{
+  "source": "0bf412fd291dfc25adfb59bf6c59ac52e91a8017",
+  "files": [
+    {
+      "path": "site/city2d-society.js",
+      "oldSha256": "5b7ee0bc92cddcc6de4038493dbb3602532fd5972b23440e2127b6bdbbecc5ec",
+      "newSha256": "afc6a17b8bf52f55327e30f5c9761540fca28bdba39b19266c0542c3389272fb",
+      "liveOldSha256": "5b7ee0bc92cddcc6de4038493dbb3602532fd5972b23440e2127b6bdbbecc5ec",
+      "hunks": [
+        {
+          "old": " });\n}\nexport function renderCityShopOffers(firms,city,{body,card,action,el}){\n for(const group of cityShopOfferGroups(firms,city)){\n  el(body,'h4',group.product+(group.lowest===null?' · 暂无已核实有库存报价':\n",
+          "new": " });\n}\nexport function renderCityShopOffers(firms,city,{body,card,action,el,originFirm=null}){\n for(const group of cityShopOfferGroups(firms,city)){\n  el(body,'h4',group.product+(group.lowest===null?' · 暂无已核实有库存报价':\n"
+        },
+        {
+          "old": "   const box=card(q.name,group.product+' · '+stock+' · '+price+recommend);\n   if(box.dataset)box.dataset.cityShopFirm=String(q.index);\n   // Still a manually chosen original owner-side purchase, with its own\n   // up-to-date quote/stock guard; no click or reservation is synthesized.\n",
+          "new": "   const box=card(q.name,group.product+' · '+stock+' · '+price+recommend);\n   if(box.dataset)box.dataset.cityShopFirm=String(q.index);\n   if(q.index===originFirm){if(box.dataset)box.dataset.cityShopOrigin='1';el(box,'strong','本次从此店柜台进入')}\n   // Still a manually chosen original owner-side purchase, with its own\n   // up-to-date quote/stock guard; no click or reservation is synthesized.\n"
+        },
+        {
+          "old": "// The physical counter only opens the existing ordinary shop offer. It\n// never submits a purchase or extends the original owner's eligibility.\nexport function currentRetailShopOffer(snapshot,intent){\n if(!intent||intent.schema!=='official-firm-food-offer-v1'||snapshot?.preview!==false||\n    snapshot.visualReturnScope!==intent.scope||!/^[a-f0-9]{64}$/.test(intent.scope??'')||\n",
+          "new": "// The physical counter only opens the existing ordinary shop offer. It\n// never submits a purchase or extends the original owner's eligibility.\nexport function currentRetailShopTarget(snapshot,intent){\n if(!intent||intent.schema!=='official-firm-food-offer-v1'||snapshot?.preview!==false||\n    snapshot.visualReturnScope!==intent.scope||!/^[a-f0-9]{64}$/.test(intent.scope??'')||\n"
+        },
+        {
+          "old": "    !Number.isSafeInteger(intent.city)||!towns[intent.city]||!Number.isSafeInteger(intent.firm)||intent.firm<0)return false;\n const f=snapshot.firms?.[intent.firm];\n if(f?.sector!==6||f.city!==intent.city||!currentCityShopPurchase(snapshot,intent.city,{firm:intent.firm,price:intent.price}))return false;\n if(intent.door===address(intent.city,6).id)return intent.firm===intent.city*12+6;\n return Array.isArray(f.sites)&&f.sites.some(n=>Number.isSafeInteger(n)&&n>=0&&frontage(intent.city,n).id===intent.door);\n}\n// Only read-only navigation to a catalogue school. A current enrolled\n",
+          "new": "    !Number.isSafeInteger(intent.city)||!towns[intent.city]||!Number.isSafeInteger(intent.firm)||intent.firm<0)return false;\n const f=snapshot.firms?.[intent.firm];\n if(f?.sector!==6||f.city!==intent.city)return false;\n if(intent.door===address(intent.city,6).id)return intent.firm===intent.city*12+6?f:false;\n return Array.isArray(f.sites)&&f.sites.some(n=>Number.isSafeInteger(n)&&n>=0&&frontage(intent.city,n).id===intent.door)?f:false;\n}\nexport function currentRetailShopOffer(snapshot,intent){\n return !!currentRetailShopTarget(snapshot,intent)&&currentCityShopPurchase(snapshot,intent.city,{firm:intent.firm,price:intent.price});\n}\n// A counter opened the city market for one exact store. Keep that read-only\n// origin through accepted same-character refreshes, independently of the\n// sort order and current quote. Never choose or submit the actual purchase.\nexport function renderRetailShopOrigin(snapshot,intent,{body,el,button,current}){\n const f=currentRetailShopTarget(snapshot,intent);\n if(!f||!current())return null;\n const stock=Number.isSafeInteger(f.stock)&&f.stock>=0?'库存 '+f.stock+' 份':'库存待核实';\n const price=Number.isSafeInteger(f.price)&&f.price>0?'当前报价 '+f.price+' 联邦币/份':'报价待核实';\n const status=f.sealed?'查封中':f.open===true?'营业':f.open===false?'停业':'营业状态待核实';\n const host=el(body,'div');if(host.dataset)host.dataset.cityShopOriginSummary=String(intent.firm);\n el(host,'p','本次从 '+f.name+' 柜台进入 · '+status+' · '+stock+' · '+price+'。下方仍按同城现行报价比较，可自行选择。');\n if(f.open===true&&!f.sealed){\n  const control=button(host,'定位本店报价',()=>{\n   if(control.isConnected&&current())body.querySelector('[data-city-shop-firm=\"'+intent.firm+'\"]')?.scrollIntoView?.({block:'start'});\n  });\n }\n return intent.firm;\n}\n// Only read-only navigation to a catalogue school. A current enrolled\n"
+        },
+        {
+          "old": " }\n let municipalDutySnapshot=null;\n let currentListing=null;\n function clearListing(){\n  currentListing?.node.remove();\n",
+          "new": " }\n let municipalDutySnapshot=null;\n let currentListing=null,openingShopOffer=null;\n dialog.addEventListener('close',()=>{openingShopOffer=null});\n function clearListing(){\n  currentListing?.node.remove();\n"
+        },
+        {
+          "old": " }\n function resetPersonalView(){\n  if(world63OwnerPlay){drafting=null;draftingScope=null}\n  workforceCapacityReadState.clear?.();\n",
+          "new": " }\n function resetPersonalView(){\n  openingShopOffer=null;\n  if(world63OwnerPlay){drafting=null;draftingScope=null}\n  workforceCapacityReadState.clear?.();\n"
+        },
+        {
+          "old": " }\n const at=f=>{city=f.city;sector=f.sector;firm=data.firms.indexOf(f)};\n function show(n=tab){\n  if(n!==tab)resetPersonalView();\n  offer=null;\n  tab=n;body.scrollTop=0;render()\n",
+          "new": " }\n const at=f=>{city=f.city;sector=f.sector;firm=data.firms.indexOf(f)};\n function show(n=tab,shopIntent=null){\n  if(n!==tab)resetPersonalView();\n  if(shopIntent)openingShopOffer=shopIntent;\n  offer=null;\n  tab=n;body.scrollTop=0;render()\n"
+        },
+        {
+          "old": "     },phase!=='ready'||data.paused||!cityShopViewCurrent(ticket));\n    };\n    renderCityShopOffers(firms,city,{body,card,action:guardedAction,el});\n   }else renderCityShopOffers(firms,city,{body,card,action,el});\n   return\n",
+          "new": "     },phase!=='ready'||data.paused||!cityShopViewCurrent(ticket));\n    };\n    const source=openingShopOffer;\n    const originFirm=source?.city===city?renderRetailShopOrigin(data,source,{body,el,button,\n     current:()=>openingShopOffer===source&&cityShopViewCurrent(ticket)}):null;\n    renderCityShopOffers(firms,city,{body,card,action:guardedAction,el,originFirm});\n   }else renderCityShopOffers(firms,city,{body,card,action,el});\n   return\n"
+        },
+        {
+          "old": "  }\n }\n function open(c,k,index,section=1,stand,outdoor=false){\n  fieldMode=outdoor===true;\n  resetPersonalView();\n",
+          "new": "  }\n }\n function open(c,k,index,section=1,stand,outdoor=false,shopIntent=null){\n  fieldMode=outdoor===true;\n  resetPersonalView();\n"
+        },
+        {
+          "old": "  }\n  if(c!=null){city=c;sector=k;firm=index??city*12+sector}\n  notice.textContent='';dialog.showModal();show(c!=null?section:data?.me.tram?9:data?.me.assignment?8:data?.me.work?3:0);overviewGrace.request()\n }\n // Stay on existing market pages. A stale offer cannot open another\n",
+          "new": "  }\n  if(c!=null){city=c;sector=k;firm=index??city*12+sector}\n  notice.textContent='';dialog.showModal();show(c!=null?section:data?.me.tram?9:data?.me.assignment?8:data?.me.work?3:0,shopIntent);overviewGrace.request()\n }\n // Stay on existing market pages. A stale offer cannot open another\n"
+        },
+        {
+          "old": " function openShopOffers(intent){\n  if(!shopOfferReady(intent))return false;\n  open(intent.city,6,intent.firm,5);\n  body.querySelector('[data-city-shop-firm=\"'+intent.firm+'\"]')?.scrollIntoView?.({block:'start'});\n  return true\n }\n towns.forEach((name,i)=>el(citySelect,'option',name).value=i);\n citySelect.onchange=()=>{selectedStand=undefined;fieldMode=false;city=Number(citySelect.value);firm=city*12+sector;show(tab>2&&tab<5?0:tab);if(towns.length>3)sync()};\n [towns.length>3?'全国':'三城','招聘','企业','我的','案件','市集','街坊','熟人','勤务','车队','法典',...(towns.length>3?['学业','结社']:[]),'交警'].forEach((name,i)=>button(tabs,name,()=>show(i)));\n document.querySelector('#civic').onclick=()=>open();\n",
+          "new": " function openShopOffers(intent){\n  if(!shopOfferReady(intent))return false;\n  open(intent.city,6,intent.firm,5,undefined,false,{...intent});\n  body.querySelector('[data-city-shop-firm=\"'+intent.firm+'\"]')?.scrollIntoView?.({block:'start'});\n  return true\n }\n towns.forEach((name,i)=>el(citySelect,'option',name).value=i);\n citySelect.onchange=()=>{openingShopOffer=null;selectedStand=undefined;fieldMode=false;city=Number(citySelect.value);firm=city*12+sector;show(tab>2&&tab<5?0:tab);if(towns.length>3)sync()};\n [towns.length>3?'全国':'三城','招聘','企业','我的','案件','市集','街坊','熟人','勤务','车队','法典',...(towns.length>3?['学业','结社']:[]),'交警'].forEach((name,i)=>button(tabs,name,()=>show(i)));\n document.querySelector('#civic').onclick=()=>open();\n"
+        }
+      ]
+    }
+  ]
+}

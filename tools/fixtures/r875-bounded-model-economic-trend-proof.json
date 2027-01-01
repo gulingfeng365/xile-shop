@@ -1,0 +1,167 @@
+{
+  "candidate": {
+    "owner": {
+      "name": "xile-national-life-owner-v17",
+      "target": "national-life-official-owner.mjs",
+      "old": "d23ad42f84a2f26384bdeb941d39343f2c5a63c4efe7a65ca7de6ca2f56da608",
+      "candidate": "668a0d6bc5c7f84b5a5837aae25ee4f7dcf14d731100314ef29b883de44b9edd",
+      "active": [
+        {
+          "version_id": "8b593a35-d98f-4038-aed0-1da88e873909",
+          "percentage": 100
+        }
+      ],
+      "modules": 2,
+      "bindings": 16,
+      "unmodified": [
+        {
+          "name": "national-life.mjs",
+          "sha": "f8f037ce4d1268ddce28899c8b7859c62311ff6a95fc22175a4e56ad5078f2c6"
+        }
+      ],
+      "fullInverse": true
+    },
+    "main": {
+      "active": [
+        {
+          "version_id": "ba30034f-b812-4cde-97ea-fc9a14214b0d",
+          "percentage": 100
+        }
+      ],
+      "main": "01a1e0db17f20cde3feeb788c6677ade43946d29683c6b2b90181d0eafee7509",
+      "stats": "2051e3a999cdce2fcf5fc88f2c896b35731dda59b5ebb6e508d7d82c481946b5",
+      "candidate": "0f115da4ded4fe13f0276265cafa2776dfe2cd41465fc6b4c8621a5e5117e63b",
+      "modules": 58,
+      "bindings": 84,
+      "assets": 271,
+      "fullInverse": true
+    }
+  },
+  "actualConnector": {
+    "actualCommittedHead": 6582,
+    "readOnly": true,
+    "elapsedConnectorMs": 8351,
+    "dbReads": 3,
+    "archiveReads": 6,
+    "days": [
+      {
+        "day": 1,
+        "through": 1802620800000,
+        "seal": "8a69ac003878232aa9f9386f5a3b501233d09073060150865f0401bf22c582d4",
+        "reportHash": "7dab0384e6ae7940e564c8f70a3998db34ed48714d3e85b7d649d4436be0d1b2",
+        "worldVersion": 6569,
+        "population": 25000000,
+        "households": 13227834,
+        "employedNow": 11791445,
+        "worked": 10106196,
+        "earned": 234588816,
+        "netWages": 206438301,
+        "spent": 320352939,
+        "pensions": 16571142,
+        "incomeSupport": 11579373,
+        "commuteLegs": 20212392,
+        "busRiders": 8820,
+        "openingCash": 2614527483,
+        "cash": 2531442326,
+        "openingBusiness": 10376471600,
+        "businessCash": 10459556757,
+        "productionTax": 2678966,
+        "marketGdp": null,
+        "actualWages": null,
+        "actualRent": null
+      },
+      {
+        "day": 2,
+        "through": 1802707200000,
+        "seal": "3d0c472f6c42fd2a69e8eb0d84c16bb26fc8b8ae0d651cf00264f69805aa2820",
+        "reportHash": "9912ee6c982c1a6e065117d303d3d5dcf1018df94de57d31d8103cfa2d3bda2f",
+        "worldVersion": 6569,
+        "population": 25000000,
+        "households": 13227834,
+        "employedNow": 12441804,
+        "worked": 10667633,
+        "earned": 207018390,
+        "netWages": 182239348,
+        "spent": 261717959,
+        "pensions": 16568006,
+        "incomeSupport": 8211036,
+        "commuteLegs": 21335266,
+        "busRiders": 8820,
+        "openingCash": 2531442326,
+        "cash": 2478804455,
+        "openingBusiness": 10459556757,
+        "businessCash": 10512194628,
+        "productionTax": 2061698,
+        "marketGdp": null,
+        "actualWages": null,
+        "actualRent": null
+      }
+    ],
+    "requested": 7,
+    "available": 2,
+    "digests": [
+      {
+        "kind": "progress",
+        "size": 395,
+        "bytes": 395,
+        "digestMatched": true
+      },
+      {
+        "kind": "1",
+        "size": 249869,
+        "bytes": 249869,
+        "digestMatched": true
+      },
+      {
+        "kind": "2",
+        "size": 247614,
+        "bytes": 247614,
+        "digestMatched": true
+      },
+      {
+        "kind": "complete",
+        "size": 62541,
+        "bytes": 62541,
+        "digestMatched": true
+      },
+      {
+        "kind": "complete",
+        "size": 62583,
+        "bytes": 62583,
+        "digestMatched": true
+      },
+      {
+        "kind": "progress",
+        "size": 395,
+        "bytes": 395,
+        "digestMatched": true
+      }
+    ],
+    "latency": "Connector external metadata plus GET; not named Worker RPC latency."
+  },
+  "native": {
+    "actualRestoredOwnerAndCoreStats": true,
+    "verifiedDays": 2,
+    "ownerOnly": true,
+    "noDefaultCalls": true,
+    "strictCap": 7,
+    "missingTamperStalePointerDenied": true,
+    "coalesced": true,
+    "injectedLatencyMs": 925,
+    "hardTimeoutMs": 4505,
+    "clockReads": 0,
+    "uiButtonOnly": true,
+    "formalWrites": 0,
+    "latenciesIsolatedNotProduction": true
+  },
+  "boundary": {
+    "noProductionWrite": true,
+    "noDeployment": true,
+    "defaultExistingPageUnchanged": true,
+    "namedOwnerOnly": true,
+    "noNewResourceOrBinding": true,
+    "modelOnly": true,
+    "formal": false,
+    "actualAssignment": false
+  }
+}

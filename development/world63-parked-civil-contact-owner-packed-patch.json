@@ -1,0 +1,42 @@
+{
+  "supersedes": {
+    "pull": 1349,
+    "head": "3698992c448546fb5c50ae3d0f3452c9afaed7b1"
+  },
+  "basis": {
+    "git": "f2e8c5263c07ca042ee175e62d1484fc40b17990",
+    "worker": "R1074"
+  },
+  "asset": {
+    "path": "/city2d.js",
+    "old": "cf00bca1021b870cbce5dfff09e6bd8b8673da2a02db882465019c10f6f72b3a",
+    "next": "17b49052c49abaf2deb082b7a424a3c5c8fe5dcb0c2e2bbb58ac039f2910dccd",
+    "anchors": 1,
+    "exactInverse": true,
+    "patches": [
+      [
+        " const roads=civil?portalRoadPeers(world,from,to,roadBodies):roadBodies;\n const observed=civil&&from.level!==to.level?portalRoadPeers(world,from,from,roadBodies):roads;\n roadContactEpisodes.observe(from,observed);\n roadContactEpisodes.observe(from,roadWalkers);\n return roadVehicleContact(roads,from,to,{ignoreSelfParked:true})||roadVehicleContact(roadWalkers,from,to)\n",
+        " // A parked street body is not necessarily this driver's own previous\n // rendered car. Keep all other parked/civilian vehicle bodies solid.\n const ownDepot=civil&&typeof drivingRegistered==='string'&&drivingRegistered||null;\n const ownStreet=civil&&!ownDepot&&hijackedCar&&!hijackedCar.parked&&\n  typeof hijackedCar.route==='string'&&hijackedCar.route||null;\n const peers=civil&&(ownDepot||ownStreet)?roadBodies.filter(body=>!(body?.kind==='car'&&(\n  ownDepot&&body.depotKey===ownDepot||ownStreet&&body.route===ownStreet))):roadBodies;\n const roads=civil?portalRoadPeers(world,from,to,peers):peers;\n const observed=civil&&from.level!==to.level?portalRoadPeers(world,from,from,peers):roads;\n roadContactEpisodes.observe(from,observed);\n roadContactEpisodes.observe(from,roadWalkers);\n return roadVehicleContact(roads,from,to,{ignoreSelfParked:!civil})||roadVehicleContact(roadWalkers,from,to)\n"
+      ]
+    ],
+    "gitCandidateBlob": "db898cb3fdb210c4253753b66c7d27b6ccccc6d6"
+  },
+  "evidence": {
+    "map": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "district": "YD-XL-XLC-YX",
+    "digest": "6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7",
+    "actualParkedActors": [
+      "npc-car-241073416",
+      "npc-car-241156732",
+      "npc-car-241240048",
+      "npc-car-240969274",
+      "npc-car-240990103",
+      "npc-car-241115077"
+    ],
+    "red": "6 actual geometry-clear four-unit approaches bypassed synthetic isolation's actual old NPC-generated parked vehicle; 8/8 conditions failed",
+    "green": "8/8 focused incl exact already driven registered title/ordinary route, unrelated vehicles, parked/keyless bodies, physical foot, legal backing; 39/39 joint and existing camera 3/3; node syntax pass",
+    "scope": "No weapons/asset/title changes, clock, data, collision solver, NPC identity or map modification; noncivil branch retains old behavior; only exact local own display exclusion."
+  },
+  "deployment": "source candidate; root only; live official account acceptance pending. Re-pin current active host and preserve any other edits before composing."
+}

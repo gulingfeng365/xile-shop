@@ -1,0 +1,82 @@
+{
+  "source": "e6a270cb3b2844437485427b4379efd04adfd41d",
+  "release": "R1052",
+  "entry": "world63-map296-entry.mjs",
+  "patches": {
+    "site/city2d.js": [
+      [
+        "-ordinary-passive-owner-v1-projected-ack-owner-v1'",
+        "-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1'"
+      ]
+    ],
+    "site/city2d-rebuild-game.js": [
+      [
+        "-ordinary-passive-owner-v1-projected-ack-owner-v1'",
+        "-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1'"
+      ]
+    ],
+    "site/city2d-rebuild-session.js": [
+      [
+        "-metro-idle-owner-v1'",
+        "-metro-idle-owner-v1-metro-active-ground-v1'"
+      ],
+      [
+        "      read:()=>{const value=first;first=null;return value??exchange('metro')},\n      act:request=>exchange('metro',request),\n      onGroundOwnerChange:()=>{if(metro===session)\n        fault='原地铁行程已在其他页面改变，请重新连接核对当前位置。'}\n",
+        "      read:()=>{const value=first;first=null;return value??exchange('metro')},\n      act:request=>exchange('metro',request),\n      verifyActiveGround:async remote=>{\n        const before=saved;\n        let snapshot;\n        try{snapshot=await exchange('pose')}catch(e){\n          if(e?.status===401||e?.status===403)return false;\n          throw e\n        }\n        try{\n          const p=verified(snapshot),j=snapshot.journey;\n          expectRevision(j.pin,pin);\n          return metro===session&&saved===before&&before.scene==='street'&&snapshot.ok&&j?.ok&&!!j.pose&&\n            j.seq===remote.seq&&j.clock?.protocol===remote.clock?.protocol&&j.clock?.revision===remote.clock?.revision&&\n            Number.isSafeInteger(j.clock?.motionMs)&&j.clock.motionMs>=remote.clock?.motionMs&&\n            !snapshot.parkArrivalPending&&!inTransit(snapshot.air)&&!inTransit(snapshot.link)&&\n            p.scene==='street'&&p.seq===before.seq&&same(p.point,before.point)\n        }catch{return false}\n      },\n      onGroundOwnerChange:()=>{if(metro===session)\n        fault='原地铁行程已在其他页面改变，请重新连接核对当前位置。'}\n"
+      ],
+      [
+        "    // A stale cached helper can still display an authenticated visit, but\n    // must not advance or clear it without the combined ground guard.\n    if(metro.pose()&&!metro.groundOwnerGuard?.())\n      fault='地铁位置核对功能需更新，请刷新并重新连接。';\n    else if(!metro.pose()&&metro.groundOwnerGuardVersion?.()!==2){\n      // Old cached timetable helpers can still silently install an active\n      // visit. Keep ordinary walking available without their unsafe read,\n",
+        "    // A stale cached helper can still display an authenticated visit, but\n    // must not advance or clear it without the combined ground guard.\n    if(metro.pose()&&metro.groundOwnerGuardVersion?.()!==3)\n      fault='地铁位置核对功能需更新，请刷新并重新连接。';\n    else if(!metro.pose()&&metro.groundOwnerGuardVersion?.()!==3){\n      // Old cached timetable helpers can still silently install an active\n      // visit. Keep ordinary walking available without their unsafe read,\n"
+      ],
+      [
+        "      if(hint?.destination===to.id&&hint.lineId===null)\n        route=planFootway({pin,from,to,ground});\n      if(transit&&!route&&metro.groundOwnerGuardVersion?.()===2){\n        if([...world.area().metro.lines,...world.area().passages].some(l=>!lines.has(l.id))){\n          const original=await exchange('metro');\n",
+        "      if(hint?.destination===to.id&&hint.lineId===null)\n        route=planFootway({pin,from,to,ground});\n      if(transit&&!route&&metro.groundOwnerGuardVersion?.()===3){\n        if([...world.area().metro.lines,...world.area().passages].some(l=>!lines.has(l.id))){\n          const original=await exchange('metro');\n"
+      ]
+    ],
+    "site/city2d-rebuild-metro-session.js": [
+      [
+        "const minimumReadInterval=1000,refreshMs=20000,holdMs=30000;\n\nexport function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],read,act,clock,onGroundOwnerChange,\n  now=()=>performance.now(),avatar,shirt}) {\n  const fixed=freeze({...requirePin(pin)}),check=()=>expectRevision(currentPin(),fixed);\n",
+        "const minimumReadInterval=1000,refreshMs=20000,holdMs=30000;\n\nexport function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],read,act,clock,onGroundOwnerChange,verifyActiveGround,\n  now=()=>performance.now(),avatar,shirt}) {\n  const fixed=freeze({...requirePin(pin)}),check=()=>expectRevision(currentPin(),fixed);\n"
+      ],
+      [
+        "  let mirror=null,landing=null,anchor=null,seq=0,settled=false,error=null;\n  let linked=new Set(),confirmedStage=null,fare=null,metered=false,card=null;\n  const groundGuard=typeof onGroundOwnerChange==='function';\n  let groundConflict=false;\n  let inflight=null,lastRead=-Infinity,lastExitRead=-Infinity,deadline=null,expired=false;\n",
+        "  let mirror=null,landing=null,anchor=null,seq=0,settled=false,error=null;\n  let linked=new Set(),confirmedStage=null,fare=null,metered=false,card=null;\n  const groundGuard=typeof onGroundOwnerChange==='function',activeGroundGuard=groundGuard&&typeof verifyActiveGround==='function';\n  let groundConflict=false;\n  let inflight=null,lastRead=-Infinity,lastExitRead=-Infinity,deadline=null,expired=false;\n"
+      ],
+      [
+        "    if(!write&&groundGuard&&anchor&&((mirror||landing)?!pose:!!pose||reply.seq!==seq)){\n      groundConflict=true;error='ground-owner-changed';onGroundOwnerChange();return false\n    }\n    let visit=null,outside=null;\n",
+        "    if(!write&&groundGuard&&anchor&&((mirror||landing)?!pose:!!pose||reply.seq!==seq)){\n      groundConflict=true;error='ground-owner-changed';onGroundOwnerChange();return false\n    }\n    // A still-active independent mirror may be a different trip, or an\n    // outside snapshot already superseded by another page's real ACK.\n    // A genuine new sequence or first exit boundary needs one combined\n    // same-ground check; steady projected time remains a single read.\n    if(!write&&activeGroundGuard&&anchor&&(mirror||landing)&&pose&&\n       (reply.seq>seq||mirror&&pose.stage==='outside')){\n      if(!await verifyActiveGround(reply)){\n        groundConflict=true;error='ground-owner-changed';onGroundOwnerChange();return false\n      }\n    }\n    let visit=null,outside=null;\n"
+      ],
+      [
+        "    pending:()=>!!inflight,settled:()=>settled,sequence:()=>seq,lastError:()=>error,\n    groundOwnerGuard:()=>groundGuard,\n    groundOwnerGuardVersion:()=>groundGuard?2:0,\n    enter:async({lineId,stationId,exitId})=>!pose()&&send({id:'enter',lineId,stationId,exitId}),\n    // The combined ground/metro owner resolves uncertain new entry. Do\n",
+        "    pending:()=>!!inflight,settled:()=>settled,sequence:()=>seq,lastError:()=>error,\n    groundOwnerGuard:()=>groundGuard,\n    groundOwnerGuardVersion:()=>activeGroundGuard?3:groundGuard?2:0,\n    enter:async({lineId,stationId,exitId})=>!pose()&&send({id:'enter',lineId,stationId,exitId}),\n    // The combined ground/metro owner resolves uncertain new entry. Do\n"
+      ]
+    ]
+  },
+  "out": {
+    "site/city2d.js": {
+      "old": "c594d2dc3bd4eddd1013b75e5ef02b8fb346dfb08223de41a45ba4f5c5894030",
+      "new": "c7b353d599fd4c6642878df1ba281bc42d461695fa9a0b460b61a460c9032396",
+      "anchors": 1,
+      "reverse": "c594d2dc3bd4eddd1013b75e5ef02b8fb346dfb08223de41a45ba4f5c5894030"
+    },
+    "site/city2d-rebuild-game.js": {
+      "old": "28fe5b1c2730b591cbcd68d8cb63066733f19805c6355e3181d56f3a6dd217be",
+      "new": "729e21dffde36265041e77a58840beb927c2309bbb1ff8aef6a5a7debe147211",
+      "anchors": 1,
+      "reverse": "28fe5b1c2730b591cbcd68d8cb63066733f19805c6355e3181d56f3a6dd217be"
+    },
+    "site/city2d-rebuild-session.js": {
+      "old": "6d06bd20b3550abe1cda80e718a05e52daeeeac141ec839581c391d185ea0f08",
+      "new": "201bcb4b49b27e8e1b9326227ae0df4215b00022b641b16f9107e4f4da657ce4",
+      "anchors": 4,
+      "reverse": "6d06bd20b3550abe1cda80e718a05e52daeeeac141ec839581c391d185ea0f08"
+    },
+    "site/city2d-rebuild-metro-session.js": {
+      "old": "e381c57f12939051f30cb29ee3dca1b5b4e3b9763f0f4095462e0a5f43451a79",
+      "new": "aa91a1742a1ab9affd0fe549295dc902b1f9f632644d0add0ee40acf7a61a3ff",
+      "anchors": 4,
+      "reverse": "e381c57f12939051f30cb29ee3dca1b5b4e3b9763f0f4095462e0a5f43451a79"
+    }
+  },
+  "note": "Four exact assets ten reversible anchors. Original metro/passage existing active sequence advance or first actual outside boundary checks combined current ground before accepting mirror; steady same seq no extra. Same actor new ground, denied 403 lock; temporary 503 preserves old active and can read again. Cap3 new host, old host with no callback retains cap2; old helper cannot move new host. 4 harmful old reds and 15/15 original isolated owner/compat tests. No new authoritative records, permissions, fees or server modules."
+}

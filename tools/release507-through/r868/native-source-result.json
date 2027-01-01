@@ -1,0 +1,29 @@
+{
+  "baseSource": "c17830883c85d6c74d74ed69fd9d7be20ea65d6e",
+  "referenceRoles": "076b0855bb51bbc92a960623f588808ffc6de6f0",
+  "candidateMain": "430e86ab48fcec9c03bad5315491b2197e66a729151ded668b0ff37e0eef009b",
+  "scope": "Original source owner with exact bounded expiry and formal #58 identity/receipt deltas; isolated SQLite/HTTP; not whole packed or site acceptance",
+  "passes": 5,
+  "failures": 0,
+  "g901": {
+    "stops": 10,
+    "legs": 9,
+    "receiptCount": 12,
+    "deposit": 100,
+    "syntheticDurationSec": 11410,
+    "cas": true
+  },
+  "g902": {
+    "stops": 10,
+    "legs": 9,
+    "receiptCount": 12,
+    "deposit": 100,
+    "syntheticDurationSec": 11410,
+    "cas": true
+  },
+  "receiptCountExplanation": "1 board + 8 onward + 1 arrive + 2 stop toggles. Zero fare receipt delta per original test.",
+  "gate": "Wrong uid/cid/generation, missing/expired/overlong expiry, stale role/epoch proof, forged journey denied; expiry after original boarding does not interrupt authorized continuation and final arrival.",
+  "ordinary": "Existing G102/K102 original single-leg ticket and refresh/arrival passes.",
+  "output": "G902 {\n  stops: 10,\n  legs: 9,\n  durationSec: 11410,\n  account: 100,\n  receipts: 12,\n  cas: true\n}\n✔ G902 exact clock, opt-in gate, all 9 legs and old account balance (8266.056065ms)\n✔ existing current-source ordinary single-leg G/K ticket survives with through disabled (550.402659ms)\n✔ same-generation stale projection cannot borrow a newly authorized CID (86.600302ms)\n✔ new through board must identify current CID and world scope (170.957642ms)\nℹ tests 5\nℹ suites 0\nℹ pass 5\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 18375.442884\n",
+  "productionWrites": 0
+}

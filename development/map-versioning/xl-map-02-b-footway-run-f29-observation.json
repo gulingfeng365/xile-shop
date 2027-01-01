@@ -1,0 +1,482 @@
+{
+  "scope": "original-F29-same-side-footway-independent-source-observations-v1",
+  "sourcePin": {
+    "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+    "manifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+    "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa"
+  },
+  "originalFSourceFileSha256": "8d6e93a3ab02a48dd9d4284d18486e27b80bbc99bf2049362080c9ab47f7d882",
+  "rows": [
+    {
+      "historicalFSourceDigest": "241b955e7e8f4be10991ab2107bd7bafa81a524e9596377f9380308e83599cf5",
+      "historicalFGeometryDigest": "69db8ee98ec5388c80555b2a41b2b5b87728cf3c55b12695107bbc7b367f0a42",
+      "historicalFOriginalEdgeDigest": "5898c9789a7dca527a68acbdd68820f385640adeeb1e5365b22669daf1760398",
+      "query": {
+        "scope": "original-same-side-footway-run-query-v1",
+        "id": "road-642092729",
+        "districtId": "YD-QL-01-D01",
+        "tileKey": 160523182,
+        "tileFrame": null,
+        "axis": "horizontal",
+        "side": -1,
+        "run": [
+          504,
+          600
+        ],
+        "originalDoor": [
+          4123375,
+          5548668
+        ],
+        "originalRect": [
+          4123233,
+          5548356,
+          284,
+          282
+        ],
+        "originSide": -1,
+        "originalPublicRegistryVerified": true,
+        "buildingRecordDigest": "0c11cdb4a3fe15a5704b5d07b4d9c957bb2b8def40343d10ecc02af9d3c86482",
+        "entranceRecordDigest": "4278e4881514c4e09e2da6256b425a0897d728a87dc1d5c7fc9580b7566cba29",
+        "sourcePin": {
+          "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "manifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+          "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa",
+          "shardDigest": "736c971cba2618d51e520807c97627654e9befabb93cffac4ef61ec6444510b6"
+        },
+        "originalGeometryDigest": "7bb60a1e572ebeb598eff1b78f8654d9c852677ebdfdbf9ac95b1bbc2fef1b2a",
+        "originalRunDigest": "40f277abc652442af14e29ff81629a4db48e74e8088b31fc85ca419085eb974c",
+        "runSampleCount": 97,
+        "nativeFootwaySpanSamples": 97,
+        "clearFootwayTargetAlongSamples": 97,
+        "oldLocalFirstEdge": {
+          "status": "local-road-edge",
+          "origin": [
+            4123375,
+            5548668
+          ],
+          "endpoint": [
+            4123375,
+            5548689
+          ],
+          "distanceMetres": 0.875
+        },
+        "requestDigest": "c87dd7aafd253ac9fa50b5955ec7b36b0755b09e81c7e6a40e5e0a7f110c9d79"
+      },
+      "proof": {
+        "scope": "original-same-side-footway-run-proof-v1",
+        "status": "static-original-same-side-footway-point-only",
+        "requestDigest": "c87dd7aafd253ac9fa50b5955ec7b36b0755b09e81c7e6a40e5e0a7f110c9d79",
+        "sourcePin": {
+          "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "manifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+          "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa",
+          "shardDigest": "736c971cba2618d51e520807c97627654e9befabb93cffac4ef61ec6444510b6"
+        },
+        "originalGeometryDigest": "7bb60a1e572ebeb598eff1b78f8654d9c852677ebdfdbf9ac95b1bbc2fef1b2a",
+        "originalRunDigest": "40f277abc652442af14e29ff81629a4db48e74e8088b31fc85ca419085eb974c",
+        "id": "road-642092729",
+        "districtId": "YD-QL-01-D01",
+        "tileKey": 160523182,
+        "axis": "horizontal",
+        "side": -1,
+        "run": [
+          504,
+          600
+        ],
+        "originalDoor": [
+          4123375,
+          5548668
+        ],
+        "originalDoorBuildingRecordDigest": "0c11cdb4a3fe15a5704b5d07b4d9c957bb2b8def40343d10ecc02af9d3c86482",
+        "originalDoorEntranceRecordDigest": "4278e4881514c4e09e2da6256b425a0897d728a87dc1d5c7fc9580b7566cba29",
+        "originalTarget": {
+          "point": [
+            4123320,
+            5548666
+          ],
+          "along": 600,
+          "side": -1,
+          "sourceSpan": [
+            328,
+            364
+          ]
+        },
+        "path": [
+          [
+            4123375,
+            5548668
+          ],
+          [
+            4123376,
+            5548664
+          ],
+          [
+            4123368,
+            5548664
+          ],
+          [
+            4123360,
+            5548664
+          ],
+          [
+            4123352,
+            5548664
+          ],
+          [
+            4123344,
+            5548664
+          ],
+          [
+            4123336,
+            5548664
+          ],
+          [
+            4123328,
+            5548664
+          ],
+          [
+            4123320,
+            5548664
+          ],
+          [
+            4123320,
+            5548666
+          ]
+        ],
+        "pathDigest": "8c2671198a20bd94801b72633351e88789a6d87428b529e573e75f39a3f96564",
+        "distanceMetres": 2.588462734400736,
+        "sourceSamples": 72,
+        "markedZebraSamples": 0,
+        "ordinaryUnmarkedRoadSamples": 0,
+        "allSamplesOnRequestedSameNativeSide": true,
+        "attempts": 1,
+        "completeRunTraversabilityVerified": false,
+        "sourceOnly": true,
+        "candidateOnly": true,
+        "formalArrival": false,
+        "formalWriteAuthorized": false,
+        "activationEligible": false,
+        "constructionEligible": false,
+        "actualLandRights": null,
+        "actualRoadClearance": null,
+        "actualTravelTime": null,
+        "actualAccessPermission": null,
+        "proofDigest": "c77009f473f4fa1869d56c89c4b7409e05371fa14e7b4d6c70aee8ccfe2e8f34"
+      }
+    },
+    {
+      "historicalFSourceDigest": "241b955e7e8f4be10991ab2107bd7bafa81a524e9596377f9380308e83599cf5",
+      "historicalFGeometryDigest": "69db8ee98ec5388c80555b2a41b2b5b87728cf3c55b12695107bbc7b367f0a42",
+      "historicalFOriginalEdgeDigest": "5898c9789a7dca527a68acbdd68820f385640adeeb1e5365b22669daf1760398",
+      "query": {
+        "scope": "original-same-side-footway-run-query-v1",
+        "id": "road-642092729",
+        "districtId": "YD-QL-01-D01",
+        "tileKey": 160523182,
+        "tileFrame": null,
+        "axis": "horizontal",
+        "side": -1,
+        "run": [
+          720,
+          816
+        ],
+        "originalDoor": [
+          4123375,
+          5548668
+        ],
+        "originalRect": [
+          4123233,
+          5548356,
+          284,
+          282
+        ],
+        "originSide": -1,
+        "originalPublicRegistryVerified": true,
+        "buildingRecordDigest": "0c11cdb4a3fe15a5704b5d07b4d9c957bb2b8def40343d10ecc02af9d3c86482",
+        "entranceRecordDigest": "4278e4881514c4e09e2da6256b425a0897d728a87dc1d5c7fc9580b7566cba29",
+        "sourcePin": {
+          "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "manifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+          "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa",
+          "shardDigest": "736c971cba2618d51e520807c97627654e9befabb93cffac4ef61ec6444510b6"
+        },
+        "originalGeometryDigest": "2aff25822a19d086621455205f3efb9e87d896ef60de1c12e2891da38d67ba93",
+        "originalRunDigest": "d9a0bfe91f35e22e21ebed61d8b4a47195fbcc0bea572a60f26b07566be559d4",
+        "runSampleCount": 97,
+        "nativeFootwaySpanSamples": 97,
+        "clearFootwayTargetAlongSamples": 97,
+        "oldLocalFirstEdge": {
+          "status": "local-road-edge",
+          "origin": [
+            4123375,
+            5548668
+          ],
+          "endpoint": [
+            4123375,
+            5548689
+          ],
+          "distanceMetres": 0.875
+        },
+        "requestDigest": "719a142f9de6b1e60230af36d6c5ddb39c72d951329a342d27cd8992e9d5cdcf"
+      },
+      "proof": {
+        "scope": "original-same-side-footway-run-proof-v1",
+        "status": "static-original-same-side-footway-point-only",
+        "requestDigest": "719a142f9de6b1e60230af36d6c5ddb39c72d951329a342d27cd8992e9d5cdcf",
+        "sourcePin": {
+          "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "manifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+          "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa",
+          "shardDigest": "736c971cba2618d51e520807c97627654e9befabb93cffac4ef61ec6444510b6"
+        },
+        "originalGeometryDigest": "2aff25822a19d086621455205f3efb9e87d896ef60de1c12e2891da38d67ba93",
+        "originalRunDigest": "d9a0bfe91f35e22e21ebed61d8b4a47195fbcc0bea572a60f26b07566be559d4",
+        "id": "road-642092729",
+        "districtId": "YD-QL-01-D01",
+        "tileKey": 160523182,
+        "axis": "horizontal",
+        "side": -1,
+        "run": [
+          720,
+          816
+        ],
+        "originalDoor": [
+          4123375,
+          5548668
+        ],
+        "originalDoorBuildingRecordDigest": "0c11cdb4a3fe15a5704b5d07b4d9c957bb2b8def40343d10ecc02af9d3c86482",
+        "originalDoorEntranceRecordDigest": "4278e4881514c4e09e2da6256b425a0897d728a87dc1d5c7fc9580b7566cba29",
+        "originalTarget": {
+          "point": [
+            4123440,
+            5548666
+          ],
+          "along": 720,
+          "side": -1,
+          "sourceSpan": [
+            328,
+            364
+          ]
+        },
+        "path": [
+          [
+            4123375,
+            5548668
+          ],
+          [
+            4123376,
+            5548664
+          ],
+          [
+            4123384,
+            5548664
+          ],
+          [
+            4123392,
+            5548664
+          ],
+          [
+            4123400,
+            5548664
+          ],
+          [
+            4123408,
+            5548664
+          ],
+          [
+            4123416,
+            5548664
+          ],
+          [
+            4123424,
+            5548664
+          ],
+          [
+            4123432,
+            5548664
+          ],
+          [
+            4123440,
+            5548664
+          ],
+          [
+            4123440,
+            5548666
+          ]
+        ],
+        "pathDigest": "9d4ce86deaa0214b8f7458ed6eedd772ac0bcf05495e3c64bbf26af70fb57b7e",
+        "distanceMetres": 2.921796067734069,
+        "sourceSamples": 81,
+        "markedZebraSamples": 0,
+        "ordinaryUnmarkedRoadSamples": 0,
+        "allSamplesOnRequestedSameNativeSide": true,
+        "attempts": 1,
+        "completeRunTraversabilityVerified": false,
+        "sourceOnly": true,
+        "candidateOnly": true,
+        "formalArrival": false,
+        "formalWriteAuthorized": false,
+        "activationEligible": false,
+        "constructionEligible": false,
+        "actualLandRights": null,
+        "actualRoadClearance": null,
+        "actualTravelTime": null,
+        "actualAccessPermission": null,
+        "proofDigest": "faa5ea117139fe14d3a0aa145c2705615ae68761462be35d28312e0f7f08104d"
+      }
+    },
+    {
+      "historicalFSourceDigest": "241b955e7e8f4be10991ab2107bd7bafa81a524e9596377f9380308e83599cf5",
+      "historicalFGeometryDigest": "6e6fa1085279168a6c06501d762af34d74191bb3ffc1fb3bf080b7b030ca26ef",
+      "historicalFOriginalEdgeDigest": "beb2ed5d3405156ed9f238c1614c12eccb94ea8ee852b65e65642876e7ba32f0",
+      "query": {
+        "scope": "original-same-side-footway-run-query-v1",
+        "id": "road-642009414",
+        "districtId": "YD-QL-01-D01",
+        "tileKey": 160502353,
+        "tileFrame": null,
+        "axis": "horizontal",
+        "side": -1,
+        "run": [
+          24,
+          96
+        ],
+        "originalDoor": [
+          4122844,
+          5548196
+        ],
+        "originalRect": [
+          4122734,
+          5548226,
+          220,
+          54
+        ],
+        "originSide": 1,
+        "originalPublicRegistryVerified": false,
+        "buildingRecordDigest": null,
+        "entranceRecordDigest": null,
+        "sourcePin": {
+          "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "manifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+          "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa",
+          "shardDigest": "736c971cba2618d51e520807c97627654e9befabb93cffac4ef61ec6444510b6"
+        },
+        "originalGeometryDigest": "c2297c505f1a0a80daea5b2671f867eec372fec022be686b3fd6c96e04dd0641",
+        "originalRunDigest": "5320d7b24712789a44caf1c51626669dbe88c1b52bbf68654ba3b0c838d721b1",
+        "runSampleCount": 73,
+        "nativeFootwaySpanSamples": 73,
+        "clearFootwayTargetAlongSamples": 73,
+        "oldLocalFirstEdge": {
+          "status": "local-road-edge",
+          "origin": [
+            4122844,
+            5548196
+          ],
+          "endpoint": [
+            4122844,
+            5548150
+          ],
+          "distanceMetres": 1.9166666666666667
+        },
+        "requestDigest": "6f7e04a6db85ca8e8e6c1304f502d378bb9c28fca6773f983f96a9b1011eed62"
+      },
+      "proof": {
+        "scope": "original-same-side-footway-run-proof-v1",
+        "status": "unverified",
+        "reason": "original-public-door-registry-pin-unverified",
+        "requestDigest": "6f7e04a6db85ca8e8e6c1304f502d378bb9c28fca6773f983f96a9b1011eed62",
+        "path": null,
+        "sourceOnly": true,
+        "candidateOnly": true,
+        "formalArrival": false,
+        "formalWriteAuthorized": false,
+        "activationEligible": false,
+        "constructionEligible": false,
+        "actualLandRights": null,
+        "actualRoadClearance": null,
+        "actualTravelTime": null,
+        "actualAccessPermission": null,
+        "rawOriginalMarkerVerified": true,
+        "rawOriginalSide": 1,
+        "requestedSide": -1
+      }
+    },
+    {
+      "historicalFSourceDigest": "241b955e7e8f4be10991ab2107bd7bafa81a524e9596377f9380308e83599cf5",
+      "historicalFGeometryDigest": "6e6fa1085279168a6c06501d762af34d74191bb3ffc1fb3bf080b7b030ca26ef",
+      "historicalFOriginalEdgeDigest": "642df9de9293b622fa8d983f8ec6b7e6d230b3016d846584a6bd2524d794b695",
+      "query": {
+        "scope": "original-same-side-footway-run-query-v1",
+        "id": "road-642009415",
+        "districtId": "YD-QL-01-D01",
+        "tileKey": 160502353,
+        "tileFrame": null,
+        "axis": "vertical",
+        "side": -1,
+        "run": [
+          600,
+          696
+        ],
+        "originalDoor": [
+          4123296,
+          5548253
+        ],
+        "originalRect": [
+          4123326,
+          5548226,
+          220,
+          54
+        ],
+        "originSide": 1,
+        "originalPublicRegistryVerified": false,
+        "buildingRecordDigest": null,
+        "entranceRecordDigest": null,
+        "sourcePin": {
+          "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "manifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+          "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa",
+          "shardDigest": "736c971cba2618d51e520807c97627654e9befabb93cffac4ef61ec6444510b6"
+        },
+        "originalGeometryDigest": "f66fc0115e998306d8284d15b281619858846fa23821fb2a8c92e753813a259d",
+        "originalRunDigest": "dcd02baca63f44f1355dcf0838572bc1ac7b1edda62fd31bf5bfc4ce01ea4711",
+        "runSampleCount": 97,
+        "nativeFootwaySpanSamples": 97,
+        "clearFootwayTargetAlongSamples": 97,
+        "oldLocalFirstEdge": {
+          "status": "local-road-edge",
+          "origin": [
+            4123296,
+            5548253
+          ],
+          "endpoint": [
+            4123229,
+            5548253
+          ],
+          "distanceMetres": 2.7916666666666665
+        },
+        "requestDigest": "57e3bc739232865a0b6052d9b9adc7a6c1feabee48eed410457ae72128335d03"
+      },
+      "proof": {
+        "scope": "original-same-side-footway-run-proof-v1",
+        "status": "unverified",
+        "reason": "original-public-door-registry-pin-unverified",
+        "requestDigest": "57e3bc739232865a0b6052d9b9adc7a6c1feabee48eed410457ae72128335d03",
+        "path": null,
+        "sourceOnly": true,
+        "candidateOnly": true,
+        "formalArrival": false,
+        "formalWriteAuthorized": false,
+        "activationEligible": false,
+        "constructionEligible": false,
+        "actualLandRights": null,
+        "actualRoadClearance": null,
+        "actualTravelTime": null,
+        "actualAccessPermission": null,
+        "rawOriginalMarkerVerified": true,
+        "rawOriginalSide": 1,
+        "requestedSide": -1
+      }
+    }
+  ],
+  "formalWriteAuthorized": false
+}

@@ -1,0 +1,263 @@
+{
+  "base": "a345c025011a2be6c5f8618bd0af57c6bfe513d1",
+  "scope": "Only already-cached identical verified current-pin district access updates existing LRU; no insertion, capacity/authorization/paths unchanged.",
+  "beforeSHA": {
+    "reader": "e3f4df449f346c6f6c7df0b9a90f89a0c8edb4e3bd73bed1282b0dc02b617494",
+    "world": "db43560e19c7aa7c2053f21bc0af5d98b83c2825240695db6dc01d360b7ce8e4"
+  },
+  "afterSHA": {
+    "reader": "5d4a60eda0ba2cf3588ae482fd97664990470a87ff808d268c843fcc18077ba8",
+    "world": "75e9af9245350d2ebfda3cb1d09edf7eb3113262e233049c4bdf604e8bec2f05"
+  },
+  "anchors": {
+    "reader": [
+      {
+        "before": "  function store(id,data) {",
+        "after": "  // Scene reuse is a real read of this exact already-verified object.\n  // Never reinsert an evicted district or accept a caller-supplied object.\n  function touch(id,held) {\n    if(!held||recent.get(id)!==held)return false;\n    return cached(id)===held;\n  }\n  function store(id,data) {",
+        "count": 1
+      },
+      {
+        "before": "    cached,loaded:()=>[...recent.keys()],ref:id=>districts.get(id)??null",
+        "after": "    cached,touch,loaded:()=>[...recent.keys()],ref:id=>districts.get(id)??null",
+        "count": 1
+      }
+    ],
+    "world": [
+      {
+        "before": "    const job=Promise.all(target.ids.map(id=>retained?.get(id)??map.district(id,pin))).then(loaded=>{",
+        "after": "    const reader=map.view();\n    const job=Promise.all(target.ids.map(id=>{\n      const held=retained?.get(id);\n      if(!held)return map.district(id,pin);\n      // Count an exact existing retained-object hit as current use. Older\n      // readers may omit this optional touch; never refetch or reinsert.\n      if(reader?.pin&&sameRevision(reader.pin,pin))reader.touch?.(id,held);\n      return held;\n    })).then(loaded=>{",
+        "count": 1
+      }
+    ]
+  },
+  "isolatedBrowser": [
+    {
+      "mode": "old",
+      "cache": [
+        [
+          "YD-XL-XLC-YX"
+        ],
+        [
+          "YD-XL-XLC-YX",
+          "YD-SY-05-D04",
+          "YD-BC-04-D03",
+          "YD-BC-04-D02",
+          "YD-BC-03-D05",
+          "YD-YJ-05-D04"
+        ],
+        [
+          "YD-SY-05-D04",
+          "YD-BC-04-D03",
+          "YD-BC-04-D02",
+          "YD-BC-03-D05",
+          "YD-YJ-05-D04",
+          "YD-XL-XLC-NW"
+        ],
+        [
+          "YD-SY-05-D04",
+          "YD-BC-04-D03",
+          "YD-BC-04-D02",
+          "YD-BC-03-D05",
+          "YD-YJ-05-D04",
+          "YD-XL-XLC-NW"
+        ],
+        [
+          "YD-BC-04-D03",
+          "YD-BC-04-D02",
+          "YD-BC-03-D05",
+          "YD-YJ-05-D04",
+          "YD-XL-XLC-NW",
+          "YD-XL-XLC-YX"
+        ],
+        [
+          "YD-BC-04-D03",
+          "YD-BC-04-D02",
+          "YD-BC-03-D05",
+          "YD-YJ-05-D04",
+          "YD-XL-XLC-NW",
+          "YD-XL-XLC-YX"
+        ]
+      ],
+      "maxCache": 6,
+      "yxJourneyGET": 2,
+      "nwJourneyGET": 1,
+      "yxDirectWireGET": 3,
+      "yxBytes": 1366155,
+      "returnMs": 172.69999999925494,
+      "sameTileDigest": "f1a5ccd19eb1b90e08c04c47b2c936f956c7b28c14c9d2bd4a7d61d23de9fb12",
+      "raceNwGET": 1,
+      "exactTouchChecks": "not available in old reader"
+    },
+    {
+      "mode": "new",
+      "cache": [
+        [
+          "YD-XL-XLC-YX"
+        ],
+        [
+          "YD-XL-XLC-YX",
+          "YD-SY-05-D04",
+          "YD-BC-04-D03",
+          "YD-BC-04-D02",
+          "YD-BC-03-D05",
+          "YD-YJ-05-D04"
+        ],
+        [
+          "YD-BC-04-D03",
+          "YD-BC-04-D02",
+          "YD-BC-03-D05",
+          "YD-YJ-05-D04",
+          "YD-XL-XLC-YX",
+          "YD-XL-XLC-NW"
+        ],
+        [
+          "YD-BC-04-D03",
+          "YD-BC-04-D02",
+          "YD-BC-03-D05",
+          "YD-YJ-05-D04",
+          "YD-XL-XLC-YX",
+          "YD-XL-XLC-NW"
+        ],
+        [
+          "YD-BC-04-D03",
+          "YD-BC-04-D02",
+          "YD-BC-03-D05",
+          "YD-YJ-05-D04",
+          "YD-XL-XLC-NW",
+          "YD-XL-XLC-YX"
+        ],
+        [
+          "YD-BC-04-D03",
+          "YD-BC-04-D02",
+          "YD-BC-03-D05",
+          "YD-YJ-05-D04",
+          "YD-XL-XLC-NW",
+          "YD-XL-XLC-YX"
+        ]
+      ],
+      "maxCache": 6,
+      "yxJourneyGET": 1,
+      "nwJourneyGET": 1,
+      "yxDirectWireGET": 2,
+      "yxBytes": 1366155,
+      "returnMs": 1.300000000745058,
+      "sameTileDigest": "f1a5ccd19eb1b90e08c04c47b2c936f956c7b28c14c9d2bd4a7d61d23de9fb12",
+      "raceNwGET": 1,
+      "exactTouchChecks": "passed"
+    },
+    {
+      "mode": "mixed-reader",
+      "cache": [
+        [
+          "YD-XL-XLC-YX"
+        ],
+        [
+          "YD-XL-XLC-YX",
+          "YD-SY-05-D04",
+          "YD-BC-04-D03",
+          "YD-BC-04-D02",
+          "YD-BC-03-D05",
+          "YD-YJ-05-D04"
+        ],
+        [
+          "YD-SY-05-D04",
+          "YD-BC-04-D03",
+          "YD-BC-04-D02",
+          "YD-BC-03-D05",
+          "YD-YJ-05-D04",
+          "YD-XL-XLC-NW"
+        ],
+        [
+          "YD-SY-05-D04",
+          "YD-BC-04-D03",
+          "YD-BC-04-D02",
+          "YD-BC-03-D05",
+          "YD-YJ-05-D04",
+          "YD-XL-XLC-NW"
+        ],
+        [
+          "YD-BC-04-D03",
+          "YD-BC-04-D02",
+          "YD-BC-03-D05",
+          "YD-YJ-05-D04",
+          "YD-XL-XLC-NW",
+          "YD-XL-XLC-YX"
+        ],
+        [
+          "YD-BC-04-D03",
+          "YD-BC-04-D02",
+          "YD-BC-03-D05",
+          "YD-YJ-05-D04",
+          "YD-XL-XLC-NW",
+          "YD-XL-XLC-YX"
+        ]
+      ],
+      "maxCache": 6,
+      "yxJourneyGET": 2,
+      "nwJourneyGET": 1,
+      "yxDirectWireGET": 3,
+      "yxBytes": 1366155,
+      "returnMs": 138.90000000223517,
+      "sameTileDigest": "f1a5ccd19eb1b90e08c04c47b2c936f956c7b28c14c9d2bd4a7d61d23de9fb12",
+      "raceNwGET": 1,
+      "exactTouchChecks": "passed"
+    },
+    {
+      "mode": "mixed-world",
+      "cache": [
+        [
+          "YD-XL-XLC-YX"
+        ],
+        [
+          "YD-XL-XLC-YX",
+          "YD-SY-05-D04",
+          "YD-BC-04-D03",
+          "YD-BC-04-D02",
+          "YD-BC-03-D05",
+          "YD-YJ-05-D04"
+        ],
+        [
+          "YD-SY-05-D04",
+          "YD-BC-04-D03",
+          "YD-BC-04-D02",
+          "YD-BC-03-D05",
+          "YD-YJ-05-D04",
+          "YD-XL-XLC-NW"
+        ],
+        [
+          "YD-SY-05-D04",
+          "YD-BC-04-D03",
+          "YD-BC-04-D02",
+          "YD-BC-03-D05",
+          "YD-YJ-05-D04",
+          "YD-XL-XLC-NW"
+        ],
+        [
+          "YD-BC-04-D03",
+          "YD-BC-04-D02",
+          "YD-BC-03-D05",
+          "YD-YJ-05-D04",
+          "YD-XL-XLC-NW",
+          "YD-XL-XLC-YX"
+        ],
+        [
+          "YD-BC-04-D03",
+          "YD-BC-04-D02",
+          "YD-BC-03-D05",
+          "YD-YJ-05-D04",
+          "YD-XL-XLC-NW",
+          "YD-XL-XLC-YX"
+        ]
+      ],
+      "maxCache": 6,
+      "yxJourneyGET": 2,
+      "nwJourneyGET": 1,
+      "yxDirectWireGET": 3,
+      "yxBytes": 1366155,
+      "returnMs": 181.30000000074506,
+      "sameTileDigest": "f1a5ccd19eb1b90e08c04c47b2c936f956c7b28c14c9d2bd4a7d61d23de9fb12",
+      "raceNwGET": 1,
+      "exactTouchChecks": "not available in old reader"
+    }
+  ]
+}

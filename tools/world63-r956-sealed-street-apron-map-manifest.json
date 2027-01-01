@@ -1,0 +1,20 @@
+{
+ "sourceBuildBase":"e2f94fb814cabd4b86eb01d66ef8546236fff42d",
+ "sealedReturnSource":"5fed7513cfbd3fa4185eceda23df8a5cf83801f6",
+ "sealedReturnPrefetchSource":"8754e305125669c6c403420747e456a0d07fe55b",
+ "apronSource":"0e86c10a0edcd423f7dac7963805d9102a972d6e",
+ "actualChangedSource":"development/map-versioning/rebuild/population/geometry.mjs",
+ "actualChangedBlob":"d91560ea94826fe95a0723d8a84adbbc83c63ee4",
+ "buildTool":"tools/world63-combined-owner-build.mjs",
+ "esbuild":"0.25.12",
+ "before":"91e6651c5022fb5e0c177ea51fcace333f3c085283a68463bfa17b50d3be51a4",
+ "after":"559447c5287e247ae97e03b7fad81b529abdb10b9a1f98a654ed7e1ef9739700",
+ "oldBytes":2164456,
+ "newBytes":2164472,
+ "utf8ByteInsertionOffset":2075854,
+ "inserted":",...S.aprons??[]",
+ "unchangedShared":{"water":"34c1f055b2a40fce55c7ef2936a298aa1d7cbc55750574f08d9be5b29cb94fcc","parking":"eeb1885d6b26540036ba44c00021549d28c08047948cc46538d7446248c52fd0","societySourceOnly":"ae63d5a3e56f2d741a35487e27fb7ac4f465261ad0c09545f03a23c09e2df940"},
+ "tests":{"actualCompleteCompiledMap":7,"isolatedWorkerd":2,"formalWrites":0,"readGETs":13,"readBytes":348490,"newRoutePoints":9,"observedEligibleRoutes":3,"groundCollisionUnchanged":true,"individualParkingBayCheckUnchanged":true,"adjacentUnmarkedLaneRejected":true},
+ "entryAssetsRequired":[],
+ "qualification":"Only the existing signed pedestrian apron in the anonymous route ground coverage proof is accepted. No road, physical parking, actual residence, buying, identity or other authorization rule changed. Do not replace other runtime modules."
+}

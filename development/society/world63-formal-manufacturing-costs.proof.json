@@ -1,0 +1,103 @@
+{
+  "actualSource": {
+    "head": {
+      "worldVersion": 6582,
+      "worldMs": 1805007644290,
+      "epochId": "national-initial-world.formal.v2",
+      "epochAt": 1802479753842
+    },
+    "sameHead": true,
+    "outcome": {
+      "schema": "xl5-formal-manufacturing-costs-v1",
+      "formal": true,
+      "readOnly": true,
+      "unit": "federation-coin",
+      "worldVersion": 6582,
+      "worldMs": 1805007644290,
+      "epochId": "national-initial-world.formal.v2",
+      "epochAt": 1802479753842,
+      "period": {
+        "currentStart": 1802479753842,
+        "closedStart": null,
+        "observedThrough": 1805007644290
+      },
+      "coverage": {
+        "firmsScanned": 819,
+        "observed": 1502,
+        "verified": 1502,
+        "excluded": 0,
+        "boundedRecentReceipts": true
+      },
+      "current": {
+        "production": {
+          "entries": 1502,
+          "output": 3004,
+          "rawPurchase": 45060,
+          "npcWagePosted": 23884,
+          "playerWageEscrow": 12,
+          "factoryFee": 3004,
+          "factoryCashOut": 71960,
+          "shipped": 0,
+          "salesRevenue": 0,
+          "buyerFee": 0,
+          "buyerCost": 0,
+          "buyerOutput": 0
+        },
+        "shipment": null
+      },
+      "closed": null,
+      "cities": 63,
+      "district": null,
+      "actualPlayerPayroll": null,
+      "netProfit": null,
+      "valueAdded": null,
+      "gdp": null,
+      "scope": "verified observed manufacturing delta; shipped buyer cost and producer revenue overlap; do not sum as GDP or profit; player escrow is not paid wage",
+      "selected": [
+        {
+          "window": "current",
+          "city": 0,
+          "kind": "production",
+          "entries": 24,
+          "output": 48,
+          "rawPurchase": 720,
+          "npcWagePosted": 362,
+          "playerWageEscrow": 12,
+          "factoryFee": 48,
+          "factoryCashOut": 1142,
+          "shipped": 0,
+          "salesRevenue": 0,
+          "buyerFee": 0,
+          "buyerCost": 0,
+          "buyerOutput": 0
+        }
+      ]
+    },
+    "rawCount": {
+      "ready": 1,
+      "scanned": 819,
+      "observed": 1502,
+      "verified": 1502
+    }
+  },
+  "native": {
+    "node": "24.24.0",
+    "originalReceiptFactories": true,
+    "verified": 4,
+    "excluded": 5,
+    "npcPosted": 16,
+    "playerEscrow": 12,
+    "producerOut": 62,
+    "shipmentBuyer": 32,
+    "shipmentSeller": 30,
+    "priorOut": 48,
+    "emptyUnknown": true,
+    "staleHeadDenied": true,
+    "tamperDenied": true,
+    "duplicateAggregateDenied": true,
+    "ownerIsolation": true,
+    "privateFields": false,
+    "readOnly": true
+  },
+  "limitations": "Actual current period bounded manufacturing observations; NPC amount is original society NPC funds delta, not proof of formal civil identity or complete 25M payroll. Escrow not actual paid player wage. No production writes/deployment."
+}

@@ -1,0 +1,100 @@
+{
+  "status": "isolated true signed map, existing original local visual model and ordinary interactive civilian NPC control; not official player acceptance",
+  "sourceBase": "030a32092b2f673c986de9011aaeabe16643e733 R1023",
+  "sourceBaseBlob": "3f16d0823ff28eb98f385feb9f2ea5ad339276a3",
+  "sourceGuard": {
+    "before": "if(world63OwnerPlay&&!indoor()&&Math.abs(u-x)<=570&&Math.abs(v-y)<=570)\n    (Math.abs(u-x)<225&&Math.abs(v-y)<225?roadWalkers:outerCrossings).push({x:u,y:v,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',id:p.id,level:'surface'});",
+    "after": "if(world63OwnerPlay&&!indoor()&&interactiveNpc(p)&&Math.abs(u-x)<=570&&Math.abs(v-y)<=570)\n    (Math.abs(u-x)<225&&Math.abs(v-y)<225?roadWalkers:outerCrossings).push({x:u,y:v,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',id:p.id,level:'surface'});",
+    "helper": "const interactiveNpc=p=>!!p&&!p.modelOnly;",
+    "sourceBlobs": {
+      "site/city2d-rebuild-walkers.js": "0129e272a1a438a6ede77b93222c22921bf16a58",
+      "site/city2d-rebuild-world.js": "9a4ebbbf632af86204bd0cd7cf5867e899ae93b8",
+      "site/city2d-traffic.js": "e9c75ccf8bb9bc88bc8a4e19b565d1f3e4599fd2",
+      "site/city2d-rebuild-ground.js": "7272c0d495a663e8bc537e49dcea966cf4034813",
+      "site/city2d-grid.js": "cddbf6363768f7f649f90759a3458a46eca63b5e",
+      "site/city2d-crowd.js": "69ed4c49c87f095d4c42b5325630b6470f57042d",
+      "site/city2d-geometry.js": "f93b1acc01942e3d5b038213647ff54de6ef352e",
+      "site/city2d-routine.js": "2dd38668389250594ca086abf8843b56f529bbdd",
+      "site/city2d-streets.js": "b9fe2cb538d2f0090dd4c64f945707e76e5c3fc7"
+    }
+  },
+  "actualPacked": {
+    "entrySha": "4a303c8fb79f97a2e68c199d31f92a5ab354e1d9ad1b9a8cb92bc27337fe4592",
+    "asset": "/city2d.js",
+    "oldSha": "c02291c3b8274755207e0be4bb54dabed5d9f1fb3e940838c8504099d135d0a9",
+    "newSha": "fc88c37ee4ed840a0e3719ad4b2c4eaa02c4e340fcf3b7ac3cdd9886c11fc27b",
+    "oldBytes": 841148,
+    "newBytes": 841167,
+    "old": "if(world63OwnerPlay&&!indoor()&&Math.abs(u-x)<=570&&Math.abs(v-y)<=570)\n    (Math.abs(u-x)<225&&Math.abs(v-y)<225?roadWalkers:outerCrossings).push({x:u,y:v,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',id:p.id,level:'surface'});",
+    "new": "if(world63OwnerPlay&&!indoor()&&interactiveNpc(p)&&Math.abs(u-x)<=570&&Math.abs(v-y)<=570)\n    (Math.abs(u-x)<225&&Math.abs(v-y)<225?roadWalkers:outerCrossings).push({x:u,y:v,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',id:p.id,level:'surface'});",
+    "helper": "const interactiveNpc=p=>!!p&&!p.modelOnly;",
+    "rollbackExact": true
+  },
+  "browserSourceBoundaries": "Only actual original near crowd foot collection condition, no model rendering/drawing, source/identity, actor movement, actual route, player/ordinary NPC, vehicle collision or wider crossing-foot branch changed.",
+  "proof": {
+    "pin": "83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee",
+    "districtSha": "8dde41e2dd3cb43bc5b4f79b6e83b59d868c0d6494909b0e780b9553920b70a4",
+    "source": "actual original local signed door-to-door visual schedule and legacy interactive crowd; isolated, no formal identity or production state",
+    "visualSamples": 25623,
+    "originalSamples": 10,
+    "visualWalk": {
+      "signedFoot": [
+        7886087.157310414,
+        8451796
+      ],
+      "moving": true,
+      "modelOnly": true,
+      "formalPresence": false,
+      "activitySource": "rebuild-ambient-model-v1",
+      "from": [
+        7886113.157310414,
+        8451796
+      ],
+      "to": [
+        7886061.157310414,
+        8451796
+      ],
+      "oldBodyCount": 1,
+      "newBodyCount": 0,
+      "oldBlocks": true,
+      "newBlocks": false
+    },
+    "ordinaryWalk": {
+      "foot": [
+        7713985,
+        8325744
+      ],
+      "isInteractive": true,
+      "from": [
+        7713985,
+        8325718
+      ],
+      "to": [
+        7713985,
+        8325770
+      ],
+      "oldBlocks": true,
+      "newBlocks": true
+    },
+    "visualCar": false,
+    "ordinaryCar": {
+      "foot": [
+        7713985,
+        8325744
+      ],
+      "oldContact": true,
+      "newContact": true
+    },
+    "outerVisual": {
+      "viewer": [
+        7886387.157310414,
+        8451796
+      ],
+      "outerDistance": 300,
+      "oldCaptured": 1,
+      "newCaptured": 0
+    }
+  },
+  "limitations": "No actual previously authorized local artwork on a legitimate civilian vehicle hull was found by the scan; assert only the verified false phantom obstruction of a lawful walking segment, and that normal interactive pedestrian and normal civilian car contact remain blocking. Existing local artwork model id and moving foot are unchanged, not formal presence. No new model, private data, account or production records.",
+  "command": "CITY_NATIONAL=1 XILE_SIGNED_MAP_ROOT=<verified original 296-district public signed map fixture> node tools/world63-local-artwork-foot-collision-proof.test.mjs"
+}

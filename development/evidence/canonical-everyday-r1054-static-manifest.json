@@ -1,0 +1,88 @@
+{
+  "base": "eb1e484b9abf526a51d715b099f71b8ec7a8cadb",
+  "baseRelease": "R1054",
+  "actual": {
+    "path": "/city2d-pocket.js",
+    "pre": "3db2ea7352adee55437b44ad69024d86a550a03e8c3afa23e72db57507248c7d",
+    "post": "7131d9aec903d7f9f020c556b1416012d53169e019b8e1a3eb53c5ff4efe90dd",
+    "matchCount": 1,
+    "from": "./city2d-everyday.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8",
+    "to": "./city2d-everyday.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-r834-user-ui-7653210ebaa8",
+    "reversesExactly": true,
+    "cityMain": "Already uses canonical URL in R1053 and R1054 actual public artifact: no production patch to city2d.js",
+    "module": {
+      "path": "/city2d-everyday.js",
+      "sha256": "7653210ebaa81ee71c3e36b08a202908e7401ab32890e6495220acf04240f146",
+      "rawBytes": 30878,
+      "compressedBytes": 12075
+    }
+  },
+  "source": {
+    "main": "d92bd116d400609a61ce930ac6cb289f68889acd",
+    "pocket": "92f99b718e367f3428be6325692b61e20870432a",
+    "notes": "Git main and pocket literals were both short; both now match exact published canonical. Runtime code and all other assets unchanged."
+  },
+  "isolatedChrome": {
+    "base": "R1049 verified public static graph + R1051 verified renderer and signed map dynamic modules; R1053 actual everyday/pocket hash identical to snapshot",
+    "viewport": [
+      390,
+      844
+    ],
+    "deviceScaleFactor": 1.5,
+    "canvas": [
+      585,
+      1266
+    ],
+    "signedMapPin": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "mapManifest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "legalPoint": [
+      7836696,
+      8346122
+    ],
+    "rgbaSHA256": "e31d0404848fd58546e073fd6e3876b36c9f18149b3732126911bd2c1bdb7757",
+    "rows": [
+      [
+        "old",
+        141,
+        24150,
+        1689.3
+      ],
+      [
+        "new",
+        140,
+        12075,
+        1085.1
+      ],
+      [
+        "old cached consumer",
+        141,
+        24150,
+        5062.9
+      ],
+      [
+        "new",
+        140,
+        12075,
+        24111.2
+      ],
+      [
+        "old",
+        141,
+        24150,
+        34855.1
+      ]
+    ],
+    "columns": [
+      "variant",
+      "requests",
+      "everydayEncodedBytes",
+      "firstFrameMs"
+    ],
+    "genericBookIllustrationRGBAEqual": true,
+    "missing": 0,
+    "pageErrors": 0,
+    "notes": "Only isolated graph + signed frame, actual elapsed times vary with local concurrent workload; no general website speed or acceptance claim."
+  },
+  "test": "node --test tools/everyday-canonical-import.test.mjs 2/2 isolated public snapshot",
+  "scope": "No changes to weapon functions, transport, identity, official rights or transactions."
+}

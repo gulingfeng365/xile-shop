@@ -1,0 +1,42 @@
+{
+  "source": "3f6295e129ef6f27cbf6dcb340508000d3f62324",
+  "sourcePatch": {
+    "path": "development/society/market.mjs",
+    "oldSha256": "c34de1210521d04e3888de051626dd3259a576c05d1f8d041a35dd19d2f5b951",
+    "newSha256": "a8c397ddca16bbacfc5b2b5cee52ccb49d93014e075822e94173d5302313403b",
+    "hunks": [
+      {
+        "old": "  n.marketStory='刚卖出一份'+q.item+'。';\n  return [-q.price,'买到'+q.item+' · '+q.price+' 元']\n }\n",
+        "new": "  n.marketStory='刚卖出一份'+q.item+'。';\n  return [-q.price,'买到'+q.item+' · '+q.price+' 联邦币']\n }\n"
+      },
+      {
+        "old": " n.marketStory='凑够一车了，这班我给你带客。';\n return [-12,stall.story=q.name+'帮你拼单，12 元购入一份小麦']\n}\n",
+        "new": " n.marketStory='凑够一车了，这班我给你带客。';\n return [-12,stall.story=q.name+'帮你拼单，12 联邦币购入一份小麦']\n}\n"
+      }
+    ]
+  },
+  "workerOldSha256": "b49e9867a4e01ca90366271f2e4c29452489a88bec52485c795f8bb0ffea2750",
+  "workerNewSha256": "27d1b339e5fce74788aae85653f992db60f412b190bceabdc2597ec78a30f08c",
+  "liveHunks": [
+    {
+      "old": "[-u.price,\"\\u4E70\\u5230\"+u.item+\" \\xB7 \"+u.price+\" \\u5143\"]",
+      "new": "[-u.price,\"\\u4E70\\u5230\"+u.item+\" \\xB7 \"+u.price+\" \\u8054\\u90A6\\u5E01\"]"
+    },
+    {
+      "old": "[-12,b.story=u.name+\"\\u5E2E\\u4F60\\u62FC\\u5355\\uFF0C12 \\u5143\\u8D2D\\u5165\\u4E00\\u4EFD\\u5C0F\\u9EA6\"]",
+      "new": "[-12,b.story=u.name+\"\\u5E2E\\u4F60\\u62FC\\u5355\\uFF0C12 \\u8054\\u90A6\\u5E01\\u8D2D\\u5165\\u4E00\\u4EFD\\u5C0F\\u9EA6\"]"
+    }
+  ],
+  "roundTrip": true,
+  "otherModulesWithExactAnchors": [
+    "pop-service-pilot-runtime.mjs",
+    "pop-retail-pilot-runtime.mjs"
+  ],
+  "totalModules": 71,
+  "modulesChanged": [
+    "worker.js"
+  ],
+  "otherModulesUntouched": true,
+  "authorization": "Source and two exact production string-literal candidates only; no deployment or historical data changes.",
+  "mapRuntimeSha256": "dfd4122f62748f5347f1b3748c92c6096d09ef31395b01be22909303c4aaf281"
+}

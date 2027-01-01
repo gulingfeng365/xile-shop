@@ -1,0 +1,16 @@
+{
+  "base": "71fdbf460f402275774843f7323363a6bab79b30",
+  "assets": [
+    {
+      "path": "/city2d.css",
+      "oldSha256": "1904a71d9195b2ff7774e856e375eec149ef3b4dc6a28243bfde3cd31ed6a1f7",
+      "newSha256": "4ddb63de56719918d0aab6e7185bcc8ac515dba205d990c88135eb4d10d3e53a",
+      "hunks": [
+        {
+          "before": "}\n@media (pointer:coarse) and (orientation:landscape) and (max-height:330px) and (min-width:420px){\n body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying) > #streetActions[data-public-transit-boarding]:not([hidden]){\n  left:calc(var(--inset) + var(--stick-pad,var(--pad)) + 10px);transform:none;bottom:5px\n }\n}\n",
+          "after": "}\n@media (pointer:coarse) and (orientation:landscape) and (max-height:330px) and (min-width:420px){\n body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying) > #streetActions[data-public-transit-boarding]:not([hidden]){\n  left:calc(var(--inset) + var(--stick-pad,var(--pad)) + 10px);transform:none;bottom:5px\n }\n}\n\n/* Compact portrait has room between both thumb controls above the wallet.\n   Keep a lawful street boarding target at the same point when the actual\n   view tray closes on pointerdown (including its third-row fullscreen button). */\n@media (pointer:coarse) and (orientation:portrait) and (max-width:680px) and (max-height:700px){\n body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not(.eye-level):not(.flying) > #streetActions[data-public-transit-boarding]:not([hidden]){\n  left:50%;right:auto;transform:translateX(-50%);bottom:calc(var(--base) + 43px)\n }\n}\n"
+        }
+      ]
+    }
+  ]
+}

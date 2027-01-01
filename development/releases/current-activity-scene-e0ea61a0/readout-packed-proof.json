@@ -1,0 +1,50 @@
+{
+  "kind": "current-activity-scene-readout-packed-candidate-v1",
+  "parentOfficialVersion": "e0ea61a0",
+  "parentElapsedSceneSha256": "7712badf5e19292d557bbd919dbb35d7618cf97a837f88335cc2feba46219b5f",
+  "candidateSceneSha256": "4654b2527c813f0d34be453d389c4bc595a930b55641406138d9fe1af6ae2a29",
+  "newRuntimeSha256": "f30e1138fe33b289ea81ab39f2cf010f89c57df5681f93c83453c772dd9cad8b",
+  "layout": "wide-v1",
+  "main": {
+    "mainParent": "222a9d4d3d25f2b9181b9f28b01faef75567013540bbd3de812e2c9766942098",
+    "mainCandidate": "7a12cacec7a97a47b4fd891d25a678c8a2ea223ff861ee77a40506cc57c338c8",
+    "assets": [
+      {
+        "name": "/city2d-formal-local-scene-overlay.js",
+        "parent": "3533ca10832e0ca38d5c99af3f1f986ef92fdbf0cf6b1984c56bce711d6b0044",
+        "candidate": "728479c2201724a40cc86d5acac4cd66393f21654f2b0c975c73e92c92d1a7b4"
+      },
+      {
+        "name": "/city2d.js",
+        "parent": "563b59d7a9e989fb2cc585002b2be077a7b3e8b18b536231842d761c7b59592d",
+        "candidate": "371bf097b0d432bd42c1226bf39652c16d09e4e3d3f1657b0e5b3266ca3f5b11"
+      },
+      {
+        "name": "/open-world.html",
+        "parent": "3c99eafd33669534c22cbf036723466f119eb74a6ce33c676995189cd2d65755",
+        "candidate": "aea386b8c99404182c0615c1d1cc0662818f6547000e38865f1b28dd782aa674"
+      }
+    ],
+    "inverse": true,
+    "noWrite": true
+  },
+  "tests": {
+    "actualPackedHandlerNativeSQLite": true,
+    "actualMapGeometry": true,
+    "priorPlansEqual": true,
+    "syntheticFixturePlanCount": 8,
+    "noFormalWrites": true,
+    "missingNationalHeadPending": true,
+    "identityOnlyR2Reads": 0,
+    "querySelectorsDenied": true,
+    "disabledR2GateStillIdentityAggregate": true,
+    "actualPackedOverlayProtocol": true,
+    "oldServerFallback": true,
+    "actualCurrentWorkerMainReadOnlyRepack": true,
+    "packedInverse": true,
+    "officialBrowser": false,
+    "independentOptionalLaneTimeout": true,
+    "nativeReadoutRegressionCount": 11
+  },
+  "note": "Isolated synthetic account and original packed map, not production acceptance. Real #1642 host wide release/closure independent. Re-pin exact main/assets if other aux changes precede release; only root integrates. Existing R2 read flags only; no new bucket, model write/role permissions."
+}

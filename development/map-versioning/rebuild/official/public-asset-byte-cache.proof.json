@@ -1,0 +1,434 @@
+{
+  "status": "source-only: isolated Workerd evidence, not official-site release/benchmark",
+  "sourceBase": "8ffd0416cfe6810e30fb51a26919924cae15ed60 (R1013; exact entry Git blob unchanged from R1011)",
+  "originalEntryGitBlob": "03bf3059070da73fc7211d0c72f2c3d5612ff33c",
+  "observedR1006PublicOptionsBytes": 2472117,
+  "fixturePublicOptionsBytes": 2335703,
+  "fixturePin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-abaac880d253f4eb34be3271",
+    "manifestDigest": "83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee"
+  },
+  "fixturePublicFiles": 165,
+  "fixtureOriginalRuntimeSha256": "641d4cd09a712eb72de5c1612b0962b116802c4a1e944eaadcc65d87d87e06f0",
+  "fixtures": "Reconstruct exact public assets from SHA manifest and original signed map; local payload was genuine public source bytes, but older sign-map pin and not byte-identical to current production worker. No production data, binding changes, uploads, private records or deployment.",
+  "commands": [
+    "node --test development/map-versioning/rebuild/official/public-asset-byte-cache.test.mjs",
+    "CITY_NATIONAL=1 PRESSURE=1 ROUNDS=3 node development/map-versioning/rebuild/official/public-asset-byte-cache.benchmark.mjs",
+    "CITY_NATIONAL=1 PRESSURE=1 ROUNDS=1 node development/map-versioning/rebuild/official/public-asset-byte-cache.benchmark.mjs"
+  ],
+  "environment": {
+    "XILE_PUBLIC_CACHE_FIXTURE": "isolated fixture directory containing exact original-scene.mjs, local-original-public-options.json, public-inputs.json",
+    "XILE_PUBLIC_CACHE_MAP": "isolated exact original signed 296-district candidate map directory",
+    "XILE_PUBLIC_CACHE_MINIFLARE": "local installed miniflare package.json; no external network/outbound service",
+    "XILE_PUBLIC_CACHE_SITE_ROOTS": "optional prepare-fixture: colon-separated public source directory roots matching fixture metadata SHA",
+    "XILE_PUBLIC_CACHE_NAMES": "optional prepare-fixture: original signed public gazetteer base64 bytes, matching fixture metadata"
+  },
+  "guards": "Exact status, response bytes SHA, all stable response headers, health, original manifest and original authenticated isolated scene, GET/HEAD/method/version/path/query/private denial/If-Match and origin unchanged; asset reads 5 in each trial. No identity/session/authorization or database responses retained.",
+  "limits": {
+    "entries": 16,
+    "decodedResidentBytes": 2097152,
+    "maxIndividualBytes": 1048576,
+    "pendingFills": 2,
+    "pendingCollectorPeakBytesExcludingResponseCopies": 4194304,
+    "observedPublicPaths": 256,
+    "firstUse": "exact original streaming; second use only opportunistic bounded tee; warm hit copies decoded bytes; no persistent/cross-release storage"
+  },
+  "tests": "8/8 Node including real wrapper warm version invalidation, private/legacy delegation and header equivalence, same packed token, eviction and bounds, first stream identity, waitUntil failure, corrupt partial read, no context and oversized streams.",
+  "steadyHotThreePairs": {
+    "fixture": "original repository official wrapper + genuine local public signed 296-district geometry and 165 original public asset paths",
+    "fullWorker": false,
+    "bytes": 2335703,
+    "names": 619088,
+    "patched": 1664212,
+    "originalRuntime": "641d4cd09a712eb72de5c1612b0962b116802c4a1e944eaadcc65d87d87e06f0",
+    "candidateRuntime": "4d584c855f8f951089c34633939b4aa8e2da226114c22ed4ac1c68764d519f9b",
+    "allOriginalSignaturesEqual": true,
+    "guards": [
+      200,
+      405,
+      404,
+      404,
+      401,
+      404,
+      405,
+      412,
+      403,
+      404
+    ],
+    "samples": {
+      "eager": [
+        {
+          "mode": "eager",
+          "primeWall": 594,
+          "primeCpu": 270,
+          "repeatWall": 3994,
+          "repeatCpu": 1650,
+          "bootMs": 2318,
+          "bootCpu": 1580,
+          "coldAsset": 219,
+          "coldAssetCpu": 90,
+          "hotAsset": 387,
+          "manifestCold": 117,
+          "manifestHot": 87,
+          "firstScene": 1002,
+          "firstSceneCpu": 1450,
+          "hotScene": 57,
+          "assetReads": 5
+        },
+        {
+          "mode": "eager",
+          "primeWall": 706,
+          "primeCpu": 180,
+          "repeatWall": 4016,
+          "repeatCpu": 1900,
+          "bootMs": 799,
+          "bootCpu": 840,
+          "coldAsset": 112,
+          "coldAssetCpu": 100,
+          "hotAsset": 119,
+          "manifestCold": 56,
+          "manifestHot": 59,
+          "firstScene": 565,
+          "firstSceneCpu": 800,
+          "hotScene": 45,
+          "assetReads": 5
+        },
+        {
+          "mode": "eager",
+          "primeWall": 439,
+          "primeCpu": 170,
+          "repeatWall": 5075,
+          "repeatCpu": 1690,
+          "bootMs": 1003,
+          "bootCpu": 1080,
+          "coldAsset": 95,
+          "coldAssetCpu": 80,
+          "hotAsset": 140,
+          "manifestCold": 188,
+          "manifestHot": 146,
+          "firstScene": 700,
+          "firstSceneCpu": 980,
+          "hotScene": 60,
+          "assetReads": 5
+        }
+      ],
+      "cache": [
+        {
+          "mode": "cache",
+          "primeWall": 239,
+          "primeCpu": 80,
+          "repeatWall": 1736,
+          "repeatCpu": 460,
+          "bootMs": 698,
+          "bootCpu": 720,
+          "coldAsset": 74,
+          "coldAssetCpu": 70,
+          "hotAsset": 77,
+          "manifestCold": 50,
+          "manifestHot": 60,
+          "firstScene": 809,
+          "firstSceneCpu": 1060,
+          "hotScene": 35,
+          "assetReads": 5
+        },
+        {
+          "mode": "cache",
+          "primeWall": 324,
+          "primeCpu": 100,
+          "repeatWall": 1624,
+          "repeatCpu": 500,
+          "bootMs": 656,
+          "bootCpu": 770,
+          "coldAsset": 79,
+          "coldAssetCpu": 60,
+          "hotAsset": 83,
+          "manifestCold": 118,
+          "manifestHot": 52,
+          "firstScene": 568,
+          "firstSceneCpu": 790,
+          "hotScene": 37,
+          "assetReads": 5
+        },
+        {
+          "mode": "cache",
+          "primeWall": 365,
+          "primeCpu": 130,
+          "repeatWall": 2361,
+          "repeatCpu": 570,
+          "bootMs": 1175,
+          "bootCpu": 1340,
+          "coldAsset": 125,
+          "coldAssetCpu": 100,
+          "hotAsset": 106,
+          "manifestCold": 110,
+          "manifestHot": 53,
+          "firstScene": 878,
+          "firstSceneCpu": 1260,
+          "hotScene": 59,
+          "assetReads": 5
+        }
+      ]
+    },
+    "medians": {
+      "eager": {
+        "primeWall": 594,
+        "primeCpu": 180,
+        "repeatWall": 4016,
+        "repeatCpu": 1690,
+        "bootMs": 1003,
+        "bootCpu": 1080,
+        "coldAsset": 112,
+        "coldAssetCpu": 90,
+        "hotAsset": 140,
+        "manifestCold": 117,
+        "manifestHot": 87,
+        "firstScene": 700,
+        "firstSceneCpu": 980,
+        "hotScene": 57
+      },
+      "cache": {
+        "primeWall": 324,
+        "primeCpu": 100,
+        "repeatWall": 1736,
+        "repeatCpu": 500,
+        "bootMs": 698,
+        "bootCpu": 770,
+        "coldAsset": 79,
+        "coldAssetCpu": 70,
+        "hotAsset": 83,
+        "manifestCold": 110,
+        "manifestHot": 53,
+        "firstScene": 809,
+        "firstSceneCpu": 1060,
+        "hotScene": 37
+      }
+    }
+  },
+  "repeatedFillPressurePair": {
+    "fixture": "original repository official wrapper + genuine local public signed 296-district geometry and 165 original public asset paths",
+    "fullWorker": false,
+    "bytes": 2335703,
+    "names": 619088,
+    "patched": 1664212,
+    "originalRuntime": "641d4cd09a712eb72de5c1612b0962b116802c4a1e944eaadcc65d87d87e06f0",
+    "candidateRuntime": "4d584c855f8f951089c34633939b4aa8e2da226114c22ed4ac1c68764d519f9b",
+    "allOriginalSignaturesEqual": true,
+    "guards": [
+      200,
+      405,
+      404,
+      404,
+      401,
+      404,
+      405,
+      412,
+      403,
+      404
+    ],
+    "samples": {
+      "eager": [
+        {
+          "mode": "eager",
+          "primeWall": 503,
+          "primeCpu": 120,
+          "repeatWall": 3777,
+          "repeatCpu": 1320,
+          "bootMs": 3530,
+          "bootCpu": 2080,
+          "coldAsset": 227,
+          "coldAssetCpu": 150,
+          "hotAsset": 177,
+          "manifestCold": 85,
+          "manifestHot": 146,
+          "firstScene": 923,
+          "firstSceneCpu": 1220,
+          "hotScene": 41,
+          "assetReads": 5
+        }
+      ],
+      "cache": [
+        {
+          "mode": "cache",
+          "primeWall": 991,
+          "primeCpu": 180,
+          "repeatWall": 3315,
+          "repeatCpu": 630,
+          "bootMs": 919,
+          "bootCpu": 870,
+          "coldAsset": 398,
+          "coldAssetCpu": 210,
+          "hotAsset": 154,
+          "manifestCold": 116,
+          "manifestHot": 60,
+          "firstScene": 754,
+          "firstSceneCpu": 990,
+          "hotScene": 110,
+          "assetReads": 5
+        }
+      ]
+    },
+    "medians": {
+      "eager": {
+        "primeWall": 503,
+        "primeCpu": 120,
+        "repeatWall": 3777,
+        "repeatCpu": 1320,
+        "bootMs": 3530,
+        "bootCpu": 2080,
+        "coldAsset": 227,
+        "coldAssetCpu": 150,
+        "hotAsset": 177,
+        "manifestCold": 85,
+        "manifestHot": 146,
+        "firstScene": 923,
+        "firstSceneCpu": 1220,
+        "hotScene": 41
+      },
+      "cache": {
+        "primeWall": 991,
+        "primeCpu": 180,
+        "repeatWall": 3315,
+        "repeatCpu": 630,
+        "bootMs": 919,
+        "bootCpu": 870,
+        "coldAsset": 398,
+        "coldAssetCpu": 210,
+        "hotAsset": 154,
+        "manifestCold": 116,
+        "manifestHot": 60,
+        "firstScene": 754,
+        "firstSceneCpu": 990,
+        "hotScene": 110
+      }
+    }
+  },
+  "limitations": "Strict hot 30 repeated reads after prewarming, not representative of a single cold navigation; cold JS wall varied (including actual pressure pair 227→398), unrelated first scene wall varied (median 700→809), startup not improved/proven. Workerd sub-process CPU from local Linux ticks, not Cloudflare billed CPU. Original candidate requires exact current worker artifact review, startup/head checks and rollback before any production activation.",
+  "portableHarnessRepeatValidation": {
+    "fixture": "original repository official wrapper + genuine local public signed 296-district geometry and 165 original public asset paths",
+    "fullWorker": false,
+    "bytes": 2335703,
+    "names": 619088,
+    "patched": 1664212,
+    "originalRuntime": "641d4cd09a712eb72de5c1612b0962b116802c4a1e944eaadcc65d87d87e06f0",
+    "candidateRuntime": "4d584c855f8f951089c34633939b4aa8e2da226114c22ed4ac1c68764d519f9b",
+    "allOriginalSignaturesEqual": true,
+    "guards": [
+      200,
+      405,
+      404,
+      404,
+      401,
+      404,
+      405,
+      412,
+      403,
+      404
+    ],
+    "samples": {
+      "eager": [
+        {
+          "mode": "eager",
+          "primeWall": 473,
+          "primeCpu": 180,
+          "repeatWall": 5284,
+          "repeatCpu": 1810,
+          "bootMs": 1444,
+          "bootCpu": 1410,
+          "coldAsset": 109,
+          "coldAssetCpu": 80,
+          "hotAsset": 109,
+          "manifestCold": 166,
+          "manifestHot": 679,
+          "firstScene": 2914,
+          "firstSceneCpu": 3700,
+          "hotScene": 259,
+          "assetReads": 5
+        }
+      ],
+      "cache": [
+        {
+          "mode": "cache",
+          "primeWall": 714,
+          "primeCpu": 210,
+          "repeatWall": 3444,
+          "repeatCpu": 720,
+          "bootMs": 951,
+          "bootCpu": 950,
+          "coldAsset": 109,
+          "coldAssetCpu": 100,
+          "hotAsset": 112,
+          "manifestCold": 161,
+          "manifestHot": 136,
+          "firstScene": 1440,
+          "firstSceneCpu": 2130,
+          "hotScene": 124,
+          "assetReads": 5
+        }
+      ]
+    },
+    "medians": {
+      "eager": {
+        "primeWall": 473,
+        "primeCpu": 180,
+        "repeatWall": 5284,
+        "repeatCpu": 1810,
+        "bootMs": 1444,
+        "bootCpu": 1410,
+        "coldAsset": 109,
+        "coldAssetCpu": 80,
+        "hotAsset": 109,
+        "manifestCold": 166,
+        "manifestHot": 679,
+        "firstScene": 2914,
+        "firstSceneCpu": 3700,
+        "hotScene": 259
+      },
+      "cache": {
+        "primeWall": 714,
+        "primeCpu": 210,
+        "repeatWall": 3444,
+        "repeatCpu": 720,
+        "bootMs": 951,
+        "bootCpu": 950,
+        "coldAsset": 109,
+        "coldAssetCpu": 100,
+        "hotAsset": 112,
+        "manifestCold": 161,
+        "manifestHot": 136,
+        "firstScene": 1440,
+        "firstSceneCpu": 2130,
+        "hotScene": 124
+      }
+    }
+  },
+  "pressureActualDistinctDecodedBytes": 2636718,
+  "pressureActualDistinctObjects": 29,
+  "steadyHotPressureDetail": "First three measured pairs exercised original one-GET-per-pressure-resource signatures; extra pressure pair and portable repeat each exercised two GETs per resource, crossing both capacity limits and revisiting city2d.",
+  "actualRuntimePreflight": {
+    "status": "source-only proposed packed anchor; no upload",
+    "module": "world63-map296-runtime.mjs",
+    "baseRuntimeSha256": "28cdecde899cfc30d491f91e4d54b2731d115ae2f9b507318b4771858f84789d",
+    "baseBytes": 2169665,
+    "candidateRuntimeSha256": "3a49dfd795ef50e7a6dd78a6d7401af413b1d933a68c2d43f91ba13c52a93c50",
+    "candidateBytes": 2172796,
+    "appendSha256": "5f5f8b7c53bf56627b48538ee0b7cd35da48c932dae8c950cbed59e1e6b7c08b",
+    "rollbackExact": true,
+    "edits": [
+      [
+        "readRelease:l}){let{pin:A,prefix:d,browser:f}=e,u=new Set(c);",
+        "readRelease:l}){const __xilePublicAssetBytes=__xilePublicAssetByteCache();let{pin:A,prefix:d,browser:f}=e,u=new Set(c);"
+      ],
+      [
+        "let G=Y.method===\"HEAD\"?null:new Response(oQ(a[H])).body.pipeThrough(new DecompressionStream(\"gzip\"));",
+        "let G=Y.method===\"HEAD\"?null:__xilePublicAssetBytes.body(H,a[H],()=>new Response(oQ(a[H])).body.pipeThrough(new DecompressionStream(\"gzip\")),v);"
+      ]
+    ],
+    "appendRule": "Append newline + exact source helper transforming export function createPublicAssetByteCache( into function __xilePublicAssetByteCache( + newline. No new module, export, binding or entry changes; runtime helper function declaration is hoisted.",
+    "containsNoProductionData": true
+  }
+}

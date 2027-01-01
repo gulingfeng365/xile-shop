@@ -1,0 +1,407 @@
+{
+  "scope": "original-campus-gap-marker-source-only-v1",
+  "revision": {
+    "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+    "manifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+    "registryDigest": "b7fcf4e3cba1a32f53f05d32b3e64679fc8b2d7da5808760b6c7c1817708e0a6"
+  },
+  "dManifestDigest": "fc3571f0205b6b971929074c1d7714818f34f091db21767cac1e9c65fba3c777",
+  "missingMarkerCatalogueDigest": "255368ab6ca9d42a62492e38847e332612442609f84f0b1c6e3571dc9d01da21",
+  "districts": 296,
+  "candidatesScanned": 1417,
+  "nearbyGapMarkerPairs": 3,
+  "originalSourceWalkCount": 3,
+  "currentARegistryPinnedWalkCount": 0,
+  "rows": [
+    {
+      "sourceBuildingId": "road-689358220",
+      "districtId": "YD-YL-04-D01",
+      "campusType": "education-campus",
+      "oldSourceCampusDigest": "11b3a3421d1a80857b2f629d0cbee6fb7dbf30c5369edac0522488a76cc561a1",
+      "dDistrictDigest": "84a107a4b32da28c65876d1e0c22049ed0d8d0403e69d55bbe8ff268e8da5ecd",
+      "originalDoor": [
+        9440094,
+        5956896
+      ],
+      "markerId": "stop172339555",
+      "originalMarker": [
+        9440208,
+        5956929
+      ],
+      "markerCatalogueDigest": "255368ab6ca9d42a62492e38847e332612442609f84f0b1c6e3571dc9d01da21",
+      "originalAStationPinMissing": true,
+      "actualBoardingPermission": null,
+      "actualTransitOperation": null,
+      "actualTravelTime": null,
+      "actualCampusPlacement": null,
+      "formalArrival": false,
+      "recommendationEligible": false,
+      "formalWriteAuthorized": false,
+      "status": "original-static-door-marker-source-only-A-gap",
+      "originalBuildingRecordDigest": "66c6a902f34e6d5c95c28cf5c4b0d22df3f82d7c114ae2149f5c8c1ae4325c9b",
+      "originalEntranceRecordDigest": "d815a9957869d5ff90bd5c6a1aa31d37e682aa4c46f20a652279c3c20cd0df1d",
+      "originalRoutePins": [
+        {
+          "routeKey": "city-physical-bus:ne-civic-campus:20",
+          "routeSourceDigest": "b9cbba26f11883ef9f591e28e1a2572ee2b7433d7df0334d3e42fc45d512a4fa",
+          "routeReviewDigest": "61d68e70f9c26e173d077fda19e4e1357d47ed2ee36fb7ac028c37749f0ac622",
+          "originalStaticCircuitObserved": true
+        }
+      ],
+      "walk": {
+        "doorId": "road-689358220",
+        "doorPoint": [
+          9440094,
+          5956896
+        ],
+        "stationId": "stop172339555",
+        "stationPoint": [
+          9440208,
+          5956929
+        ],
+        "apronKind": "original-painted-apron-short-lip-review",
+        "apronRoadSamples": 26,
+        "path": [
+          [
+            9440094,
+            5956896
+          ],
+          [
+            9440096,
+            5956896
+          ],
+          [
+            9440104,
+            5956896
+          ],
+          [
+            9440112,
+            5956896
+          ],
+          [
+            9440120,
+            5956896
+          ],
+          [
+            9440128,
+            5956896
+          ],
+          [
+            9440136,
+            5956896
+          ],
+          [
+            9440144,
+            5956896
+          ],
+          [
+            9440152,
+            5956896
+          ],
+          [
+            9440160,
+            5956896
+          ],
+          [
+            9440168,
+            5956896
+          ],
+          [
+            9440176,
+            5956896
+          ],
+          [
+            9440184,
+            5956896
+          ],
+          [
+            9440184,
+            5956929
+          ],
+          [
+            9440208,
+            5956929
+          ]
+        ],
+        "pathDigest": "b06549233eb4df3f6f0e89275f2d6144b52fe2876fe684cb4f4870c57b926c19",
+        "distanceMetres": 6.125,
+        "formalArrival": false,
+        "sourceStationKind": "original-mapped-bus-stop-marker",
+        "stationMarkerOnly": true,
+        "boardingBerthVerified": false,
+        "indoorAdmission": null,
+        "actualAccessPermission": null
+      },
+      "sourceEvidenceDigest": "f37c416bd2922ac9610519210946fdac0de13ca90224e14c50f2d905d55331ca"
+    },
+    {
+      "sourceBuildingId": "road-911496296",
+      "districtId": "YD-JH-03-D01",
+      "campusType": "education-campus",
+      "oldSourceCampusDigest": "24a128eca346f2ebae98ef7cc77fbd1051ec576c5696308349eeef6cd077a97b",
+      "dDistrictDigest": "ef39183f1cfd8135dd97e6ffa794c6952736f85e856fc6c6147e53950ae5ae1e",
+      "originalDoor": [
+        13140246,
+        7876440
+      ],
+      "markerId": "stop227874074",
+      "originalMarker": [
+        13140362,
+        7876449
+      ],
+      "markerCatalogueDigest": "255368ab6ca9d42a62492e38847e332612442609f84f0b1c6e3571dc9d01da21",
+      "originalAStationPinMissing": true,
+      "actualBoardingPermission": null,
+      "actualTransitOperation": null,
+      "actualTravelTime": null,
+      "actualCampusPlacement": null,
+      "formalArrival": false,
+      "recommendationEligible": false,
+      "formalWriteAuthorized": false,
+      "status": "original-static-door-marker-source-only-A-gap",
+      "originalBuildingRecordDigest": "649a631fd95ce0a862b35d19bc404ea841ad170434a25f759f010ad1f18f61b5",
+      "originalEntranceRecordDigest": "4a5e3a24e90e7727d6adac2014e340a7b2340856ad5acf5886ffc3513560da1c",
+      "originalRoutePins": [
+        {
+          "routeKey": "city-physical-bus:ne-civic-campus:24",
+          "routeSourceDigest": "5379eb6a06309072d061987581efe746465c2885680804d71059938e9a1d7e25",
+          "routeReviewDigest": "47decdd82f143680bda3a1ee3c7c9eb83b6343f5cf79e582adc01049438ce8b8",
+          "originalStaticCircuitObserved": true
+        }
+      ],
+      "walk": {
+        "doorId": "road-911496296",
+        "doorPoint": [
+          13140246,
+          7876440
+        ],
+        "stationId": "stop227874074",
+        "stationPoint": [
+          13140362,
+          7876449
+        ],
+        "apronKind": "original-painted-apron-short-lip-review",
+        "apronRoadSamples": 26,
+        "path": [
+          [
+            13140246,
+            7876440
+          ],
+          [
+            13140248,
+            7876440
+          ],
+          [
+            13140256,
+            7876440
+          ],
+          [
+            13140264,
+            7876440
+          ],
+          [
+            13140272,
+            7876440
+          ],
+          [
+            13140280,
+            7876440
+          ],
+          [
+            13140288,
+            7876440
+          ],
+          [
+            13140296,
+            7876440
+          ],
+          [
+            13140304,
+            7876440
+          ],
+          [
+            13140312,
+            7876440
+          ],
+          [
+            13140320,
+            7876440
+          ],
+          [
+            13140328,
+            7876440
+          ],
+          [
+            13140336,
+            7876440
+          ],
+          [
+            13140336,
+            7876432
+          ],
+          [
+            13140338,
+            7876436
+          ],
+          [
+            13140338,
+            7876449
+          ],
+          [
+            13140362,
+            7876449
+          ]
+        ],
+        "pathDigest": "b1c334dfac4954deb01c91543a6cd34d8603d833f6137795c121b42773c10b31",
+        "distanceMetres": 5.811338998124982,
+        "formalArrival": false,
+        "sourceStationKind": "original-mapped-bus-stop-marker",
+        "stationMarkerOnly": true,
+        "boardingBerthVerified": false,
+        "indoorAdmission": null,
+        "actualAccessPermission": null
+      },
+      "sourceEvidenceDigest": "4ebb7875fbc52bde8c0f2b7577a1d799f6d49f2e29b8e224d03a201bcf476826"
+    },
+    {
+      "sourceBuildingId": "road-758618988",
+      "districtId": "YD-BC-04-D01",
+      "campusType": "education-campus",
+      "oldSourceCampusDigest": "4caf02849709c58f14427a04c7b627c3cc21ca7270a6cb3beb8e757c49110bc5",
+      "dDistrictDigest": "ecc1a95a924886a6082a2844fe62c1b9ffd398f984b119e06fcc5bac6bf99647",
+      "originalDoor": [
+        14726210,
+        6555240
+      ],
+      "markerId": "stop189654747",
+      "originalMarker": [
+        14726340,
+        6555249
+      ],
+      "markerCatalogueDigest": "255368ab6ca9d42a62492e38847e332612442609f84f0b1c6e3571dc9d01da21",
+      "originalAStationPinMissing": true,
+      "actualBoardingPermission": null,
+      "actualTransitOperation": null,
+      "actualTravelTime": null,
+      "actualCampusPlacement": null,
+      "formalArrival": false,
+      "recommendationEligible": false,
+      "formalWriteAuthorized": false,
+      "status": "original-static-door-marker-source-only-A-gap",
+      "originalBuildingRecordDigest": "d649d5f74e5e663c6aa5b42ed208af3d29d52a5ca9e232b6ab06cec68ca1562e",
+      "originalEntranceRecordDigest": "383e78ef38df62a98e7c7996c31a973c83152010a3d94b34bcff4014231922b2",
+      "originalRoutePins": [
+        {
+          "routeKey": "city-physical-bus:ne-civic-campus:36",
+          "routeSourceDigest": "36787cda65fd63aff037a040875344571174ab7fb02f837f3171dc51cd44a3b8",
+          "routeReviewDigest": "5949df9f75fd6a5b9b1400af52420d12700e72cd2405f899ca8a959abc28b8e1",
+          "originalStaticCircuitObserved": true
+        }
+      ],
+      "walk": {
+        "doorId": "road-758618988",
+        "doorPoint": [
+          14726210,
+          6555240
+        ],
+        "stationId": "stop189654747",
+        "stationPoint": [
+          14726340,
+          6555249
+        ],
+        "apronKind": "original-painted-apron-short-lip-review",
+        "apronRoadSamples": 26,
+        "path": [
+          [
+            14726210,
+            6555240
+          ],
+          [
+            14726208,
+            6555240
+          ],
+          [
+            14726216,
+            6555240
+          ],
+          [
+            14726224,
+            6555240
+          ],
+          [
+            14726232,
+            6555240
+          ],
+          [
+            14726240,
+            6555240
+          ],
+          [
+            14726248,
+            6555240
+          ],
+          [
+            14726256,
+            6555240
+          ],
+          [
+            14726264,
+            6555240
+          ],
+          [
+            14726272,
+            6555240
+          ],
+          [
+            14726280,
+            6555240
+          ],
+          [
+            14726288,
+            6555240
+          ],
+          [
+            14726296,
+            6555240
+          ],
+          [
+            14726304,
+            6555240
+          ],
+          [
+            14726312,
+            6555240
+          ],
+          [
+            14726312,
+            6555232
+          ],
+          [
+            14726316,
+            6555236
+          ],
+          [
+            14726316,
+            6555249
+          ],
+          [
+            14726340,
+            6555249
+          ]
+        ],
+        "pathDigest": "17f47babeb94ce2484b2837a3ccecadaadb0e2e2ee24b8defcbc69275aacfb7e",
+        "distanceMetres": 6.527368927062182,
+        "formalArrival": false,
+        "sourceStationKind": "original-mapped-bus-stop-marker",
+        "stationMarkerOnly": true,
+        "boardingBerthVerified": false,
+        "indoorAdmission": null,
+        "actualAccessPermission": null
+      },
+      "sourceEvidenceDigest": "d28a14de99bc1b6a7229642ce0a9bef45f46852376295c393bbf8db088813a33"
+    }
+  ],
+  "formalWriteAuthorized": false,
+  "actualOperatingTransit": null,
+  "reviewDigest": "52a7cc4c606264d96ee6493ca38f41d6f57ebbae704825194d18ccaca69fa0fb"
+}

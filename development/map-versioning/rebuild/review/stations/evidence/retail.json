@@ -1,0 +1,89 @@
+{
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "parent": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-abaac880d253f4eb34be3271",
+    "manifestDigest": "83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee"
+  },
+  "matchingAddresses": true,
+  "scope": "store-buildings-and-residential-door-assignments",
+  "cities": 63,
+  "districts": 296,
+  "total": {
+    "stores": 29828,
+    "places": 553524,
+    "stalls": 2832,
+    "assigned": 26092,
+    "walk": 4337764,
+    "direct": 473319,
+    "change": 101
+  },
+  "totals": {
+    "shop": {
+      "label": "沿街店铺",
+      "stores": 27106,
+      "places": 325272,
+      "stalls": 0,
+      "assigned": 23400,
+      "walk": 3867057,
+      "direct": 446838,
+      "change": 101
+    },
+    "produce-market-agricultural-service": {
+      "label": "农产品市场",
+      "stores": 118,
+      "places": 0,
+      "stalls": 2832,
+      "assigned": 96,
+      "walk": 6653,
+      "direct": 935,
+      "change": 0
+    },
+    "food-retail-production": {
+      "label": "烘焙店",
+      "stores": 77,
+      "places": 616,
+      "stalls": 0,
+      "assigned": 69,
+      "walk": 6988,
+      "direct": 587,
+      "change": 0
+    },
+    "multi-tenant-shopping-centre": {
+      "label": "商场",
+      "stores": 156,
+      "places": 94860,
+      "stalls": 0,
+      "assigned": 156,
+      "walk": 16812,
+      "direct": 1095,
+      "change": 0
+    },
+    "supermarket": {
+      "label": "超市",
+      "stores": 2371,
+      "places": 132776,
+      "stalls": 0,
+      "assigned": 2371,
+      "walk": 440254,
+      "direct": 23864,
+      "change": 0
+    }
+  },
+  "excluded": {
+    "lodging": 52
+  },
+  "rowsDigest": "d6caf5c90775b0dbc56babd02caf3c9f083ecea06ec58b9cabf88ab0e5ea4f19"
+}

@@ -1,0 +1,93 @@
+{
+  "base": "Actual official old-world host pre-#2081 0748c688... or independently verified post-#2081 e4b2b5d...; root intends #2081 first. R1094/1095 old public social d9fecde... and original authorized owner Git source 292824a7f566e8e7f181c724fb92d85703c09d7f.",
+  "scope": "Existing legal original owner highway client's uncertainty hold and positive read-only verification only. No additional permission, server schema, endpoint, terminal persistent receipt or production record. Do not include the separate #2072 private terminal proposal.",
+  "variants": [
+    {
+      "n": "city2d.js",
+      "member": "worker.js",
+      "active": false,
+      "before": "e4b2b5d62ef1d35a720d13771c424c1e162b2089feec3cea1d208bb0addb5577",
+      "after": "f6b48ba1524c7f4ba2065cdc0eab110e5fcd021d102879857e9ad0117dbb2682"
+    },
+    {
+      "n": "city2d-society.js",
+      "member": "worker.js",
+      "active": false,
+      "before": "d9fecde205d9a972dcbf17af54eb861ca4e1463538b1e8dc0d26f2234700bebe",
+      "after": "8a870b298a407d668d9290e14ec27efbaa2c11d48c45f3dc8ee946342c21cbc3"
+    }
+  ],
+  "predecessorAlternate": {
+    "n": "city2d.js",
+    "member": "worker.js",
+    "active": false,
+    "before": "0748c688afcfb26d35e31b394f0233dc96da8ffc9a3c20ea05da62d75462d884",
+    "after": "acc51548a7d5fac812ac6f7a9143505979831b65f2c84db105f2f337a2854852",
+    "predecessor2081": [
+      [
+        "   const traffic=ambientTime===null?[]:blocks.flatMap(tile=>flows(tile,ambientTime,\n    world63OwnerPlay?undefined:car?{x,y}:garage.parked,wideBlocks));",
+        "   const traffic=ambientTime===null?[]:blocks.flatMap(tile=>flows(tile,ambientTime,\n    world63OwnerPlay?undefined:car?{x,y}:garage.parked,wideBlocks,world63OwnerPlay?world:undefined));"
+      ]
+    ]
+  },
+  "legacyHost": [
+    [
+      "   if(roadPosting){streetTransmission.reset();return}\n   let control=",
+      "   if(roadPosting||trip.commandHold){streetTransmission.reset();throttle=0;return}\n   let control="
+    ],
+    [
+      "   [x,y]=step.position;heading=bodyYaw=step.heading;throttle=trip.speed;\n   garage.distance+=Math.abs(step.delta);wheelRoll+=step.delta;",
+      "   [x,y]=step.position;heading=bodyYaw=step.heading;throttle=trip.speed;\n   if(trip.terminalRefusal&&Math.abs(trip.at-trip.terminalRefusal.at)>1)delete trip.terminalRefusal;\n   garage.distance+=Math.abs(step.delta);wheelRoll+=step.delta;"
+    ],
+    [
+      "    return\n   }\n   if(trip.official&&reverse&&trip.at<=(trip.entryAt??0)&&trip.speed===0){\n    if(!roadPosting)void syncHighway(trip).then(ok=>ok&&syncHighway(trip,'abort'));return\n   }\n   if(step.arrived){\n    const name=cityNames[trip.destination];\n    if(trip.official){void syncHighway(trip,'finish');return}\n    setCar(false);tell('驶入'+name+'，车辆已停靠在附近街道。')\n   }\n   return",
+      "    return\n   }\n   if(trip.official&&reverse&&trip.at<=(trip.entryAt??0)&&trip.speed===0){\n    if(!roadPosting&&!trip.terminalRefusal)void syncHighway(trip).then(ok=>ok&&syncHighway(trip,'abort'));return\n   }\n   if(step.arrived){\n    const name=cityNames[trip.destination];\n    if(trip.official){if(!trip.terminalRefusal)void syncHighway(trip,'finish');return}\n    setCar(false);tell('驶入'+name+'，车辆已停靠在附近街道。')\n   }\n   return"
+    ],
+    [
+      " if(world63OwnerPlay){\n  const enabled=society?.tradeSnapshot()?.highwayToll?.enabled;\n  line(enabled?'正式城际自驾，每高速路段收 2 联邦币。人工停车缴费，ETC 自动减速至 20 km/h 并等待正式扣费确认。':'正式收费尚未开放，不使用模拟积分扣费。');\n  if(roadTrip?.official)box.append(button(roadTrip.etc?'关闭本次 ETC':'开启本次 ETC',async()=>{await syncHighway(roadTrip,'etc',{etc:!roadTrip.etc});fillRoadGuide()}));\n  else line('请驾驶已登记的车辆，从实际道路入口开始城际自驾。');\n }else line('城际自驾沿公路行驶，进入高速每段收 2 点。人工停车缴费，ETC 自动减速至 20 km/h 通行。试运行点数仅存本机，不扣联邦币。');\n if(!world63OwnerPlay&&account){",
+      " if(world63OwnerPlay){\n  const enabled=society?.tradeSnapshot()?.highwayToll?.enabled;\n  line(enabled?'正式城际自驾，每高速路段收 2 联邦币。人工停车缴费，ETC 自动减速至 20 km/h 并等待正式扣费确认。':'正式收费尚未开放，不使用模拟积分扣费。');\n  if(roadTrip?.official&&roadTrip.commandHold)box.append(button('只读核对正式道路记录',async()=>{await readHighwayReceipt(roadTrip);fillRoadGuide()}));\n  else if(roadTrip?.official)box.append(button(roadTrip.etc?'关闭本次 ETC':'开启本次 ETC',async()=>{await syncHighway(roadTrip,'etc',{etc:!roadTrip.etc});fillRoadGuide()}));\n  else line('请驾驶已登记的车辆，从实际道路入口开始城际自驾。');\n }else line('城际自驾沿公路行驶，进入高速每段收 2 点。人工停车缴费，ETC 自动减速至 20 km/h 通行。试运行点数仅存本机，不扣联邦币。');\n if(!world63OwnerPlay&&account){"
+    ],
+    [
+      " box.append(list)\n}\nfunction refreshToll(trip){\n const gate=trip?.waitingGate;\n if(trip?.official&&gate){\n  if(!$('tollPanel')){",
+      " box.append(list)\n}\nfunction refreshToll(trip){\n if(trip?.commandHold){\n  $('tollPanel')?.remove();\n  if(!$('highwayReceiptPanel')){\n   const box=document.createElement('aside');box.id='highwayReceiptPanel';box.style.cssText='position:fixed;top:19%;left:50%;transform:translateX(-50%);width:min(310px,84vw);padding:14px;background:#103e40;color:white;z-index:2000;text-align:center';\n   const copy=document.createElement('p');copy.textContent='正式城际操作结果尚未核实。车辆暂停在当前地点，不会自动重复提交。';\n   const read=button('只读核对正式道路记录',()=>{void readHighwayReceipt(trip)});\n   box.append(copy,read);worldViewport.append(box)\n  }\n  return\n }\n $('highwayReceiptPanel')?.remove();\n const gate=trip?.waitingGate;\n if(trip?.official&&gate){\n  if(!$('tollPanel')){"
+    ],
+    [
+      " worldViewport.append(box)\n}\nasync function settleToll(trip,gate,method){\n if(trip!==roadTrip||trip.waitingGate!==gate||roadPosting)return false;\n // Two stopped observations separated by server time establish the actual\n // stationary gate pose, without accepting a client-reported speed.\n if(!await syncHighway(trip))return false;",
+      " worldViewport.append(box)\n}\nasync function settleToll(trip,gate,method){\n if(trip!==roadTrip||trip.waitingGate!==gate||roadPosting||trip.commandHold)return false;\n // Two stopped observations separated by server time establish the actual\n // stationary gate pose, without accepting a client-reported speed.\n if(!await syncHighway(trip))return false;"
+    ],
+    [
+      " }\n activateHighway(route,finish);\n}\nasync function syncHighway(trip,op='checkpoint',extra={}){\n if(roadPosting||trip!==roadTrip||!trip.official)return false;\n roadPosting=true;\n try{\n  await online.refresh();\n  const response=await society.compete({type:'highwayJourney',op,vehicle:drivingRegistered,journey:trip.journey,at:trip.at,side:trip.side,...extra});\n  if(!response?.me){tell(response?.error||'正式道路同步失败，请稍后重试。');trip.speed=0;trip.cruise=false;return false}\n  trip.lastCheckpoint=performance.now();\n  const journey=response.me.highwayJourney;\n  if(op==='finish'||op==='abort'){roadPosting=false;leaveRoad();tell(op==='finish'?'驶入'+cityNames[trip.destination]+'，请沿街道停车。':'已退出城际道路，车辆仍由你驾驶。');return true}\n  if(!journey||journey.id!==trip.journey)return false;\n  trip.etc=journey.etc;\n  for(const g of trip.gates)if(journey.paid.includes(g.id))g.paid=true;\n  if(trip.waitingGate?.paid){const gate=trip.waitingGate;trip.receipt={gate,method:extra.method||'已缴费'};delete trip.waitingGate;delete trip.failedGate;\n   if(extra.method==='ETC'&&trip.resumeCruise)trip.cruise=true;\n   delete trip.resumeCruise;refreshToll(null)}\n  return true\n }finally{roadPosting=false}\n}\nfunction activateHighway(route,finish=null){\n const destination=route.destination;",
+      " }\n activateHighway(route,finish);\n}\n// A missing highway command reply is not permission to advance, retry\n// a toll or discard the route. Only the original positive owner state can\n// reconcile a checkpoint/payment; terminal destruction has no landing\n// receipt in this owner and must remain explicitly unresolved.\nfunction highwayCommandClaim(trip,op,extra){\n const snapshot=society?.tradeSnapshot(),me=snapshot?.me,scope=society?.visualReturnScope(),j=me?.highwayJourney;\n const generation=me?.generation??snapshot?.life?.generation;\n if(!scope||typeof me?.cid!=='string'||!me.cid||!Number.isSafeInteger(generation)||!j||j.scope!==scope||\n   j.id!==trip.journey||j.vehicle!==drivingRegistered||!Number.isFinite(j.last)||!Array.isArray(j.paid))return null;\n return {scope,cid:me.cid,generation,vehicle:j.vehicle,id:j.id,x:j.x,y:j.y,to:j.to,expressId:j.expressId??null,\n  at:trip.at,side:trip.side,last:j.last,paid:[...j.paid],etc:j.etc,op,extra:{...extra}};\n}\nfunction highwayReceiptJourney(snapshot,claim){\n const me=snapshot?.me,j=me?.highwayJourney;\n if(!claim||snapshot?.visualReturnScope!==claim.scope||me?.cid!==claim.cid||(me?.generation??snapshot?.life?.generation)!==claim.generation||\n  !j||j.scope!==claim.scope||j.vehicle!==claim.vehicle||j.id!==claim.id||\n  j.x!==claim.x||j.y!==claim.y||j.to!==claim.to||(j.expressId??null)!==claim.expressId||\n  !Array.isArray(j.paid)||!Number.isFinite(j.last))return null;\n return j\n}\nfunction applyHighwayReceipt(trip,journey,extra={}){\n trip.lastCheckpoint=performance.now();trip.etc=journey.etc;\n for(const g of trip.gates)if(journey.paid.includes(g.id))g.paid=true;\n if(trip.waitingGate?.paid){const gate=trip.waitingGate;trip.receipt={gate,method:extra.method||'已缴费'};delete trip.waitingGate;delete trip.failedGate;\n  if(extra.method==='ETC'&&trip.resumeCruise)trip.cruise=true;\n  delete trip.resumeCruise;refreshToll(null)}\n}\nfunction holdHighwayReceipt(trip,claim,error){\n if(trip!==roadTrip)return;\n trip.commandHold={claim};trip.speed=0;trip.cruise=false;throttle=0;\n refreshToll(trip);tell(error||'正式道路操作结果未核实。已暂停车辆，请只读核对原行程。');\n}\nasync function readHighwayReceipt(trip){\n if(roadPosting||trip!==roadTrip||!trip?.commandHold)return false;\n const hold=trip.commandHold,claim=hold.claim;\n if(!claim||claim.scope!==society?.visualReturnScope()||claim.vehicle!==drivingRegistered||society.sessionRejected()){\n  tell('当前角色或车辆的原行程尚未核实。未重复提交，请重新连接。');return false\n }\n roadPosting=true;\n try{\n  const fresh=await society.refreshResidents();\n  if(trip!==roadTrip||trip.commandHold!==hold||claim.scope!==society.visualReturnScope()||claim.vehicle!==drivingRegistered||society.sessionRejected())return false;\n  const j=highwayReceiptJourney(fresh,claim);\n  if(claim.op==='finish'||claim.op==='abort'){\n   tell(j?'原正式行程仍存在，但结束结果尚未核实，车辆继续暂停。':'没有可核实的原结束回执和落地位置，车辆继续暂停，未重复提交。');return false\n  }\n  const samePoint=j&&j.at===claim.at&&j.side===claim.side;\n  const confirmed=samePoint&&(\n   claim.op==='checkpoint'&&j.last>claim.last&&claim.paid.every(id=>j.paid.includes(id))||\n   claim.op==='toll'&&j.last>claim.last&&!claim.paid.includes(claim.extra.gate)&&j.paid.includes(claim.extra.gate)&&claim.paid.every(id=>j.paid.includes(id))||\n   claim.op==='etc'&&typeof claim.extra.etc==='boolean'&&claim.etc!==claim.extra.etc&&j.etc===claim.extra.etc);\n  if(!confirmed){tell('原正式道路记录尚未确认此次操作，车辆继续暂停，未重复提交。');return false}\n  delete trip.commandHold;\n  if(claim.op==='toll')delete trip.etcFailed;\n  applyHighwayReceipt(trip,j,claim.extra);trip.speed=0;trip.cruise=false;refreshToll(trip);\n  tell('已核对原正式道路记录，可以继续驾驶。');return true\n }catch{tell('正式道路记录暂不可读，车辆继续暂停，未重复提交。');return false}\n finally{roadPosting=false}\n}\nasync function syncHighway(trip,op='checkpoint',extra={}){\n if(roadPosting||trip!==roadTrip||!trip.official||trip.commandHold)return false;\n const claim=highwayCommandClaim(trip,op,extra);\n if(!claim){holdHighwayReceipt(trip,null,'当前正式道路角色、车辆及原行程未核实；未提交操作。');return false}\n roadPosting=true;\n try{\n  await online.refresh();\n  const response=await society.compete({type:'highwayJourney',op,vehicle:drivingRegistered,journey:trip.journey,at:trip.at,side:trip.side,...extra});\n  if(!response?.me){\n   if(response?.commandOutcome==='rejected'&&['toll','etc','finish','abort'].includes(op)){\n    if(op==='finish'||op==='abort')trip.terminalRefusal={at:trip.at,op};\n    trip.speed=0;trip.cruise=false;throttle=0;tell(response.error||'正式道路操作未获准。');return false\n   }\n   holdHighwayReceipt(trip,claim,response?.error);return false\n  }\n  if(trip!==roadTrip)return false;\n  if(claim.scope!==society.visualReturnScope()||claim.vehicle!==drivingRegistered||society.sessionRejected()||\n   response.me.cid!==claim.cid||(response.me.generation??response.life?.generation)!==claim.generation||\n   (response.visualReturnScope!=null&&response.visualReturnScope!==claim.scope)){\n   holdHighwayReceipt(trip,claim);return false\n  }\n  const journey=response.me.highwayJourney;\n  if(op==='finish'||op==='abort'){\n   if(journey){holdHighwayReceipt(trip,claim);return false}\n   roadPosting=false;leaveRoad();tell(op==='finish'?'驶入'+cityNames[trip.destination]+'，请沿街道停车。':'已退出城际道路，车辆仍由你驾驶。');return true\n  }\n  const acknowledged=highwayReceiptJourney({...response,visualReturnScope:response.visualReturnScope??claim.scope},claim);\n  if(!acknowledged||acknowledged.last<claim.last||!claim.paid.every(id=>acknowledged.paid.includes(id))||\n   (op==='checkpoint'||op==='toll')&&(acknowledged.at!==claim.at||acknowledged.side!==claim.side)||\n   op==='toll'&&!acknowledged.paid.includes(extra.gate)||op==='etc'&&acknowledged.etc!==extra.etc){holdHighwayReceipt(trip,claim);return false}\n  applyHighwayReceipt(trip,acknowledged,extra);return true\n }catch{holdHighwayReceipt(trip,claim);return false}\n finally{roadPosting=false}\n}\nfunction activateHighway(route,finish=null){\n const destination=route.destination;"
+    ]
+  ],
+  "legacySociety": [
+    [
+      "// A malformed/redirected edge response is not a gameplay restriction.",
+      "// Existing highway business denials from the original pre-write owner.\nconst highwayRejectedReasons=new Set([\n '请先核对正式车辆及当前角色','请驾驶实际车辆到现场，等待位置同步','已有城际行程，请先恢复',\n '无效城际路线','没有有效道路','当前车型没有核实道路尺寸','请到已核实的真实高速入口',\n '当前车辆没有此已核实行程','行程道路已变化','ETC状态无效','实际车辆不在本次道路位置',\n '道路位置不连续，不能瞬移通行','尚未缴纳当前收费站，不能通过','请驶到当前未缴费收费口并完成同步',\n '请人工停车或ETC低速通过','请退回实际入口、停车后退出','尚未抵达真实道路终点',\n '请检查银行开户、冻结状态和存款余额','正式高速收费尚未获准','世界时钟已暂停'\n]);\nfunction highwayCommandDefiniteRejection(command,response,result){\n return command?.type==='highwayJourney'&&response?.status===409&&response.redirected!==true&&\n  responseFormat(response)==='JSON'&&typeof result?.error==='string'&&highwayRejectedReasons.has(result.error)\n}\nfunction highwayCommandAckFormat(command,response){\n return command?.type!=='highwayJourney'||response?.redirected!==true&&responseFormat(response)==='JSON'\n}\nfunction highwayCommandFailure(command,error,rejected=false){\n return command?.type==='highwayJourney'?{error,commandOutcome:rejected?'rejected':'unconfirmed'}:{error}\n}\n// A malformed/redirected edge response is not a gameplay restriction."
+    ],
+    [
+      "  let admissionReceived=false,effortClockAccepted=false,responseDecoded=false;\n  const issuedGearEpoch=ownerLease.epoch();",
+      "  let admissionReceived=false,effortClockAccepted=false,responseDecoded=false,highwayRejected=false;\n  const issuedGearEpoch=ownerLease.epoch();"
+    ],
+    [
+      "   const result=await readSocietyResponse(res,Boolean(command));responseDecoded=true;\n   if(!command){boardingIssue=departureIssue(res.status,result);admissionReceived=true}",
+      "   const result=await readSocietyResponse(res,Boolean(command));responseDecoded=true;\n   if(!highwayCommandAckFormat(command,res))throw Error('正式道路响应结果未核实。'+pendingCommandWarning);\n   if(!command){boardingIssue=departureIssue(res.status,result);admissionReceived=true}"
+    ],
+    [
+      "   if(!res.ok){if(command&&!heartbeat&&res.status<500)pending=null;throw Error(result.error||'连接失败')}",
+      "   if(!res.ok){if(command&&!heartbeat&&res.status<500)pending=null;highwayRejected=highwayCommandDefiniteRejection(command,res,result);throw Error(result.error||'连接失败')}"
+    ],
+    [
+      "   notice.textContent=uncertain&&!message.includes(pendingCommandWarning)?message+' '+pendingCommandWarning:message\n   return {error:notice.textContent}",
+      "   notice.textContent=uncertain&&!message.includes(pendingCommandWarning)?message+' '+pendingCommandWarning:message\n   return highwayCommandFailure(command,notice.textContent,highwayRejected)"
+    ]
+  ],
+  "originalOwnerSourceBlobs": {
+    "development/society/highway-authority.mjs": "8eac6d0efb6d57b6c96eec714a99270a45dac735",
+    "development/society/worker.mjs": "8b30476490bd182a1beeb0d6dedcc8735bbac60e",
+    "development/society/model.mjs": "28e376ed7a460ef3ca259c0c02146715bfb0a6c5",
+    "development/society/preview.mjs": "88ccc1957c822e7d14ce4028530b6dbd4ac49cf5",
+    "development/society/highway-authority.test.mjs": "1b1c5ba6f8853520db5e427168476fd018e87dd1"
+  },
+  "gitBase": "5f57255ef6ef2f22438bc2e2a75384caba2bd4a1"
+}

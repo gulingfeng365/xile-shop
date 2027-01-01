@@ -143,6 +143,9 @@ test('the existing main view consumes a read-only scene cue and never triggers a
 });
 
 test('the fullscreen perspective consumes the same event without allocating a simulation or enabling input',t=>{
+ const originalPath=globalThis.Path2D;
+ globalThis.Path2D??=class {};
+ t.after(()=>{if(originalPath===undefined)delete globalThis.Path2D;else globalThis.Path2D=originalPath});
  const original=globalThis.devicePixelRatio;
  Object.defineProperty(globalThis,'devicePixelRatio',{value:1,configurable:true});
  t.after(()=>{if(original===undefined)delete globalThis.devicePixelRatio;else

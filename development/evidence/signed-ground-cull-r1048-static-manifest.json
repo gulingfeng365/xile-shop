@@ -1,0 +1,207 @@
+{
+  "base": "cc5a24c05846de8e913676f82e668c1a3e733c11",
+  "actualVersion": "R1048",
+  "mapRevision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+  "mapManifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+  "files": {
+    "site/city2d-perspective.js": {
+      "oldGitBlob": "c0dff9538a8740d51d7c0252e9735a349021fb3a",
+      "newGitBlob": "fbf5e62a9be2f0d27c54c8b08bdc3880972ec92a",
+      "oldActualRawSHA256": "045887cbb8cd95869b9303f89043ac9c09faf20ea30feea9a68fa7e86719ac54",
+      "newActualRawSHA256": "66e7db01a6ac72ede540ff961b9f78bfde57a368430da3bc610ae7b33d1faf28",
+      "hunks": [
+        [
+          "    const {segments,blocks,bounds:[left,top,w,h]}=tile.rebuild;\n    const patch=([x,y,width,depth],colour,z)=>{",
+          "    const {segments,blocks,bounds:[left,top,w,h]}=tile.rebuild;\n    // Every ordinary measured ground polygon below (including apron,\n    // lanes, parcels, bays, arrows, crossings and water) is clipped to\n    // these exact signed bounds. The existing per-face rejection planes\n    // are linear in ground coordinates. Reject a whole set only when ALL\n    // four bounds corners are strictly outside the SAME original plane.\n    // A bridge-bank may extend beyond bounds, so keep its original path.\n    if([left,top,w,h].every(Number.isFinite)&&w>0&&h>0&&\n       !(tile.boxes??[]).some(q=>q[4]==='bridge-bank')){\n     const camera=[[left,top],[left+w,top],[left+w,top+h],[left,top+h]].map(p=>view(...p,0)),eps=1e-6;\n     if(camera.every(p=>p[2]<near-eps)||camera.every(p=>p[2]>1100+eps)||\n       camera.every(p=>p[0]>(p[2]+8)*1.2+eps)||\n       camera.every(p=>p[0]<-(p[2]+8)*1.2-eps))return;\n    }\n    const patch=([x,y,width,depth],colour,z)=>{"
+        ]
+      ],
+      "forwardReverseExact": true
+    }
+  },
+  "evidence": {
+    "test": "tools/perspective-signed-ground-cull.test.mjs",
+    "actualLocal": "CITY_NATIONAL=1 node --test perspective-signed-ground-cull.test.mjs; 2/2 no skips, actual 32 complete RGBA A/B. Existing original renderer reconstructed from the exact single inverse hunk in memory, no different source except this ground branch.",
+    "cases": [
+      [
+        "core-large",
+        [
+          7836696,
+          8346122
+        ]
+      ],
+      [
+        "merged-walk-h",
+        [
+          8113140,
+          8514124
+        ]
+      ],
+      [
+        "merged-walk-v",
+        [
+          8112456,
+          8514680
+        ]
+      ],
+      [
+        "signed-bridge",
+        [
+          8031240,
+          8324204
+        ]
+      ],
+      [
+        "satellite-large",
+        [
+          7521836,
+          8179300
+        ]
+      ],
+      [
+        "dispersed-large",
+        [
+          7887174,
+          8097948
+        ]
+      ]
+    ],
+    "cameraCases": {
+      "cardinal": 24,
+      "diagonal": 8,
+      "phone": [
+        390,
+        844,
+        1.5
+      ],
+      "desktop": [
+        800,
+        600,
+        1
+      ],
+      "dayNight": true,
+      "allOriginalLawful": true,
+      "fullRGBAEqual": 32,
+      "changedPixels": 0,
+      "measuredGroundSkipSets": 102,
+      "bridgeBankProtectedSets": 18
+    },
+    "math": "All measured ground polygons are clipped to signed bounds. Horizontal/depth coordinates of view are affine, independent of height; four bounds corners outside the same strict plane imply entire original clipped polygon outside that plane. Same original near/far/side predicates plus epsilon, no expansion, no removal of intersecting bounds. Exclude every tile with any original bridge-bank because its 3D object could extend beyond ground bounds. No mutation or new geometry.",
+    "performance": {
+      "method": "Actual NAPI Canvas 390×844 DPR1.5, shared test executor. Four fixed real camera scenes, 40 alternating A/B frames per scene; warmup first8 discarded, timestamps 100+100*k ms (no cadence skip), p+[4*sin(k/6),4*cos(k/6)] original lawful. Same fixture/cache and exact source before/after. Full-frame process.cpuUsage and monotonic wall, test process taskset CPU8. Separate actual source test copies instrument only measured streetGround try/finally with process.cpuUsage and performance.now, taskset CPU7, same real cameras. No instrumentation shipped. 32 paired/scene, timing in milliseconds.",
+      "wholeFrame": [
+        {
+          "scene": "core-large",
+          "p": [
+            7836696,
+            8346122
+          ],
+          "h": 1.5707963267948966,
+          "oldCpuMedian": 29.598,
+          "newCpuMedian": 31.689,
+          "cpuPairedMedian": -0.49,
+          "cpuOldP95": 450.312,
+          "cpuNewP95": 253.471,
+          "wins": 16
+        },
+        {
+          "scene": "merged-walk-h",
+          "p": [
+            8113140,
+            8514124
+          ],
+          "h": -1.5707963267948966,
+          "oldCpuMedian": 6.569,
+          "newCpuMedian": 5.783,
+          "cpuPairedMedian": -0.743,
+          "cpuOldP95": 17.083,
+          "cpuNewP95": 18.806,
+          "wins": 20
+        },
+        {
+          "scene": "satellite-large",
+          "p": [
+            7521836,
+            8179300
+          ],
+          "h": -1.5707963267948966,
+          "oldCpuMedian": 12.406,
+          "newCpuMedian": 12.732,
+          "cpuPairedMedian": -0.653,
+          "cpuOldP95": 53.853,
+          "cpuNewP95": 30.679,
+          "wins": 16
+        },
+        {
+          "scene": "dispersed-large",
+          "p": [
+            7887174,
+            8097948
+          ],
+          "h": -1.5707963267948966,
+          "oldCpuMedian": 8.466,
+          "newCpuMedian": 7.388,
+          "cpuPairedMedian": -0.308,
+          "cpuOldP95": 68.456,
+          "cpuNewP95": 52.487,
+          "wins": 18
+        }
+      ],
+      "measuredGroundOnly": [
+        {
+          "scene": "core-large",
+          "oldCpuMedian": 11.222,
+          "newCpuMedian": 11.736,
+          "cpuPairedMedian": -3.43,
+          "cpuOldP95": 229.245,
+          "cpuNewP95": 95.221,
+          "wins": 22,
+          "oldWallMed": 12.716492,
+          "newWallMed": 9.428702
+        },
+        {
+          "scene": "merged-walk-h",
+          "oldCpuMedian": 9.525,
+          "newCpuMedian": 5.591,
+          "cpuPairedMedian": -4.054,
+          "cpuOldP95": 64.209,
+          "cpuNewP95": 30.52,
+          "wins": 24,
+          "oldWallMed": 11.018633,
+          "newWallMed": 6.49543
+        },
+        {
+          "scene": "satellite-large",
+          "oldCpuMedian": 5.783,
+          "newCpuMedian": 4.593,
+          "cpuPairedMedian": -0.891,
+          "cpuOldP95": 42.72,
+          "cpuNewP95": 48.16,
+          "wins": 24,
+          "oldWallMed": 5.858281,
+          "newWallMed": 4.662656
+        },
+        {
+          "scene": "dispersed-large",
+          "oldCpuMedian": 2.476,
+          "newCpuMedian": 1.424,
+          "cpuPairedMedian": -0.917,
+          "cpuOldP95": 8.902,
+          "cpuNewP95": 5.834,
+          "wins": 24,
+          "oldWallMed": 2.644293,
+          "newWallMed": 1.389021
+        }
+      ],
+      "hotspotWins": [
+        94,
+        128
+      ],
+      "wholeFrameWins": [
+        70,
+        128
+      ],
+      "note": "Stable local paired measured-ground CPU medians improve all four scenes (94/128). Whole frame much smaller and mixed nonpaired medians/tails; high concurrent noise. No sitewide FPS, real device speed, startup or server CPU claim."
+    },
+    "bounds": "Pure ground drawing only. No map data, map pin, ground geometry, read bounds, collision, building/vehicle/pedestrian, bridge-bank, real path, rendering other visual actors, authority, state, assets or permission change. No production website gameplay acceptance or deployment by branch."
+  }
+}

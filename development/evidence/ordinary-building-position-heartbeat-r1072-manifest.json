@@ -1,0 +1,76 @@
+{
+  "baselineGit": "21c2b5334de9936886286a08b76e30547c333cf8",
+  "integratedSource": "aa6ac0774f851bdcdede3b36da4aaa843a18f27e",
+  "dependency": 2038,
+  "runtimePath": "world63-map296-runtime.mjs",
+  "old": "31ebabf3646f8bfc22de182782c754bf5855078fc7a2129c7f4aed82d3b9e333",
+  "new": "0133f68089736456fbb5e7570bf9730187badf038c8a17ea6829f6391339d971",
+  "counts": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "inverse": true,
+  "oldBytes": 2182849,
+  "newBytes": 2183783,
+  "changes": [
+    {
+      "before": "let ordinaryMove=A===\"pose\"&&l?.action===\"move\"&&!y&&!e0&&!P&&!S?.occupied&&!S?.rights?.vehicle&&!E&&!d.canCheckPark&&!S?.legacy?.active&&!S?.legacy?.unclaimedArrival;",
+      "after": "let ordinaryPosition=A===\"pose\"&&!y&&!e0&&!P&&!S?.occupied&&!S?.rights?.vehicle&&!E&&!d.canCheckPark&&!S?.legacy?.active&&!S?.legacy?.unclaimedArrival,ordinaryMove=ordinaryPosition&&l?.action===\"move\";"
+    },
+    {
+      "before": "&&Y.scene===g.ground.pose.scene,_xileLandingAcceptedR1068=await d.finish({context:c,scope:u,subject:f,version:p,tick:h,record:$,arrival:C,ordinaryFoot});",
+      "after": "&&Y.scene===g.ground.pose.scene,ordinaryBuilding=ordinaryPosition&&!!c.buildingStep&&C===null&&v?.ok===!0&&Number.isSafeInteger(l.seq)&&l.seq===g.ground.pose.seq&&Y.seq===l.seq+1,_xileLandingAcceptedR1068=await d.finish({context:c,scope:u,subject:f,version:p,tick:h,record:$,arrival:C,ordinaryFoot,ordinaryBuilding});"
+    },
+    {
+      "before": "{ordinaryFootCandidate:!0}:{},...[\"link\",\"air\",\"crowd\"].includes(f)",
+      "after": "{ordinaryFootCandidate:!0}:{},...h&&f===\"pose\"&&[\"enter\",\"exit\",\"level\"].includes(m?.action)?{buildingStep:tr({kind:m.action,door:m.door,level:m.level})}:{},...[\"link\",\"air\",\"crowd\"].includes(f)"
+    },
+    {
+      "before": "let ordinaryIntent=p.action===\"pose\"&&p.ordinaryFootCandidate===!0,[D,k]",
+      "after": "let building=p.action===\"pose\"?p.buildingStep:null,ordinaryIntent=p.action===\"pose\"&&(p.ordinaryFootCandidate===!0||[\"enter\",\"exit\",\"level\"].includes(building?.kind)),[D,k]"
+    },
+    {
+      "before": "let U=e0?.attach(W),stableStep=ordinaryIntent&&N.ordinaryFoot===!0&&F&&!E?.migrate",
+      "after": "let U=e0?.attach(W),from=F?.ground?.pose,to=W.ground?.pose,validBuilding=N.ordinaryBuilding===!0&&from&&to&&(building?.kind===\"enter\"&&from.scene===\"street\"&&to.scene===\"indoor\"&&to.door===building.door&&to.level===1||building?.kind===\"exit\"&&from.scene===\"indoor\"&&from.level===1&&to.scene===\"street\"&&from.district===to.district||building?.kind===\"level\"&&from.scene===\"indoor\"&&to.scene===\"indoor\"&&from.door===to.door&&from.district===to.district&&from.level!==to.level&&to.level===building.level),stableStep=ordinaryIntent&&F&&!E?.migrate"
+    },
+    {
+      "before": "&&W.ground.pose.scene===F.ground.pose.scene&&typeof D.ordinaryBodyFence",
+      "after": "&&(N.ordinaryFoot===!0&&p.ordinaryFootCandidate===!0&&to.scene===from.scene||validBuilding)&&typeof D.ordinaryBodyFence"
+    }
+  ],
+  "source": [
+    {
+      "path": "development/map-versioning/rebuild/owner-scene.mjs",
+      "oldBlob": "694c54efe3643b48e311fb883eebd7a087b95277",
+      "newBlob": "c42beb7e6ff2ddb3f0afd773002f0be76aad1dc2"
+    },
+    {
+      "path": "development/map-versioning/rebuild/official/actor.mjs",
+      "oldBlob": "4f0eec50a24143385a402b75204d8f5acb86ca8a",
+      "newBlob": "0e078cb479e71dc47f7ba56d47010db298f0773a"
+    },
+    {
+      "path": "development/map-versioning/rebuild/official/ordinary-work-heartbeat-cas.test.mjs",
+      "oldBlob": "7f4a0350e8dc90f5464479f23a5050ae96bbf77d",
+      "newBlob": "58d1e1228d06d92054aa3a05617f8c82643bf3b0"
+    }
+  ],
+  "tests": {
+    "signedMap": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "command": "CITY_NATIONAL=1 node --test development/map-versioning/rebuild/official/ordinary-work-heartbeat-cas.test.mjs development/map-versioning/rebuild/official/ordinary-final-ack-cas-r1068.test.mjs",
+    "localPassed": 19,
+    "failed": 0,
+    "walking": 5,
+    "transit": 8,
+    "building": 6,
+    "outcomes": [
+      "shop enter, bakery exit, real bakery stairs level 1→2; each one CAS and refreshed owner pose/seq identical after three real work pulses",
+      "changed role/generation, transport, another page's newer head, shift ending, unknown commit before and after write, actual lease expiry, remote door, stale seq and using stairs from the wrong place remain protected"
+    ]
+  },
+  "scope": "Ordinary on-foot previously persisted map owner only. Original pose.move still checks signed ground, distance, target door, stair landing and unit access before this CAS. No building automatic replay; no new game eligibility, schemas, migration, permission, or user data changes. Private witness never sent to clients. No change to ordinary walking, transport, or formal account actions. No production acceptance claimed."
+}

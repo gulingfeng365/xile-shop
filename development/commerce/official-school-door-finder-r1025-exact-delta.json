@@ -1,0 +1,67 @@
+{
+  "base": "R1025",
+  "parent": "9f841893f7428b872dc75ac3cac19fdaee97c398",
+  "note": "Original catalogue schools only; 18 actual moved YX doors. Public school navigation/read-only current role school choice. No formal enrollment, fee, attendance, qualification or owner change. Live city/school static may differ from Git; apply unique original anchors exactly once and reverse to actual old SHA.",
+  "files": [
+    {
+      "path": "site/city2d.js",
+      "oldSha256": "83fa53f9152b6eed26725501cbde2f293c1e80316669b1f405265921618695ac",
+      "newSha256": "68ca8aa5a6c9c481a315b79e1666ce186246405e2053691d460d3793a0874a55",
+      "liveOldSha256": "e8ae5bbde0064ac578aa619bb52fe0d6c6fac3249f8c4b5f28f7c4a3bb756d8d",
+      "hunks": [
+        {
+          "old": "store-counter-offer-v1-registered-release-ground-v1",
+          "new": "store-counter-offer-v1-school-door-finder-v1-registered-release-ground-v1"
+        },
+        {
+          "old": " const door=target?.door??target?.id;\n if(target?.kind!=='rented-apartment'&&typeof door==='string'&&/^(district|front)-[0-9]+-[0-9]+$/.test(door)&&rebuilt?.measuredKey('door:'+door)){\n  openDestinationFinder(null,door,driving);return true;\n",
+          "new": " const door=target?.door??target?.id;\n // Education uses the original school's road-* building ID. Require the\n // complete existing school catalogue identity, never a generic road ID.\n const school=Number.isSafeInteger(target?.index)&&schools[target.index];\n const schoolDoor=school&&school.id===door&&['id','name','city','stage','grade','i','j','index'].every(k=>school[k]===target[k]);\n if(target?.kind!=='rented-apartment'&&typeof door==='string'&&(/^(district|front)-[0-9]+-[0-9]+$/.test(door)||schoolDoor)&&rebuilt?.measuredKey('door:'+door)){\n  openDestinationFinder(null,door,driving);return true;\n"
+        }
+      ]
+    },
+    {
+      "path": "site/city2d-society.js",
+      "oldSha256": "04e1f4e26c14fab8ebdd04af8c85f9a2a14e6c9d15dd0415bb9ac46d87d56c12",
+      "newSha256": "f6ed5fc8c6b0f89781821f8aed9c07180f0c5396fd6cd4f684239343db7cf06b",
+      "liveOldSha256": "04e1f4e26c14fab8ebdd04af8c85f9a2a14e6c9d15dd0415bb9ac46d87d56c12",
+      "hunks": [
+        {
+          "old": "import {organization,requirements,schoolPanel} from './city2d-schools.js?v=w63owner2-r149-pr71';",
+          "new": "import {organization,requirements,schoolPanel,schools} from './city2d-schools.js?v=w63owner2-r149-pr71-school-door-finder-v1';"
+        },
+        {
+          "old": " return Array.isArray(f.sites)&&f.sites.some(n=>Number.isSafeInteger(n)&&n>=0&&frontage(intent.city,n).id===intent.door);\n}\n",
+          "new": " return Array.isArray(f.sites)&&f.sites.some(n=>Number.isSafeInteger(n)&&n>=0&&frontage(intent.city,n).id===intent.door);\n}\n// Only read-only navigation to a catalogue school. A current enrolled\n// student's actual school and the original public admissions selection\n// are different cases; neither is attendance or a new school entitlement.\nexport function currentSchoolVisit(snapshot,person,city,target,enrolled){\n if(snapshot?.preview!==false||!snapshot.me||!['self','child'].includes(person)||\n    !Number.isSafeInteger(city)||!towns[city]||!Number.isSafeInteger(target?.index))return false;\n const q=schools[target.index];\n if(!q||!['id','name','city','stage','grade','i','j','index'].every(k=>q[k]===target[k]))return false;\n const student=snapshot.me.students?.[person];\n if(enrolled===true)return !!student&&!student.finished&&student.school===q.index;\n if(enrolled!==false||q.city!==city||student?.question)return false;\n if(!student)return q.stage===0;\n const previous=schools[student.school];\n return !!previous&&previous.stage<5&&q.stage===previous.stage+1;\n}\n"
+        },
+        {
+          "old": "  if(tab===12)return associationPanel({body,card,el,button,city,data,dialog,travel,sync,refresh:()=>show(12),page:associationPage,follow});\n  if(tab===11)return schoolPanel({el,body,button,action,card,data,city,travel,dialog,show,person:studentId,setPerson:id=>studentId=id});\n  if(tab===1&&me.exam){\n",
+          "new": "  if(tab===12)return associationPanel({body,card,el,button,city,data,dialog,travel,sync,refresh:()=>show(12),page:associationPage,follow});\n  if(tab===11){\n   const formal=world63OwnerPlay&&data.preview===false,role=volunteerScope(),openingStudent=studentId,openingCity=city;\n   const travelSchool=(target,enrolled,control)=>{\n    if(formal&&(!control?.isConnected||!body.contains(control)||tab!==11||studentId!==openingStudent||city!==openingCity||\n       !cityShopRoleCurrent(role)||visualReturnPending||sceneWakePending||sceneAsleep||\n       !currentSchoolVisit(data,openingStudent,openingCity,target,enrolled))){\n     notice.textContent='当前学籍、学校选择或角色已变化，请重新查看学校。';return false\n    }\n    dialog.close();travel(target);return true\n   };\n   return schoolPanel({el,body,button,action,card,data,city,travel,travelSchool,dialog,show,person:studentId,setPerson:id=>studentId=id})\n  }\n  if(tab===1&&me.exam){\n"
+        }
+      ]
+    },
+    {
+      "path": "site/city2d-schools.js",
+      "oldSha256": "e35385c22eaecc977997023b28953a9b747e23864aba0242fb58ec015a7aca9e",
+      "newSha256": "bc6fb3dc4fbb3fa96e8301904cf5d1da4b330ff9b4546a137ba32483161099fb",
+      "liveOldSha256": "e7b77e9a6ec4e7a32255ed06a59ba86a296cf352bb3877662ff38790ea40d700",
+      "hunks": [
+        {
+          "old": "\nexport function schoolPanel({el,body,button,action,card,data,city,travel,dialog,show,person,setPerson}){\n const students=data.me.students||{},student=students[person];\n",
+          "new": "\nexport function schoolPanel({el,body,button,action,card,data,city,travel,travelSchool,dialog,show,person,setPerson}){\n const students=data.me.students||{},student=students[person];\n"
+        },
+        {
+          "old": " const doIt=(host,label,op,params={})=>action(host,label,'school',{op,person,...params});\n if(student){\n",
+          "new": " const doIt=(host,label,op,params={})=>action(host,label,'school',{op,person,...params});\n const visitSchool=(host,label,target,enrolled)=>{\n  const control=button(host,label,()=>{\n   if(typeof travelSchool==='function')return travelSchool(target,enrolled,control);\n   dialog.close();travel(target)\n  });\n  return control\n };\n if(student){\n"
+        },
+        {
+          "old": "  if(!student.finished){\n   button(r,'前往学校',()=>{dialog.close();travel(school)});\n   if(!student.graduated)el(r,'small',student.reading?'上次阅读 · 《'+student.reading.title+'》':'学校三楼图书馆每天可做一篇笔记，本校阅读另加 2 点掌握度。');\n",
+          "new": "  if(!student.finished){\n   visitSchool(r,'前往学校',school,true);\n   if(!student.graduated)el(r,'small',student.reading?'上次阅读 · 《'+student.reading.title+'》':'学校三楼图书馆每天可做一篇笔记，本校阅读另加 2 点掌握度。');\n"
+        },
+        {
+          "old": "  if(q.track!=null)el(r,'p',tracks[q.track].name+' · '+tracks[q.track].subjects.map(n=>subjects[n]).join('、'));\n  button(r,'查看校址',()=>{dialog.close();travel(q)});\n  doIt(r,stage?'报考'+stages[stage]:'登记入学',stage?'exam':'enroll',{target:q.index})\n",
+          "new": "  if(q.track!=null)el(r,'p',tracks[q.track].name+' · '+tracks[q.track].subjects.map(n=>subjects[n]).join('、'));\n  visitSchool(r,'查看校址',q,false);\n  doIt(r,stage?'报考'+stages[stage]:'登记入学',stage?'exam':'enroll',{target:q.index})\n"
+        }
+      ]
+    }
+  ]
+}

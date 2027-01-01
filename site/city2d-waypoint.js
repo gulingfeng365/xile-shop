@@ -1,5 +1,10 @@
-import {rotate} from './city2d-orbit.js?v=w63owner2-r340-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215';
 import {groundPitch} from './city2d-projection.js';
+
+// Same pure basis as orbit.rotate; do not load the full painter for a cue.
+function rotate(x,y,a){
+ const c=Math.cos(a),s=Math.sin(a);
+ return [x*c-y*s,x*s+y*c].map(n=>Math.abs(n)<1e-9?0:n)
+}
 
 const labels=['右','右下','下','左下','左','左上','上','右上'];
 const arrows=Array.from('→↘↓↙←↖↑↗');

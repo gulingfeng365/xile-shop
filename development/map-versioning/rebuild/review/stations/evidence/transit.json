@@ -1,0 +1,32 @@
+{
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "summary": {
+    "stations": 21019,
+    "lines": 20654,
+    "terminals": 30,
+    "maxDoorShiftM": 0,
+    "maxHallOffsetM": 2758.4513066413033,
+    "metroDoors": 3340,
+    "tramDoors": 1386,
+    "relocatedBypassDoors": 62,
+    "railDirections": 22,
+    "charterDirections": 380,
+    "liveTrips": null,
+    "operatingSeats": null,
+    "walkingTransferM": 52.94951204352364,
+    "regional": {
+      "groups": 1808,
+      "registeredRoutes": 12350,
+      "sampledCities": 63,
+      "directions": 126
+    }
+  }
+}

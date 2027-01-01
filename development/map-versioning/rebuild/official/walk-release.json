@@ -1,0 +1,103 @@
+{
+  "format": "xl-map-official-receipt-v2",
+  "scope": "Walk receipt reconciliation and reconnect prompt",
+  "pr": 1651,
+  "source": "3a0f17f1f38448e06878f5f4189d81e5f80c4ae5",
+  "at": "2026-12-29T20:58:37.296104Z",
+  "official": "e677543a-55f6-4402-a6a2-182f18e0563f",
+  "rollBack": "24008dc2-1b9c-4e49-b136-3d97de570be9",
+  "deployment": "eb037c1f-5e83-45a8-8f4c-f78e4609a033",
+  "percentage": 100,
+  "coordinated": [
+    8199656845,
+    8199705494
+  ],
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "modules": 69,
+  "retainedTree": "f3060ae868a752abf8ce95edacf89a23532a8deeb6f2a06b39c80cdb147846a9",
+  "tree": "0cc0d1025208234fa72e2d6ac233290c045f3917446249caac20b9f08e8daf1b",
+  "total": 35367793,
+  "checks": {
+    "base": true,
+    "script": true,
+    "modules": true,
+    "full": true,
+    "runtime": true,
+    "release": true,
+    "handoff": true,
+    "wrapper": true,
+    "browser": true,
+    "top": true,
+    "bytes": true,
+    "active": true
+  },
+  "flags": {
+    "archive": true,
+    "oldOrNew": true,
+    "top": true,
+    "version": true,
+    "commit": true,
+    "reviewed": true,
+    "runtime": true,
+    "allBindings": true,
+    "mapBinding": true,
+    "workerFirst": true,
+    "handlers": true,
+    "firstParty": true,
+    "schema": true,
+    "zeroSchedules": true
+  },
+  "bindings": 91,
+  "static": {
+    "count": 390,
+    "digest": "3840fb9db2a6210552e36daaaba3094da55e8800c50df2e98dde21e5914b931e",
+    "issues": 0,
+    "totals": {
+      "scripts": 386,
+      "edges": 1323,
+      "dynamic": 27,
+      "strings": 0,
+      "absolutes": 1,
+      "unversioned": 0
+    }
+  },
+  "anonymous": {
+    "checks": 28,
+    "files": [
+      {
+        "file": "/city2d-rebuild-game.js",
+        "digest": "c540ecb13ad1dfdfb9178319492d8e95e5f6dfdeb28f191d2c376ed499d3fb79",
+        "bytes": 28217
+      },
+      {
+        "file": "/city2d-rebuild-session.js",
+        "digest": "4a430703cc26437028403ef04cbd991e1bc156f83c0e8d2c23418824a5410875",
+        "bytes": 16180
+      },
+      {
+        "file": "/city2d.js",
+        "digest": "3e82402cbbec2e9d0311fe59879430c640db831469cae07bdd0d6988ad648a72",
+        "bytes": 731370
+      }
+    ]
+  },
+  "signedInLive": true,
+  "publicTests": [
+    "official/movement.test.mjs 3 pass",
+    "fault01 full loopback, real map walk: dropped reply, GET confirmed exact seq, lost write/read, reconnect, cold start, errors=0",
+    "p19 identical runtime and original boundaries"
+  ],
+  "postedWalk": false,
+  "aggregateCountsBeforeFix": {
+    "http200": 21,
+    "http503": 2
+  }
+}

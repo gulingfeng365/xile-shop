@@ -1,0 +1,187 @@
+{
+  "format": "xl-map-official-receipt-v2",
+  "scope": "街名、门牌、商务与市政入口、通航屋顶、票价试算",
+  "pr": 1651,
+  "source": "c2c3f82bb1d1b8fecf652daf21726dfa30db5a30",
+  "at": "2026-12-29T17:07:55.218994Z",
+  "official": "c9e0fb64-d15f-48d6-ba3d-c7f596ad5ae6",
+  "rollBack": "cabd0776-1ac1-49d2-a705-3f3dedc68c1f",
+  "deployment": "f34000da-1f08-4df4-ae8b-3da9be34447b",
+  "percentage": 100,
+  "coordinated": [
+    8193339368,
+    8193411324
+  ],
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "modules": 69,
+  "retainedTree": "7ba37e885b2ce2a9122cbe73b15d77d99e81bd5236e8c270bb5cd9aebfe1ee00",
+  "tree": "fd62458dc99706ee06ac2f3c2664e9551a225ae18ecf357399883f989e6f1f0a",
+  "total": 34380626,
+  "checks": {
+    "base": true,
+    "script": true,
+    "modules": true,
+    "full": true,
+    "runtime": true,
+    "release": true,
+    "handoff": true,
+    "wrapper": true,
+    "browser": true,
+    "top": true,
+    "bytes": true,
+    "active": true
+  },
+  "flags": {
+    "oldOrNew": true,
+    "top": true,
+    "version": true,
+    "commit": true,
+    "reviewed": true,
+    "runtime": true,
+    "allBindings": true,
+    "mapBinding": true,
+    "workerFirst": true,
+    "handlers": true,
+    "firstParty": true,
+    "schema": true,
+    "zeroSchedules": true
+  },
+  "bindings": 89,
+  "static": {
+    "count": 320,
+    "digest": "2376fc5ec7f326ced654e4f49cd141e0238f95edc72147b87e3ec6d3180edf42",
+    "issues": 0,
+    "totals": {
+      "scripts": 317,
+      "edges": 994,
+      "dynamic": 27,
+      "strings": 0,
+      "absolutes": 1,
+      "unversioned": 0
+    }
+  },
+  "anonymous": {
+    "checks": 21,
+    "files": [
+      {
+        "file": "/city2d-orbit.js",
+        "digest": "f20b65c42031595ebd19ab4190baabe2702e5a4b63d285ffd11b5d4dd23beec1",
+        "bytes": 41378
+      },
+      {
+        "file": "/city2d-rebuild-access.js",
+        "digest": "06bc07b7d319a8fec48c5bbdb96d9f86502a4a764ad2c4e7928b141210fd9fb6",
+        "bytes": 11435
+      },
+      {
+        "file": "/city2d-rebuild-air-catalog.js",
+        "digest": "d2bf60fae332783ae015c5ba130c3cf9a659b29dfd4593a92b23bb3720159ae3",
+        "bytes": 43761
+      },
+      {
+        "file": "/city2d-rebuild-air-geometry.js",
+        "digest": "9e03a36f6734987a09b903ecb8cf20667b8218ef87440b534926e29554b3a3e4",
+        "bytes": 4980
+      },
+      {
+        "file": "/city2d-rebuild-air-roof.js",
+        "digest": "b9098bdb047c51a6011add29bc1ec0260628d9f2683f705febe9672ef8651ed3",
+        "bytes": 4493
+      },
+      {
+        "file": "/city2d-rebuild-air-sites.js",
+        "digest": "6e6d419fdb16918719735c14ddc4f7a1caef78229ae40153870b022f8ebce049",
+        "bytes": 1700
+      },
+      {
+        "file": "/city2d-rebuild-counter.js",
+        "digest": "e0fb18e8a1af486aaed2948223f9f94cdad1152284a9c0f5585c667dfd1d5da4",
+        "bytes": 13273
+      },
+      {
+        "file": "/city2d-rebuild-exterior.js",
+        "digest": "6617651de5d18194753873b952e26a80e9fcb0844bf3fbdd2d05455a74ecab66",
+        "bytes": 20617
+      },
+      {
+        "file": "/city2d-rebuild-fares.js",
+        "digest": "4175f1abd41e0aa12122009a17f2bc792598a13c262f379adb7e551f64919ba1",
+        "bytes": 3207
+      },
+      {
+        "file": "/city2d-rebuild-game.js",
+        "digest": "a815ce05bbde086ff218c73183206e3d49530be01489a916dbece0077aad1bd9",
+        "bytes": 24629
+      },
+      {
+        "file": "/city2d-rebuild-guide.js",
+        "digest": "ffaffd0798149bb165755cf92ecde92d5145ebdc4041869d78594652190a9599",
+        "bytes": 12230
+      },
+      {
+        "file": "/city2d-rebuild-place-centre-data.js",
+        "digest": "76e9fb1a1a951464b5d500b53f4960d9e47df8c55ced5e09e0a97447cbaa203c",
+        "bytes": 20033
+      },
+      {
+        "file": "/city2d-rebuild-place-centres.js",
+        "digest": "9cf5794e26bc8d13fc80589073c43a92c63db3cb75d67871b2bd8f2570cdb727",
+        "bytes": 2945
+      },
+      {
+        "file": "/city2d-rebuild-place-finder.js",
+        "digest": "d704a636534f54483605689af3fa79d2ce4d1fae3299223272ac21c78e54ef6a",
+        "bytes": 5575
+      },
+      {
+        "file": "/city2d-rebuild-place-roads.js",
+        "digest": "fc4ef62cb9bbd74a3e372942395d60377a9b1b880a53ebfd7c396573df799800",
+        "bytes": 11617
+      },
+      {
+        "file": "/city2d-rebuild-session.js",
+        "digest": "a91d166d772191beedadec51ae03d5f0e3c0c27909ffc52df3247f6ddbac1112",
+        "bytes": 11897
+      },
+      {
+        "file": "/city2d-rebuild.css",
+        "digest": "57ebb11482e24950353f575746e91574c2677d1df1c40febf336f40196a4d8e1",
+        "bytes": 14595
+      },
+      {
+        "file": "/city2d.js",
+        "digest": "4c0a8978360604a7bd6c987655eabe0e95553e07041889cfd4fdb7654633d5a0",
+        "bytes": 728221
+      }
+    ]
+  },
+  "signedInLive": false,
+  "isolated": {
+    "mobile": true,
+    "desktop": true,
+    "publicScriptsReplayed": 320,
+    "actions": [
+      "本街",
+      "旧门牌",
+      "商店",
+      "商务中心",
+      "出行",
+      "票价试算",
+      "政务",
+      "选举服务"
+    ]
+  },
+  "notes": [
+    "首次匿名检查有两个新文件短暂返回 404，复查 21 项和 18 份脚本均通过。",
+    "未登录官网角色，未扣费。"
+  ]
+}
+

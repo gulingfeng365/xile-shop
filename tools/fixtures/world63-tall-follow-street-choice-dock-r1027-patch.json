@@ -1,0 +1,39 @@
+{
+  "base": "02db6e8a1a42613a34093092965ae91ddf3bdb34",
+  "assets": [
+    {
+      "path": "/city2d-rebuild-game.js",
+      "oldSha256": "2a745342143b7574cfe9bf68ccf30159e4a87ad8a3586469c8037078ecfad218",
+      "newSha256": "87c10f23fcfa002bfa50922ceb646d6e4c5c8a75245f76c3d629db4ed9b10950",
+      "hunks": [
+        {
+          "before": "    const choiceDirections=choiceMain?.querySelector(':scope > .directions');\n    const shortStreetChoice=choiceWin?.matchMedia?.('(pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:412px) and (min-height:480px) and (max-height:620px)');\n    if(choiceDirections&&choiceFrame&&shortStreetChoice){\n      const place=choiceDoc.createComment('original street choice overlay');choices.before(place);\n",
+          "after": "    const choiceDirections=choiceMain?.querySelector(':scope > .directions');\n    const shortStreetChoice=choiceWin?.matchMedia?.('(pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:412px) and (min-height:480px) and (max-height:620px)');\n    const tallFollowChoice=choiceWin?.matchMedia?.('(pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:430px) and (min-height:621px)');\n    const followToolbar=viewport.querySelector(':scope > #walkingWith');\n    if(choiceDirections&&choiceFrame&&shortStreetChoice){\n      const place=choiceDoc.createComment('original street choice overlay');choices.before(place);\n"
+        },
+        {
+          "before": "      },true);\n      function locateStreetChoices(){\n        const dock=shortStreetChoice.matches&&viewport.dataset.mapScene==='street'&&\n          !choiceFrame.hasAttribute('data-map-presentation')&&!choiceDoc.fullscreenElement&&\n          !viewport.classList.contains('eye-level')&&!viewport.classList.contains('onHighway')&&!viewport.classList.contains('flying')&&\n",
+          "after": "      },true);\n      function locateStreetChoices(){\n        const dock=(shortStreetChoice.matches||tallFollowChoice?.matches&&followToolbar&&!followToolbar.hidden)&&viewport.dataset.mapScene==='street'&&\n          !choiceFrame.hasAttribute('data-map-presentation')&&!choiceDoc.fullscreenElement&&\n          !viewport.classList.contains('eye-level')&&!viewport.classList.contains('onHighway')&&!viewport.classList.contains('flying')&&\n"
+        },
+        {
+          "before": "      }\n      shortStreetChoice.addEventListener('change',locateStreetChoices);\n      choiceDoc.addEventListener('fullscreenchange',locateStreetChoices);\n      if(choiceWin.MutationObserver){\n",
+          "after": "      }\n      shortStreetChoice.addEventListener('change',locateStreetChoices);\n      tallFollowChoice?.addEventListener('change',locateStreetChoices);\n      choiceDoc.addEventListener('fullscreenchange',locateStreetChoices);\n      if(choiceWin.MutationObserver){\n"
+        },
+        {
+          "before": "        visibility.observe(viewport,{attributes:true,attributeFilter:['data-map-scene','class']});\n        visibility.observe(choiceFrame,{attributes:true,attributeFilter:['data-map-presentation']});\n        visibility.observe(canvas,{attributes:true,attributeFilter:['data-car','data-passenger']});\n        visibility.observe(choiceDoc.body,{attributes:true,attributeFilter:['class','data-world63-auth-readonly','data-world63-owner-play']});\n",
+          "after": "        visibility.observe(viewport,{attributes:true,attributeFilter:['data-map-scene','class']});\n        visibility.observe(choiceFrame,{attributes:true,attributeFilter:['data-map-presentation']});\n        if(followToolbar)visibility.observe(followToolbar,{attributes:true,attributeFilter:['hidden']});\n        visibility.observe(canvas,{attributes:true,attributeFilter:['data-car','data-passenger']});\n        visibility.observe(choiceDoc.body,{attributes:true,attributeFilter:['class','data-world63-auth-readonly','data-world63-owner-play']});\n"
+        }
+      ]
+    },
+    {
+      "path": "/city2d-rebuild.css",
+      "oldSha256": "428249b77af2a17c1650d1d9ea1fd4c51298377538f1df489615d198a880a136",
+      "newSha256": "c9aa8af0ac9f180742583d6a8cddc80fb8fd84ea02415280e74d9ee638ee9ef4",
+      "hunks": [
+        {
+          "before": "   layout, the signed choices and existing city actions share one\n   horizontal 44px toolbar, never the steering/route/task touch HUD. */\n@media (pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:412px) and (min-height:480px) and (max-height:620px){\n body[data-world63-owner-play]:not([data-world63-auth-readonly]) .frame:not([data-map-presentation]) > main > .directions[data-street-choice-dock]:has(> #xlMapChoices:not([hidden])){\n  display:flex;flex-wrap:nowrap;align-items:center;height:44px;min-height:44px;max-height:44px;\n",
+          "after": "   layout, the signed choices and existing city actions share one\n   horizontal 44px toolbar, never the steering/route/task touch HUD. */\n@media (pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:412px) and (min-height:480px) and (max-height:620px),\n       (pointer:coarse) and (orientation:portrait) and (min-width:320px) and (max-width:430px) and (min-height:621px){\n body[data-world63-owner-play]:not([data-world63-auth-readonly]) .frame:not([data-map-presentation]) > main > .directions[data-street-choice-dock]:has(> #xlMapChoices:not([hidden])){\n  display:flex;flex-wrap:nowrap;align-items:center;height:44px;min-height:44px;max-height:44px;\n"
+        }
+      ]
+    }
+  ]
+}

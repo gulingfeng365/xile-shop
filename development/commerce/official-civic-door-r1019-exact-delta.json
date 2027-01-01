@@ -1,0 +1,58 @@
+{
+  "base": "R1019",
+  "note": "old/newSha256 are exact Git source bytes; apply only unique hunks to distinct liveOldSha256 actual assets, verify inverse and calculate new actual hash independently.",
+  "files": [
+    {
+      "path": "site/city2d.js",
+      "oldSha256": "ebe48a6ae4476450297d5274854c57eea06301731cef88cb0afbf29101eb5827",
+      "newSha256": "e054475270eea983df5fe1f81a979cd69c3a9808396e34e0774fab1f6271ed71",
+      "liveOldSha256": "464c2f33ae29e14e4c6b1d588b655543131498be4feefb6c8e5afc22f736c88d",
+      "hunks": [
+        {
+          "old": "home-return-finder-v1-registered-release-ground-v1",
+          "new": "home-return-finder-v1-civic-door-finder-v1-registered-release-ground-v1"
+        },
+        {
+          "old": "  safeArea:/^(area|center):/.test(entry.key)?publicAreaGround:null});\n}\nfunction openCivicRoute(target,driving=false){\n // Seed the regular Finder without moving, boarding, ejecting, or selecting\n // a generic shuttle origin. Resolve the exact endpoint again at selection.\n const resolve=()=>civicDestination(target,{lookup:(i,j)=>world.at(i*width,originY(j)),walkable:(u,v)=>walkable(u,v,0),\n  streetPlace:(u,v)=>pedestrianRoadPlace(world.at(u,v),u,v),approximate:true,\n  nearbyGround:(tile,u,v)=>world.at(u,v)===tile&&publicAreaGround(u,v)});\n const selected=resolve();\n if(!selected){tell('未核对到「'+(target?.name||'这个地点')+'」的可导航入口。');return}\n openDestinationFinder({selected,resolve,driving});\n}\n// Only Finder display/search use the frontage as an indoor reference.\n// Route execution still uses the character's actual feet and its own guards.\n",
+          "new": "  safeArea:/^(area|center):/.test(entry.key)?publicAreaGround:null});\n}\nfunction openCivicRoute(target,driving=false){\n // An original public unit may keep its stable door ID in another signed\n // tile after map reconstruction. Never search its former tile if indexed.\n // The existing exact ID Finder resolves the current door on user selection.\n const door=target?.door??target?.id;\n if(target?.kind!=='rented-apartment'&&typeof door==='string'&&/^(district|front)-[0-9]+-[0-9]+$/.test(door)&&rebuilt?.measuredKey('door:'+door)){\n  openDestinationFinder(null,door,driving);return true;\n }\n // Seed the regular Finder without moving, boarding, ejecting, or selecting\n // a generic shuttle origin. Resolve the exact endpoint again at selection.\n const resolve=()=>civicDestination(target,{lookup:(i,j)=>world.at(i*width,originY(j)),walkable:(u,v)=>walkable(u,v,0),\n  streetPlace:(u,v)=>pedestrianRoadPlace(world.at(u,v),u,v),approximate:true,\n  nearbyGround:(tile,u,v)=>world.at(u,v)===tile&&publicAreaGround(u,v)});\n const selected=resolve();\n if(!selected){tell('未核对到「'+(target?.name||'这个地点')+'」的可导航入口。');return false}\n openDestinationFinder({selected,resolve,driving});return true;\n}\n// Only Finder display/search use the frontage as an indoor reference.\n// Route execution still uses the character's actual feet and its own guards.\n"
+        },
+        {
+          "old": "  }\n }\n}\nfunction openDestinationFinder(shortcut=null,doorSearch=''){\n  finderOpenSerial++;\n  const finder=$('travel'),lookupOnly=world63OwnerPlay&&indoor();\n  finder.toggleAttribute('data-finder-lookup-only',lookupOnly);\n",
+          "new": "  }\n }\n}\nfunction openDestinationFinder(shortcut=null,doorSearch='',requestedDriving=false){\n  finderOpenSerial++;\n  const finder=$('travel'),lookupOnly=world63OwnerPlay&&indoor();\n  finder.toggleAttribute('data-finder-lookup-only',lookupOnly);\n"
+        },
+        {
+          "old": "   refreshPublicCoastMode?.();\n   walkingOption.disabled=!!(car||cab||cycleRide||passage||silverRide||bridgeRide||coastRide);\n   $('autoPublicTrip').disabled=walkingOption.disabled;\n   const restored=shortcut?.driving?$('motorwayMode'):previous?$(previous):null;\n   const mode=restored&&!restored.disabled?restored:walkingOption.disabled?$('motorwayMode'):$('autoPublicTrip');\n   mode.checked=true;\n   $('publicModeFilters').hidden=mode.id!=='autoPublicTrip'\n",
+          "new": "   refreshPublicCoastMode?.();\n   walkingOption.disabled=!!(car||cab||cycleRide||passage||silverRide||bridgeRide||coastRide);\n   $('autoPublicTrip').disabled=walkingOption.disabled;\n   const restored=(shortcut?.driving||requestedDriving)?$('motorwayMode'):previous?$(previous):null;\n   const mode=restored&&!restored.disabled?restored:walkingOption.disabled?$('motorwayMode'):$('autoPublicTrip');\n   mode.checked=true;\n   $('publicModeFilters').hidden=mode.id!=='autoPublicTrip'\n"
+        },
+        {
+          "old": "   // selecting its measured result revalidates the right and map pin.\n   openDestinationFinder(null,'我的住所');return\n  }\n  if(world63OwnerPlay&&source!=='incident'){openCivicRoute(target,navigate);return}\n  bridgeRide=null;delete canvas.dataset.height;\n  if(navigate){\n    if(indoor()){tell('走到街上再开始导航。');return}\n",
+          "new": "   // selecting its measured result revalidates the right and map pin.\n   openDestinationFinder(null,'我的住所');return\n  }\n  if(world63OwnerPlay&&source!=='incident')return openCivicRoute(target,navigate);\n  bridgeRide=null;delete canvas.dataset.height;\n  if(navigate){\n    if(indoor()){tell('走到街上再开始导航。');return}\n"
+        }
+      ]
+    },
+    {
+      "path": "site/city2d-society.js",
+      "oldSha256": "a74099e036d65f8f62cb09d1e9fbe2155c272b7e16a8febf5acc2fc30dc1e2e4",
+      "newSha256": "e446f34b2e3265840f4db585319e7b2da84285f3a7195430678172dcc96eed8d",
+      "liveOldSha256": "a74099e036d65f8f62cb09d1e9fbe2155c272b7e16a8febf5acc2fc30dc1e2e4",
+      "hunks": [
+        {
+          "old": " if(!matchesHomeAddress(address,right,level))return null;\n const stamp=JSON.stringify([scope,unit,address.id,right.city,level,right.home??null,room,right.until]);\n return {unit,scope,cid:me.cid,generation,door:address.id,stamp};\n}\nexport function homeMarketViewSignature(snapshot,city){\n const me=snapshot?.me;\n",
+          "new": " if(!matchesHomeAddress(address,right,level))return null;\n const stamp=JSON.stringify([scope,unit,address.id,right.city,level,right.home??null,room,right.until]);\n return {unit,scope,cid:me.cid,generation,door:address.id,stamp};\n}\n// Original firm sites, not the currently selected city or a fabricated\n// building. A custom firm without a registered site cannot claim the base\n// industry address; a normal base firm uses its original stable public ID.\nexport function currentFirmEntrance(snapshot,index,site){\n const f=snapshot?.firms?.[index];\n if(!Number.isSafeInteger(index)||index<0||!f||!Number.isSafeInteger(f.city)||!towns[f.city]||\n    !Number.isSafeInteger(f.sector)||!industries[f.sector])return null;\n if(f.sites!=null){\n  if(!Array.isArray(f.sites)||!Number.isSafeInteger(site)||site<0||!f.sites.includes(site))return null;\n  return {...frontage(f.city,site),name:f.name,city:f.city};\n }\n if(site!==undefined||index!==f.city*12+f.sector)return null;\n return {...address(f.city,f.sector),city:f.city};\n}\nexport function homeMarketViewSignature(snapshot,city){\n const me=snapshot?.me;\n"
+        },
+        {
+          "old": "  tab=n;body.scrollTop=0;render()\n }\n function visit(c,k){dialog.close();travel(address(c,k))}\n function visitVehicleDelivery(c){\n  if(!Number.isSafeInteger(c)||c<0||c>=63)return false;\n  return travel(address(c,8),false,'vehicle-delivery-counter')===true\n",
+          "new": "  tab=n;body.scrollTop=0;render()\n }\n function visit(c,k){dialog.close();travel(address(c,k))}\n function firmNavigationButton(host,label,index,site,personal=false){\n  const role=volunteerScope(),openingTab=tab,openingCity=city,openingPreview=data?.preview,openingRole=data?.me?.role;\n  const opening=currentFirmEntrance(data,index,site),formal=world63OwnerPlay&&openingPreview===false;\n  const current=()=>{\n   const latest=currentFirmEntrance(data,index,site);\n   if(!opening||!latest||latest.id!==opening.id||data?.preview!==openingPreview||\n      !host.isConnected||!body.contains(host)||tab!==openingTab)return null;\n   if(personal?(data?.me?.firm!==index||data?.me?.role!==openingRole||tab!==3):(city!==openingCity||firm!==index))return null;\n   if(formal&&(!cityShopRoleCurrent(role)||visualReturnPending||sceneWakePending||sceneAsleep))return null;\n   return latest;\n  };\n  const control=button(host,label,()=>{\n   if(control.disabled||!control.isConnected)return;\n   const target=current();\n   if(!target){notice.textContent='当前单位或角色已变化，请重新核对原单位入口。';return}\n   dialog.close();travel(target)\n  },!current());\n  if(control.disabled&&!opening)el(host,'small','该单位尚未核实原营业入口。');\n  return control;\n }\n function visitVehicleDelivery(c){\n  if(!Number.isSafeInteger(c)||c<0||c>=63)return false;\n  return travel(address(c,8),false,'vehicle-delivery-counter')===true\n"
+        },
+        {
+          "old": "    if(note)el(r,'small',note);\n   }\n   if(f.worksUntil>data.tick)el(r,'p','道路施工中，剩余 '+(f.worksUntil-data.tick)+' 班');\n   if(f.sites?.length)f.sites.forEach((index,n)=>button(r,n?'分店 '+n:'前往总店',()=>{\n    dialog.close();travel({...frontage(city,index),name:f.name})\n   }));\n   else button(r,'前往'+s.place,()=>visit(city,sector));\n   if(tab===1){\n    if(world63OwnerPlay&&sector===0){\n     const snap=data,scope=visualReturnScope,selectedCity=city,current=()=>data===snap&&scope===visualReturnScope&&city===selectedCity&&sector===0&&tab===1&&dialog.open&&!document.hidden&&!busy;\n",
+          "new": "    if(note)el(r,'small',note);\n   }\n   if(f.worksUntil>data.tick)el(r,'p','道路施工中，剩余 '+(f.worksUntil-data.tick)+' 班');\n   if(f.sites?.length)f.sites.forEach((index,n)=>firmNavigationButton(r,n?'分店 '+n:'前往总店',firm,index));\n   else firmNavigationButton(r,'前往'+s.place,firm,undefined);\n   if(tab===1){\n    if(world63OwnerPlay&&sector===0){\n     const snap=data,scope=visualReturnScope,selectedCity=city,current=()=>data===snap&&scope===visualReturnScope&&city===selectedCity&&sector===0&&tab===1&&dialog.open&&!document.hidden&&!busy;\n"
+        },
+        {
+          "old": "   if(employer){\n    const j=jobAt(employer,me.role);\n    const box=card(employer.name+' · '+j.title,(me.xp[me.firm]||0)+' 班履历 · '+careerShiftDisplay.terms(careerTiming(0)));\n    button(box,'去单位',()=>{\n     if(!employer.sites)return visit(employer.city,employer.sector);\n     dialog.close();travel({...frontage(employer.city,employer.sites[0]),name:employer.name})\n    });\n    const careerExitAction=(host,label,type,params={})=>{\n     if(!formalCareerPay)return action(host,label,type,params);\n     const args={type,firm:me.firm,role:me.role,work,...params},ticket={...careerPayTicket,anchor:host};\n",
+          "new": "   if(employer){\n    const j=jobAt(employer,me.role);\n    const box=card(employer.name+' · '+j.title,(me.xp[me.firm]||0)+' 班履历 · '+careerShiftDisplay.terms(careerTiming(0)));\n    firmNavigationButton(box,'去单位',me.firm,employer.sites?.[0],true);\n    const careerExitAction=(host,label,type,params={})=>{\n     if(!formalCareerPay)return action(host,label,type,params);\n     const args={type,firm:me.firm,role:me.role,work,...params},ticket={...careerPayTicket,anchor:host};\n"
+        }
+      ]
+    }
+  ]
+}

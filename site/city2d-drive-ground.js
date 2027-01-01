@@ -4,7 +4,7 @@ import {land} from './city2d-nation-data.js';
 import {cameraGroundFixtures} from './city2d-junction.js';
 import {inside,parkLakeSurface,streetFixtureBoxes} from './city2d-geometry.js';
 import {onRoad,roadCenter} from './city2d-streets.js';
-import {rail} from './city2d-corridors.js';
+import {rail,section} from './city2d-corridors.js';
 import {roadVehicleContact,stationaryRoadOverlap} from './city2d-traffic.js';
 
 // Water and bridge footprints match the painted map; road stripes alone
@@ -12,7 +12,9 @@ import {roadVehicleContact,stationaryRoadOverlap} from './city2d-traffic.js';
 // are not driveable bridges. Only the explicitly drawn canal/harbor decks are.
 const tileWater=tile=>tile?.lake?(tile.water??parkLakeSurface):tile?.water;
 function waterRects(tile){
- if(!tile||tile.lake)return [];
+ if(!tile)return [];
+ if(tile.rebuild?.waterRects)return tile.rebuild.waterRects;
+ if(tile.lake)return [];
  const list=[];
  if(tile.place?.canal)list.push(...(tile.place.promenade?[[0,0,840,87]]:[[0,0,339,87],[501,0,339,87]]));
  // The animated surf uses 156+13+5 as its maximum shoreline.
@@ -20,6 +22,8 @@ function waterRects(tile){
  if(tile.portBasin)list.push([531,537,309,146]);
  return list
 }
+// Only the measured geometry builder creates this explicit water fixture.
+const measuredWaterFixture=(tile,box)=>box?.[4]==='bridge-water'&&Array.isArray(tile?.rebuild?.waterRects);
 function paintedBridge(tile,u,v){
  if(!tile||tile.lake)return false;
  const x=u-tile.x,y=v-tile.y;
@@ -57,6 +61,30 @@ function ellipseHits(body,tile,water,corners){
  return false
 }
 const shoreEdges=land.flatMap(p=>p.flatMap(r=>r.map((a,i)=>[a,r[(i+1)%r.length]].map(([x,y])=>[x*pixelsPerKm,y*pixelsPerKm]))));
+// A static land cell can be certified only when its entire rectangle is
+// disjoint from every national shoreline edge's bounding box and its centre
+// is inland. This is conservative even around holes/islands: uncertain
+// cells always use the original exact corner/shore/bridge path below.
+const dryLandCellSize=2400,dryLandCells=new Map();
+const shoreBounds=shoreEdges.map(([p,q])=>[Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.max(p[0],q[0]),Math.max(p[1],q[1])]);
+function certifiedDryLand(u,v,wx,wy){
+ const l=Math.floor((u-wx)/dryLandCellSize),r=Math.floor((u+wx)/dryLandCellSize),
+  t=Math.floor((v-wy)/dryLandCellSize),b=Math.floor((v+wy)/dryLandCellSize);
+ if((r-l+1)*(b-t+1)>16)return false;
+ for(let i=l;i<=r;i++)for(let j=t;j<=b;j++){
+  const key=i+':'+j;
+  let dry=dryLandCells.get(key);
+  if(dry===undefined){
+   const x=i*dryLandCellSize,y=j*dryLandCellSize,endX=x+dryLandCellSize,endY=y+dryLandCellSize;
+   dry=!shoreBounds.some(([a,c,d,e])=>a<=endX&&d>=x&&c<=endY&&e>=y)&&
+    inland(...project(x+dryLandCellSize/2,y+dryLandCellSize/2));
+   if(dryLandCells.size>=512)dryLandCells.delete(dryLandCells.keys().next().value);
+   dryLandCells.set(key,dry)
+  }
+  if(!dry)return false
+ }
+ return true
+}
 function clipBody(body,a,b){
  const {x,y,c,s,L,W}=body,p=[(a[0]-x)*c+(a[1]-y)*s,-(a[0]-x)*s+(a[1]-y)*c],
   q=[(b[0]-x)*c+(b[1]-y)*s,-(b[0]-x)*s+(b[1]-y)*c];
@@ -71,32 +99,35 @@ function clipBody(body,a,b){
 // Exact oriented rectangular hull against local ellipse/rectangle water and
 // every polygon boundary crossed by the hull. The small national shoreline
 // contains only 56 vertices; bbox rejection avoids most segment transforms.
-export function waterHullClear(world,model,u,v,a){
+function sampleWaterHull(world,model,u,v,a){
  const [L,W]=model??[],c=Math.cos(a),s=Math.sin(a);
- if(!world?.at||![L,W,u,v,a].every(Number.isFinite)||L<=0||W<=0)return false;
+ if(!world?.at||![L,W,u,v,a].every(Number.isFinite)||L<=0||W<=0)return null;
  const body={x:u,y:v,c,s,L,W};
  const corners=[[-L,-W],[L,-W],[L,W],[-L,W]].map(([i,j])=>[u+i*c-j*s,v+i*s+j*c]);
  const wx=Math.abs(c)*L+Math.abs(s)*W,wy=Math.abs(s)*L+Math.abs(c)*W;
  const tiles=new Set();
  for(const x of [u-wx,u,u+wx])for(const y of [v-wy,v,v+wy]){
-  const tile=world.at(x,y);if(!tile)return false;tiles.add(tile)
+  const tile=world.at(x,y);if(!tile)return null;tiles.add(tile)
  }
  for(const tile of tiles){
-  if(ellipseHits(body,tile,tileWater(tile),corners)||waterRects(tile).some(rect=>rectHits(body,tile,rect)))return false
+  if(ellipseHits(body,tile,tileWater(tile),corners)||waterRects(tile).some(rect=>rectHits(body,tile,rect)))return null
  }
  // Artificial unit fixtures use small worlds. The formal world is nationwide.
- if(national&&world.w>1000000){
+ if(national&&world.w>1000000&&!certifiedDryLand(u,v,wx,wy)){
   const isBridge=(x,y)=>paintedBridge(world.at(x,y),x,y);
-  if(corners.some(([x,y])=>!inland(...project(x,y))&&!isBridge(x,y)))return false;
+  if(corners.some(([x,y])=>!inland(...project(x,y))&&!isBridge(x,y)))return null;
   for(const [p,q] of shoreEdges){
    if(Math.max(p[0],q[0])<u-wx||Math.min(p[0],q[0])>u+wx||
       Math.max(p[1],q[1])<v-wy||Math.min(p[1],q[1])>v+wy)continue;
    const cut=clipBody(body,p,q);if(!cut)continue;
    // An authorized bridge must cover the complete intersecting shore span.
-   if(![cut[0],(cut[0]+cut[1])/2,cut[1]].every(f=>isBridge(p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f)))return false
+   if(![cut[0],(cut[0]+cut[1])/2,cut[1]].every(f=>isBridge(p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f)))return null
   }
  }
- return true
+ return {tiles,wx,wy}
+}
+export function waterHullClear(world,model,u,v,a){
+ return sampleWaterHull(world,model,u,v,a)!==null
 }
 // Presence is not a movement grant. For closely spaced continuous road
 // samples also reject a swept hull intersection, including turning.
@@ -114,7 +145,9 @@ export function clearWaterAdmissionHull(world,model,u,v,a){
  }
  for(const tile of tiles){
   const boxes=[...(tile.boxes??[]),...(tile.streetLights??[]).map(q=>q.base)];
-  if(boxes.some(box=>Array.isArray(box)&&box.length>=4&&rectHits(body,tile,box)))return false
+  // A mapped water strip is not a physical wall. It can be entered only
+  // through the existing authenticated incident; actual rails remain solid.
+  if(boxes.some(box=>Array.isArray(box)&&box.length>=4&&!measuredWaterFixture(tile,box)&&rectHits(body,tile,box)))return false
  }
  return true
 }
@@ -135,10 +168,15 @@ export const driveSurface=(tile,u,v)=>{
  // snagged at the shared road edge even while their centre was still paved.
  if(driveWater(tile,u,v))return null;
  if(onRoad(tile,u,v))return 'paved';
+ if(typeof tile.rebuild?.onFootway==='function')return tile.rebuild.onFootway(u,v)?'sidewalk':'green';
  const x=u-tile.x,y=v-tile.y,center=(tile.dy||0)+280;
  // A raised rail reservation or divided express median is not a low curb.
  // Keep the shared civic bus/tram clearance contract; its geometry is certified.
- if(tile.avenue&&Math.abs(y-rail.mid)<22)return null;
+ // The actual central divider/track rendering is clipped at each
+ // avenue end until the taper reaches full width. A fixed rail.mid
+ // barrier in that unpainted approach traps long vehicles at its edge.
+ // Full-width medians and underpass/road/water guards stay unchanged.
+ if(tile.avenue&&section(tile.avenue,x).mix===1&&Math.abs(y-rail.mid)<22)return null;
  if(tile.fourLane){
   const h=tile.streetSection?.(0,x).half??144,k=tile.streetSection?.(1,y).half??144;
   return Math.abs(y-center)<=h+34||Math.abs(x-420)<=k+34?'sidewalk':'green'
@@ -195,18 +233,25 @@ function probeGround(world,x,y,allowWater=false){
 }
 function sampleHull(world,model,u,v,a,collect=false,allowWater=false){
  const [length,half]=model,c=Math.cos(a),s=Math.sin(a),contacts=collect?new Map():true;
- if(![length,half,u,v,a].every(Number.isFinite)||length<=0||half<=0||(!allowWater&&!waterHullClear(world,model,u,v,a)))return null;
+ if(![length,half,u,v,a].every(Number.isFinite)||length<=0||half<=0)return null;
+ // The water check already visited the identical nine bounding-hull
+ // points. Reuse those synchronous tile references for solid fixtures;
+ // do not ask the map to look up the same hull a second time.
+ const water=allowWater?null:sampleWaterHull(world,model,u,v,a);
+ if(!allowWater&&!water)return null;
  // Ground can retain the existing curb clearance. Solid props use the whole
  // vehicle footprint; a narrow post needn't coincide with a fixed probe.
  const safeLong=Math.max(0,length-5),safeSide=Math.max(0,half-6);
  for(const i of [-safeLong,0,safeLong])for(const j of [-safeSide,0,safeSide])
   if(!probeGround(world,u+i*c-j*s,v+i*s+j*c,allowWater))return null;
- const wx=Math.abs(c)*length+Math.abs(s)*half,wy=Math.abs(s)*length+Math.abs(c)*half;
- const body={x:u,y:v,c,s,halfLength:length,halfWidth:half},tiles=new Set();
- for(const x of [u-wx,u,u+wx])for(const y of [v-wy,v,v+wy]){
+ const wx=water?.wx??(Math.abs(c)*length+Math.abs(s)*half),wy=water?.wy??(Math.abs(s)*length+Math.abs(c)*half);
+ const body={x:u,y:v,c,s,halfLength:length,halfWidth:half},tiles=water?.tiles??new Set();
+ if(!water)for(const x of [u-wx,u,u+wx])for(const y of [v-wy,v,v+wy]){
   const tile=world.at(x,y);if(tile)tiles.add(tile)
  }
- for(const tile of tiles)for(const [left,top,width,height] of streetDriveBoxes(tile)){
+ for(const tile of tiles)for(const box of streetDriveBoxes(tile)){
+  if(allowWater&&measuredWaterFixture(tile,box))continue;
+  const [left,top,width,height]=box;
   const x=tile.x+left,y=tile.y+top;
   if(x>u+wx||x+width<u-wx||y>v+wy||y+height<v-wy)continue;
   const fixture={x:x+width/2,y:y+height/2,c:1,s:0,halfLength:width/2,halfWidth:height/2};
@@ -288,13 +333,16 @@ function vehicleSide(parked,side,distance){
 
 // Offer only a point on the exterior of the hull that the existing door
 // rule itself accepts. Reject blocked shoulders or the backing solid wall.
-export function pickupDoorPoint(parked,x,y,{halfWidth,walkable,clear}){
+export function pickupDoorPoint(parked,x,y,{halfWidth,walkable,clear,landing}){
  if(!parked||![parked.x,parked.y,parked.heading,x,y,halfWidth].every(Number.isFinite))return null;
  const closest=Math.max(35,halfWidth+9), choices=[];
  for(const side of [-1,1]){
   for(const offset of [closest,closest+8,closest+16]){
    const p=vehicleSide(parked,side,offset);
-   if(vehicleDoor(parked,p.x,p.y,{halfWidth,walkable,clear})){choices.push(p);break}
+   // Approach samples reach the sill. Check the full standing footprint
+   // against the vehicle itself only at an actual candidate landing.
+   if(vehicleDoor(parked,p.x,p.y,{halfWidth,walkable,clear})&&
+      (!landing||landing(p.x,p.y))){choices.push(p);break}
   }
  }
  return choices.sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0]??null
@@ -320,13 +368,15 @@ export function vehicleDoor(parked,x,y,{halfWidth=20,walkable,clear}){
  * Call only after the usual drive guard rejected the full step. Unknown ground,
  * shorelines and a pre-existing overlap are not fixed-fixture contacts.
  */
-export function approachDriveFixture(world,model,from,to,permitted){
+export function approachDriveFixture(world,model,from,to,permitted,observeFixtures){
  const {x,y,heading}=from,{x:u,y:v,heading:angle}=to;
  const d=Math.hypot(u-x,v-y);
  if(![x,y,heading,u,v,angle].every(Number.isFinite)||angle!==heading||d<=0||d>4.1)return null;
  if(!sampleHull(world,model,x,y,heading))return null;
  const fixture=sampleHull(world,model,u,v,heading,true);
  if(!fixture?.size)return null;
+ // Absolute collision boxes, not tile identity or guessed obstacle position.
+ observeFixtures?.(fixture);
  let point=from;
  for(const f of [.25,.5,.75]){
   const q={x:x+(u-x)*f,y:y+(v-y)*f,heading};
@@ -334,4 +384,30 @@ export function approachDriveFixture(world,model,from,to,permitted){
   point=q
  }
  return point
+}
+
+// Cosmetic contact episodes only. Retain immutable measured rectangles until
+// the driver's real hull leaves a small clearance margin; missing samples or
+// a clock expiry cannot assert separation. Never alter driving geometry.
+export function createDriveFixtureCue(){
+ const contacts=new Map();
+ return {
+  reset:()=>contacts.clear(),
+  observe(model,x,y,angle){
+   if(!contacts.size)return;
+   const [length,width]=model??[];
+   if(![length,width,x,y,angle].every(Number.isFinite)||length<=0||width<=0)return;
+   const expanded={x,y,c:Math.cos(angle),s:Math.sin(angle),halfLength:length+6,halfWidth:width+6};
+   for(const [key,box] of contacts)if(!stationaryRoadOverlap(expanded,box))contacts.delete(key);
+  },
+  enter(fixtures){
+   if(!(fixtures instanceof Map)||!fixtures.size)return false;
+   let fresh=false;
+   for(const [key,box] of fixtures){
+    if(contacts.has(key))continue;
+    contacts.set(key,{...box});fresh=true;
+   }
+   return fresh;
+  }
+ };
 }

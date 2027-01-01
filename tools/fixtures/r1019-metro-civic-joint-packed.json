@@ -1,0 +1,131 @@
+{
+  "source": "6adb08764fbb9440001443d90849cd83f56d5348",
+  "metro": "bb2ad5a1a1ba600fdedb9d87b8109059b4536f17",
+  "civic": "84dde04c752e4c855614e5247c4834efa59974d0",
+  "entry": "14b1d64eddde1a9083439289ba33ee60475e7083d5bc375ef12830115b7010f2",
+  "out": {
+    "/city2d.js": {
+      "base": "464c2f33ae29e14e4c6b1d588b655543131498be4feefb6c8e5afc22f736c88d",
+      "civic": "0c1cf14328e0bdde48adfa87807b8547febc3d0a0aee6f933f78c22208f252ef",
+      "metro": "9938801339eacaec79d2057b4a8351cebbbf0efc45963dac5783521ed04a255c",
+      "joint": "c94066896747fad797c44aa53a79c9dd8091d1ad4c2e8c8c234fab69380cd5c6",
+      "reverse": "464c2f33ae29e14e4c6b1d588b655543131498be4feefb6c8e5afc22f736c88d",
+      "civicCount": 5,
+      "metroCount": 2,
+      "commutes": true
+    },
+    "/city2d-society.js": {
+      "base": "a74099e036d65f8f62cb09d1e9fbe2155c272b7e16a8febf5acc2fc30dc1e2e4",
+      "civic": "e446f34b2e3265840f4db585319e7b2da84285f3a7195430678172dcc96eed8d",
+      "metro": null,
+      "joint": "e446f34b2e3265840f4db585319e7b2da84285f3a7195430678172dcc96eed8d",
+      "reverse": "a74099e036d65f8f62cb09d1e9fbe2155c272b7e16a8febf5acc2fc30dc1e2e4",
+      "civicCount": 4,
+      "metroCount": 0,
+      "commutes": true
+    },
+    "/city2d-rebuild-session.js": {
+      "base": "8563df381655d668d29043f4d8471da2ce2cbcf8d7bf9b410520feb94678c6b3",
+      "civic": null,
+      "metro": "8dae89e7b26075fbdc67f5403342168eebb55acc7d7641f3eabe477bbdfcf0ce",
+      "joint": "8dae89e7b26075fbdc67f5403342168eebb55acc7d7641f3eabe477bbdfcf0ce",
+      "reverse": "8563df381655d668d29043f4d8471da2ce2cbcf8d7bf9b410520feb94678c6b3",
+      "civicCount": 0,
+      "metroCount": 5,
+      "commutes": true
+    },
+    "/city2d-rebuild-game.js": {
+      "base": "301aee458e0cea5379d3e01a5cad37115262ad55b0d9572a41af18771a4f4b3f",
+      "civic": null,
+      "metro": "f7ed90f6ef6c710287df681034ac77e28831de6023fb13939c31903e6deba32b",
+      "joint": "f7ed90f6ef6c710287df681034ac77e28831de6023fb13939c31903e6deba32b",
+      "reverse": "301aee458e0cea5379d3e01a5cad37115262ad55b0d9572a41af18771a4f4b3f",
+      "civicCount": 0,
+      "metroCount": 1,
+      "commutes": true
+    }
+  },
+  "metroPatches": {
+    "/city2d.js": [
+      [
+        "./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1",
+        "./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1"
+      ],
+      [
+        "let reviewedMoveRecovery=null;\nfunction clearReviewedMoveRecovery(){\n reviewedMoveRecovery?.control.remove();reviewedMoveRecovery=null;\n}\nfunction holdRebuildFrame(message){\n const session=rebuilt?.session,note=$('world63LoadingText');\n const linkLanding=!!session?.canRecoverLinkLanding?.();\n const canRecover=()=>linkLanding?session?.canRecoverLinkLanding?.():session?.canRecoverMovement?.();\n const recoverable=!!canRecover()&&session.fault()===message&&reviewedMapIdentityReady();\n if(!recoverable)clearReviewedMoveRecovery();\n if(recoverable&&!reviewedMoveRecovery&&note){\n  // Preserve a UI intent, not uncommitted coordinates or a stored path.\n  // A new route preview after the owner read still requires confirmation.\n  let target=null;\n  if(!linkLanding&&session.saved().scene==='street'&&canPlanAtFeet()&&!streetTramRide){\n   if(autoTrip?.scope===session.scope&&['approach','verify-approach','metro-approach','coast-approach','last','resume-connector'].includes(autoTrip.state))\n    target=autoTrip.destination;\n   else if(!autoTrip&&waypoint?.transit&&waypoint.mode==='步行')target=bridgeApproach?.destination??waypoint;\n   else if(!autoTrip&&nav&&path.length&&(rebuilt.world.door(nav)||rebuilt.world.gate(nav))){\n    const [u,v,name]=street[nav]??[];\n    target={name,x:u,y:v};\n   }\n  }\n  const intent=typeof target?.name==='string'&&target.name&&Number.isFinite(target.x)&&Number.isFinite(target.y)?\n   {name:target.name,x:target.x,y:target.y}:null;\n  const record={scope:session.scope,intent,control:button(linkLanding?'重新核对下车位置':'重新核对位置',async()=>{\n   if(reviewedMoveRecovery!==record||document.hidden||!reviewedMapIdentityReady()||session.scope!==record.scope||\n      !canRecover()||record.control.disabled)return;\n   record.control.disabled=true;\n   const current=()=>reviewedMoveRecovery===record&&!document.hidden&&reviewedMapIdentityReady()&&session.scope===record.scope;\n   const recovered=linkLanding?await session.recoverLinkLandingFault(current):await session.recoverMovementFault(current);\n   if(reviewedMoveRecovery!==record||!reviewedMapIdentityReady()||session.scope!==record.scope)return;\n   if(!recovered){record.control.disabled=false;if(!canRecover())clearReviewedMoveRecovery();return}\n   clearReviewedMoveRecovery();clearInput();lastAutoNavAdvance=null;last=performance.now();\n   // The owner listener has now placed the confirmed ground point. Never\n   // replay the old path or automatically board/reorder a vehicle.\n   if(note.dataset.waiting==='movement-recovery'){\n    delete note.dataset.waiting;$('world63Loading')?.setAttribute('hidden','');\n    document.body.removeAttribute('data-world63-map-loading');canvas.parentElement.removeAttribute('aria-busy');\n   }\n   if(linkLanding){tell('已核实原下车位置，可以从此处继续。');return}\n   if(record.intent&&!document.hidden&&session.saved().scene==='street'&&canPlanAtFeet()&&\n      !streetTramRide&&Math.hypot(x-session.street()[0],y-session.street()[1])<.01&&\n      (!autoTrip||cancelAutoTrip())){\n    transitGuide?.cancel();setWaypoint(null);bridgeApproach=null;stop();\n    offerAutomaticTrip(record.intent.name,record.intent.x,record.intent.y);\n   }else tell('已核实角色位置，可以继续正常操作。');\n  })};\n  reviewedMoveRecovery=record;record.control.id='reviewedMoveRecovery';note.after(record.control);\n }\n clearInput();path=[];nav='';lastAutoNavAdvance=null;\n document.body.setAttribute('data-world63-map-loading','');\n canvas.parentElement.setAttribute('aria-busy','true');\n $('world63Loading')?.removeAttribute('hidden');\n if(note){note.dataset.waiting=recoverable?'movement-recovery':'position-fault';note.textContent=message}\n}\n",
+        "let reviewedMoveRecovery=null;\nfunction clearReviewedMoveRecovery(){\n reviewedMoveRecovery?.control.remove();reviewedMoveRecovery=null;\n}\nfunction holdRebuildFrame(message){\n const session=rebuilt?.session,note=$('world63LoadingText');\n const linkLanding=!!session?.canRecoverLinkLanding?.(),metroLanding=!!session?.canRecoverMetroLanding?.();\n const transitLanding=linkLanding||metroLanding;\n const canRecover=()=>linkLanding?session?.canRecoverLinkLanding?.():metroLanding?session?.canRecoverMetroLanding?.():session?.canRecoverMovement?.();\n const recoverable=!!canRecover()&&session.fault()===message&&reviewedMapIdentityReady();\n if(!recoverable)clearReviewedMoveRecovery();\n if(recoverable&&!reviewedMoveRecovery&&note){\n  // Preserve a UI intent, not uncommitted coordinates or a stored path.\n  // A new route preview after the owner read still requires confirmation.\n  let target=null;\n  if(!transitLanding&&session.saved().scene==='street'&&canPlanAtFeet()&&!streetTramRide){\n   if(autoTrip?.scope===session.scope&&['approach','verify-approach','metro-approach','coast-approach','last','resume-connector'].includes(autoTrip.state))\n    target=autoTrip.destination;\n   else if(!autoTrip&&waypoint?.transit&&waypoint.mode==='步行')target=bridgeApproach?.destination??waypoint;\n   else if(!autoTrip&&nav&&path.length&&(rebuilt.world.door(nav)||rebuilt.world.gate(nav))){\n    const [u,v,name]=street[nav]??[];\n    target={name,x:u,y:v};\n   }\n  }\n  const intent=typeof target?.name==='string'&&target.name&&Number.isFinite(target.x)&&Number.isFinite(target.y)?\n   {name:target.name,x:target.x,y:target.y}:null;\n  const record={scope:session.scope,intent,control:button(transitLanding?'重新核对下车位置':'重新核对位置',async()=>{\n   if(reviewedMoveRecovery!==record||document.hidden||!reviewedMapIdentityReady()||session.scope!==record.scope||\n      !canRecover()||record.control.disabled)return;\n   record.control.disabled=true;\n   const current=()=>reviewedMoveRecovery===record&&!document.hidden&&reviewedMapIdentityReady()&&session.scope===record.scope;\n   const recovered=linkLanding?await session.recoverLinkLandingFault(current):metroLanding?await session.recoverMetroLandingFault(current):await session.recoverMovementFault(current);\n   if(reviewedMoveRecovery!==record||!reviewedMapIdentityReady()||session.scope!==record.scope)return;\n   if(!recovered){record.control.disabled=false;if(!canRecover())clearReviewedMoveRecovery();return}\n   clearReviewedMoveRecovery();clearInput();lastAutoNavAdvance=null;last=performance.now();\n   // The owner listener has now placed the confirmed ground point. Never\n   // replay the old path or automatically board/reorder a vehicle.\n   if(note.dataset.waiting==='movement-recovery'){\n    delete note.dataset.waiting;$('world63Loading')?.setAttribute('hidden','');\n    document.body.removeAttribute('data-world63-map-loading');canvas.parentElement.removeAttribute('aria-busy');\n   }\n   if(transitLanding){tell('已核实原下车位置，可以从此处继续。');return}\n   if(record.intent&&!document.hidden&&session.saved().scene==='street'&&canPlanAtFeet()&&\n      !streetTramRide&&Math.hypot(x-session.street()[0],y-session.street()[1])<.01&&\n      (!autoTrip||cancelAutoTrip())){\n    transitGuide?.cancel();setWaypoint(null);bridgeApproach=null;stop();\n    offerAutomaticTrip(record.intent.name,record.intent.x,record.intent.y);\n   }else tell('已核实角色位置，可以继续正常操作。');\n  })};\n  reviewedMoveRecovery=record;record.control.id='reviewedMoveRecovery';note.after(record.control);\n }\n clearInput();path=[];nav='';lastAutoNavAdvance=null;\n document.body.setAttribute('data-world63-map-loading','');\n canvas.parentElement.setAttribute('aria-busy','true');\n $('world63Loading')?.removeAttribute('hidden');\n if(note){note.dataset.waiting=recoverable?'movement-recovery':'position-fault';note.textContent=message}\n}\n"
+      ]
+    ],
+    "/city2d-rebuild-session.js": [
+      [
+        "movementFault=null,linkLandingFault=null,steps=[]",
+        "movementFault=null,linkLandingFault=null,metroLandingFault=null,steps=[]"
+      ],
+      [
+        "  async function attachMetro(remote){\n    const served=new Map(world.area().metro.lines.map(l=>[l.id,l]));\n    const passages=new Map((world.area().passages??[]).map(p=>[p.id,p]));\n    const lineId=remote.pose?.lineId;\n    if(lineId&&!served.has(lineId)&&!passages.has(lineId)){\n      const district=map.view().lineDistrict(lineId);\n      const file=await map.district(district,pin);\n      for(const line of file.metro.lines)served.set(line.id,line);\n    }\n    lines=new Map([...served,...passages]);\n    let first=remote;\n    const session=createMetroSession({pin,currentPin:map.pin,lines:served.values(),passages:[...passages.values()],\n      read:()=>{const value=first;first=null;return value??exchange('metro')},\n      act:request=>exchange('metro',request)\n    });\n    if(!await session.sync())throw Error('invalid metro receipt');\n    metro=session;\n  }\n",
+        "  async function prepareMetro(remote){\n    const served=new Map(world.area().metro.lines.map(l=>[l.id,l]));\n    const passages=new Map((world.area().passages??[]).map(p=>[p.id,p]));\n    const lineId=remote.pose?.lineId;\n    if(lineId&&!served.has(lineId)&&!passages.has(lineId)){\n      const district=map.view().lineDistrict(lineId);\n      const file=await map.district(district,pin);\n      for(const line of file.metro.lines)served.set(line.id,line);\n    }\n    const nextLines=new Map([...served,...passages]);\n    let first=remote;\n    const session=createMetroSession({pin,currentPin:map.pin,lines:served.values(),passages:[...passages.values()],\n      read:()=>{const value=first;first=null;return value??exchange('metro')},\n      act:request=>exchange('metro',request)\n    });\n    if(!await session.sync())throw Error('invalid metro receipt');\n    return {metro:session,lines:nextLines};\n  }\n  const installMetro=prepared=>{metro=prepared.metro;lines=prepared.lines};\n  async function attachMetro(remote){installMetro(await prepareMetro(remote))}\n"
+      ],
+      [
+        "        const result=await readMetroLandingReceipt(before,seq,end,()=>exchange('pose'),verified);\n        // The successful write reply can be lost. Rebuild the transit\n        // mirror from precisely the same authenticated committed snapshot.\n        await attachMetro(result.journey);\n        await restore(result);guide=result.guide??null;\n        transfers.air=result.air;transfers.link=result.link;\n        landing=false;onChange('scene');\n        return true;\n",
+        "        const owner=linkLandingRead();\n        let result;\n        try{result=await readMetroLandingReceipt(before,seq,end,owner.read,verified)}\n        catch(e){\n          // ACK has already been sent, so later recovery is read-only.\n          // An explicit business refusal is not an unknown transport ACK.\n          if(owner.transient(e)&&(accepted||metro.lastError()==='unavailable'))\n            metroLandingFault={before,seq,end,mirror:metro};\n          throw e;\n        }\n        return await acceptMetroLanding(result);\n\n"
+      ],
+      [
+        "    }catch{fault='尚未确认行程。请重新连接以核对当前位置。';return false}\n    finally{locked=false}\n  }\n",
+        "    }catch{\n      fault=metroLandingFault?'地铁出站位置暂未读到。原行程已保留，可以重新核对。':'尚未确认行程。请重新连接以核对当前位置。';\n      return false\n    }finally{locked=false}\n  }\n  async function acceptMetroLanding(result,stillCurrent=()=>true){\n    // Prepare the authenticated empty/settled metro mirror first, but do\n    // not replace the visible mirror until the same ground read is ready.\n    const prepared=await prepareMetro(result.journey);\n    if(!stillCurrent()||await restore(result,stillCurrent)===false)return false;\n    installMetro(prepared);guide=result.guide??null;\n    transfers.air=result.air;transfers.link=result.link;\n    landing=false;metroLandingFault=null;fault=null;onChange('scene');\n    return true\n  }\n  const canRecoverMetroLanding=()=>!!fault&&!!metroLandingFault;\n  function retireMetroLandingFault(){\n    metroLandingFault=null;\n    fault='尚未确认地铁出站位置。请重新连接核对，原行程已保留。';\n  }\n  async function recoverMetroLandingFault(stillCurrent=()=>true){\n    if(!canRecoverMetroLanding()||locked||sending||!stillCurrent())return false;\n    locked=true;\n    const candidate=metroLandingFault,{before,seq,end,mirror}=candidate,owner=linkLandingRead();\n    try{\n      if(saved.seq!==before.seq||!same(saved.point,before.point)||saved.scene!=='street'||\n         !landing||metro!==mirror||riding()||floor){\n        retireMetroLandingFault();return false\n      }\n      // The original ACK may already have cleared the local mirror. Only\n      // its saved exact exit and the owner dual CAS can release the hold.\n      const snapshot=await readMetroLandingReceipt(before,seq,end,owner.read,verified);\n      return await acceptMetroLanding(snapshot,()=>stillCurrent()&&metroLandingFault===candidate);\n    }catch(e){\n      if(!owner.transient(e))retireMetroLandingFault();\n      return false\n    }finally{locked=false}\n  }\n"
+      ],
+      [
+        "canRecoverLinkLanding,recoverLinkLandingFault,guide:",
+        "canRecoverLinkLanding,recoverLinkLandingFault,canRecoverMetroLanding,recoverMetroLandingFault,guide:"
+      ]
+    ],
+    "/city2d-rebuild-game.js": [
+      [
+        "./city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1",
+        "./city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1"
+      ]
+    ]
+  },
+  "civicPatches": {
+    "/city2d.js": [
+      [
+        "home-return-finder-v1-registered-release-ground-v1",
+        "home-return-finder-v1-civic-door-finder-v1-registered-release-ground-v1"
+      ],
+      [
+        "function openCivicRoute(target,driving=false){\n // Seed the regular Finder without moving, boarding, ejecting, or selecting\n // a generic shuttle origin. Resolve the exact endpoint again at selection.\n const resolve=()=>civicDestination(target,{lookup:(i,j)=>world.at(i*width,originY(j)),walkable:(u,v)=>walkable(u,v,0),\n  streetPlace:(u,v)=>pedestrianRoadPlace(world.at(u,v),u,v),approximate:true,\n  nearbyGround:(tile,u,v)=>world.at(u,v)===tile&&publicAreaGround(u,v)});\n const selected=resolve();\n if(!selected){tell('未核对到「'+(target?.name||'这个地点')+'」的可导航入口。');return}\n openDestinationFinder({selected,resolve,driving});\n}\n",
+        "function openCivicRoute(target,driving=false){\n // An original public unit may keep its stable door ID in another signed\n // tile after map reconstruction. Never search its former tile if indexed.\n // The existing exact ID Finder resolves the current door on user selection.\n const door=target?.door??target?.id;\n if(target?.kind!=='rented-apartment'&&typeof door==='string'&&/^(district|front)-[0-9]+-[0-9]+$/.test(door)&&rebuilt?.measuredKey('door:'+door)){\n  openDestinationFinder(null,door,driving);return true;\n }\n // Seed the regular Finder without moving, boarding, ejecting, or selecting\n // a generic shuttle origin. Resolve the exact endpoint again at selection.\n const resolve=()=>civicDestination(target,{lookup:(i,j)=>world.at(i*width,originY(j)),walkable:(u,v)=>walkable(u,v,0),\n  streetPlace:(u,v)=>pedestrianRoadPlace(world.at(u,v),u,v),approximate:true,\n  nearbyGround:(tile,u,v)=>world.at(u,v)===tile&&publicAreaGround(u,v)});\n const selected=resolve();\n if(!selected){tell('未核对到「'+(target?.name||'这个地点')+'」的可导航入口。');return false}\n openDestinationFinder({selected,resolve,driving});return true;\n}\n"
+      ],
+      [
+        "  }\n }\n}\nfunction openDestinationFinder(shortcut=null,doorSearch=''){\n  finderOpenSerial++;\n  const finder=$('travel'),lookupOnly=world63OwnerPlay&&indoor();\n  finder.toggleAttribute('data-finder-lookup-only',lookupOnly);\n",
+        "  }\n }\n}\nfunction openDestinationFinder(shortcut=null,doorSearch='',requestedDriving=false){\n  finderOpenSerial++;\n  const finder=$('travel'),lookupOnly=world63OwnerPlay&&indoor();\n  finder.toggleAttribute('data-finder-lookup-only',lookupOnly);\n"
+      ],
+      [
+        "   refreshPublicCoastMode?.();\n   walkingOption.disabled=!!(car||cab||cycleRide||passage||silverRide||bridgeRide||coastRide);\n   $('autoPublicTrip').disabled=walkingOption.disabled;\n   const restored=shortcut?.driving?$('motorwayMode'):previous?$(previous):null;\n   const mode=restored&&!restored.disabled?restored:walkingOption.disabled?$('motorwayMode'):$('autoPublicTrip');\n   mode.checked=true;\n   $('publicModeFilters').hidden=mode.id!=='autoPublicTrip'\n",
+        "   refreshPublicCoastMode?.();\n   walkingOption.disabled=!!(car||cab||cycleRide||passage||silverRide||bridgeRide||coastRide);\n   $('autoPublicTrip').disabled=walkingOption.disabled;\n   const restored=(shortcut?.driving||requestedDriving)?$('motorwayMode'):previous?$(previous):null;\n   const mode=restored&&!restored.disabled?restored:walkingOption.disabled?$('motorwayMode'):$('autoPublicTrip');\n   mode.checked=true;\n   $('publicModeFilters').hidden=mode.id!=='autoPublicTrip'\n"
+      ],
+      [
+        "   // selecting its measured result revalidates the right and map pin.\n   openDestinationFinder(null,'我的住所');return\n  }\n  if(world63OwnerPlay&&source!=='incident'){openCivicRoute(target,navigate);return}\n  bridgeRide=null;delete canvas.dataset.height;\n  if(navigate){\n    if(indoor()){tell('走到街上再开始导航。');return}\n",
+        "   // selecting its measured result revalidates the right and map pin.\n   openDestinationFinder(null,'我的住所');return\n  }\n  if(world63OwnerPlay&&source!=='incident')return openCivicRoute(target,navigate);\n  bridgeRide=null;delete canvas.dataset.height;\n  if(navigate){\n    if(indoor()){tell('走到街上再开始导航。');return}\n"
+      ]
+    ],
+    "/city2d-society.js": [
+      [
+        " if(!matchesHomeAddress(address,right,level))return null;\n const stamp=JSON.stringify([scope,unit,address.id,right.city,level,right.home??null,room,right.until]);\n return {unit,scope,cid:me.cid,generation,door:address.id,stamp};\n}\nexport function homeMarketViewSignature(snapshot,city){\n const me=snapshot?.me;\n",
+        " if(!matchesHomeAddress(address,right,level))return null;\n const stamp=JSON.stringify([scope,unit,address.id,right.city,level,right.home??null,room,right.until]);\n return {unit,scope,cid:me.cid,generation,door:address.id,stamp};\n}\n// Original firm sites, not the currently selected city or a fabricated\n// building. A custom firm without a registered site cannot claim the base\n// industry address; a normal base firm uses its original stable public ID.\nexport function currentFirmEntrance(snapshot,index,site){\n const f=snapshot?.firms?.[index];\n if(!Number.isSafeInteger(index)||index<0||!f||!Number.isSafeInteger(f.city)||!towns[f.city]||\n    !Number.isSafeInteger(f.sector)||!industries[f.sector])return null;\n if(f.sites!=null){\n  if(!Array.isArray(f.sites)||!Number.isSafeInteger(site)||site<0||!f.sites.includes(site))return null;\n  return {...frontage(f.city,site),name:f.name,city:f.city};\n }\n if(site!==undefined||index!==f.city*12+f.sector)return null;\n return {...address(f.city,f.sector),city:f.city};\n}\nexport function homeMarketViewSignature(snapshot,city){\n const me=snapshot?.me;\n"
+      ],
+      [
+        "  tab=n;body.scrollTop=0;render()\n }\n function visit(c,k){dialog.close();travel(address(c,k))}\n function visitVehicleDelivery(c){\n  if(!Number.isSafeInteger(c)||c<0||c>=63)return false;\n  return travel(address(c,8),false,'vehicle-delivery-counter')===true\n",
+        "  tab=n;body.scrollTop=0;render()\n }\n function visit(c,k){dialog.close();travel(address(c,k))}\n function firmNavigationButton(host,label,index,site,personal=false){\n  const role=volunteerScope(),openingTab=tab,openingCity=city,openingPreview=data?.preview,openingRole=data?.me?.role;\n  const opening=currentFirmEntrance(data,index,site),formal=world63OwnerPlay&&openingPreview===false;\n  const current=()=>{\n   const latest=currentFirmEntrance(data,index,site);\n   if(!opening||!latest||latest.id!==opening.id||data?.preview!==openingPreview||\n      !host.isConnected||!body.contains(host)||tab!==openingTab)return null;\n   if(personal?(data?.me?.firm!==index||data?.me?.role!==openingRole||tab!==3):(city!==openingCity||firm!==index))return null;\n   if(formal&&(!cityShopRoleCurrent(role)||visualReturnPending||sceneWakePending||sceneAsleep))return null;\n   return latest;\n  };\n  const control=button(host,label,()=>{\n   if(control.disabled||!control.isConnected)return;\n   const target=current();\n   if(!target){notice.textContent='当前单位或角色已变化，请重新核对原单位入口。';return}\n   dialog.close();travel(target)\n  },!current());\n  if(control.disabled&&!opening)el(host,'small','该单位尚未核实原营业入口。');\n  return control;\n }\n function visitVehicleDelivery(c){\n  if(!Number.isSafeInteger(c)||c<0||c>=63)return false;\n  return travel(address(c,8),false,'vehicle-delivery-counter')===true\n"
+      ],
+      [
+        "    if(note)el(r,'small',note);\n   }\n   if(f.worksUntil>data.tick)el(r,'p','道路施工中，剩余 '+(f.worksUntil-data.tick)+' 班');\n   if(f.sites?.length)f.sites.forEach((index,n)=>button(r,n?'分店 '+n:'前往总店',()=>{\n    dialog.close();travel({...frontage(city,index),name:f.name})\n   }));\n   else button(r,'前往'+s.place,()=>visit(city,sector));\n   if(tab===1){\n    if(world63OwnerPlay&&sector===0){\n     const snap=data,scope=visualReturnScope,selectedCity=city,current=()=>data===snap&&scope===visualReturnScope&&city===selectedCity&&sector===0&&tab===1&&dialog.open&&!document.hidden&&!busy;\n",
+        "    if(note)el(r,'small',note);\n   }\n   if(f.worksUntil>data.tick)el(r,'p','道路施工中，剩余 '+(f.worksUntil-data.tick)+' 班');\n   if(f.sites?.length)f.sites.forEach((index,n)=>firmNavigationButton(r,n?'分店 '+n:'前往总店',firm,index));\n   else firmNavigationButton(r,'前往'+s.place,firm,undefined);\n   if(tab===1){\n    if(world63OwnerPlay&&sector===0){\n     const snap=data,scope=visualReturnScope,selectedCity=city,current=()=>data===snap&&scope===visualReturnScope&&city===selectedCity&&sector===0&&tab===1&&dialog.open&&!document.hidden&&!busy;\n"
+      ],
+      [
+        "   if(employer){\n    const j=jobAt(employer,me.role);\n    const box=card(employer.name+' · '+j.title,(me.xp[me.firm]||0)+' 班履历 · '+careerShiftDisplay.terms(careerTiming(0)));\n    button(box,'去单位',()=>{\n     if(!employer.sites)return visit(employer.city,employer.sector);\n     dialog.close();travel({...frontage(employer.city,employer.sites[0]),name:employer.name})\n    });\n    const careerExitAction=(host,label,type,params={})=>{\n     if(!formalCareerPay)return action(host,label,type,params);\n     const args={type,firm:me.firm,role:me.role,work,...params},ticket={...careerPayTicket,anchor:host};\n",
+        "   if(employer){\n    const j=jobAt(employer,me.role);\n    const box=card(employer.name+' · '+j.title,(me.xp[me.firm]||0)+' 班履历 · '+careerShiftDisplay.terms(careerTiming(0)));\n    firmNavigationButton(box,'去单位',me.firm,employer.sites?.[0],true);\n    const careerExitAction=(host,label,type,params={})=>{\n     if(!formalCareerPay)return action(host,label,type,params);\n     const args={type,firm:me.firm,role:me.role,work,...params},ticket={...careerPayTicket,anchor:host};\n"
+      ]
+    ]
+  },
+  "note": "Exact current R1019 public statics only. Civic second city anchor is intentionally narrowed to original openCivicRoute function, preserving the existing vehicle delivery counter. Both application orders and both reverse orders match exact original."
+}

@@ -1,0 +1,619 @@
+{
+  "source": "R968 source 99a66b4b8e509c3b61bc8a50a7951f31f72c52e0, source PR #1830; actual packed bodies checked independently in R970 version",
+  "version": [
+    {
+      "version_id": "7f57a7b5-5229-4422-ab37-1ae3d83a6e6c",
+      "percentage": 100
+    }
+  ],
+  "parts": 71,
+  "modules": [
+    {
+      "name": "pop-campus-vocational-runtime.mjs",
+      "patches": [
+        {
+          "kind": "lamp",
+          "function": "c8",
+          "old": "function c8(e,t=[]){if(e.streetLights)return e.streetLights;let o=e.streetLights=[];if(e.lake||e.harbor)return o;let{cx:n,cy:r,end:s,rural:i}=P4(e),a=e.boxes??[],c=e.network?.spine?583:522;e.key&&(e.boxes=a.filter(([h,x,d,m])=>!(h===c&&x===e.dy+169&&d===9&&m===20)));let l=[...e.boxes??[],...t],A=(h,x,d)=>l.some(([m,p,u,H])=>h+d>=m&&h-d<=m+u&&x+d>=p&&x-d<=p+H);function f(h,x,d,m=54){if(!(h<14||h>826||x<14||x>s-12||A(h,x,9)||L1(e,e.x+h,e.y+x)||e.footwayRail?.some(p=>!p(h,x,13)))){if(e.water){let[p,u,H,w]=e.water;if(((h-p)/(H+11))**2+((x-u)/(w+11))**2<=1)return}e.place?.canal&&x<108||e.place?.city===1&&x>679&&!e.avenue||o.some(p=>Math.hypot(p.x-h,p.y-x)<85)||o.push({x:h,y:x,height:m,reach:d,base:[h-3,x-4,6,8]})}}if(e.avenue)for(let h of[-1,1])for(let x of h<0?[63,253,592,788]:[97,293,639,804]){let{mid:d,half:m}=c2(e.avenue,x);f(x,d+h*(m+43),125,64)}else if(e.fourLane){if(!i||e.roadTier>=2)for(let h of[-1,1])for(let x of[54,780])f(x,r+h*152,138,62)}else if(e.busCourt)f(560,r-88,128,58),f(80,r+88,128,58);else if(i)(e.center||e.roadTier>=2)&&(f(n-132,r-84,83,42),f(n+132,r+84,83,42));else if(e.key){let h=W2(e);for(let x of[-1,1]){for(let d of x<0?[56,216,n-109,n+124,654,803]:[78,250,n-125,n+110,677,807]){let m=A2(e,\"horizontal\",d,x,h);m&&f(d,(x<0?m[0]:m[1])+x*7,110)}for(let d of[97,r-140,r+143,s-31])if(e.network?.spine){let m=X0(e,d);Math.abs(d-r)>K+35&&f(420+x*(m+20),d,116)}else{let m=A2(e,\"vertical\",d,x);m&&f((x<0?m[0]:m[1])+x*7,d,102)}}}else{for(let h of[55,221,350,607])f(h,r-(K+9),113,56);f(824,164,113,56),f(520,16,113,56);for(let h of[20,346,493,803])f(h,r+(K+(h===20?28:9)),113,56)}return o}",
+          "replacement": "function xileAvenueFixtureClearV1(road,x,y,section,rail,express,px=7,py=8){\n const cacheBySection=xileAvenueFixtureClearV1.cache??=new WeakMap();\n let avenueLampChecks=cacheBySection.get(section);if(!avenueLampChecks){avenueLampChecks=new Map();cacheBySection.set(section,avenueLampChecks)}\n if(!road.edge)return true;\n const key=[road.edge,Number(road.tram),x,y,px,py].join('/');\n if(avenueLampChecks.has(key))return avenueLampChecks.get(key);\n const end=road.edge<0?0:840,offsets=road.tram?[rail.inner,rail.outer]:express.lanes;\n // Longest current ordinary civil coach: half-length 132, half-width 30.\n // Add an explicit 4-unit sample/plate margin, not a reduced collider.\n const L=132,W=30;\n let clear=true;\n outer:for(const lane of offsets)for(const d of [-1,1]){\n  const height=u=>{const {mid,mix}=section(road,u);return mid+d*(36+(lane-36)*mix)};\n  for(let u=-152;u<=512;u+=4){\n   const at=end-road.edge*u,dx=x-at;\n   if(Math.abs(dx)>L+W+px)continue;\n   const yaw=Math.atan((height(at+2)-height(at-2))/4),c=Math.cos(yaw),z=Math.sin(yaw),a=Math.abs(c),b=Math.abs(z),dy=y-height(at);\n   if(Math.abs(dx)>a*L+b*W+px||Math.abs(dy)>b*L+a*W+py||\n      Math.abs(dx*c+dy*z)>L+px*a+py*b||Math.abs(-dx*z+dy*c)>W+px*b+py*a)continue;\n   clear=false;break outer\n  }\n }\n avenueLampChecks.set(key,clear);return clear\n}\nfunction xileAvenueLampMountV1(road,x,side,section,rail,express,admit,fixtures){\nconst verge=u=>{const {mid,half}=section(road,u);return mid+side*(half+43)};\nconst y=verge(x);\nif(xileAvenueFixtureClearV1(road,x,y,section,rail,express))admit(x,y,125,64);\nelse for(const delta of [16,-16,32,-32,48,-48,64,-64,80,-80,96,-96,112,-112,128,-128]){\nconst u=x+delta,v=verge(u),n=fixtures.length;\nif(u>=14&&u<=826&&xileAvenueFixtureClearV1(road,u,v,section,rail,express)){admit(u,v,125,64);if(fixtures.length>n)break}\n}}\nfunction c8(e,t=[]){if(e.streetLights)return e.streetLights;let o=e.streetLights=[];if(e.lake||e.harbor)return o;let{cx:n,cy:r,end:s,rural:i}=P4(e),a=e.boxes??[],c=e.network?.spine?583:522;e.key&&(e.boxes=a.filter(([h,x,d,m])=>!(h===c&&x===e.dy+169&&d===9&&m===20)));let l=[...e.boxes??[],...t],A=(h,x,d)=>l.some(([m,p,u,H])=>h+d>=m&&h-d<=m+u&&x+d>=p&&x-d<=p+H);function f(h,x,d,m=54){if(!(h<14||h>826||x<14||x>s-12||A(h,x,9)||L1(e,e.x+h,e.y+x)||e.footwayRail?.some(p=>!p(h,x,13)))){if(e.water){let[p,u,H,w]=e.water;if(((h-p)/(H+11))**2+((x-u)/(w+11))**2<=1)return}e.place?.canal&&x<108||e.place?.city===1&&x>679&&!e.avenue||o.some(p=>Math.hypot(p.x-h,p.y-x)<85)||o.push({x:h,y:x,height:m,reach:d,base:[h-3,x-4,6,8]})}}if(e.avenue)for(let h of[-1,1])for(let x of h<0?[63,253,592,788]:[97,293,639,804])xileAvenueLampMountV1(e.avenue,x,h,c2,t4,_4,f,o);else if(e.fourLane){if(!i||e.roadTier>=2)for(let h of[-1,1])for(let x of[54,780])f(x,r+h*152,138,62)}else if(e.busCourt)f(560,r-88,128,58),f(80,r+88,128,58);else if(i)(e.center||e.roadTier>=2)&&(f(n-132,r-84,83,42),f(n+132,r+84,83,42));else if(e.key){let h=W2(e);for(let x of[-1,1]){for(let d of x<0?[56,216,n-109,n+124,654,803]:[78,250,n-125,n+110,677,807]){let m=A2(e,\"horizontal\",d,x,h);m&&f(d,(x<0?m[0]:m[1])+x*7,110)}for(let d of[97,r-140,r+143,s-31])if(e.network?.spine){let m=X0(e,d);Math.abs(d-r)>K+35&&f(420+x*(m+20),d,116)}else{let m=A2(e,\"vertical\",d,x);m&&f((x<0?m[0]:m[1])+x*7,d,102)}}}else{for(let h of[55,221,350,607])f(h,r-(K+9),113,56);f(824,164,113,56),f(520,16,113,56);for(let h of[20,346,493,803])f(h,r+(K+(h===20?28:9)),113,56)}return o}"
+        }
+      ],
+      "old": "a87f4db475c8d9cf8f0b22da0c58edf95f797d6cf9ffc29588f85d1dc9deaf5b",
+      "next": "393c3fbbf82dfaa5eba7a9364cf370afffc64a395ce2288b080a896719dab846",
+      "reverse": "a87f4db475c8d9cf8f0b22da0c58edf95f797d6cf9ffc29588f85d1dc9deaf5b",
+      "checks": [
+        {
+          "kind": "lamp",
+          "function": "c8",
+          "count": 1,
+          "prior": 0
+        }
+      ],
+      "exact": true,
+      "bytes": [
+        1040857,
+        1042672
+      ],
+      "aliases": [
+        {
+          "section": "c2",
+          "rail": "t4",
+          "express": "_4",
+          "road": "L1",
+          "lamp": "c8",
+          "camera": null,
+          "installation": null,
+          "sectionFunction": "function c2(e,t){let o=e.edge?Math.max(0,Math.min(1,(e.edge<0?t:840-t)/360)):1,n=o*o*(3-2*o);return{mid:440+(t4.mid-440)*n,half:K+((e.tram?t4.half:_4.half)-K)*n,mix:n}}"
+        }
+      ]
+    },
+    {
+      "name": "vehicle-parking-runtime.mjs",
+      "patches": [
+        {
+          "kind": "lamp",
+          "function": "g2",
+          "old": "function g2(t,e=[]){if(t.streetLights)return t.streetLights;let n=t.streetLights=[];if(t.lake||t.harbor)return n;let{cx:o,cy:A,end:r,rural:s}=m4(t),i=t.boxes??[],a=t.network?.spine?583:522;t.key&&(t.boxes=i.filter(([d,x,l,H])=>!(d===a&&x===t.dy+169&&l===9&&H===20)));let f=[...t.boxes??[],...e],c=(d,x,l)=>f.some(([H,u,p,b])=>d+l>=H&&d-l<=H+p&&x+l>=u&&x-l<=u+b);function h(d,x,l,H=54){if(!(d<14||d>826||x<14||x>r-12||c(d,x,9)||L4(t,t.x+d,t.y+x)||t.footwayRail?.some(u=>!u(d,x,13)))){if(t.water){let[u,p,b,g]=t.water;if(((d-u)/(b+11))**2+((x-p)/(g+11))**2<=1)return}t.place?.canal&&x<108||t.place?.city===1&&x>679&&!t.avenue||n.some(u=>Math.hypot(u.x-d,u.y-x)<85)||n.push({x:d,y:x,height:H,reach:l,base:[d-3,x-4,6,8]})}}if(t.avenue)for(let d of[-1,1])for(let x of d<0?[63,253,592,788]:[97,293,639,804]){let{mid:l,half:H}=t0(t.avenue,x);h(x,l+d*(H+43),125,64)}else if(t.fourLane){if(!s||t.roadTier>=2)for(let d of[-1,1])for(let x of[54,780])h(x,A+d*152,138,62)}else if(t.busCourt)h(560,A-88,128,58),h(80,A+88,128,58);else if(s)(t.center||t.roadTier>=2)&&(h(o-132,A-84,83,42),h(o+132,A+84,83,42));else if(t.key){let d=g4(t);for(let x of[-1,1]){for(let l of x<0?[56,216,o-109,o+124,654,803]:[78,250,o-125,o+110,677,807]){let H=W4(t,\"horizontal\",l,x,d);H&&h(l,(x<0?H[0]:H[1])+x*7,110)}for(let l of[97,A-140,A+143,r-31])if(t.network?.spine){let H=Z4(t,l);Math.abs(l-A)>C+35&&h(420+x*(H+20),l,116)}else{let H=W4(t,\"vertical\",l,x);H&&h((x<0?H[0]:H[1])+x*7,l,102)}}}else{for(let d of[55,221,350,607])h(d,A-(C+9),113,56);h(824,164,113,56),h(520,16,113,56);for(let d of[20,346,493,803])h(d,A+(C+(d===20?28:9)),113,56)}return n}",
+          "replacement": "function xileAvenueFixtureClearV1(road,x,y,section,rail,express,px=7,py=8){\n const cacheBySection=xileAvenueFixtureClearV1.cache??=new WeakMap();\n let avenueLampChecks=cacheBySection.get(section);if(!avenueLampChecks){avenueLampChecks=new Map();cacheBySection.set(section,avenueLampChecks)}\n if(!road.edge)return true;\n const key=[road.edge,Number(road.tram),x,y,px,py].join('/');\n if(avenueLampChecks.has(key))return avenueLampChecks.get(key);\n const end=road.edge<0?0:840,offsets=road.tram?[rail.inner,rail.outer]:express.lanes;\n // Longest current ordinary civil coach: half-length 132, half-width 30.\n // Add an explicit 4-unit sample/plate margin, not a reduced collider.\n const L=132,W=30;\n let clear=true;\n outer:for(const lane of offsets)for(const d of [-1,1]){\n  const height=u=>{const {mid,mix}=section(road,u);return mid+d*(36+(lane-36)*mix)};\n  for(let u=-152;u<=512;u+=4){\n   const at=end-road.edge*u,dx=x-at;\n   if(Math.abs(dx)>L+W+px)continue;\n   const yaw=Math.atan((height(at+2)-height(at-2))/4),c=Math.cos(yaw),z=Math.sin(yaw),a=Math.abs(c),b=Math.abs(z),dy=y-height(at);\n   if(Math.abs(dx)>a*L+b*W+px||Math.abs(dy)>b*L+a*W+py||\n      Math.abs(dx*c+dy*z)>L+px*a+py*b||Math.abs(-dx*z+dy*c)>W+px*b+py*a)continue;\n   clear=false;break outer\n  }\n }\n avenueLampChecks.set(key,clear);return clear\n}\nfunction xileAvenueLampMountV1(road,x,side,section,rail,express,admit,fixtures){\nconst verge=u=>{const {mid,half}=section(road,u);return mid+side*(half+43)};\nconst y=verge(x);\nif(xileAvenueFixtureClearV1(road,x,y,section,rail,express))admit(x,y,125,64);\nelse for(const delta of [16,-16,32,-32,48,-48,64,-64,80,-80,96,-96,112,-112,128,-128]){\nconst u=x+delta,v=verge(u),n=fixtures.length;\nif(u>=14&&u<=826&&xileAvenueFixtureClearV1(road,u,v,section,rail,express)){admit(u,v,125,64);if(fixtures.length>n)break}\n}}\nfunction xileTerminalCameraMountsV1(tile,node,section,rail,express,onRoad,cameraAt){\n const cacheByCamera=xileTerminalCameraMountsV1.cache??=new WeakMap();\n let terminalCameraCache=cacheByCamera.get(cameraAt);if(!terminalCameraCache){terminalCameraCache=new WeakMap();cacheByCamera.set(cameraAt,terminalCameraCache)}\n const directions=[0,1,2,3];\n const terminalCameraOffsets=xileTerminalCameraMountsV1.offsets??=(()=>{\n const offsets=[];\n for(let dx=-64;dx<=64;dx+=8)for(let dy=0;dy<=64;dy+=8)offsets.push([dx,dy]);\n return offsets.sort((a,b)=>Math.hypot(...a)-Math.hypot(...b)||Math.abs(a[0])-Math.abs(b[0]));\n})();\n const road=tile.avenue,boxes=[...(tile.boxes??[]),...(tile.streetLights??[]).map(p=>p.base)];\n const cached=terminalCameraCache.get(tile);\n if(cached?.road===road&&cached.boxes.length===boxes.length&&boxes.every((box,i)=>box.length===cached.boxes[i].length&&box.every((v,k)=>v===cached.boxes[i][k])))return cached.mounts;\n const mounts=directions.map((_,dir)=>{\n  const p=cameraAt(node,dir),x=p.x-tile.x,y=p.y-tile.y,side=Math.sign(p.y-node.y);\n  if(xileAvenueFixtureClearV1(road,x,y-1,section,rail,express,9,8))return null;\n  for(const [dx,dy] of terminalCameraOffsets){\n   const u=x+dx,v=y+side*dy,{mid,half}=section(road,u);\n   if(u<14||u>826||v<14||v>548+(tile.dy||0)||\n      side*(v-1-mid)<half+33||onRoad(tile,tile.x+u,tile.y+v-1)||\n      !xileAvenueFixtureClearV1(road,u,v-1,section,rail,express,9,8)||boxes.some(([a,b,w,h])=>u+9>=a&&u-9<=a+w&&v+8>=b&&v-8<=b+h))continue;\n   return [tile.x+u,tile.y+v]\n  }\n  return null\n });\n terminalCameraCache.set(tile,{road,boxes:boxes.map(b=>b.slice()),mounts});return mounts\n}\nfunction g2(t,e=[]){if(t.streetLights)return t.streetLights;let n=t.streetLights=[];if(t.lake||t.harbor)return n;let{cx:o,cy:A,end:r,rural:s}=m4(t),i=t.boxes??[],a=t.network?.spine?583:522;t.key&&(t.boxes=i.filter(([d,x,l,H])=>!(d===a&&x===t.dy+169&&l===9&&H===20)));let f=[...t.boxes??[],...e],c=(d,x,l)=>f.some(([H,u,p,b])=>d+l>=H&&d-l<=H+p&&x+l>=u&&x-l<=u+b);function h(d,x,l,H=54){if(!(d<14||d>826||x<14||x>r-12||c(d,x,9)||L4(t,t.x+d,t.y+x)||t.footwayRail?.some(u=>!u(d,x,13)))){if(t.water){let[u,p,b,g]=t.water;if(((d-u)/(b+11))**2+((x-p)/(g+11))**2<=1)return}t.place?.canal&&x<108||t.place?.city===1&&x>679&&!t.avenue||n.some(u=>Math.hypot(u.x-d,u.y-x)<85)||n.push({x:d,y:x,height:H,reach:l,base:[d-3,x-4,6,8]})}}if(t.avenue)for(let d of[-1,1])for(let x of d<0?[63,253,592,788]:[97,293,639,804])xileAvenueLampMountV1(t.avenue,x,d,t0,J,t4,h,n);else if(t.fourLane){if(!s||t.roadTier>=2)for(let d of[-1,1])for(let x of[54,780])h(x,A+d*152,138,62)}else if(t.busCourt)h(560,A-88,128,58),h(80,A+88,128,58);else if(s)(t.center||t.roadTier>=2)&&(h(o-132,A-84,83,42),h(o+132,A+84,83,42));else if(t.key){let d=g4(t);for(let x of[-1,1]){for(let l of x<0?[56,216,o-109,o+124,654,803]:[78,250,o-125,o+110,677,807]){let H=W4(t,\"horizontal\",l,x,d);H&&h(l,(x<0?H[0]:H[1])+x*7,110)}for(let l of[97,A-140,A+143,r-31])if(t.network?.spine){let H=Z4(t,l);Math.abs(l-A)>C+35&&h(420+x*(H+20),l,116)}else{let H=W4(t,\"vertical\",l,x);H&&h((x<0?H[0]:H[1])+x*7,l,102)}}}else{for(let d of[55,221,350,607])h(d,A-(C+9),113,56);h(824,164,113,56),h(520,16,113,56);for(let d of[20,346,493,803])h(d,A+(C+(d===20?28:9)),113,56)}return n}"
+        },
+        {
+          "kind": "installation",
+          "function": "J7",
+          "old": "function J7(t){if(!t||t.lake)return;let e=m4(t),{signal:n}=e,o=!!t.network?.spine,A=t.avenue,r=A?(A.tram?J:t4).half:72;return{key:t.x+\"-\"+t.y,...v0(t,e),widths:t.fourLane?[144,144]:t.busCourt?[162,72]:[r,o?144:72],median:A?A.tram?96:8:0,signal:!t.network?.tunnel&&!t.network?.closed&&!!(A||n),road:{x:t.x,y:t.y,roadTier:t.roadTier,area:t.area,dy:t.dy||0,bend:t.place?.bend||0,city:A?.city??t.place?.city??0,spine:o,name:t.network?.spine?.name,number:t.network?.spine?.number,edge:t.network?.edge||0,avenue:A?{tram:!!A.tram,city:A.city,edge:A.edge,bridge:A.bridge,station:!!A.station}:null}}}",
+          "replacement": "function J7(t){if(!t||t.lake)return;let e=m4(t),{signal:n}=e,o=!!t.network?.spine,A=t.avenue,r=A?(A.tram?J:t4).half:72;const xileNode={key:t.x+\"-\"+t.y,...v0(t,e),widths:t.fourLane?[144,144]:t.busCourt?[162,72]:[r,o?144:72],median:A?A.tram?96:8:0,signal:!t.network?.tunnel&&!t.network?.closed&&!!(A||n),road:{x:t.x,y:t.y,roadTier:t.roadTier,area:t.area,dy:t.dy||0,bend:t.place?.bend||0,city:A?.city??t.place?.city??0,spine:o,name:t.network?.spine?.name,number:t.network?.spine?.number,edge:t.network?.edge||0,avenue:A?{tram:!!A.tram,city:A.city,edge:A.edge,bridge:A.bridge,station:!!A.station}:null}};if(t.avenue?.edge&&xileNode.signal&&!t.harbor&&!t.water&&!t.place?.canal&&!t.portBasin){const xileMounts=xileTerminalCameraMountsV1(t,xileNode,t0,J,t4,L4,j7);if(xileMounts.some(Boolean))xileNode.cameraMounts=xileMounts}return xileNode}"
+        },
+        {
+          "kind": "camera",
+          "function": "j7",
+          "old": "function j7(t,e){let n=e%2,o=e<2?1:-1;if(t.road?.spine&&t.road.avenue&&!t.road.avenue.tram&&!t.signal)return{id:t.key+\"-\"+e,x:t.x-o*243,y:t.y+(n?-o:o)*253,dir:e};let A=t.widths[n]+18,r=Math.max(t.widths[1-n]+13,t.bars[n]-43),s=n?-A:-r,i=n?-r:A;return{id:t.key+\"-\"+e,x:t.x+o*s,y:t.y+o*i,dir:e}}",
+          "replacement": "function j7(t,e){let n=e%2,o=e<2?1:-1;if(t.road?.spine&&t.road.avenue&&!t.road.avenue.tram&&!t.signal)return{id:t.key+\"-\"+e,x:t.x-o*243,y:t.y+(n?-o:o)*253,dir:e};let A=t.widths[n]+18,r=Math.max(t.widths[1-n]+13,t.bars[n]-43),s=n?-A:-r,i=n?-r:A;const xileMount=t.cameraMounts?.[e];return{id:t.key+\"-\"+e,x:xileMount?.[0]??t.x+o*s,y:xileMount?.[1]??t.y+o*i,dir:e}}"
+        }
+      ],
+      "old": "eaa5fa8d551c60a9198e37a8b8fa1077d77682bb23e76d51426e23c07f98bcc8",
+      "next": "08cbcb91a128c52b470306acff3962881fc3459c609bee064b173f01b7deaa05",
+      "reverse": "eaa5fa8d551c60a9198e37a8b8fa1077d77682bb23e76d51426e23c07f98bcc8",
+      "checks": [
+        {
+          "kind": "lamp",
+          "function": "g2",
+          "count": 1,
+          "prior": 0
+        },
+        {
+          "kind": "installation",
+          "function": "J7",
+          "count": 1,
+          "prior": 0
+        },
+        {
+          "kind": "camera",
+          "function": "j7",
+          "count": 1,
+          "prior": 0
+        }
+      ],
+      "exact": true,
+      "bytes": [
+        985095,
+        988862
+      ],
+      "aliases": [
+        {
+          "section": "t0",
+          "rail": "J",
+          "express": "t4",
+          "road": "L4",
+          "lamp": "g2",
+          "camera": "j7",
+          "installation": "J7",
+          "sectionFunction": "function t0(t,e){let n=t.edge?Math.max(0,Math.min(1,(t.edge<0?e:840-e)/360)):1,o=n*n*(3-2*n);return{mid:440+(J.mid-440)*o,half:C+((t.tram?J.half:t4.half)-C)*o,mix:o}}"
+        }
+      ]
+    },
+    {
+      "name": "pop-named-market-runtime.mjs",
+      "patches": [
+        {
+          "kind": "lamp",
+          "function": "p1",
+          "old": "function p1(e,t=[]){if(e.streetLights)return e.streetLights;let o=e.streetLights=[];if(e.lake||e.harbor)return o;let{cx:A,cy:r,end:n,rural:s}=l0(e),i=e.boxes??[],a=e.network?.spine?583:522;e.key&&(e.boxes=i.filter(([h,p,u,x])=>!(h===a&&p===e.dy+169&&u===9&&x===20)));let d=[...e.boxes??[],...t],c=(h,p,u)=>d.some(([x,m,l,G])=>h+u>=x&&h-u<=x+l&&p+u>=m&&p-u<=m+G);function f(h,p,u,x=54){if(!(h<14||h>826||p<14||p>n-12||c(h,p,9)||R3(e,e.x+h,e.y+p)||e.footwayRail?.some(m=>!m(h,p,13)))){if(e.water){let[m,l,G,b]=e.water;if(((h-m)/(G+11))**2+((p-l)/(b+11))**2<=1)return}e.place?.canal&&p<108||e.place?.city===1&&p>679&&!e.avenue||o.some(m=>Math.hypot(m.x-h,m.y-p)<85)||o.push({x:h,y:p,height:x,reach:u,base:[h-3,p-4,6,8]})}}if(e.avenue)for(let h of[-1,1])for(let p of h<0?[63,253,592,788]:[97,293,639,804]){let{mid:u,half:x}=m2(e.avenue,p);f(p,u+h*(x+43),125,64)}else if(e.fourLane){if(!s||e.roadTier>=2)for(let h of[-1,1])for(let p of[54,780])f(p,r+h*152,138,62)}else if(e.busCourt)f(560,r-88,128,58),f(80,r+88,128,58);else if(s)(e.center||e.roadTier>=2)&&(f(A-132,r-84,83,42),f(A+132,r+84,83,42));else if(e.key){let h=P0(e);for(let p of[-1,1]){for(let u of p<0?[56,216,A-109,A+124,654,803]:[78,250,A-125,A+110,677,807]){let x=X0(e,\"horizontal\",u,p,h);x&&f(u,(p<0?x[0]:x[1])+p*7,110)}for(let u of[97,r-140,r+143,n-31])if(e.network?.spine){let x=d0(e,u);Math.abs(u-r)>Z+35&&f(420+p*(x+20),u,116)}else{let x=X0(e,\"vertical\",u,p);x&&f((p<0?x[0]:x[1])+p*7,u,102)}}}else{for(let h of[55,221,350,607])f(h,r-(Z+9),113,56);f(824,164,113,56),f(520,16,113,56);for(let h of[20,346,493,803])f(h,r+(Z+(h===20?28:9)),113,56)}return o}",
+          "replacement": "function xileAvenueFixtureClearV1(road,x,y,section,rail,express,px=7,py=8){\n const cacheBySection=xileAvenueFixtureClearV1.cache??=new WeakMap();\n let avenueLampChecks=cacheBySection.get(section);if(!avenueLampChecks){avenueLampChecks=new Map();cacheBySection.set(section,avenueLampChecks)}\n if(!road.edge)return true;\n const key=[road.edge,Number(road.tram),x,y,px,py].join('/');\n if(avenueLampChecks.has(key))return avenueLampChecks.get(key);\n const end=road.edge<0?0:840,offsets=road.tram?[rail.inner,rail.outer]:express.lanes;\n // Longest current ordinary civil coach: half-length 132, half-width 30.\n // Add an explicit 4-unit sample/plate margin, not a reduced collider.\n const L=132,W=30;\n let clear=true;\n outer:for(const lane of offsets)for(const d of [-1,1]){\n  const height=u=>{const {mid,mix}=section(road,u);return mid+d*(36+(lane-36)*mix)};\n  for(let u=-152;u<=512;u+=4){\n   const at=end-road.edge*u,dx=x-at;\n   if(Math.abs(dx)>L+W+px)continue;\n   const yaw=Math.atan((height(at+2)-height(at-2))/4),c=Math.cos(yaw),z=Math.sin(yaw),a=Math.abs(c),b=Math.abs(z),dy=y-height(at);\n   if(Math.abs(dx)>a*L+b*W+px||Math.abs(dy)>b*L+a*W+py||\n      Math.abs(dx*c+dy*z)>L+px*a+py*b||Math.abs(-dx*z+dy*c)>W+px*b+py*a)continue;\n   clear=false;break outer\n  }\n }\n avenueLampChecks.set(key,clear);return clear\n}\nfunction xileAvenueLampMountV1(road,x,side,section,rail,express,admit,fixtures){\nconst verge=u=>{const {mid,half}=section(road,u);return mid+side*(half+43)};\nconst y=verge(x);\nif(xileAvenueFixtureClearV1(road,x,y,section,rail,express))admit(x,y,125,64);\nelse for(const delta of [16,-16,32,-32,48,-48,64,-64,80,-80,96,-96,112,-112,128,-128]){\nconst u=x+delta,v=verge(u),n=fixtures.length;\nif(u>=14&&u<=826&&xileAvenueFixtureClearV1(road,u,v,section,rail,express)){admit(u,v,125,64);if(fixtures.length>n)break}\n}}\nfunction p1(e,t=[]){if(e.streetLights)return e.streetLights;let o=e.streetLights=[];if(e.lake||e.harbor)return o;let{cx:A,cy:r,end:n,rural:s}=l0(e),i=e.boxes??[],a=e.network?.spine?583:522;e.key&&(e.boxes=i.filter(([h,p,u,x])=>!(h===a&&p===e.dy+169&&u===9&&x===20)));let d=[...e.boxes??[],...t],c=(h,p,u)=>d.some(([x,m,l,G])=>h+u>=x&&h-u<=x+l&&p+u>=m&&p-u<=m+G);function f(h,p,u,x=54){if(!(h<14||h>826||p<14||p>n-12||c(h,p,9)||R3(e,e.x+h,e.y+p)||e.footwayRail?.some(m=>!m(h,p,13)))){if(e.water){let[m,l,G,b]=e.water;if(((h-m)/(G+11))**2+((p-l)/(b+11))**2<=1)return}e.place?.canal&&p<108||e.place?.city===1&&p>679&&!e.avenue||o.some(m=>Math.hypot(m.x-h,m.y-p)<85)||o.push({x:h,y:p,height:x,reach:u,base:[h-3,p-4,6,8]})}}if(e.avenue)for(let h of[-1,1])for(let p of h<0?[63,253,592,788]:[97,293,639,804])xileAvenueLampMountV1(e.avenue,p,h,m2,s4,P4,f,o);else if(e.fourLane){if(!s||e.roadTier>=2)for(let h of[-1,1])for(let p of[54,780])f(p,r+h*152,138,62)}else if(e.busCourt)f(560,r-88,128,58),f(80,r+88,128,58);else if(s)(e.center||e.roadTier>=2)&&(f(A-132,r-84,83,42),f(A+132,r+84,83,42));else if(e.key){let h=P0(e);for(let p of[-1,1]){for(let u of p<0?[56,216,A-109,A+124,654,803]:[78,250,A-125,A+110,677,807]){let x=X0(e,\"horizontal\",u,p,h);x&&f(u,(p<0?x[0]:x[1])+p*7,110)}for(let u of[97,r-140,r+143,n-31])if(e.network?.spine){let x=d0(e,u);Math.abs(u-r)>Z+35&&f(420+p*(x+20),u,116)}else{let x=X0(e,\"vertical\",u,p);x&&f((p<0?x[0]:x[1])+p*7,u,102)}}}else{for(let h of[55,221,350,607])f(h,r-(Z+9),113,56);f(824,164,113,56),f(520,16,113,56);for(let h of[20,346,493,803])f(h,r+(Z+(h===20?28:9)),113,56)}return o}"
+        }
+      ],
+      "old": "0e01ddb3c339b3974d2b05589659b70c2894adb5491679a9697738874f2197b4",
+      "next": "f4305db56e8bb4fb24de853cacfa1e39bd7a821783b2ea3a680e8b56866b126d",
+      "reverse": "0e01ddb3c339b3974d2b05589659b70c2894adb5491679a9697738874f2197b4",
+      "checks": [
+        {
+          "kind": "lamp",
+          "function": "p1",
+          "count": 1,
+          "prior": 0
+        }
+      ],
+      "exact": true,
+      "bytes": [
+        924426,
+        926241
+      ],
+      "aliases": [
+        {
+          "section": "m2",
+          "rail": "s4",
+          "express": "P4",
+          "road": "R3",
+          "lamp": "p1",
+          "camera": null,
+          "installation": null,
+          "sectionFunction": "function m2(e,t){let o=e.edge?Math.max(0,Math.min(1,(e.edge<0?t:840-t)/360)):1,A=o*o*(3-2*o);return{mid:440+(s4.mid-440)*A,half:Z+((e.tram?s4.half:P4.half)-Z)*A,mix:A}}"
+        }
+      ]
+    },
+    {
+      "name": "world63-initial-housing-runtime.mjs",
+      "patches": [
+        {
+          "kind": "lamp",
+          "function": "G0",
+          "old": "function G0(e,t=[]){if(e.streetLights)return e.streetLights;let o=e.streetLights=[];if(e.lake||e.harbor)return o;let{cx:n,cy:r,end:s,rural:i}=s2(e),a=e.boxes??[],c=e.network?.spine?583:522;e.key&&(e.boxes=a.filter(([h,m,f,g])=>!(h===c&&m===e.dy+169&&f===9&&g===20)));let d=[...e.boxes??[],...t],A=(h,m,f)=>d.some(([g,p,u,x])=>h+f>=g&&h-f<=g+u&&m+f>=p&&m-f<=p+x);function l(h,m,f,g=54){if(!(h<14||h>826||m<14||m>s-12||A(h,m,9)||G4(e,e.x+h,e.y+m)||e.footwayRail?.some(p=>!p(h,m,13)))){if(e.water){let[p,u,x,Y]=e.water;if(((h-p)/(x+11))**2+((m-u)/(Y+11))**2<=1)return}e.place?.canal&&m<108||e.place?.city===1&&m>679&&!e.avenue||o.some(p=>Math.hypot(p.x-h,p.y-m)<85)||o.push({x:h,y:m,height:g,reach:f,base:[h-3,m-4,6,8]})}}if(e.avenue)for(let h of[-1,1])for(let m of h<0?[63,253,592,788]:[97,293,639,804]){let{mid:f,half:g}=d2(e.avenue,m);l(m,f+h*(g+43),125,64)}else if(e.fourLane){if(!i||e.roadTier>=2)for(let h of[-1,1])for(let m of[54,780])l(m,r+h*152,138,62)}else if(e.busCourt)l(560,r-88,128,58),l(80,r+88,128,58);else if(i)(e.center||e.roadTier>=2)&&(l(n-132,r-84,83,42),l(n+132,r+84,83,42));else if(e.key){let h=Y2(e);for(let m of[-1,1]){for(let f of m<0?[56,216,n-109,n+124,654,803]:[78,250,n-125,n+110,677,807]){let g=R2(e,\"horizontal\",f,m,h);g&&l(f,(m<0?g[0]:g[1])+m*7,110)}for(let f of[97,r-140,r+143,s-31])if(e.network?.spine){let g=r2(e,f);Math.abs(f-r)>r4+35&&l(420+m*(g+20),f,116)}else{let g=R2(e,\"vertical\",f,m);g&&l((m<0?g[0]:g[1])+m*7,f,102)}}}else{for(let h of[55,221,350,607])l(h,r-(r4+9),113,56);l(824,164,113,56),l(520,16,113,56);for(let h of[20,346,493,803])l(h,r+(r4+(h===20?28:9)),113,56)}return o}",
+          "replacement": "function xileAvenueFixtureClearV1(road,x,y,section,rail,express,px=7,py=8){\n const cacheBySection=xileAvenueFixtureClearV1.cache??=new WeakMap();\n let avenueLampChecks=cacheBySection.get(section);if(!avenueLampChecks){avenueLampChecks=new Map();cacheBySection.set(section,avenueLampChecks)}\n if(!road.edge)return true;\n const key=[road.edge,Number(road.tram),x,y,px,py].join('/');\n if(avenueLampChecks.has(key))return avenueLampChecks.get(key);\n const end=road.edge<0?0:840,offsets=road.tram?[rail.inner,rail.outer]:express.lanes;\n // Longest current ordinary civil coach: half-length 132, half-width 30.\n // Add an explicit 4-unit sample/plate margin, not a reduced collider.\n const L=132,W=30;\n let clear=true;\n outer:for(const lane of offsets)for(const d of [-1,1]){\n  const height=u=>{const {mid,mix}=section(road,u);return mid+d*(36+(lane-36)*mix)};\n  for(let u=-152;u<=512;u+=4){\n   const at=end-road.edge*u,dx=x-at;\n   if(Math.abs(dx)>L+W+px)continue;\n   const yaw=Math.atan((height(at+2)-height(at-2))/4),c=Math.cos(yaw),z=Math.sin(yaw),a=Math.abs(c),b=Math.abs(z),dy=y-height(at);\n   if(Math.abs(dx)>a*L+b*W+px||Math.abs(dy)>b*L+a*W+py||\n      Math.abs(dx*c+dy*z)>L+px*a+py*b||Math.abs(-dx*z+dy*c)>W+px*b+py*a)continue;\n   clear=false;break outer\n  }\n }\n avenueLampChecks.set(key,clear);return clear\n}\nfunction xileAvenueLampMountV1(road,x,side,section,rail,express,admit,fixtures){\nconst verge=u=>{const {mid,half}=section(road,u);return mid+side*(half+43)};\nconst y=verge(x);\nif(xileAvenueFixtureClearV1(road,x,y,section,rail,express))admit(x,y,125,64);\nelse for(const delta of [16,-16,32,-32,48,-48,64,-64,80,-80,96,-96,112,-112,128,-128]){\nconst u=x+delta,v=verge(u),n=fixtures.length;\nif(u>=14&&u<=826&&xileAvenueFixtureClearV1(road,u,v,section,rail,express)){admit(u,v,125,64);if(fixtures.length>n)break}\n}}\nfunction G0(e,t=[]){if(e.streetLights)return e.streetLights;let o=e.streetLights=[];if(e.lake||e.harbor)return o;let{cx:n,cy:r,end:s,rural:i}=s2(e),a=e.boxes??[],c=e.network?.spine?583:522;e.key&&(e.boxes=a.filter(([h,m,f,g])=>!(h===c&&m===e.dy+169&&f===9&&g===20)));let d=[...e.boxes??[],...t],A=(h,m,f)=>d.some(([g,p,u,x])=>h+f>=g&&h-f<=g+u&&m+f>=p&&m-f<=p+x);function l(h,m,f,g=54){if(!(h<14||h>826||m<14||m>s-12||A(h,m,9)||G4(e,e.x+h,e.y+m)||e.footwayRail?.some(p=>!p(h,m,13)))){if(e.water){let[p,u,x,Y]=e.water;if(((h-p)/(x+11))**2+((m-u)/(Y+11))**2<=1)return}e.place?.canal&&m<108||e.place?.city===1&&m>679&&!e.avenue||o.some(p=>Math.hypot(p.x-h,p.y-m)<85)||o.push({x:h,y:m,height:g,reach:f,base:[h-3,m-4,6,8]})}}if(e.avenue)for(let h of[-1,1])for(let m of h<0?[63,253,592,788]:[97,293,639,804])xileAvenueLampMountV1(e.avenue,m,h,d2,f4,j4,l,o);else if(e.fourLane){if(!i||e.roadTier>=2)for(let h of[-1,1])for(let m of[54,780])l(m,r+h*152,138,62)}else if(e.busCourt)l(560,r-88,128,58),l(80,r+88,128,58);else if(i)(e.center||e.roadTier>=2)&&(l(n-132,r-84,83,42),l(n+132,r+84,83,42));else if(e.key){let h=Y2(e);for(let m of[-1,1]){for(let f of m<0?[56,216,n-109,n+124,654,803]:[78,250,n-125,n+110,677,807]){let g=R2(e,\"horizontal\",f,m,h);g&&l(f,(m<0?g[0]:g[1])+m*7,110)}for(let f of[97,r-140,r+143,s-31])if(e.network?.spine){let g=r2(e,f);Math.abs(f-r)>r4+35&&l(420+m*(g+20),f,116)}else{let g=R2(e,\"vertical\",f,m);g&&l((m<0?g[0]:g[1])+m*7,f,102)}}}else{for(let h of[55,221,350,607])l(h,r-(r4+9),113,56);l(824,164,113,56),l(520,16,113,56);for(let h of[20,346,493,803])l(h,r+(r4+(h===20?28:9)),113,56)}return o}"
+        }
+      ],
+      "old": "b0090fb9c35c0f9db8ad0b0f9b018759c6939f5916eb6b8f46e4aaa75ca88c63",
+      "next": "ed625dbe4eaacf6dec33c090948a3b7df226eb370594c57e0e334d50228d8fcb",
+      "reverse": "b0090fb9c35c0f9db8ad0b0f9b018759c6939f5916eb6b8f46e4aaa75ca88c63",
+      "checks": [
+        {
+          "kind": "lamp",
+          "function": "G0",
+          "count": 1,
+          "prior": 0
+        }
+      ],
+      "exact": true,
+      "bytes": [
+        1366656,
+        1368471
+      ],
+      "aliases": [
+        {
+          "section": "d2",
+          "rail": "f4",
+          "express": "j4",
+          "road": "G4",
+          "lamp": "G0",
+          "camera": null,
+          "installation": null,
+          "sectionFunction": "function d2(e,t){let o=e.edge?Math.max(0,Math.min(1,(e.edge<0?t:840-t)/360)):1,n=o*o*(3-2*o);return{mid:440+(f4.mid-440)*n,half:r4+((e.tram?f4.half:j4.half)-r4)*n,mix:n}}"
+        }
+      ]
+    },
+    {
+      "name": "public-services-runtime.mjs",
+      "patches": [
+        {
+          "kind": "lamp",
+          "function": "r3",
+          "old": "function r3(e,t=[]){if(e.streetLights)return e.streetLights;let o=e.streetLights=[];if(e.lake||e.harbor)return o;let{cx:n,cy:r,end:i,rural:s}=W1(e),a=e.boxes??[],l=e.network?.spine?583:522;e.key&&(e.boxes=a.filter(([f,p,A,g])=>!(f===l&&p===e.dy+169&&A===9&&g===20)));let d=[...e.boxes??[],...t],c=(f,p,A)=>d.some(([g,h,m,w])=>f+A>=g&&f-A<=g+m&&p+A>=h&&p-A<=h+w);function u(f,p,A,g=54){if(!(f<14||f>826||p<14||p>i-12||c(f,p,9)||M4(e,e.x+f,e.y+p)||e.footwayRail?.some(h=>!h(f,p,13)))){if(e.water){let[h,m,w,M]=e.water;if(((f-h)/(w+11))**2+((p-m)/(M+11))**2<=1)return}e.place?.canal&&p<108||e.place?.city===1&&p>679&&!e.avenue||o.some(h=>Math.hypot(h.x-f,h.y-p)<85)||o.push({x:f,y:p,height:g,reach:A,base:[f-3,p-4,6,8]})}}if(e.avenue)for(let f of[-1,1])for(let p of f<0?[63,253,592,788]:[97,293,639,804]){let{mid:A,half:g}=I4(e.avenue,p);u(p,A+f*(g+43),125,64)}else if(e.fourLane){if(!s||e.roadTier>=2)for(let f of[-1,1])for(let p of[54,780])u(p,r+f*152,138,62)}else if(e.busCourt)u(560,r-88,128,58),u(80,r+88,128,58);else if(s)(e.center||e.roadTier>=2)&&(u(n-132,r-84,83,42),u(n+132,r+84,83,42));else if(e.key){let f=z4(e);for(let p of[-1,1]){for(let A of p<0?[56,216,n-109,n+124,654,803]:[78,250,n-125,n+110,677,807]){let g=X4(e,\"horizontal\",A,p,f);g&&u(A,(p<0?g[0]:g[1])+p*7,110)}for(let A of[97,r-140,r+143,i-31])if(e.network?.spine){let g=S4(e,A);Math.abs(A-r)>j+35&&u(420+p*(g+20),A,116)}else{let g=X4(e,\"vertical\",A,p);g&&u((p<0?g[0]:g[1])+p*7,A,102)}}}else{for(let f of[55,221,350,607])u(f,r-(j+9),113,56);u(824,164,113,56),u(520,16,113,56);for(let f of[20,346,493,803])u(f,r+(j+(f===20?28:9)),113,56)}return o}",
+          "replacement": "function xileAvenueFixtureClearV1(road,x,y,section,rail,express,px=7,py=8){\n const cacheBySection=xileAvenueFixtureClearV1.cache??=new WeakMap();\n let avenueLampChecks=cacheBySection.get(section);if(!avenueLampChecks){avenueLampChecks=new Map();cacheBySection.set(section,avenueLampChecks)}\n if(!road.edge)return true;\n const key=[road.edge,Number(road.tram),x,y,px,py].join('/');\n if(avenueLampChecks.has(key))return avenueLampChecks.get(key);\n const end=road.edge<0?0:840,offsets=road.tram?[rail.inner,rail.outer]:express.lanes;\n // Longest current ordinary civil coach: half-length 132, half-width 30.\n // Add an explicit 4-unit sample/plate margin, not a reduced collider.\n const L=132,W=30;\n let clear=true;\n outer:for(const lane of offsets)for(const d of [-1,1]){\n  const height=u=>{const {mid,mix}=section(road,u);return mid+d*(36+(lane-36)*mix)};\n  for(let u=-152;u<=512;u+=4){\n   const at=end-road.edge*u,dx=x-at;\n   if(Math.abs(dx)>L+W+px)continue;\n   const yaw=Math.atan((height(at+2)-height(at-2))/4),c=Math.cos(yaw),z=Math.sin(yaw),a=Math.abs(c),b=Math.abs(z),dy=y-height(at);\n   if(Math.abs(dx)>a*L+b*W+px||Math.abs(dy)>b*L+a*W+py||\n      Math.abs(dx*c+dy*z)>L+px*a+py*b||Math.abs(-dx*z+dy*c)>W+px*b+py*a)continue;\n   clear=false;break outer\n  }\n }\n avenueLampChecks.set(key,clear);return clear\n}\nfunction xileAvenueLampMountV1(road,x,side,section,rail,express,admit,fixtures){\nconst verge=u=>{const {mid,half}=section(road,u);return mid+side*(half+43)};\nconst y=verge(x);\nif(xileAvenueFixtureClearV1(road,x,y,section,rail,express))admit(x,y,125,64);\nelse for(const delta of [16,-16,32,-32,48,-48,64,-64,80,-80,96,-96,112,-112,128,-128]){\nconst u=x+delta,v=verge(u),n=fixtures.length;\nif(u>=14&&u<=826&&xileAvenueFixtureClearV1(road,u,v,section,rail,express)){admit(u,v,125,64);if(fixtures.length>n)break}\n}}\nfunction r3(e,t=[]){if(e.streetLights)return e.streetLights;let o=e.streetLights=[];if(e.lake||e.harbor)return o;let{cx:n,cy:r,end:i,rural:s}=W1(e),a=e.boxes??[],l=e.network?.spine?583:522;e.key&&(e.boxes=a.filter(([f,p,A,g])=>!(f===l&&p===e.dy+169&&A===9&&g===20)));let d=[...e.boxes??[],...t],c=(f,p,A)=>d.some(([g,h,m,w])=>f+A>=g&&f-A<=g+m&&p+A>=h&&p-A<=h+w);function u(f,p,A,g=54){if(!(f<14||f>826||p<14||p>i-12||c(f,p,9)||M4(e,e.x+f,e.y+p)||e.footwayRail?.some(h=>!h(f,p,13)))){if(e.water){let[h,m,w,M]=e.water;if(((f-h)/(w+11))**2+((p-m)/(M+11))**2<=1)return}e.place?.canal&&p<108||e.place?.city===1&&p>679&&!e.avenue||o.some(h=>Math.hypot(h.x-f,h.y-p)<85)||o.push({x:f,y:p,height:g,reach:A,base:[f-3,p-4,6,8]})}}if(e.avenue)for(let f of[-1,1])for(let p of f<0?[63,253,592,788]:[97,293,639,804])xileAvenueLampMountV1(e.avenue,p,f,I4,Q,C1,u,o);else if(e.fourLane){if(!s||e.roadTier>=2)for(let f of[-1,1])for(let p of[54,780])u(p,r+f*152,138,62)}else if(e.busCourt)u(560,r-88,128,58),u(80,r+88,128,58);else if(s)(e.center||e.roadTier>=2)&&(u(n-132,r-84,83,42),u(n+132,r+84,83,42));else if(e.key){let f=z4(e);for(let p of[-1,1]){for(let A of p<0?[56,216,n-109,n+124,654,803]:[78,250,n-125,n+110,677,807]){let g=X4(e,\"horizontal\",A,p,f);g&&u(A,(p<0?g[0]:g[1])+p*7,110)}for(let A of[97,r-140,r+143,i-31])if(e.network?.spine){let g=S4(e,A);Math.abs(A-r)>j+35&&u(420+p*(g+20),A,116)}else{let g=X4(e,\"vertical\",A,p);g&&u((p<0?g[0]:g[1])+p*7,A,102)}}}else{for(let f of[55,221,350,607])u(f,r-(j+9),113,56);u(824,164,113,56),u(520,16,113,56);for(let f of[20,346,493,803])u(f,r+(j+(f===20?28:9)),113,56)}return o}"
+        }
+      ],
+      "old": "a677da67f78877e55e8f7fb2d1dd0c564ef7200dd56b26e5845b668f00b0e442",
+      "next": "6f5e3e4304ef53b38dd743de7cc810897868a056b0fc9c3c9fc23c5a7e9843e4",
+      "reverse": "a677da67f78877e55e8f7fb2d1dd0c564ef7200dd56b26e5845b668f00b0e442",
+      "checks": [
+        {
+          "kind": "lamp",
+          "function": "r3",
+          "count": 1,
+          "prior": 0
+        }
+      ],
+      "exact": true,
+      "bytes": [
+        1245247,
+        1247061
+      ],
+      "aliases": [
+        {
+          "section": "I4",
+          "rail": "Q",
+          "express": "C1",
+          "road": "M4",
+          "lamp": "r3",
+          "camera": null,
+          "installation": null,
+          "sectionFunction": "function I4(e,t){let o=e.edge?Math.max(0,Math.min(1,(e.edge<0?t:840-t)/360)):1,n=o*o*(3-2*o);return{mid:440+(Q.mid-440)*n,half:j+((e.tram?Q.half:C1.half)-j)*n,mix:n}}"
+        }
+      ]
+    },
+    {
+      "name": "rescue-depot-bays-runtime.mjs",
+      "patches": [
+        {
+          "kind": "installation",
+          "function": "s3",
+          "old": "function s3(t){if(!t||t.lake)return;let e=U(t),{signal:r}=e,n=!!t.network?.spine,o=t.avenue,a=o?(o.tram?W:O).half:72;return{key:t.x+\"-\"+t.y,...L2(t,e),widths:t.fourLane?[144,144]:t.busCourt?[162,72]:[a,n?144:72],median:o?o.tram?96:8:0,signal:!t.network?.tunnel&&!t.network?.closed&&!!(o||r),road:{x:t.x,y:t.y,roadTier:t.roadTier,area:t.area,dy:t.dy||0,bend:t.place?.bend||0,city:o?.city??t.place?.city??0,spine:n,name:t.network?.spine?.name,number:t.network?.spine?.number,edge:t.network?.edge||0,avenue:o?{tram:!!o.tram,city:o.city,edge:o.edge,bridge:o.bridge,station:!!o.station}:null}}}",
+          "replacement": "function xileAvenueFixtureClearV1(road,x,y,section,rail,express,px=7,py=8){\n const cacheBySection=xileAvenueFixtureClearV1.cache??=new WeakMap();\n let avenueLampChecks=cacheBySection.get(section);if(!avenueLampChecks){avenueLampChecks=new Map();cacheBySection.set(section,avenueLampChecks)}\n if(!road.edge)return true;\n const key=[road.edge,Number(road.tram),x,y,px,py].join('/');\n if(avenueLampChecks.has(key))return avenueLampChecks.get(key);\n const end=road.edge<0?0:840,offsets=road.tram?[rail.inner,rail.outer]:express.lanes;\n // Longest current ordinary civil coach: half-length 132, half-width 30.\n // Add an explicit 4-unit sample/plate margin, not a reduced collider.\n const L=132,W=30;\n let clear=true;\n outer:for(const lane of offsets)for(const d of [-1,1]){\n  const height=u=>{const {mid,mix}=section(road,u);return mid+d*(36+(lane-36)*mix)};\n  for(let u=-152;u<=512;u+=4){\n   const at=end-road.edge*u,dx=x-at;\n   if(Math.abs(dx)>L+W+px)continue;\n   const yaw=Math.atan((height(at+2)-height(at-2))/4),c=Math.cos(yaw),z=Math.sin(yaw),a=Math.abs(c),b=Math.abs(z),dy=y-height(at);\n   if(Math.abs(dx)>a*L+b*W+px||Math.abs(dy)>b*L+a*W+py||\n      Math.abs(dx*c+dy*z)>L+px*a+py*b||Math.abs(-dx*z+dy*c)>W+px*b+py*a)continue;\n   clear=false;break outer\n  }\n }\n avenueLampChecks.set(key,clear);return clear\n}\nfunction xileTerminalCameraMountsV1(tile,node,section,rail,express,onRoad,cameraAt){\n const cacheByCamera=xileTerminalCameraMountsV1.cache??=new WeakMap();\n let terminalCameraCache=cacheByCamera.get(cameraAt);if(!terminalCameraCache){terminalCameraCache=new WeakMap();cacheByCamera.set(cameraAt,terminalCameraCache)}\n const directions=[0,1,2,3];\n const terminalCameraOffsets=xileTerminalCameraMountsV1.offsets??=(()=>{\n const offsets=[];\n for(let dx=-64;dx<=64;dx+=8)for(let dy=0;dy<=64;dy+=8)offsets.push([dx,dy]);\n return offsets.sort((a,b)=>Math.hypot(...a)-Math.hypot(...b)||Math.abs(a[0])-Math.abs(b[0]));\n})();\n const road=tile.avenue,boxes=[...(tile.boxes??[]),...(tile.streetLights??[]).map(p=>p.base)];\n const cached=terminalCameraCache.get(tile);\n if(cached?.road===road&&cached.boxes.length===boxes.length&&boxes.every((box,i)=>box.length===cached.boxes[i].length&&box.every((v,k)=>v===cached.boxes[i][k])))return cached.mounts;\n const mounts=directions.map((_,dir)=>{\n  const p=cameraAt(node,dir),x=p.x-tile.x,y=p.y-tile.y,side=Math.sign(p.y-node.y);\n  if(xileAvenueFixtureClearV1(road,x,y-1,section,rail,express,9,8))return null;\n  for(const [dx,dy] of terminalCameraOffsets){\n   const u=x+dx,v=y+side*dy,{mid,half}=section(road,u);\n   if(u<14||u>826||v<14||v>548+(tile.dy||0)||\n      side*(v-1-mid)<half+33||onRoad(tile,tile.x+u,tile.y+v-1)||\n      !xileAvenueFixtureClearV1(road,u,v-1,section,rail,express,9,8)||boxes.some(([a,b,w,h])=>u+9>=a&&u-9<=a+w&&v+8>=b&&v-8<=b+h))continue;\n   return [tile.x+u,tile.y+v]\n  }\n  return null\n });\n terminalCameraCache.set(tile,{road,boxes:boxes.map(b=>b.slice()),mounts});return mounts\n}\nfunction s3(t){if(!t||t.lake)return;let e=U(t),{signal:r}=e,n=!!t.network?.spine,o=t.avenue,a=o?(o.tram?W:O).half:72;const xileNode={key:t.x+\"-\"+t.y,...L2(t,e),widths:t.fourLane?[144,144]:t.busCourt?[162,72]:[a,n?144:72],median:o?o.tram?96:8:0,signal:!t.network?.tunnel&&!t.network?.closed&&!!(o||r),road:{x:t.x,y:t.y,roadTier:t.roadTier,area:t.area,dy:t.dy||0,bend:t.place?.bend||0,city:o?.city??t.place?.city??0,spine:n,name:t.network?.spine?.name,number:t.network?.spine?.number,edge:t.network?.edge||0,avenue:o?{tram:!!o.tram,city:o.city,edge:o.edge,bridge:o.bridge,station:!!o.station}:null}};if(t.avenue?.edge&&xileNode.signal&&!t.harbor&&!t.water&&!t.place?.canal&&!t.portBasin){const xileMounts=xileTerminalCameraMountsV1(t,xileNode,f2,W,O,z2,c3);if(xileMounts.some(Boolean))xileNode.cameraMounts=xileMounts}return xileNode}"
+        },
+        {
+          "kind": "camera",
+          "function": "c3",
+          "old": "function c3(t,e){let r=e%2,n=e<2?1:-1;if(t.road?.spine&&t.road.avenue&&!t.road.avenue.tram&&!t.signal)return{id:t.key+\"-\"+e,x:t.x-n*243,y:t.y+(r?-n:n)*253,dir:e};let o=t.widths[r]+18,a=Math.max(t.widths[1-r]+13,t.bars[r]-43),i=r?-o:-a,s=r?-a:o;return{id:t.key+\"-\"+e,x:t.x+n*i,y:t.y+n*s,dir:e}}",
+          "replacement": "function c3(t,e){let r=e%2,n=e<2?1:-1;if(t.road?.spine&&t.road.avenue&&!t.road.avenue.tram&&!t.signal)return{id:t.key+\"-\"+e,x:t.x-n*243,y:t.y+(r?-n:n)*253,dir:e};let o=t.widths[r]+18,a=Math.max(t.widths[1-r]+13,t.bars[r]-43),i=r?-o:-a,s=r?-a:o;const xileMount=t.cameraMounts?.[e];return{id:t.key+\"-\"+e,x:xileMount?.[0]??t.x+n*i,y:xileMount?.[1]??t.y+n*s,dir:e}}"
+        }
+      ],
+      "old": "1449fa8b3d8779598cc69d20a3cd037f3332ec7e5cac3f5102b8738a7795ef48",
+      "next": "e4c50765ba2120abed0fc952b2285ca7ec9eb2ce05c95412030c2823076df412",
+      "reverse": "1449fa8b3d8779598cc69d20a3cd037f3332ec7e5cac3f5102b8738a7795ef48",
+      "checks": [
+        {
+          "kind": "installation",
+          "function": "s3",
+          "count": 1,
+          "prior": 0
+        },
+        {
+          "kind": "camera",
+          "function": "c3",
+          "count": 1,
+          "prior": 0
+        }
+      ],
+      "exact": true,
+      "bytes": [
+        309123,
+        312386
+      ],
+      "aliases": [
+        {
+          "section": "f2",
+          "rail": "W",
+          "express": "O",
+          "road": "z2",
+          "lamp": null,
+          "camera": "c3",
+          "installation": "s3",
+          "sectionFunction": "function f2(t,e){let r=t.edge?Math.max(0,Math.min(1,(t.edge<0?e:840-e)/360)):1,n=r*r*(3-2*r);return{mid:440+(W.mid-440)*n,half:L+((t.tram?W.half:O.half)-L)*n,mix:n}}"
+        }
+      ]
+    },
+    {
+      "name": "pop-service-pilot-runtime.mjs",
+      "patches": [
+        {
+          "kind": "lamp",
+          "function": "yt",
+          "old": "function yt(e,t=[]){if(e.streetLights)return e.streetLights;let n=e.streetLights=[];if(e.lake||e.harbor)return n;let{cx:o,cy:r,end:i,rural:s}=r0(e),a=e.boxes??[],l=e.network?.spine?583:522;e.key&&(e.boxes=a.filter(([d,u,p,m])=>!(d===l&&u===e.dy+169&&p===9&&m===20)));let A=[...e.boxes??[],...t],c=(d,u,p)=>A.some(([m,h,y,g])=>d+p>=m&&d-p<=m+y&&u+p>=h&&u-p<=h+g);function f(d,u,p,m=54){if(!(d<14||d>826||u<14||u>i-12||c(d,u,9)||n8(e,e.x+d,e.y+u)||e.footwayRail?.some(h=>!h(d,u,13)))){if(e.water){let[h,y,g,x]=e.water;if(((d-h)/(g+11))**2+((u-y)/(x+11))**2<=1)return}e.place?.canal&&u<108||e.place?.city===1&&u>679&&!e.avenue||n.some(h=>Math.hypot(h.x-d,h.y-u)<85)||n.push({x:d,y:u,height:m,reach:p,base:[d-3,u-4,6,8]})}}if(e.avenue)for(let d of[-1,1])for(let u of d<0?[63,253,592,788]:[97,293,639,804]){let{mid:p,half:m}=j2(e.avenue,u);f(u,p+d*(m+43),125,64)}else if(e.fourLane){if(!s||e.roadTier>=2)for(let d of[-1,1])for(let u of[54,780])f(u,r+d*152,138,62)}else if(e.busCourt)f(560,r-88,128,58),f(80,r+88,128,58);else if(s)(e.center||e.roadTier>=2)&&(f(o-132,r-84,83,42),f(o+132,r+84,83,42));else if(e.key){let d=C3(e);for(let u of[-1,1]){for(let p of u<0?[56,216,o-109,o+124,654,803]:[78,250,o-125,o+110,677,807]){let m=a1(e,\"horizontal\",p,u,d);m&&f(p,(u<0?m[0]:m[1])+u*7,110)}for(let p of[97,r-140,r+143,i-31])if(e.network?.spine){let m=s1(e,p);Math.abs(p-r)>K+35&&f(420+u*(m+20),p,116)}else{let m=a1(e,\"vertical\",p,u);m&&f((u<0?m[0]:m[1])+u*7,p,102)}}}else{for(let d of[55,221,350,607])f(d,r-(K+9),113,56);f(824,164,113,56),f(520,16,113,56);for(let d of[20,346,493,803])f(d,r+(K+(d===20?28:9)),113,56)}return n}",
+          "replacement": "function xileAvenueFixtureClearV1(road,x,y,section,rail,express,px=7,py=8){\n const cacheBySection=xileAvenueFixtureClearV1.cache??=new WeakMap();\n let avenueLampChecks=cacheBySection.get(section);if(!avenueLampChecks){avenueLampChecks=new Map();cacheBySection.set(section,avenueLampChecks)}\n if(!road.edge)return true;\n const key=[road.edge,Number(road.tram),x,y,px,py].join('/');\n if(avenueLampChecks.has(key))return avenueLampChecks.get(key);\n const end=road.edge<0?0:840,offsets=road.tram?[rail.inner,rail.outer]:express.lanes;\n // Longest current ordinary civil coach: half-length 132, half-width 30.\n // Add an explicit 4-unit sample/plate margin, not a reduced collider.\n const L=132,W=30;\n let clear=true;\n outer:for(const lane of offsets)for(const d of [-1,1]){\n  const height=u=>{const {mid,mix}=section(road,u);return mid+d*(36+(lane-36)*mix)};\n  for(let u=-152;u<=512;u+=4){\n   const at=end-road.edge*u,dx=x-at;\n   if(Math.abs(dx)>L+W+px)continue;\n   const yaw=Math.atan((height(at+2)-height(at-2))/4),c=Math.cos(yaw),z=Math.sin(yaw),a=Math.abs(c),b=Math.abs(z),dy=y-height(at);\n   if(Math.abs(dx)>a*L+b*W+px||Math.abs(dy)>b*L+a*W+py||\n      Math.abs(dx*c+dy*z)>L+px*a+py*b||Math.abs(-dx*z+dy*c)>W+px*b+py*a)continue;\n   clear=false;break outer\n  }\n }\n avenueLampChecks.set(key,clear);return clear\n}\nfunction xileAvenueLampMountV1(road,x,side,section,rail,express,admit,fixtures){\nconst verge=u=>{const {mid,half}=section(road,u);return mid+side*(half+43)};\nconst y=verge(x);\nif(xileAvenueFixtureClearV1(road,x,y,section,rail,express))admit(x,y,125,64);\nelse for(const delta of [16,-16,32,-32,48,-48,64,-64,80,-80,96,-96,112,-112,128,-128]){\nconst u=x+delta,v=verge(u),n=fixtures.length;\nif(u>=14&&u<=826&&xileAvenueFixtureClearV1(road,u,v,section,rail,express)){admit(u,v,125,64);if(fixtures.length>n)break}\n}}\nfunction xileTerminalCameraMountsV1(tile,node,section,rail,express,onRoad,cameraAt){\n const cacheByCamera=xileTerminalCameraMountsV1.cache??=new WeakMap();\n let terminalCameraCache=cacheByCamera.get(cameraAt);if(!terminalCameraCache){terminalCameraCache=new WeakMap();cacheByCamera.set(cameraAt,terminalCameraCache)}\n const directions=[0,1,2,3];\n const terminalCameraOffsets=xileTerminalCameraMountsV1.offsets??=(()=>{\n const offsets=[];\n for(let dx=-64;dx<=64;dx+=8)for(let dy=0;dy<=64;dy+=8)offsets.push([dx,dy]);\n return offsets.sort((a,b)=>Math.hypot(...a)-Math.hypot(...b)||Math.abs(a[0])-Math.abs(b[0]));\n})();\n const road=tile.avenue,boxes=[...(tile.boxes??[]),...(tile.streetLights??[]).map(p=>p.base)];\n const cached=terminalCameraCache.get(tile);\n if(cached?.road===road&&cached.boxes.length===boxes.length&&boxes.every((box,i)=>box.length===cached.boxes[i].length&&box.every((v,k)=>v===cached.boxes[i][k])))return cached.mounts;\n const mounts=directions.map((_,dir)=>{\n  const p=cameraAt(node,dir),x=p.x-tile.x,y=p.y-tile.y,side=Math.sign(p.y-node.y);\n  if(xileAvenueFixtureClearV1(road,x,y-1,section,rail,express,9,8))return null;\n  for(const [dx,dy] of terminalCameraOffsets){\n   const u=x+dx,v=y+side*dy,{mid,half}=section(road,u);\n   if(u<14||u>826||v<14||v>548+(tile.dy||0)||\n      side*(v-1-mid)<half+33||onRoad(tile,tile.x+u,tile.y+v-1)||\n      !xileAvenueFixtureClearV1(road,u,v-1,section,rail,express,9,8)||boxes.some(([a,b,w,h])=>u+9>=a&&u-9<=a+w&&v+8>=b&&v-8<=b+h))continue;\n   return [tile.x+u,tile.y+v]\n  }\n  return null\n });\n terminalCameraCache.set(tile,{road,boxes:boxes.map(b=>b.slice()),mounts});return mounts\n}\nfunction yt(e,t=[]){if(e.streetLights)return e.streetLights;let n=e.streetLights=[];if(e.lake||e.harbor)return n;let{cx:o,cy:r,end:i,rural:s}=r0(e),a=e.boxes??[],l=e.network?.spine?583:522;e.key&&(e.boxes=a.filter(([d,u,p,m])=>!(d===l&&u===e.dy+169&&p===9&&m===20)));let A=[...e.boxes??[],...t],c=(d,u,p)=>A.some(([m,h,y,g])=>d+p>=m&&d-p<=m+y&&u+p>=h&&u-p<=h+g);function f(d,u,p,m=54){if(!(d<14||d>826||u<14||u>i-12||c(d,u,9)||n8(e,e.x+d,e.y+u)||e.footwayRail?.some(h=>!h(d,u,13)))){if(e.water){let[h,y,g,x]=e.water;if(((d-h)/(g+11))**2+((u-y)/(x+11))**2<=1)return}e.place?.canal&&u<108||e.place?.city===1&&u>679&&!e.avenue||n.some(h=>Math.hypot(h.x-d,h.y-u)<85)||n.push({x:d,y:u,height:m,reach:p,base:[d-3,u-4,6,8]})}}if(e.avenue)for(let d of[-1,1])for(let u of d<0?[63,253,592,788]:[97,293,639,804])xileAvenueLampMountV1(e.avenue,u,d,j2,o4,Z4,f,n);else if(e.fourLane){if(!s||e.roadTier>=2)for(let d of[-1,1])for(let u of[54,780])f(u,r+d*152,138,62)}else if(e.busCourt)f(560,r-88,128,58),f(80,r+88,128,58);else if(s)(e.center||e.roadTier>=2)&&(f(o-132,r-84,83,42),f(o+132,r+84,83,42));else if(e.key){let d=C3(e);for(let u of[-1,1]){for(let p of u<0?[56,216,o-109,o+124,654,803]:[78,250,o-125,o+110,677,807]){let m=a1(e,\"horizontal\",p,u,d);m&&f(p,(u<0?m[0]:m[1])+u*7,110)}for(let p of[97,r-140,r+143,i-31])if(e.network?.spine){let m=s1(e,p);Math.abs(p-r)>K+35&&f(420+u*(m+20),p,116)}else{let m=a1(e,\"vertical\",p,u);m&&f((u<0?m[0]:m[1])+u*7,p,102)}}}else{for(let d of[55,221,350,607])f(d,r-(K+9),113,56);f(824,164,113,56),f(520,16,113,56);for(let d of[20,346,493,803])f(d,r+(K+(d===20?28:9)),113,56)}return n}"
+        },
+        {
+          "kind": "installation",
+          "function": "dp",
+          "old": "function dp(e){if(!e||e.lake)return;let t=r0(e),{signal:n}=t,o=!!e.network?.spine,r=e.avenue,i=r?(r.tram?o4:Z4).half:72;return{key:e.x+\"-\"+e.y,...t8(e,t),widths:e.fourLane?[144,144]:e.busCourt?[162,72]:[i,o?144:72],median:r?r.tram?96:8:0,signal:!e.network?.tunnel&&!e.network?.closed&&!!(r||n),road:{x:e.x,y:e.y,roadTier:e.roadTier,area:e.area,dy:e.dy||0,bend:e.place?.bend||0,city:r?.city??e.place?.city??0,spine:o,name:e.network?.spine?.name,number:e.network?.spine?.number,edge:e.network?.edge||0,avenue:r?{tram:!!r.tram,city:r.city,edge:r.edge,bridge:r.bridge,station:!!r.station}:null}}}",
+          "replacement": "function dp(e){if(!e||e.lake)return;let t=r0(e),{signal:n}=t,o=!!e.network?.spine,r=e.avenue,i=r?(r.tram?o4:Z4).half:72;const xileNode={key:e.x+\"-\"+e.y,...t8(e,t),widths:e.fourLane?[144,144]:e.busCourt?[162,72]:[i,o?144:72],median:r?r.tram?96:8:0,signal:!e.network?.tunnel&&!e.network?.closed&&!!(r||n),road:{x:e.x,y:e.y,roadTier:e.roadTier,area:e.area,dy:e.dy||0,bend:e.place?.bend||0,city:r?.city??e.place?.city??0,spine:o,name:e.network?.spine?.name,number:e.network?.spine?.number,edge:e.network?.edge||0,avenue:r?{tram:!!r.tram,city:r.city,edge:r.edge,bridge:r.bridge,station:!!r.station}:null}};if(e.avenue?.edge&&xileNode.signal&&!e.harbor&&!e.water&&!e.place?.canal&&!e.portBasin){const xileMounts=xileTerminalCameraMountsV1(e,xileNode,j2,o4,Z4,n8,es);if(xileMounts.some(Boolean))xileNode.cameraMounts=xileMounts}return xileNode}"
+        },
+        {
+          "kind": "camera",
+          "function": "es",
+          "old": "function es(e,t){let n=t%2,o=t<2?1:-1;if(e.road?.spine&&e.road.avenue&&!e.road.avenue.tram&&!e.signal)return{id:e.key+\"-\"+t,x:e.x-o*243,y:e.y+(n?-o:o)*253,dir:t};let r=e.widths[n]+18,i=Math.max(e.widths[1-n]+13,e.bars[n]-43),s=n?-r:-i,a=n?-i:r;return{id:e.key+\"-\"+t,x:e.x+o*s,y:e.y+o*a,dir:t}}",
+          "replacement": "function es(e,t){let n=t%2,o=t<2?1:-1;if(e.road?.spine&&e.road.avenue&&!e.road.avenue.tram&&!e.signal)return{id:e.key+\"-\"+t,x:e.x-o*243,y:e.y+(n?-o:o)*253,dir:t};let r=e.widths[n]+18,i=Math.max(e.widths[1-n]+13,e.bars[n]-43),s=n?-r:-i,a=n?-i:r;const xileMount=e.cameraMounts?.[t];return{id:e.key+\"-\"+t,x:xileMount?.[0]??e.x+o*s,y:xileMount?.[1]??e.y+o*a,dir:t}}"
+        }
+      ],
+      "old": "4818873e368021e40baf370934f36c59a70a49cec95c24ad32543f22a0cf6b4d",
+      "next": "88bc6e6c07bc6c5afa6d6a52b84b5b336f4ec60d924560a372b1d4000aa0e02d",
+      "reverse": "4818873e368021e40baf370934f36c59a70a49cec95c24ad32543f22a0cf6b4d",
+      "checks": [
+        {
+          "kind": "lamp",
+          "function": "yt",
+          "count": 1,
+          "prior": 0
+        },
+        {
+          "kind": "installation",
+          "function": "dp",
+          "count": 1,
+          "prior": 0
+        },
+        {
+          "kind": "camera",
+          "function": "es",
+          "count": 1,
+          "prior": 0
+        }
+      ],
+      "exact": true,
+      "bytes": [
+        1357222,
+        1360991
+      ],
+      "aliases": [
+        {
+          "section": "j2",
+          "rail": "o4",
+          "express": "Z4",
+          "road": "n8",
+          "lamp": "yt",
+          "camera": "es",
+          "installation": "dp",
+          "sectionFunction": "function j2(e,t){let n=e.edge?Math.max(0,Math.min(1,(e.edge<0?t:840-t)/360)):1,o=n*n*(3-2*n);return{mid:440+(o4.mid-440)*o,half:K+((e.tram?o4.half:Z4.half)-K)*o,mix:o}}"
+        }
+      ]
+    },
+    {
+      "name": "world63-map296-runtime.mjs",
+      "patches": [
+        {
+          "kind": "lamp",
+          "function": "Lr",
+          "old": "function Lr(t,e=[]){if(t.streetLights)return t.streetLights;let n=t.streetLights=[];if(t.lake||t.harbor)return n;let{cx:o,cy:i,end:r,rural:s}=z4(t),a=t.boxes??[],c=t.network?.spine?583:522;t.key&&(t.boxes=a.filter(([f,u,p,h])=>!(f===c&&u===t.dy+169&&p===9&&h===20)));let l=[...t.boxes??[],...e],A=(f,u,p)=>l.some(([h,m,g,y])=>f+p>=h&&f-p<=h+g&&u+p>=m&&u-p<=m+y);function d(f,u,p,h=54){if(!(f<14||f>826||u<14||u>r-12||A(f,u,9)||L1(t,t.x+f,t.y+u)||t.footwayRail?.some(m=>!m(f,u,13)))){if(t.water){let[m,g,y,x]=t.water;if(((f-m)/(y+11))**2+((u-g)/(x+11))**2<=1)return}t.place?.canal&&u<108||t.place?.city===1&&u>679&&!t.avenue||n.some(m=>Math.hypot(m.x-f,m.y-u)<85)||n.push({x:f,y:u,height:h,reach:p,base:[f-3,u-4,6,8]})}}if(t.avenue)for(let f of[-1,1])for(let u of f<0?[63,253,592,788]:[97,293,639,804]){let{mid:p,half:h}=w3(t.avenue,u);d(u,p+f*(h+43),125,64)}else if(t.fourLane){if(!s||t.roadTier>=2)for(let f of[-1,1])for(let u of[54,780])d(u,i+f*152,138,62)}else if(t.busCourt)d(560,i-88,128,58),d(80,i+88,128,58);else if(s)(t.center||t.roadTier>=2)&&(d(o-132,i-84,83,42),d(o+132,i+84,83,42));else if(t.key){let f=l8(t);for(let u of[-1,1]){for(let p of u<0?[56,216,o-109,o+124,654,803]:[78,250,o-125,o+110,677,807]){let h=h5(t,\"horizontal\",p,u,f);h&&d(p,(u<0?h[0]:h[1])+u*7,110)}for(let p of[97,i-140,i+143,r-31])if(t.network?.spine){let h=p5(t,p);Math.abs(p-i)>M0+35&&d(420+u*(h+20),p,116)}else{let h=h5(t,\"vertical\",p,u);h&&d((u<0?h[0]:h[1])+u*7,p,102)}}}else{for(let f of[55,221,350,607])d(f,i-(M0+9),113,56);d(824,164,113,56),d(520,16,113,56);for(let f of[20,346,493,803])d(f,i+(M0+(f===20?28:9)),113,56)}return n}",
+          "replacement": "function xileAvenueFixtureClearV1(road,x,y,section,rail,express,px=7,py=8){\n const cacheBySection=xileAvenueFixtureClearV1.cache??=new WeakMap();\n let avenueLampChecks=cacheBySection.get(section);if(!avenueLampChecks){avenueLampChecks=new Map();cacheBySection.set(section,avenueLampChecks)}\n if(!road.edge)return true;\n const key=[road.edge,Number(road.tram),x,y,px,py].join('/');\n if(avenueLampChecks.has(key))return avenueLampChecks.get(key);\n const end=road.edge<0?0:840,offsets=road.tram?[rail.inner,rail.outer]:express.lanes;\n // Longest current ordinary civil coach: half-length 132, half-width 30.\n // Add an explicit 4-unit sample/plate margin, not a reduced collider.\n const L=132,W=30;\n let clear=true;\n outer:for(const lane of offsets)for(const d of [-1,1]){\n  const height=u=>{const {mid,mix}=section(road,u);return mid+d*(36+(lane-36)*mix)};\n  for(let u=-152;u<=512;u+=4){\n   const at=end-road.edge*u,dx=x-at;\n   if(Math.abs(dx)>L+W+px)continue;\n   const yaw=Math.atan((height(at+2)-height(at-2))/4),c=Math.cos(yaw),z=Math.sin(yaw),a=Math.abs(c),b=Math.abs(z),dy=y-height(at);\n   if(Math.abs(dx)>a*L+b*W+px||Math.abs(dy)>b*L+a*W+py||\n      Math.abs(dx*c+dy*z)>L+px*a+py*b||Math.abs(-dx*z+dy*c)>W+px*b+py*a)continue;\n   clear=false;break outer\n  }\n }\n avenueLampChecks.set(key,clear);return clear\n}\nfunction xileAvenueLampMountV1(road,x,side,section,rail,express,admit,fixtures){\nconst verge=u=>{const {mid,half}=section(road,u);return mid+side*(half+43)};\nconst y=verge(x);\nif(xileAvenueFixtureClearV1(road,x,y,section,rail,express))admit(x,y,125,64);\nelse for(const delta of [16,-16,32,-32,48,-48,64,-64,80,-80,96,-96,112,-112,128,-128]){\nconst u=x+delta,v=verge(u),n=fixtures.length;\nif(u>=14&&u<=826&&xileAvenueFixtureClearV1(road,u,v,section,rail,express)){admit(u,v,125,64);if(fixtures.length>n)break}\n}}\nfunction xileTerminalCameraMountsV1(tile,node,section,rail,express,onRoad,cameraAt){\n const cacheByCamera=xileTerminalCameraMountsV1.cache??=new WeakMap();\n let terminalCameraCache=cacheByCamera.get(cameraAt);if(!terminalCameraCache){terminalCameraCache=new WeakMap();cacheByCamera.set(cameraAt,terminalCameraCache)}\n const directions=[0,1,2,3];\n const terminalCameraOffsets=xileTerminalCameraMountsV1.offsets??=(()=>{\n const offsets=[];\n for(let dx=-64;dx<=64;dx+=8)for(let dy=0;dy<=64;dy+=8)offsets.push([dx,dy]);\n return offsets.sort((a,b)=>Math.hypot(...a)-Math.hypot(...b)||Math.abs(a[0])-Math.abs(b[0]));\n})();\n const road=tile.avenue,boxes=[...(tile.boxes??[]),...(tile.streetLights??[]).map(p=>p.base)];\n const cached=terminalCameraCache.get(tile);\n if(cached?.road===road&&cached.boxes.length===boxes.length&&boxes.every((box,i)=>box.length===cached.boxes[i].length&&box.every((v,k)=>v===cached.boxes[i][k])))return cached.mounts;\n const mounts=directions.map((_,dir)=>{\n  const p=cameraAt(node,dir),x=p.x-tile.x,y=p.y-tile.y,side=Math.sign(p.y-node.y);\n  if(xileAvenueFixtureClearV1(road,x,y-1,section,rail,express,9,8))return null;\n  for(const [dx,dy] of terminalCameraOffsets){\n   const u=x+dx,v=y+side*dy,{mid,half}=section(road,u);\n   if(u<14||u>826||v<14||v>548+(tile.dy||0)||\n      side*(v-1-mid)<half+33||onRoad(tile,tile.x+u,tile.y+v-1)||\n      !xileAvenueFixtureClearV1(road,u,v-1,section,rail,express,9,8)||boxes.some(([a,b,w,h])=>u+9>=a&&u-9<=a+w&&v+8>=b&&v-8<=b+h))continue;\n   return [tile.x+u,tile.y+v]\n  }\n  return null\n });\n terminalCameraCache.set(tile,{road,boxes:boxes.map(b=>b.slice()),mounts});return mounts\n}\nfunction Lr(t,e=[]){if(t.streetLights)return t.streetLights;let n=t.streetLights=[];if(t.lake||t.harbor)return n;let{cx:o,cy:i,end:r,rural:s}=z4(t),a=t.boxes??[],c=t.network?.spine?583:522;t.key&&(t.boxes=a.filter(([f,u,p,h])=>!(f===c&&u===t.dy+169&&p===9&&h===20)));let l=[...t.boxes??[],...e],A=(f,u,p)=>l.some(([h,m,g,y])=>f+p>=h&&f-p<=h+g&&u+p>=m&&u-p<=m+y);function d(f,u,p,h=54){if(!(f<14||f>826||u<14||u>r-12||A(f,u,9)||L1(t,t.x+f,t.y+u)||t.footwayRail?.some(m=>!m(f,u,13)))){if(t.water){let[m,g,y,x]=t.water;if(((f-m)/(y+11))**2+((u-g)/(x+11))**2<=1)return}t.place?.canal&&u<108||t.place?.city===1&&u>679&&!t.avenue||n.some(m=>Math.hypot(m.x-f,m.y-u)<85)||n.push({x:f,y:u,height:h,reach:p,base:[f-3,u-4,6,8]})}}if(t.avenue)for(let f of[-1,1])for(let u of f<0?[63,253,592,788]:[97,293,639,804])xileAvenueLampMountV1(t.avenue,u,f,w3,v0,U4,d,n);else if(t.fourLane){if(!s||t.roadTier>=2)for(let f of[-1,1])for(let u of[54,780])d(u,i+f*152,138,62)}else if(t.busCourt)d(560,i-88,128,58),d(80,i+88,128,58);else if(s)(t.center||t.roadTier>=2)&&(d(o-132,i-84,83,42),d(o+132,i+84,83,42));else if(t.key){let f=l8(t);for(let u of[-1,1]){for(let p of u<0?[56,216,o-109,o+124,654,803]:[78,250,o-125,o+110,677,807]){let h=h5(t,\"horizontal\",p,u,f);h&&d(p,(u<0?h[0]:h[1])+u*7,110)}for(let p of[97,i-140,i+143,r-31])if(t.network?.spine){let h=p5(t,p);Math.abs(p-i)>M0+35&&d(420+u*(h+20),p,116)}else{let h=h5(t,\"vertical\",p,u);h&&d((u<0?h[0]:h[1])+u*7,p,102)}}}else{for(let f of[55,221,350,607])d(f,i-(M0+9),113,56);d(824,164,113,56),d(520,16,113,56);for(let f of[20,346,493,803])d(f,i+(M0+(f===20?28:9)),113,56)}return n}"
+        },
+        {
+          "kind": "installation",
+          "function": "zv",
+          "old": "function zv(t){if(!t||t.lake||t.rebuild)return;let e=z4(t),{signal:n}=e,o=!!t.network?.spine,i=t.avenue,r=i?(i.tram?v0:U4).half:72;return{key:t.x+\"-\"+t.y,...Er(t,e),widths:t.fourLane?[144,144]:t.busCourt?[162,72]:[r,o?144:72],median:i?i.tram?96:8:0,signal:!t.network?.tunnel&&!t.network?.closed&&!!(i||n),road:{x:t.x,y:t.y,roadTier:t.roadTier,area:t.area,dy:t.dy||0,bend:t.place?.bend||0,city:i?.city??t.place?.city??0,spine:o,name:t.network?.spine?.name,number:t.network?.spine?.number,edge:t.network?.edge||0,avenue:i?{tram:!!i.tram,city:i.city,edge:i.edge,bridge:i.bridge,station:!!i.station}:null}}}",
+          "replacement": "function zv(t){if(!t||t.lake||t.rebuild)return;let e=z4(t),{signal:n}=e,o=!!t.network?.spine,i=t.avenue,r=i?(i.tram?v0:U4).half:72;const xileNode={key:t.x+\"-\"+t.y,...Er(t,e),widths:t.fourLane?[144,144]:t.busCourt?[162,72]:[r,o?144:72],median:i?i.tram?96:8:0,signal:!t.network?.tunnel&&!t.network?.closed&&!!(i||n),road:{x:t.x,y:t.y,roadTier:t.roadTier,area:t.area,dy:t.dy||0,bend:t.place?.bend||0,city:i?.city??t.place?.city??0,spine:o,name:t.network?.spine?.name,number:t.network?.spine?.number,edge:t.network?.edge||0,avenue:i?{tram:!!i.tram,city:i.city,edge:i.edge,bridge:i.bridge,station:!!i.station}:null}};if(t.avenue?.edge&&xileNode.signal&&!t.harbor&&!t.water&&!t.place?.canal&&!t.portBasin){const xileMounts=xileTerminalCameraMountsV1(t,xileNode,w3,v0,U4,L1,Vv);if(xileMounts.some(Boolean))xileNode.cameraMounts=xileMounts}return xileNode}"
+        },
+        {
+          "kind": "camera",
+          "function": "Vv",
+          "old": "function Vv(t,e){let n=e%2,o=e<2?1:-1;if(t.road?.spine&&t.road.avenue&&!t.road.avenue.tram&&!t.signal)return{id:t.key+\"-\"+e,x:t.x-o*243,y:t.y+(n?-o:o)*253,dir:e};let i=t.widths[n]+18,r=Math.max(t.widths[1-n]+13,t.bars[n]-43),s=n?-i:-r,a=n?-r:i;return{id:t.key+\"-\"+e,x:t.x+o*s,y:t.y+o*a,dir:e}}",
+          "replacement": "function Vv(t,e){let n=e%2,o=e<2?1:-1;if(t.road?.spine&&t.road.avenue&&!t.road.avenue.tram&&!t.signal)return{id:t.key+\"-\"+e,x:t.x-o*243,y:t.y+(n?-o:o)*253,dir:e};let i=t.widths[n]+18,r=Math.max(t.widths[1-n]+13,t.bars[n]-43),s=n?-i:-r,a=n?-r:i;const xileMount=t.cameraMounts?.[e];return{id:t.key+\"-\"+e,x:xileMount?.[0]??t.x+o*s,y:xileMount?.[1]??t.y+o*a,dir:e}}"
+        }
+      ],
+      "old": "6c940c82543ffe3fbd7bd9cb48365e835538b52d5ce6c75e0ef3994a88a0508d",
+      "next": "f51910f48162687b8f9ab47675f11c04cbf457ade3b8328314feb68bc0ca63b4",
+      "reverse": "6c940c82543ffe3fbd7bd9cb48365e835538b52d5ce6c75e0ef3994a88a0508d",
+      "checks": [
+        {
+          "kind": "lamp",
+          "function": "Lr",
+          "count": 1,
+          "prior": 0
+        },
+        {
+          "kind": "installation",
+          "function": "zv",
+          "count": 1,
+          "prior": 0
+        },
+        {
+          "kind": "camera",
+          "function": "Vv",
+          "count": 1,
+          "prior": 0
+        }
+      ],
+      "exact": true,
+      "bytes": [
+        2164496,
+        2168265
+      ],
+      "aliases": [
+        {
+          "section": "w3",
+          "rail": "v0",
+          "express": "U4",
+          "road": "L1",
+          "lamp": "Lr",
+          "camera": "Vv",
+          "installation": "zv",
+          "sectionFunction": "function w3(t,e){let n=t.edge?Math.max(0,Math.min(1,(t.edge<0?e:840-e)/360)):1,o=n*n*(3-2*n);return{mid:440+(v0.mid-440)*o,half:M0+((t.tram?v0.half:U4.half)-M0)*o,mix:o}}"
+        }
+      ]
+    },
+    {
+      "name": "worker.js",
+      "patches": [
+        {
+          "kind": "lamp",
+          "function": "t0",
+          "old": "function t0(A,t=[]){if(A.streetLights)return A.streetLights;let e=A.streetLights=[];if(A.lake||A.harbor)return e;let{cx:o,cy:n,end:a,rural:s}=b4(A),r=A.boxes??[],c=A.network?.spine?583:522;A.key&&(A.boxes=r.filter(([x,p,h,H])=>!(x===c&&p===A.dy+169&&h===9&&H===20)));let f=[...A.boxes??[],...t],i=(x,p,h)=>f.some(([H,u,d,G])=>x+h>=H&&x-h<=H+d&&p+h>=u&&p-h<=u+G);function l(x,p,h,H=54){if(!(x<14||x>826||p<14||p>a-12||i(x,p,9)||Q4(A,A.x+x,A.y+p)||A.footwayRail?.some(u=>!u(x,p,13)))){if(A.water){let[u,d,G,g]=A.water;if(((x-u)/(G+11))**2+((p-d)/(g+11))**2<=1)return}A.place?.canal&&p<108||A.place?.city===1&&p>679&&!A.avenue||e.some(u=>Math.hypot(u.x-x,u.y-p)<85)||e.push({x,y:p,height:H,reach:h,base:[x-3,p-4,6,8]})}}if(A.avenue)for(let x of[-1,1])for(let p of x<0?[63,253,592,788]:[97,293,639,804]){let{mid:h,half:H}=P4(A.avenue,p);l(p,h+x*(H+43),125,64)}else if(A.fourLane){if(!s||A.roadTier>=2)for(let x of[-1,1])for(let p of[54,780])l(p,n+x*152,138,62)}else if(A.busCourt)l(560,n-88,128,58),l(80,n+88,128,58);else if(s)(A.center||A.roadTier>=2)&&(l(o-132,n-84,83,42),l(o+132,n+84,83,42));else if(A.key){let x=V4(A);for(let p of[-1,1]){for(let h of p<0?[56,216,o-109,o+124,654,803]:[78,250,o-125,o+110,677,807]){let H=m2(A,\"horizontal\",h,p,x);H&&l(h,(p<0?H[0]:H[1])+p*7,110)}for(let h of[97,n-140,n+143,a-31])if(A.network?.spine){let H=E4(A,h);Math.abs(h-n)>R+35&&l(420+p*(H+20),h,116)}else{let H=m2(A,\"vertical\",h,p);H&&l((p<0?H[0]:H[1])+p*7,h,102)}}}else{for(let x of[55,221,350,607])l(x,n-(R+9),113,56);l(824,164,113,56),l(520,16,113,56);for(let x of[20,346,493,803])l(x,n+(R+(x===20?28:9)),113,56)}return e}",
+          "replacement": "function xileAvenueFixtureClearV1(road,x,y,section,rail,express,px=7,py=8){\n const cacheBySection=xileAvenueFixtureClearV1.cache??=new WeakMap();\n let avenueLampChecks=cacheBySection.get(section);if(!avenueLampChecks){avenueLampChecks=new Map();cacheBySection.set(section,avenueLampChecks)}\n if(!road.edge)return true;\n const key=[road.edge,Number(road.tram),x,y,px,py].join('/');\n if(avenueLampChecks.has(key))return avenueLampChecks.get(key);\n const end=road.edge<0?0:840,offsets=road.tram?[rail.inner,rail.outer]:express.lanes;\n // Longest current ordinary civil coach: half-length 132, half-width 30.\n // Add an explicit 4-unit sample/plate margin, not a reduced collider.\n const L=132,W=30;\n let clear=true;\n outer:for(const lane of offsets)for(const d of [-1,1]){\n  const height=u=>{const {mid,mix}=section(road,u);return mid+d*(36+(lane-36)*mix)};\n  for(let u=-152;u<=512;u+=4){\n   const at=end-road.edge*u,dx=x-at;\n   if(Math.abs(dx)>L+W+px)continue;\n   const yaw=Math.atan((height(at+2)-height(at-2))/4),c=Math.cos(yaw),z=Math.sin(yaw),a=Math.abs(c),b=Math.abs(z),dy=y-height(at);\n   if(Math.abs(dx)>a*L+b*W+px||Math.abs(dy)>b*L+a*W+py||\n      Math.abs(dx*c+dy*z)>L+px*a+py*b||Math.abs(-dx*z+dy*c)>W+px*b+py*a)continue;\n   clear=false;break outer\n  }\n }\n avenueLampChecks.set(key,clear);return clear\n}\nfunction xileAvenueLampMountV1(road,x,side,section,rail,express,admit,fixtures){\nconst verge=u=>{const {mid,half}=section(road,u);return mid+side*(half+43)};\nconst y=verge(x);\nif(xileAvenueFixtureClearV1(road,x,y,section,rail,express))admit(x,y,125,64);\nelse for(const delta of [16,-16,32,-32,48,-48,64,-64,80,-80,96,-96,112,-112,128,-128]){\nconst u=x+delta,v=verge(u),n=fixtures.length;\nif(u>=14&&u<=826&&xileAvenueFixtureClearV1(road,u,v,section,rail,express)){admit(u,v,125,64);if(fixtures.length>n)break}\n}}\nfunction xileTerminalCameraMountsV1(tile,node,section,rail,express,onRoad,cameraAt){\n const cacheByCamera=xileTerminalCameraMountsV1.cache??=new WeakMap();\n let terminalCameraCache=cacheByCamera.get(cameraAt);if(!terminalCameraCache){terminalCameraCache=new WeakMap();cacheByCamera.set(cameraAt,terminalCameraCache)}\n const directions=[0,1,2,3];\n const terminalCameraOffsets=xileTerminalCameraMountsV1.offsets??=(()=>{\n const offsets=[];\n for(let dx=-64;dx<=64;dx+=8)for(let dy=0;dy<=64;dy+=8)offsets.push([dx,dy]);\n return offsets.sort((a,b)=>Math.hypot(...a)-Math.hypot(...b)||Math.abs(a[0])-Math.abs(b[0]));\n})();\n const road=tile.avenue,boxes=[...(tile.boxes??[]),...(tile.streetLights??[]).map(p=>p.base)];\n const cached=terminalCameraCache.get(tile);\n if(cached?.road===road&&cached.boxes.length===boxes.length&&boxes.every((box,i)=>box.length===cached.boxes[i].length&&box.every((v,k)=>v===cached.boxes[i][k])))return cached.mounts;\n const mounts=directions.map((_,dir)=>{\n  const p=cameraAt(node,dir),x=p.x-tile.x,y=p.y-tile.y,side=Math.sign(p.y-node.y);\n  if(xileAvenueFixtureClearV1(road,x,y-1,section,rail,express,9,8))return null;\n  for(const [dx,dy] of terminalCameraOffsets){\n   const u=x+dx,v=y+side*dy,{mid,half}=section(road,u);\n   if(u<14||u>826||v<14||v>548+(tile.dy||0)||\n      side*(v-1-mid)<half+33||onRoad(tile,tile.x+u,tile.y+v-1)||\n      !xileAvenueFixtureClearV1(road,u,v-1,section,rail,express,9,8)||boxes.some(([a,b,w,h])=>u+9>=a&&u-9<=a+w&&v+8>=b&&v-8<=b+h))continue;\n   return [tile.x+u,tile.y+v]\n  }\n  return null\n });\n terminalCameraCache.set(tile,{road,boxes:boxes.map(b=>b.slice()),mounts});return mounts\n}\nfunction t0(A,t=[]){if(A.streetLights)return A.streetLights;let e=A.streetLights=[];if(A.lake||A.harbor)return e;let{cx:o,cy:n,end:a,rural:s}=b4(A),r=A.boxes??[],c=A.network?.spine?583:522;A.key&&(A.boxes=r.filter(([x,p,h,H])=>!(x===c&&p===A.dy+169&&h===9&&H===20)));let f=[...A.boxes??[],...t],i=(x,p,h)=>f.some(([H,u,d,G])=>x+h>=H&&x-h<=H+d&&p+h>=u&&p-h<=u+G);function l(x,p,h,H=54){if(!(x<14||x>826||p<14||p>a-12||i(x,p,9)||Q4(A,A.x+x,A.y+p)||A.footwayRail?.some(u=>!u(x,p,13)))){if(A.water){let[u,d,G,g]=A.water;if(((x-u)/(G+11))**2+((p-d)/(g+11))**2<=1)return}A.place?.canal&&p<108||A.place?.city===1&&p>679&&!A.avenue||e.some(u=>Math.hypot(u.x-x,u.y-p)<85)||e.push({x,y:p,height:H,reach:h,base:[x-3,p-4,6,8]})}}if(A.avenue)for(let x of[-1,1])for(let p of x<0?[63,253,592,788]:[97,293,639,804])xileAvenueLampMountV1(A.avenue,p,x,P4,F,q,l,e);else if(A.fourLane){if(!s||A.roadTier>=2)for(let x of[-1,1])for(let p of[54,780])l(p,n+x*152,138,62)}else if(A.busCourt)l(560,n-88,128,58),l(80,n+88,128,58);else if(s)(A.center||A.roadTier>=2)&&(l(o-132,n-84,83,42),l(o+132,n+84,83,42));else if(A.key){let x=V4(A);for(let p of[-1,1]){for(let h of p<0?[56,216,o-109,o+124,654,803]:[78,250,o-125,o+110,677,807]){let H=m2(A,\"horizontal\",h,p,x);H&&l(h,(p<0?H[0]:H[1])+p*7,110)}for(let h of[97,n-140,n+143,a-31])if(A.network?.spine){let H=E4(A,h);Math.abs(h-n)>R+35&&l(420+p*(H+20),h,116)}else{let H=m2(A,\"vertical\",h,p);H&&l((p<0?H[0]:H[1])+p*7,h,102)}}}else{for(let x of[55,221,350,607])l(x,n-(R+9),113,56);l(824,164,113,56),l(520,16,113,56);for(let x of[20,346,493,803])l(x,n+(R+(x===20?28:9)),113,56)}return e}"
+        },
+        {
+          "kind": "installation",
+          "function": "v5",
+          "old": "function v5(A){if(!A||A.lake)return;let t=b4(A),{signal:e}=t,o=!!A.network?.spine,n=A.avenue,a=n?(n.tram?F:q).half:72;return{key:A.x+\"-\"+A.y,...w2(A,t),widths:A.fourLane?[144,144]:A.busCourt?[162,72]:[a,o?144:72],median:n?n.tram?96:8:0,signal:!A.network?.tunnel&&!A.network?.closed&&!!(n||e),road:{x:A.x,y:A.y,roadTier:A.roadTier,area:A.area,dy:A.dy||0,bend:A.place?.bend||0,city:n?.city??A.place?.city??0,spine:o,name:A.network?.spine?.name,number:A.network?.spine?.number,edge:A.network?.edge||0,avenue:n?{tram:!!n.tram,city:n.city,edge:n.edge,bridge:n.bridge,station:!!n.station}:null}}}",
+          "replacement": "function v5(A){if(!A||A.lake)return;let t=b4(A),{signal:e}=t,o=!!A.network?.spine,n=A.avenue,a=n?(n.tram?F:q).half:72;const xileNode={key:A.x+\"-\"+A.y,...w2(A,t),widths:A.fourLane?[144,144]:A.busCourt?[162,72]:[a,o?144:72],median:n?n.tram?96:8:0,signal:!A.network?.tunnel&&!A.network?.closed&&!!(n||e),road:{x:A.x,y:A.y,roadTier:A.roadTier,area:A.area,dy:A.dy||0,bend:A.place?.bend||0,city:n?.city??A.place?.city??0,spine:o,name:A.network?.spine?.name,number:A.network?.spine?.number,edge:A.network?.edge||0,avenue:n?{tram:!!n.tram,city:n.city,edge:n.edge,bridge:n.bridge,station:!!n.station}:null}};if(A.avenue?.edge&&xileNode.signal&&!A.harbor&&!A.water&&!A.place?.canal&&!A.portBasin){const xileMounts=xileTerminalCameraMountsV1(A,xileNode,P4,F,q,Q4,C5);if(xileMounts.some(Boolean))xileNode.cameraMounts=xileMounts}return xileNode}"
+        },
+        {
+          "kind": "camera",
+          "function": "C5",
+          "old": "function C5(A,t){let e=t%2,o=t<2?1:-1;if(A.road?.spine&&A.road.avenue&&!A.road.avenue.tram&&!A.signal)return{id:A.key+\"-\"+t,x:A.x-o*243,y:A.y+(e?-o:o)*253,dir:t};let n=A.widths[e]+18,a=Math.max(A.widths[1-e]+13,A.bars[e]-43),s=e?-n:-a,r=e?-a:n;return{id:A.key+\"-\"+t,x:A.x+o*s,y:A.y+o*r,dir:t}}",
+          "replacement": "function C5(A,t){let e=t%2,o=t<2?1:-1;if(A.road?.spine&&A.road.avenue&&!A.road.avenue.tram&&!A.signal)return{id:A.key+\"-\"+t,x:A.x-o*243,y:A.y+(e?-o:o)*253,dir:t};let n=A.widths[e]+18,a=Math.max(A.widths[1-e]+13,A.bars[e]-43),s=e?-n:-a,r=e?-a:n;const xileMount=A.cameraMounts?.[t];return{id:A.key+\"-\"+t,x:xileMount?.[0]??A.x+o*s,y:xileMount?.[1]??A.y+o*r,dir:t}}"
+        },
+        {
+          "kind": "lamp",
+          "function": "w9",
+          "old": "function w9(e,t=[]){if(e.streetLights)return e.streetLights;let n=e.streetLights=[];if(e.lake||e.harbor)return n;let{cx:r,cy:o,end:i,rural:s}=h2(e),a=e.boxes??[],A=e.network?.spine?583:522;e.key&&(e.boxes=a.filter(([d,u,m,p])=>!(d===A&&u===e.dy+169&&m===9&&p===20)));let l=[...e.boxes??[],...t],c=(d,u,m)=>l.some(([p,h,g,b])=>d+m>=p&&d-m<=p+g&&u+m>=h&&u-m<=h+b);function f(d,u,m,p=54){if(!(d<14||d>826||u<14||u>i-12||c(d,u,9)||g9(e,e.x+d,e.y+u)||e.footwayRail?.some(h=>!h(d,u,13)))){if(e.water){let[h,g,b,w]=e.water;if(((d-h)/(b+11))**2+((u-g)/(w+11))**2<=1)return}e.place?.canal&&u<108||e.place?.city===1&&u>679&&!e.avenue||n.some(h=>Math.hypot(h.x-d,h.y-u)<85)||n.push({x:d,y:u,height:p,reach:m,base:[d-3,u-4,6,8]})}}if(e.avenue)for(let d of[-1,1])for(let u of d<0?[63,253,592,788]:[97,293,639,804]){let{mid:m,half:p}=S3(e.avenue,u);f(u,m+d*(p+43),125,64)}else if(e.fourLane){if(!s||e.roadTier>=2)for(const z of [-1,1])for(const x of [54,780])f(x,o+z*152,138,62)}else if(e.busCourt){f(560,o-88,128,58);f(80,o+88,128,58)}else if(s)(e.center||e.roadTier>=2)&&(f(r-132,o-84,83,42),f(r+132,o+84,83,42));else if(e.key){let d=I4(e);for(let u of[-1,1]){for(let m of u<0?[56,216,r-109,r+124,654,803]:[78,250,r-125,r+110,677,807]){let p=W8(e,\"horizontal\",m,u,d);p&&f(m,(u<0?p[0]:p[1])+u*7,110)}for(let m of[97,o-140,o+143,i-31])if(e.network?.spine){let p=Z1(e,m);Math.abs(m-o)>$+35&&f(420+u*(p+20),m,116)}else{let p=W8(e,\"vertical\",m,u);p&&f((u<0?p[0]:p[1])+u*7,m,102)}}}else{for(let d of[55,221,350,607])f(d,o-($+9),113,56);f(824,164,113,56);f(520,16,113,56);for(let d of[20,346,493,803])f(d,o+($+(d===20?28:9)),113,56)}return n}",
+          "replacement": "function xileAvenueFixtureClearV1B(road,x,y,section,rail,express,px=7,py=8){\n const cacheBySection=xileAvenueFixtureClearV1B.cache??=new WeakMap();\n let avenueLampChecks=cacheBySection.get(section);if(!avenueLampChecks){avenueLampChecks=new Map();cacheBySection.set(section,avenueLampChecks)}\n if(!road.edge)return true;\n const key=[road.edge,Number(road.tram),x,y,px,py].join('/');\n if(avenueLampChecks.has(key))return avenueLampChecks.get(key);\n const end=road.edge<0?0:840,offsets=road.tram?[rail.inner,rail.outer]:express.lanes;\n // Longest current ordinary civil coach: half-length 132, half-width 30.\n // Add an explicit 4-unit sample/plate margin, not a reduced collider.\n const L=132,W=30;\n let clear=true;\n outer:for(const lane of offsets)for(const d of [-1,1]){\n  const height=u=>{const {mid,mix}=section(road,u);return mid+d*(36+(lane-36)*mix)};\n  for(let u=-152;u<=512;u+=4){\n   const at=end-road.edge*u,dx=x-at;\n   if(Math.abs(dx)>L+W+px)continue;\n   const yaw=Math.atan((height(at+2)-height(at-2))/4),c=Math.cos(yaw),z=Math.sin(yaw),a=Math.abs(c),b=Math.abs(z),dy=y-height(at);\n   if(Math.abs(dx)>a*L+b*W+px||Math.abs(dy)>b*L+a*W+py||\n      Math.abs(dx*c+dy*z)>L+px*a+py*b||Math.abs(-dx*z+dy*c)>W+px*b+py*a)continue;\n   clear=false;break outer\n  }\n }\n avenueLampChecks.set(key,clear);return clear\n}\nfunction xileAvenueLampMountV1B(road,x,side,section,rail,express,admit,fixtures){\nconst verge=u=>{const {mid,half}=section(road,u);return mid+side*(half+43)};\nconst y=verge(x);\nif(xileAvenueFixtureClearV1B(road,x,y,section,rail,express))admit(x,y,125,64);\nelse for(const delta of [16,-16,32,-32,48,-48,64,-64,80,-80,96,-96,112,-112,128,-128]){\nconst u=x+delta,v=verge(u),n=fixtures.length;\nif(u>=14&&u<=826&&xileAvenueFixtureClearV1B(road,u,v,section,rail,express)){admit(u,v,125,64);if(fixtures.length>n)break}\n}}\nfunction xileTerminalCameraMountsV1B(tile,node,section,rail,express,onRoad,cameraAt){\n const cacheByCamera=xileTerminalCameraMountsV1B.cache??=new WeakMap();\n let terminalCameraCache=cacheByCamera.get(cameraAt);if(!terminalCameraCache){terminalCameraCache=new WeakMap();cacheByCamera.set(cameraAt,terminalCameraCache)}\n const directions=[0,1,2,3];\n const terminalCameraOffsets=xileTerminalCameraMountsV1B.offsets??=(()=>{\n const offsets=[];\n for(let dx=-64;dx<=64;dx+=8)for(let dy=0;dy<=64;dy+=8)offsets.push([dx,dy]);\n return offsets.sort((a,b)=>Math.hypot(...a)-Math.hypot(...b)||Math.abs(a[0])-Math.abs(b[0]));\n})();\n const road=tile.avenue,boxes=[...(tile.boxes??[]),...(tile.streetLights??[]).map(p=>p.base)];\n const cached=terminalCameraCache.get(tile);\n if(cached?.road===road&&cached.boxes.length===boxes.length&&boxes.every((box,i)=>box.length===cached.boxes[i].length&&box.every((v,k)=>v===cached.boxes[i][k])))return cached.mounts;\n const mounts=directions.map((_,dir)=>{\n  const p=cameraAt(node,dir),x=p.x-tile.x,y=p.y-tile.y,side=Math.sign(p.y-node.y);\n  if(xileAvenueFixtureClearV1B(road,x,y-1,section,rail,express,9,8))return null;\n  for(const [dx,dy] of terminalCameraOffsets){\n   const u=x+dx,v=y+side*dy,{mid,half}=section(road,u);\n   if(u<14||u>826||v<14||v>548+(tile.dy||0)||\n      side*(v-1-mid)<half+33||onRoad(tile,tile.x+u,tile.y+v-1)||\n      !xileAvenueFixtureClearV1B(road,u,v-1,section,rail,express,9,8)||boxes.some(([a,b,w,h])=>u+9>=a&&u-9<=a+w&&v+8>=b&&v-8<=b+h))continue;\n   return [tile.x+u,tile.y+v]\n  }\n  return null\n });\n terminalCameraCache.set(tile,{road,boxes:boxes.map(b=>b.slice()),mounts});return mounts\n}\nfunction w9(e,t=[]){if(e.streetLights)return e.streetLights;let n=e.streetLights=[];if(e.lake||e.harbor)return n;let{cx:r,cy:o,end:i,rural:s}=h2(e),a=e.boxes??[],A=e.network?.spine?583:522;e.key&&(e.boxes=a.filter(([d,u,m,p])=>!(d===A&&u===e.dy+169&&m===9&&p===20)));let l=[...e.boxes??[],...t],c=(d,u,m)=>l.some(([p,h,g,b])=>d+m>=p&&d-m<=p+g&&u+m>=h&&u-m<=h+b);function f(d,u,m,p=54){if(!(d<14||d>826||u<14||u>i-12||c(d,u,9)||g9(e,e.x+d,e.y+u)||e.footwayRail?.some(h=>!h(d,u,13)))){if(e.water){let[h,g,b,w]=e.water;if(((d-h)/(b+11))**2+((u-g)/(w+11))**2<=1)return}e.place?.canal&&u<108||e.place?.city===1&&u>679&&!e.avenue||n.some(h=>Math.hypot(h.x-d,h.y-u)<85)||n.push({x:d,y:u,height:p,reach:m,base:[d-3,u-4,6,8]})}}if(e.avenue)for(let d of[-1,1])for(let u of d<0?[63,253,592,788]:[97,293,639,804])xileAvenueLampMountV1B(e.avenue,u,d,S3,n0,i2,f,n);else if(e.fourLane){if(!s||e.roadTier>=2)for(const z of [-1,1])for(const x of [54,780])f(x,o+z*152,138,62)}else if(e.busCourt){f(560,o-88,128,58);f(80,o+88,128,58)}else if(s)(e.center||e.roadTier>=2)&&(f(r-132,o-84,83,42),f(r+132,o+84,83,42));else if(e.key){let d=I4(e);for(let u of[-1,1]){for(let m of u<0?[56,216,r-109,r+124,654,803]:[78,250,r-125,r+110,677,807]){let p=W8(e,\"horizontal\",m,u,d);p&&f(m,(u<0?p[0]:p[1])+u*7,110)}for(let m of[97,o-140,o+143,i-31])if(e.network?.spine){let p=Z1(e,m);Math.abs(m-o)>$+35&&f(420+u*(p+20),m,116)}else{let p=W8(e,\"vertical\",m,u);p&&f((u<0?p[0]:p[1])+u*7,m,102)}}}else{for(let d of[55,221,350,607])f(d,o-($+9),113,56);f(824,164,113,56);f(520,16,113,56);for(let d of[20,346,493,803])f(d,o+($+(d===20?28:9)),113,56)}return n}"
+        },
+        {
+          "kind": "installation",
+          "function": "Xd",
+          "old": "function Xd(e){if(!e||e.lake)return;let t=h2(e),{signal:n}=t,r=!!e.network?.spine,o=e.avenue,i=o?(o.tram?n0:i2).half:72;return{key:e.x+\"-\"+e.y,...kn(e,t),widths:e.fourLane?[144,144]:e.busCourt?[162,72]:[i,r?144:72],median:o?o.tram?96:8:0,signal:!e.network?.tunnel&&!e.network?.closed&&!!(o||n),road:{x:e.x,y:e.y,roadTier:e.roadTier,area:e.area,dy:e.dy||0,bend:e.place?.bend||0,city:o?.city??e.place?.city??0,spine:r,name:e.network?.spine?.name,number:e.network?.spine?.number,edge:e.network?.edge||0,avenue:o?{tram:!!o.tram,city:o.city,edge:o.edge,bridge:o.bridge,station:!!o.station}:null}}}",
+          "replacement": "function Xd(e){if(!e||e.lake)return;let t=h2(e),{signal:n}=t,r=!!e.network?.spine,o=e.avenue,i=o?(o.tram?n0:i2).half:72;const xileNode={key:e.x+\"-\"+e.y,...kn(e,t),widths:e.fourLane?[144,144]:e.busCourt?[162,72]:[i,r?144:72],median:o?o.tram?96:8:0,signal:!e.network?.tunnel&&!e.network?.closed&&!!(o||n),road:{x:e.x,y:e.y,roadTier:e.roadTier,area:e.area,dy:e.dy||0,bend:e.place?.bend||0,city:o?.city??e.place?.city??0,spine:r,name:e.network?.spine?.name,number:e.network?.spine?.number,edge:e.network?.edge||0,avenue:o?{tram:!!o.tram,city:o.city,edge:o.edge,bridge:o.bridge,station:!!o.station}:null}};if(e.avenue?.edge&&xileNode.signal&&!e.harbor&&!e.water&&!e.place?.canal&&!e.portBasin){const xileMounts=xileTerminalCameraMountsV1B(e,xileNode,S3,n0,i2,g9,ms);if(xileMounts.some(Boolean))xileNode.cameraMounts=xileMounts}return xileNode}"
+        },
+        {
+          "kind": "camera",
+          "function": "ms",
+          "old": "function ms(e,t){let n=t%2,r=t<2?1:-1,o=e.widths[n]+18,i=Math.max(e.widths[1-n]+13,e.bars[n]-43),s=n?-o:-i,a=n?-i:o;return{id:e.key+\"-\"+t,x:e.x+r*s,y:e.y+r*a,dir:t}}",
+          "replacement": "function ms(e,t){let n=t%2,r=t<2?1:-1,o=e.widths[n]+18,i=Math.max(e.widths[1-n]+13,e.bars[n]-43),s=n?-o:-i,a=n?-i:o;const xileMount=e.cameraMounts?.[t];return{id:e.key+\"-\"+t,x:xileMount?.[0]??e.x+r*s,y:xileMount?.[1]??e.y+r*a,dir:t}}"
+        }
+      ],
+      "old": "5dfcd33333474d5643693e5c55dc00da75d2cd1384e68cc4480f78a31f4fd820",
+      "next": "b49e9867a4e01ca90366271f2e4c29452489a88bec52485c795f8bb0ffea2750",
+      "reverse": "5dfcd33333474d5643693e5c55dc00da75d2cd1384e68cc4480f78a31f4fd820",
+      "checks": [
+        {
+          "kind": "lamp",
+          "function": "t0",
+          "count": 1,
+          "prior": 0
+        },
+        {
+          "kind": "installation",
+          "function": "v5",
+          "count": 1,
+          "prior": 0
+        },
+        {
+          "kind": "camera",
+          "function": "C5",
+          "count": 1,
+          "prior": 0
+        },
+        {
+          "kind": "lamp",
+          "function": "w9",
+          "count": 1,
+          "prior": 0
+        },
+        {
+          "kind": "installation",
+          "function": "Xd",
+          "count": 1,
+          "prior": 0
+        },
+        {
+          "kind": "camera",
+          "function": "ms",
+          "count": 1,
+          "prior": 0
+        }
+      ],
+      "exact": true,
+      "bytes": [
+        5772461,
+        5780007
+      ],
+      "aliases": [
+        {
+          "section": "P4",
+          "rail": "F",
+          "express": "q",
+          "road": "Q4",
+          "lamp": "t0",
+          "camera": "C5",
+          "installation": "v5",
+          "sectionFunction": "function P4(A,t){let e=A.edge?Math.max(0,Math.min(1,(A.edge<0?t:840-t)/360)):1,o=e*e*(3-2*e);return{mid:440+(F.mid-440)*o,half:R+((A.tram?F.half:q.half)-R)*o,mix:o}}"
+        },
+        {
+          "section": "S3",
+          "rail": "n0",
+          "express": "i2",
+          "road": "g9",
+          "lamp": "w9",
+          "camera": "ms",
+          "installation": "Xd",
+          "sectionFunction": "function S3(e,t){let n=e.edge?Math.max(0,Math.min(1,(e.edge<0?t:840-t)/360)):1,r=n*n*(3-2*n);return{mid:440+(n0.mid-440)*r,half:$+((e.tram?n0.half:i2.half)-$)*r,mix:r}}"
+        }
+      ]
+    },
+    {
+      "name": "pop-formal-local-scene-runtime.mjs",
+      "patches": [
+        {
+          "kind": "lamp",
+          "function": "k0",
+          "old": "function k0(t,e=[]){if(t.streetLights)return t.streetLights;let o=t.streetLights=[];if(t.lake||t.harbor)return o;let{cx:n,cy:r,end:A,rural:s}=X4(t),i=t.boxes??[],d=t.network?.spine?583:522;t.key&&(t.boxes=i.filter(([u,h,f,Y])=>!(u===d&&h===t.dy+169&&f===9&&Y===20)));let c=[...t.boxes??[],...e],a=(u,h,f)=>c.some(([Y,p,D,x])=>u+f>=Y&&u-f<=Y+D&&h+f>=p&&h-f<=p+x);function l(u,h,f,Y=54){if(!(u<14||u>826||h<14||h>A-12||a(u,h,9)||a2(t,t.x+u,t.y+h)||t.footwayRail?.some(p=>!p(u,h,13)))){if(t.water){let[p,D,x,H]=t.water;if(((u-p)/(x+11))**2+((h-D)/(H+11))**2<=1)return}t.place?.canal&&h<108||t.place?.city===1&&h>679&&!t.avenue||o.some(p=>Math.hypot(p.x-u,p.y-h)<85)||o.push({x:u,y:h,height:Y,reach:f,base:[u-3,h-4,6,8]})}}if(t.avenue)for(let u of[-1,1])for(let h of u<0?[63,253,592,788]:[97,293,639,804]){let{mid:f,half:Y}=W2(t.avenue,h);l(h,f+u*(Y+43),125,64)}else if(t.fourLane){if(!s||t.roadTier>=2)for(let u of[-1,1])for(let h of[54,780])l(h,r+u*152,138,62)}else if(t.busCourt)l(560,r-88,128,58),l(80,r+88,128,58);else if(s)(t.center||t.roadTier>=2)&&(l(n-132,r-84,83,42),l(n+132,r+84,83,42));else if(t.key){let u=G2(t);for(let h of[-1,1]){for(let f of h<0?[56,216,n-109,n+124,654,803]:[78,250,n-125,n+110,677,807]){let Y=i2(t,\"horizontal\",f,h,u);Y&&l(f,(h<0?Y[0]:Y[1])+h*7,110)}for(let f of[97,r-140,r+143,A-31])if(t.network?.spine){let Y=t2(t,f);Math.abs(f-r)>J+35&&l(420+h*(Y+20),f,116)}else{let Y=i2(t,\"vertical\",f,h);Y&&l((h<0?Y[0]:Y[1])+h*7,f,102)}}}else{for(let u of[55,221,350,607])l(u,r-(J+9),113,56);l(824,164,113,56),l(520,16,113,56);for(let u of[20,346,493,803])l(u,r+(J+(u===20?28:9)),113,56)}return o}",
+          "replacement": "function xileAvenueFixtureClearV1(road,x,y,section,rail,express,px=7,py=8){\n const cacheBySection=xileAvenueFixtureClearV1.cache??=new WeakMap();\n let avenueLampChecks=cacheBySection.get(section);if(!avenueLampChecks){avenueLampChecks=new Map();cacheBySection.set(section,avenueLampChecks)}\n if(!road.edge)return true;\n const key=[road.edge,Number(road.tram),x,y,px,py].join('/');\n if(avenueLampChecks.has(key))return avenueLampChecks.get(key);\n const end=road.edge<0?0:840,offsets=road.tram?[rail.inner,rail.outer]:express.lanes;\n // Longest current ordinary civil coach: half-length 132, half-width 30.\n // Add an explicit 4-unit sample/plate margin, not a reduced collider.\n const L=132,W=30;\n let clear=true;\n outer:for(const lane of offsets)for(const d of [-1,1]){\n  const height=u=>{const {mid,mix}=section(road,u);return mid+d*(36+(lane-36)*mix)};\n  for(let u=-152;u<=512;u+=4){\n   const at=end-road.edge*u,dx=x-at;\n   if(Math.abs(dx)>L+W+px)continue;\n   const yaw=Math.atan((height(at+2)-height(at-2))/4),c=Math.cos(yaw),z=Math.sin(yaw),a=Math.abs(c),b=Math.abs(z),dy=y-height(at);\n   if(Math.abs(dx)>a*L+b*W+px||Math.abs(dy)>b*L+a*W+py||\n      Math.abs(dx*c+dy*z)>L+px*a+py*b||Math.abs(-dx*z+dy*c)>W+px*b+py*a)continue;\n   clear=false;break outer\n  }\n }\n avenueLampChecks.set(key,clear);return clear\n}\nfunction xileAvenueLampMountV1(road,x,side,section,rail,express,admit,fixtures){\nconst verge=u=>{const {mid,half}=section(road,u);return mid+side*(half+43)};\nconst y=verge(x);\nif(xileAvenueFixtureClearV1(road,x,y,section,rail,express))admit(x,y,125,64);\nelse for(const delta of [16,-16,32,-32,48,-48,64,-64,80,-80,96,-96,112,-112,128,-128]){\nconst u=x+delta,v=verge(u),n=fixtures.length;\nif(u>=14&&u<=826&&xileAvenueFixtureClearV1(road,u,v,section,rail,express)){admit(u,v,125,64);if(fixtures.length>n)break}\n}}\nfunction k0(t,e=[]){if(t.streetLights)return t.streetLights;let o=t.streetLights=[];if(t.lake||t.harbor)return o;let{cx:n,cy:r,end:A,rural:s}=X4(t),i=t.boxes??[],d=t.network?.spine?583:522;t.key&&(t.boxes=i.filter(([u,h,f,Y])=>!(u===d&&h===t.dy+169&&f===9&&Y===20)));let c=[...t.boxes??[],...e],a=(u,h,f)=>c.some(([Y,p,D,x])=>u+f>=Y&&u-f<=Y+D&&h+f>=p&&h-f<=p+x);function l(u,h,f,Y=54){if(!(u<14||u>826||h<14||h>A-12||a(u,h,9)||a2(t,t.x+u,t.y+h)||t.footwayRail?.some(p=>!p(u,h,13)))){if(t.water){let[p,D,x,H]=t.water;if(((u-p)/(x+11))**2+((h-D)/(H+11))**2<=1)return}t.place?.canal&&h<108||t.place?.city===1&&h>679&&!t.avenue||o.some(p=>Math.hypot(p.x-u,p.y-h)<85)||o.push({x:u,y:h,height:Y,reach:f,base:[u-3,h-4,6,8]})}}if(t.avenue)for(let u of[-1,1])for(let h of u<0?[63,253,592,788]:[97,293,639,804])xileAvenueLampMountV1(t.avenue,h,u,W2,q,L4,l,o);else if(t.fourLane){if(!s||t.roadTier>=2)for(let u of[-1,1])for(let h of[54,780])l(h,r+u*152,138,62)}else if(t.busCourt)l(560,r-88,128,58),l(80,r+88,128,58);else if(s)(t.center||t.roadTier>=2)&&(l(n-132,r-84,83,42),l(n+132,r+84,83,42));else if(t.key){let u=G2(t);for(let h of[-1,1]){for(let f of h<0?[56,216,n-109,n+124,654,803]:[78,250,n-125,n+110,677,807]){let Y=i2(t,\"horizontal\",f,h,u);Y&&l(f,(h<0?Y[0]:Y[1])+h*7,110)}for(let f of[97,r-140,r+143,A-31])if(t.network?.spine){let Y=t2(t,f);Math.abs(f-r)>J+35&&l(420+h*(Y+20),f,116)}else{let Y=i2(t,\"vertical\",f,h);Y&&l((h<0?Y[0]:Y[1])+h*7,f,102)}}}else{for(let u of[55,221,350,607])l(u,r-(J+9),113,56);l(824,164,113,56),l(520,16,113,56);for(let u of[20,346,493,803])l(u,r+(J+(u===20?28:9)),113,56)}return o}"
+        }
+      ],
+      "old": "42dc0d69df03450733114eec1062a93ccf25d7800c9b5b0059d4ebbe8f027aaf",
+      "next": "b9f1594e29a85f1250cc05cbc19d861c6fd66d14dcfe1ed52b79259768c7b395",
+      "reverse": "42dc0d69df03450733114eec1062a93ccf25d7800c9b5b0059d4ebbe8f027aaf",
+      "checks": [
+        {
+          "kind": "lamp",
+          "function": "k0",
+          "count": 1,
+          "prior": 0
+        }
+      ],
+      "exact": true,
+      "bytes": [
+        1229458,
+        1231272
+      ],
+      "aliases": [
+        {
+          "section": "W2",
+          "rail": "q",
+          "express": "L4",
+          "road": "a2",
+          "lamp": "k0",
+          "camera": null,
+          "installation": null,
+          "sectionFunction": "function W2(t,e){let o=t.edge?Math.max(0,Math.min(1,(t.edge<0?e:840-e)/360)):1,n=o*o*(3-2*o);return{mid:440+(q.mid-440)*n,half:J+((t.tram?q.half:L4.half)-J)*n,mix:n}}"
+        }
+      ]
+    },
+    {
+      "name": "pop-retail-pilot-runtime.mjs",
+      "patches": [
+        {
+          "kind": "lamp",
+          "function": "ft",
+          "old": "function ft(e,t=[]){if(e.streetLights)return e.streetLights;let n=e.streetLights=[];if(e.lake||e.harbor)return n;let{cx:o,cy:r,end:i,rural:s}=o0(e),a=e.boxes??[],l=e.network?.spine?583:522;e.key&&(e.boxes=a.filter(([d,u,m,p])=>!(d===l&&u===e.dy+169&&m===9&&p===20)));let A=[...e.boxes??[],...t],c=(d,u,m)=>A.some(([p,h,y,g])=>d+m>=p&&d-m<=p+y&&u+m>=h&&u-m<=h+g);function f(d,u,m,p=54){if(!(d<14||d>826||u<14||u>i-12||c(d,u,9)||Ke(e,e.x+d,e.y+u)||e.footwayRail?.some(h=>!h(d,u,13)))){if(e.water){let[h,y,g,w]=e.water;if(((d-h)/(g+11))**2+((u-y)/(w+11))**2<=1)return}e.place?.canal&&u<108||e.place?.city===1&&u>679&&!e.avenue||n.some(h=>Math.hypot(h.x-d,h.y-u)<85)||n.push({x:d,y:u,height:p,reach:m,base:[d-3,u-4,6,8]})}}if(e.avenue)for(let d of[-1,1])for(let u of d<0?[63,253,592,788]:[97,293,639,804]){let{mid:m,half:p}=T2(e.avenue,u);f(u,m+d*(p+43),125,64)}else if(e.fourLane){if(!s||e.roadTier>=2)for(let d of[-1,1])for(let u of[54,780])f(u,r+d*152,138,62)}else if(e.busCourt)f(560,r-88,128,58),f(80,r+88,128,58);else if(s)(e.center||e.roadTier>=2)&&(f(o-132,r-84,83,42),f(o+132,r+84,83,42));else if(e.key){let d=Y3(e);for(let u of[-1,1]){for(let m of u<0?[56,216,o-109,o+124,654,803]:[78,250,o-125,o+110,677,807]){let p=n1(e,\"horizontal\",m,u,d);p&&f(m,(u<0?p[0]:p[1])+u*7,110)}for(let m of[97,r-140,r+143,i-31])if(e.network?.spine){let p=t1(e,m);Math.abs(m-r)>K+35&&f(420+u*(p+20),m,116)}else{let p=n1(e,\"vertical\",m,u);p&&f((u<0?p[0]:p[1])+u*7,m,102)}}}else{for(let d of[55,221,350,607])f(d,r-(K+9),113,56);f(824,164,113,56),f(520,16,113,56);for(let d of[20,346,493,803])f(d,r+(K+(d===20?28:9)),113,56)}return n}",
+          "replacement": "function xileAvenueFixtureClearV1(road,x,y,section,rail,express,px=7,py=8){\n const cacheBySection=xileAvenueFixtureClearV1.cache??=new WeakMap();\n let avenueLampChecks=cacheBySection.get(section);if(!avenueLampChecks){avenueLampChecks=new Map();cacheBySection.set(section,avenueLampChecks)}\n if(!road.edge)return true;\n const key=[road.edge,Number(road.tram),x,y,px,py].join('/');\n if(avenueLampChecks.has(key))return avenueLampChecks.get(key);\n const end=road.edge<0?0:840,offsets=road.tram?[rail.inner,rail.outer]:express.lanes;\n // Longest current ordinary civil coach: half-length 132, half-width 30.\n // Add an explicit 4-unit sample/plate margin, not a reduced collider.\n const L=132,W=30;\n let clear=true;\n outer:for(const lane of offsets)for(const d of [-1,1]){\n  const height=u=>{const {mid,mix}=section(road,u);return mid+d*(36+(lane-36)*mix)};\n  for(let u=-152;u<=512;u+=4){\n   const at=end-road.edge*u,dx=x-at;\n   if(Math.abs(dx)>L+W+px)continue;\n   const yaw=Math.atan((height(at+2)-height(at-2))/4),c=Math.cos(yaw),z=Math.sin(yaw),a=Math.abs(c),b=Math.abs(z),dy=y-height(at);\n   if(Math.abs(dx)>a*L+b*W+px||Math.abs(dy)>b*L+a*W+py||\n      Math.abs(dx*c+dy*z)>L+px*a+py*b||Math.abs(-dx*z+dy*c)>W+px*b+py*a)continue;\n   clear=false;break outer\n  }\n }\n avenueLampChecks.set(key,clear);return clear\n}\nfunction xileAvenueLampMountV1(road,x,side,section,rail,express,admit,fixtures){\nconst verge=u=>{const {mid,half}=section(road,u);return mid+side*(half+43)};\nconst y=verge(x);\nif(xileAvenueFixtureClearV1(road,x,y,section,rail,express))admit(x,y,125,64);\nelse for(const delta of [16,-16,32,-32,48,-48,64,-64,80,-80,96,-96,112,-112,128,-128]){\nconst u=x+delta,v=verge(u),n=fixtures.length;\nif(u>=14&&u<=826&&xileAvenueFixtureClearV1(road,u,v,section,rail,express)){admit(u,v,125,64);if(fixtures.length>n)break}\n}}\nfunction xileTerminalCameraMountsV1(tile,node,section,rail,express,onRoad,cameraAt){\n const cacheByCamera=xileTerminalCameraMountsV1.cache??=new WeakMap();\n let terminalCameraCache=cacheByCamera.get(cameraAt);if(!terminalCameraCache){terminalCameraCache=new WeakMap();cacheByCamera.set(cameraAt,terminalCameraCache)}\n const directions=[0,1,2,3];\n const terminalCameraOffsets=xileTerminalCameraMountsV1.offsets??=(()=>{\n const offsets=[];\n for(let dx=-64;dx<=64;dx+=8)for(let dy=0;dy<=64;dy+=8)offsets.push([dx,dy]);\n return offsets.sort((a,b)=>Math.hypot(...a)-Math.hypot(...b)||Math.abs(a[0])-Math.abs(b[0]));\n})();\n const road=tile.avenue,boxes=[...(tile.boxes??[]),...(tile.streetLights??[]).map(p=>p.base)];\n const cached=terminalCameraCache.get(tile);\n if(cached?.road===road&&cached.boxes.length===boxes.length&&boxes.every((box,i)=>box.length===cached.boxes[i].length&&box.every((v,k)=>v===cached.boxes[i][k])))return cached.mounts;\n const mounts=directions.map((_,dir)=>{\n  const p=cameraAt(node,dir),x=p.x-tile.x,y=p.y-tile.y,side=Math.sign(p.y-node.y);\n  if(xileAvenueFixtureClearV1(road,x,y-1,section,rail,express,9,8))return null;\n  for(const [dx,dy] of terminalCameraOffsets){\n   const u=x+dx,v=y+side*dy,{mid,half}=section(road,u);\n   if(u<14||u>826||v<14||v>548+(tile.dy||0)||\n      side*(v-1-mid)<half+33||onRoad(tile,tile.x+u,tile.y+v-1)||\n      !xileAvenueFixtureClearV1(road,u,v-1,section,rail,express,9,8)||boxes.some(([a,b,w,h])=>u+9>=a&&u-9<=a+w&&v+8>=b&&v-8<=b+h))continue;\n   return [tile.x+u,tile.y+v]\n  }\n  return null\n });\n terminalCameraCache.set(tile,{road,boxes:boxes.map(b=>b.slice()),mounts});return mounts\n}\nfunction ft(e,t=[]){if(e.streetLights)return e.streetLights;let n=e.streetLights=[];if(e.lake||e.harbor)return n;let{cx:o,cy:r,end:i,rural:s}=o0(e),a=e.boxes??[],l=e.network?.spine?583:522;e.key&&(e.boxes=a.filter(([d,u,m,p])=>!(d===l&&u===e.dy+169&&m===9&&p===20)));let A=[...e.boxes??[],...t],c=(d,u,m)=>A.some(([p,h,y,g])=>d+m>=p&&d-m<=p+y&&u+m>=h&&u-m<=h+g);function f(d,u,m,p=54){if(!(d<14||d>826||u<14||u>i-12||c(d,u,9)||Ke(e,e.x+d,e.y+u)||e.footwayRail?.some(h=>!h(d,u,13)))){if(e.water){let[h,y,g,w]=e.water;if(((d-h)/(g+11))**2+((u-y)/(w+11))**2<=1)return}e.place?.canal&&u<108||e.place?.city===1&&u>679&&!e.avenue||n.some(h=>Math.hypot(h.x-d,h.y-u)<85)||n.push({x:d,y:u,height:p,reach:m,base:[d-3,u-4,6,8]})}}if(e.avenue)for(let d of[-1,1])for(let u of d<0?[63,253,592,788]:[97,293,639,804])xileAvenueLampMountV1(e.avenue,u,d,T2,o4,V4,f,n);else if(e.fourLane){if(!s||e.roadTier>=2)for(let d of[-1,1])for(let u of[54,780])f(u,r+d*152,138,62)}else if(e.busCourt)f(560,r-88,128,58),f(80,r+88,128,58);else if(s)(e.center||e.roadTier>=2)&&(f(o-132,r-84,83,42),f(o+132,r+84,83,42));else if(e.key){let d=Y3(e);for(let u of[-1,1]){for(let m of u<0?[56,216,o-109,o+124,654,803]:[78,250,o-125,o+110,677,807]){let p=n1(e,\"horizontal\",m,u,d);p&&f(m,(u<0?p[0]:p[1])+u*7,110)}for(let m of[97,r-140,r+143,i-31])if(e.network?.spine){let p=t1(e,m);Math.abs(m-r)>K+35&&f(420+u*(p+20),m,116)}else{let p=n1(e,\"vertical\",m,u);p&&f((u<0?p[0]:p[1])+u*7,m,102)}}}else{for(let d of[55,221,350,607])f(d,r-(K+9),113,56);f(824,164,113,56),f(520,16,113,56);for(let d of[20,346,493,803])f(d,r+(K+(d===20?28:9)),113,56)}return n}"
+        },
+        {
+          "kind": "installation",
+          "function": "Xu",
+          "old": "function Xu(e){if(!e||e.lake)return;let t=o0(e),{signal:n}=t,o=!!e.network?.spine,r=e.avenue,i=r?(r.tram?o4:V4).half:72;return{key:e.x+\"-\"+e.y,...ze(e,t),widths:e.fourLane?[144,144]:e.busCourt?[162,72]:[i,o?144:72],median:r?r.tram?96:8:0,signal:!e.network?.tunnel&&!e.network?.closed&&!!(r||n),road:{x:e.x,y:e.y,roadTier:e.roadTier,area:e.area,dy:e.dy||0,bend:e.place?.bend||0,city:r?.city??e.place?.city??0,spine:o,name:e.network?.spine?.name,number:e.network?.spine?.number,edge:e.network?.edge||0,avenue:r?{tram:!!r.tram,city:r.city,edge:r.edge,bridge:r.bridge,station:!!r.station}:null}}}",
+          "replacement": "function Xu(e){if(!e||e.lake)return;let t=o0(e),{signal:n}=t,o=!!e.network?.spine,r=e.avenue,i=r?(r.tram?o4:V4).half:72;const xileNode={key:e.x+\"-\"+e.y,...ze(e,t),widths:e.fourLane?[144,144]:e.busCourt?[162,72]:[i,o?144:72],median:r?r.tram?96:8:0,signal:!e.network?.tunnel&&!e.network?.closed&&!!(r||n),road:{x:e.x,y:e.y,roadTier:e.roadTier,area:e.area,dy:e.dy||0,bend:e.place?.bend||0,city:r?.city??e.place?.city??0,spine:o,name:e.network?.spine?.name,number:e.network?.spine?.number,edge:e.network?.edge||0,avenue:r?{tram:!!r.tram,city:r.city,edge:r.edge,bridge:r.bridge,station:!!r.station}:null}};if(e.avenue?.edge&&xileNode.signal&&!e.harbor&&!e.water&&!e.place?.canal&&!e.portBasin){const xileMounts=xileTerminalCameraMountsV1(e,xileNode,T2,o4,V4,Ke,Oi);if(xileMounts.some(Boolean))xileNode.cameraMounts=xileMounts}return xileNode}"
+        },
+        {
+          "kind": "camera",
+          "function": "Oi",
+          "old": "function Oi(e,t){let n=t%2,o=t<2?1:-1;if(e.road?.spine&&e.road.avenue&&!e.road.avenue.tram&&!e.signal)return{id:e.key+\"-\"+t,x:e.x-o*243,y:e.y+(n?-o:o)*253,dir:t};let r=e.widths[n]+18,i=Math.max(e.widths[1-n]+13,e.bars[n]-43),s=n?-r:-i,a=n?-i:r;return{id:e.key+\"-\"+t,x:e.x+o*s,y:e.y+o*a,dir:t}}",
+          "replacement": "function Oi(e,t){let n=t%2,o=t<2?1:-1;if(e.road?.spine&&e.road.avenue&&!e.road.avenue.tram&&!e.signal)return{id:e.key+\"-\"+t,x:e.x-o*243,y:e.y+(n?-o:o)*253,dir:t};let r=e.widths[n]+18,i=Math.max(e.widths[1-n]+13,e.bars[n]-43),s=n?-r:-i,a=n?-i:r;const xileMount=e.cameraMounts?.[t];return{id:e.key+\"-\"+t,x:xileMount?.[0]??e.x+o*s,y:xileMount?.[1]??e.y+o*a,dir:t}}"
+        }
+      ],
+      "old": "f317f47a10df5b6bb42f2e844ccc63c85b6102689635f36c213926beb101173f",
+      "next": "a4c8573b14d28a111c6cd7c5847a6b611aad1836ba92f2a723cdfb29f8054c6a",
+      "reverse": "f317f47a10df5b6bb42f2e844ccc63c85b6102689635f36c213926beb101173f",
+      "checks": [
+        {
+          "kind": "lamp",
+          "function": "ft",
+          "count": 1,
+          "prior": 0
+        },
+        {
+          "kind": "installation",
+          "function": "Xu",
+          "count": 1,
+          "prior": 0
+        },
+        {
+          "kind": "camera",
+          "function": "Oi",
+          "count": 1,
+          "prior": 0
+        }
+      ],
+      "exact": true,
+      "bytes": [
+        1341628,
+        1345397
+      ],
+      "aliases": [
+        {
+          "section": "T2",
+          "rail": "o4",
+          "express": "V4",
+          "road": "Ke",
+          "lamp": "ft",
+          "camera": "Oi",
+          "installation": "Xu",
+          "sectionFunction": "function T2(e,t){let n=e.edge?Math.max(0,Math.min(1,(e.edge<0?t:840-t)/360)):1,o=n*n*(3-2*n);return{mid:440+(o4.mid-440)*o,half:K+((e.tram?o4.half:V4.half)-K)*o,mix:o}}"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "scope": "remaining-original-public-use-source-pairs-aggregate-only-v1",
+  "sourcePin": {
+    "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+    "manifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+    "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa"
+  },
+  "sourceCatalogueDigest": "99568df57a230dcff7194d51db37be6d491a0957ac04aec276bb3cf49452ae55",
+  "recordSetDigest": "0cd479a888e2794ae1dd2a49efd2bce71a5e53ef275049c69eec2d5add0261a0",
+  "missingPairCount": 1799,
+  "sourceCohorts": {
+    "remainingMountedInfill": 536,
+    "capitalNeighborhood": 1263
+  },
+  "sourceOnly": true,
+  "candidateOnly": true,
+  "formalWriteAuthorized": false,
+  "activationEligible": false,
+  "constructionEligible": false,
+  "publicationApproved": false,
+  "actualLandRights": null,
+  "actualServiceOperation": null,
+  "actualDoorAccessPermission": null,
+  "actualRoadClearance": null,
+  "actualResidentialAddress": null
+}

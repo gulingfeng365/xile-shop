@@ -1,0 +1,112 @@
+{
+  "sourceBase": "695c50009f10882e0737a849b50741761950a431",
+  "release": "R1068",
+  "status": "ACTUAL signed fixture source regression complete; extracted patched exact-latest packed scene factory regression also complete. No release or official player acceptance.",
+  "scope": "Final verified ordinary link bus/tram/ferry (already boarded) or passenger air role=null ACK only. Explicit original owner.finish false plus no real staged commerce posting; one same prior/role/rights/clock/receipt/point reopen. Unknown throw/status or any other action never retries. No financial authority, rights, owner CAS, ground validation, fees, paid boarding, legacy, parking, duty, training, or session changes.",
+  "source": [
+    {
+      "path": "development/map-versioning/rebuild/owner-scene.mjs",
+      "anchors": [
+        {
+          "old": "// openActor(env, context) is an internal capability.",
+          "new": "// Only a successful ordinary final ACK may be reopened once after the\n// original owner explicitly returns false. No boarding, legacy/native\n// arrival, worker duty, training, cancellation or staged posting qualifies.\nfunction ordinaryLandingProof({mode,body,prior,step,services,heldMetro,canCheckPark,tick}){\n  const state=mode==='link'?prior?.link:mode==='air'?prior?.air:null;\n  const trip=state?.trip,receipt=trip?.receipt;\n  if(!trip||body?.id!=='ack'||Object.keys(body).length!==2||body.seq!==state.seq||\n    heldMetro||prior.ground?.pose?.scene!=='street'||canCheckPark||tick.paused||\n    !services||services.occupied!==false||services.rights?.vehicle!==false||\n    services.legacy?.active||services.legacy?.unclaimedArrival||\n    typeof receipt?.id!=='string'||!receipt.id||receipt.runId!==trip.runId||\n    !step.ok||step.changed===false||step.reply?.settled!==true||\n    step.state?.seq!==state.seq+1||step.reply.seq!==state.seq+1||step.state.trip!==null||\n    !Array.isArray(step.land)||step.land.length!==2||!step.land.every(Number.isFinite)||\n    step.dutyResult||step.jobChange||services.commerce&&\n      services.commerce.hasPendingPosting?.()!==false)return null;\n  if(mode==='link'){\n    if(!['bus','tram','ferry'].includes(receipt.mode)||trip.legacy||trip.cancelMs!=null||\n      receipt.service!==trip.service||!Number.isSafeInteger(trip.boardedMs)||\n      !Number.isSafeInteger(trip.exitMs))return null;\n  }else if(mode==='air'){\n    if(!services.commerce||trip.kind!=='air'||trip.role!==null||trip.stage!=='aboard'||\n      receipt.mode!=='air'||!count(trip.seat)||trip.trial||trip.job||\n      !Array.isArray(trip.events)||trip.events.length||\n      step.state.lock!==null||!sameRecord(step.state.log,state.log))return null;\n  }else return null;\n  return {mode,seq:state.seq,receipt:structuredClone(receipt),point:[...step.land],\n    rights:structuredClone(services.rights),legacy:structuredClone(services.legacy??null),\n    coastPilot:!!services.coastPilot,occupied:services.occupied};\n}\n\n// openActor(env, context) is an internal capability."
+        },
+        {
+          "old": "async function execute(env,context,body,moveRetry=null) {",
+          "new": "async function execute(env,context,body,moveRetry=null,landingRetry=null) {"
+        },
+        {
+          "old": "    if(first){\n      check(version===0&&typeof owner.initialDoor==='string');",
+          "new": "    if(landingRetry&&(scope!==landingRetry.scope||version!==landingRetry.version||\n      !sameRecord(actor,landingRetry.actor)||!sameRecord(prior,landingRetry.prior)||\n      tick.paused||tick.revision!==landingRetry.tick.revision||tick.motionMs<landingRetry.tick.motionMs||\n      tick.worldMs<landingRetry.tick.worldMs))return reply(409,landingRetry.denial);\n    if(first){\n      check(version===0&&typeof owner.initialDoor==='string');"
+        },
+        {
+          "old": "    let result;\n    let changed=first",
+          "new": "    let result,landingProof=null;\n    let changed=first"
+        },
+        {
+          "old": "      if(body)commerce?.checkIn(step);\n      if(step.ok&&body&&step.changed!==false){",
+          "new": "      if(body)commerce?.checkIn(step);\n      landingProof=ordinaryLandingProof({mode:action,body,prior,step,services,heldMetro,\n        canCheckPark:owner.canCheckPark,tick});\n      if(landingRetry&&(!landingProof||!sameRecord(landingProof,landingRetry.proof)))\n        return reply(409,landingRetry.denial);\n      if(step.ok&&body&&step.changed!==false){"
+        },
+        {
+          "old": "          ground=landed.pose;\n        }\n        if(action==='air')",
+          "new": "          ground=landed.pose;\n          if(landingProof&&(ground.scene!=='street'||ground.seq!==prior.ground.pose.seq+1||\n            !sameRecord(ground.point,landingProof.point)))landingProof=null;\n          if(landingRetry&&!landingProof)return reply(409,landingRetry.denial);\n        }\n        if(action==='air')"
+        },
+        {
+          "old": "    if(accepted===true)return reply(200,result);\n    // Once only, reopen",
+          "new": "    if(accepted===true)return reply(200,result);\n    if(landingRetry)return accepted===false?reply(409,landingRetry.denial):reply(503);\n    if(accepted===false&&landingProof&&arrival===null&&(!commerce||commerce.hasPendingPosting?.()===false)){\n      const denial={ok:false,reason:'landing-not-committed',scope,pin,seq:body.seq};\n      return execute(env,context,body,null,{denial,scope,actor,version,prior,tick,proof:landingProof});\n    }\n    // Once only, reopen"
+        }
+      ],
+      "oldGitBlob": "4a7721f0cbca568ed420ca4b76f375e6ff82cd0b",
+      "newGitBlob": "d3860e82cdc1af2fd884a5f73bd3d5eb9d74606c",
+      "newSha256": "9442ba1c6ae878bbf06500bfeea1f94883e810a3682a0fe2fe1b41f655d88cf5"
+    },
+    {
+      "path": "development/map-versioning/rebuild/mobility/account.mjs",
+      "anchors": [
+        {
+          "old": " return {tickets,airServices:desk?.airServices,checkIn,attach,cardSnapshot,statement,claim};",
+          "new": " // Private observation only; a retry can never restage a pending charge.\n return {tickets,airServices:desk?.airServices,checkIn,attach,cardSnapshot,statement,claim,hasPendingPosting:()=>pending!==null};"
+        }
+      ],
+      "oldGitBlob": "490d26c15aecb740a9f2b7ca4c092ce3135a77ae",
+      "newGitBlob": "df0fb380cf66715fbc56d5efc75195e0d1c1a622",
+      "newSha256": "03a1f5f238d40d820b90a56ff6a8fc8b48abe5435b0f40998bb81e0011a4d84d"
+    }
+  ],
+  "test": {
+    "path": "development/map-versioning/rebuild/official/ordinary-final-ack-cas-r1068.test.mjs",
+    "gitBlob": "a9b7d87065dd586599b36ead408605e67737d834",
+    "command": "CITY_NATIONAL=1 node --test development/map-versioning/rebuild/official/ordinary-final-ack-cas-r1068.test.mjs",
+    "required": "old source should fail the single unrelated-revision cases; corrected source must pass all 8 and related original landing tests. Verify true actual airport and carrier fixtures, no fee/replay. Test injects synthetic SQLite owner revision race and an unknown finish outcome only; never production data.",
+    "sha256": "003ebb9320767da1003e71036ebbc136a658fc047af39ed798d90eecc980b32e",
+    "actual": "Old exact source 6 reds (four real ordinary transport CAS failures, bounded refusal and identity count), 2 negative controls green. Corrected candidate source 8/8, zero skips. Test-only counter now increments before a changed-role no-record return, still requires one finish and two actual owner opens. Exact extracted patched packed scene function with original source dependencies and real signed SQLite fixture 8/8, zero skips; not a full Workerd launch."
+  },
+  "packed": [
+    {
+      "path": "world63-map296-runtime.mjs",
+      "beforeSha256": "660377623dc0ee31401eb3de224d04ef43c59c5405fd09023cb3abb401eaa6a8",
+      "afterSha256": "f4775a438b981bdbc278f487d6393b41fd3645d1b82b9a15c6114a99a70cf1db",
+      "anchors": [
+        {
+          "old": "async function s(a,c,l,moveRetry=null){",
+          "new": "function _xileOrdLandingProofR1068({mode,body,prior,step,services,heldMetro,canCheckPark,tick}){\n  const state=mode==='link'?prior?.link:mode==='air'?prior?.air:null;\n  const trip=state?.trip,receipt=trip?.receipt;\n  if(!trip||body?.id!=='ack'||Object.keys(body).length!==2||body.seq!==state.seq||\n    heldMetro||prior.ground?.pose?.scene!=='street'||canCheckPark||tick.paused||\n    !services||services.occupied!==false||services.rights?.vehicle!==false||\n    services.legacy?.active||services.legacy?.unclaimedArrival||\n    typeof receipt?.id!=='string'||!receipt.id||receipt.runId!==trip.runId||\n    !step.ok||step.changed===false||step.reply?.settled!==true||\n    step.state?.seq!==state.seq+1||step.reply.seq!==state.seq+1||step.state.trip!==null||\n    !Array.isArray(step.land)||step.land.length!==2||!step.land.every(Number.isFinite)||\n    step.dutyResult||step.jobChange||services.commerce&&\n      services.commerce.hasPendingPosting?.()!==false)return null;\n  if(mode==='link'){\n    if(!['bus','tram','ferry'].includes(receipt.mode)||trip.legacy||trip.cancelMs!=null||\n      receipt.service!==trip.service||!Number.isSafeInteger(trip.boardedMs)||\n      !Number.isSafeInteger(trip.exitMs))return null;\n  }else if(mode==='air'){\n    if(!services.commerce||trip.kind!=='air'||trip.role!==null||trip.stage!=='aboard'||\n      receipt.mode!=='air'||!bY(trip.seat)||trip.trial||trip.job||\n      !Array.isArray(trip.events)||trip.events.length||\n      step.state.lock!==null||!m0(step.state.log,state.log))return null;\n  }else return null;\n  return {mode,seq:state.seq,receipt:structuredClone(receipt),point:[...step.land],\n    rights:structuredClone(services.rights),legacy:structuredClone(services.legacy??null),\n    coastPilot:!!services.coastPilot,occupied:services.occupied};\n} async function s(a,c,l,moveRetry=null,landingRetry=null){"
+        },
+        {
+          "old": "return z1(409,moveRetry.denial);y?j1(p===0",
+          "new": "return z1(409,moveRetry.denial);if(landingRetry&&(u!==landingRetry.scope||p!==landingRetry.version||!m0(f,landingRetry.actor)||!m0(g,landingRetry.prior)||h.paused||h.revision!==landingRetry.tick.revision||h.motionMs<landingRetry.tick.motionMs||h.worldMs<landingRetry.tick.worldMs))return z1(409,landingRetry.denial);y?j1(p===0"
+        },
+        {
+          "old": "let v,H=y||Y.seq!==g.ground.pose.seq",
+          "new": "let v,landingProof=null,H=y||Y.seq!==g.ground.pose.seq"
+        },
+        {
+          "old": "if(v=R.reply,l&&E?.checkIn(R),R.ok&&l&&R.changed!==!1){",
+          "new": "v=R.reply;l&&E?.checkIn(R);landingProof=_xileOrdLandingProofR1068({mode:A,body:l,prior:g,step:R,services:S,heldMetro:P,canCheckPark:d.canCheckPark,tick:h});if(landingRetry&&(!landingProof||!m0(landingProof,landingRetry.proof)))return z1(409,landingRetry.denial);if(R.ok&&l&&R.changed!==!1){"
+        },
+        {
+          "old": "if(!Q.ok)return z1(409);Y=Q.pose}A===\"air\"?I=R.state:G=R.state",
+          "new": "if(!Q.ok)return z1(409);Y=Q.pose;if(landingProof&&(Y.scene!==\"street\"||Y.seq!==g.ground.pose.seq+1||!m0(Y.point,landingProof.point)))landingProof=null;if(landingRetry&&!landingProof)return z1(409,landingRetry.denial)}A===\"air\"?I=R.state:G=R.state"
+        },
+        {
+          "old": "return H&&j1($.ground&&$.ground.pose.seq===Y.seq),l0(t.pin,r),await d.finish({context:c,scope:u,subject:f,version:p,tick:h,record:$,arrival:C})===!0?z1(200,v):moveRetry?z1(409,moveRetry.denial):ordinaryMove",
+          "new": "H&&j1($.ground&&$.ground.pose.seq===Y.seq);l0(t.pin,r);let _xileLandingAcceptedR1068=await d.finish({context:c,scope:u,subject:f,version:p,tick:h,record:$,arrival:C});if(_xileLandingAcceptedR1068===!0)return z1(200,v);if(landingRetry)return _xileLandingAcceptedR1068===!1?z1(409,landingRetry.denial):z1(503);if(_xileLandingAcceptedR1068===!1&&landingProof&&C===null&&(!E||E.hasPendingPosting?.()===!1)){let denial={ok:!1,reason:\"landing-not-committed\",scope:u,pin:r,seq:l.seq};return s(a,c,l,null,{denial,scope:u,actor:f,version:p,prior:g,tick:h,proof:landingProof})}return moveRetry?z1(409,moveRetry.denial):ordinaryMove"
+        },
+        {
+          "old": "return{tickets:w,airServices:M?.airServices,checkIn:b,attach:Y,cardSnapshot:C,statement:v,claim:j}",
+          "new": "return{tickets:w,airServices:M?.airServices,checkIn:b,attach:Y,cardSnapshot:C,statement:v,claim:j,hasPendingPosting:()=>x!==null}"
+        }
+      ],
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "reverse": true,
+      "validation": "Actual live runtime after #2029. 6 precise scene factory anchors and 1 actual in-memory commerce pending getter. Extracted actual patched minified scene factory executed against all 8 real signed fixture cases using original source domain imports. Complete Worker zero-traffic validation remains release owner responsibility; if independent runtime changes reverify exact anchors and recompute."
+    }
+  ]
+}

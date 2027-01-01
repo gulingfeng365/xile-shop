@@ -1,0 +1,104 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import http from 'node:http';
+import {createHash} from 'node:crypto';
+import {createRequire} from 'node:module';
+import {manifest,map} from './xl-map-02-a-object-delta-fixture.mjs';
+import {originalSunnyMallSourceProjection,adaptOriginalSunnyMallPublicSource} from './xl-map-02-a-registry-supplemental.mjs';
+import {extendPublicRegistryArchive,openPublicRegistryArchive,verifyPublicRegistryArchive} from './xl-map-02-a-registry-archive.mjs';
+import {pinPublicRegistryDependencies,validatePublicRegistryDependencies} from './xl-map-02-a-public-registry.mjs';
+import {createPublicRegistryHttpHandler} from './xl-map-02-a-registry-http.mjs';
+import {createMapManifestReader} from './xl-map-02-a-manifest.mjs';
+import {createShadowMapHttpHandler} from './xl-map-02-a-http.mjs';
+import {createSpatialReviewSource} from './xl-map-02-a-spatial-review.mjs';
+import {createCandidateConsole} from './xl-map-02-a-console.mjs';
+import {startCandidateConsoleWeb} from './xl-map-02-a-console-web.mjs';
+const require=createRequire(import.meta.url),hash=x=>createHash('sha256').update(x).digest('hex'),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const fixture=process.env.XL_MAP_A_D_SUPPLEMENTAL_FIXTURE?JSON.parse(process.env.XL_MAP_A_D_SUPPLEMENTAL_FIXTURE):null;
+test('actual D original Sunny Mall public source coverage correction, full old archive preserved and new exact pages/HTTP/browser',{skip:!fixture},async t=>{
+ const districtId='YD-XL-XLC-YX',buildingId='road-965959729',ownerCommit='65f1579ae5b2addbfc5ae16e099cdc49ab55e9fd',
+   archiveManifestDigest='a37c5247ab681b67b2514dd159dc8b85521a04ccc4581e5cbadb06fa9d1926cd',districtArchiveDigest='1b199e120447e3c8626f5eb976c10fd23ddebf7b865abbf7ec903fa7147c000d';
+ const sourceDirectory=fixture.sourceDirectory,expectedArchiveDigest=fixture.expectedArchiveDigest;
+ assert.equal(expectedArchiveDigest,'b8ee59400a2d5b645c80cd063875d3d1edb604e50049d5b9eb01beaaa5308c59');
+ const bytes=fs.readFileSync(fixture.dManifest);assert.equal(hash(bytes),archiveManifestDigest);
+ const dm=JSON.parse(bytes),district=dm.districts.find(d=>d.districtId===districtId);assert.equal(district.digest,districtArchiveDigest);
+ assert.equal(dm.mapRevision,manifest.sourceRevision);assert.equal(dm.completeNationalScope,true);assert.equal(dm.districtCount,296);
+ const {readDistrictArchive}=await import(fixture.dReader),raw=fs.readFileSync(fixture.dDistrict,'utf8'),ownerArchive=readDistrictArchive(raw,districtArchiveDigest);
+ assert.ok(ownerArchive);assert.equal(ownerArchive.mapRevision,manifest.sourceRevision);
+ const source=originalSunnyMallSourceProjection(ownerArchive.plans.find(p=>p.id===buildingId));
+ const sourcePin={mapRevision:manifest.sourceRevision,ownerCommit,archiveManifestDigest,districtArchiveDigest,districtId};
+ const options={manifest,map,source,sourcePin,verifyOwnerSource:(r,p)=>same(r,source)&&same(p,sourcePin)};
+ assert.throws(()=>adaptOriginalSunnyMallPublicSource({...options,verifyOwnerSource:()=>false}),/Unverified D/);
+ const wrong=structuredClone(source);wrong.sourceFootprintRectWorld[0]+=1;
+ assert.throws(()=>adaptOriginalSunnyMallPublicSource({...options,source:wrong,verifyOwnerSource:()=>true}),/footprint\/door source mismatch/);
+ const supplemental=adaptOriginalSunnyMallPublicSource(options);
+ assert.equal(supplemental.records.length,2);assert.deepEqual(supplemental.records[0].geometry.coordinates,[7841903,8346972,274,158]);assert.deepEqual(supplemental.records[1].geometry.coordinates,[7842040,8347160]);
+ assert.equal(supplemental.receipt.actualLandRights,null);assert.equal(supplemental.receipt.activationEligible,false);
+ assert.equal(JSON.stringify(supplemental).includes('existingPlateFloorPlans'),false);
+ const old=openPublicRegistryArchive({directory:sourceDirectory,expectedArchiveDigest}),pin=old.pin();
+ assert.equal(old.summary(pin).objectCount,70976);assert.equal(old.inspectId({...pin,id:buildingId}),null);
+ const changedDep=pinPublicRegistryDependencies(old,{objects:[{kind:'building',id:'road-964043736'}]}),unchangedDep=pinPublicRegistryDependencies(old,{objects:[{kind:'road-segment',id:'T0149'}]});
+ assert.ok(changedDep.districtPins.some(d=>d.districtId===districtId));assert.ok(!unchangedDep.districtPins.some(d=>d.districtId===districtId));
+ const targetDirectory=fixture.outputDirectory??fs.mkdtempSync('/tmp/xl-map-02-a-registry-'),rejectDir=fs.mkdtempSync('/tmp/xl-map-02-a-registry-');
+ let web,browser,server,keep=false,allowed=true;
+ try{
+   const args={sourceDirectory,expectedArchiveDigest,targetDirectory:rejectDir,records:supplemental.records,verifyOriginalOwner:()=>false};
+   assert.throws(()=>extendPublicRegistryArchive(args),/unverified/);assert.deepEqual(fs.readdirSync(rejectDir),[]);
+   const result=extendPublicRegistryArchive({...args,targetDirectory,verifyOriginalOwner:q=>same(q.records,supplemental.records)&&same(q.sourcePin,pin)&&q.sourceArchiveDigest===expectedArchiveDigest});
+   assert.equal(result.archiveDigest,'7219b57a3feeedb36b7204480e771646fc5ac04bd4fe47d8527bad3de6215088');
+   assert.equal(result.pin.registryDigest,'b2efafb216c224df95bfcfc7956b97dc326dffb901339c38fd11754e3da8e61f');
+   assert.equal(result.objectCount,70978);assert.equal(result.districtRefs,73728);assert.equal(result.unchangedDistrictCount,295);
+   assert.deepEqual(result.changedDistrictIds,[districtId]);assert.equal(result.fullyVerified,true);assert.equal(result.formalWriteAuthorized,false);assert.equal(result.pin.revision,pin.revision);
+   assert.notEqual(result.pin.registryDigest,pin.registryDigest);
+   const newReader=openPublicRegistryArchive({directory:targetDirectory,expectedArchiveDigest:result.archiveDigest}),newPin=newReader.pin();
+   const oldMeta=JSON.parse(fs.readFileSync(sourceDirectory+'/'+expectedArchiveDigest+'.json')),newMeta=JSON.parse(fs.readFileSync(targetDirectory+'/'+result.archiveDigest+'.json'));
+   assert.deepEqual(newMeta.districts.filter(d=>d.districtId!==districtId),oldMeta.districts.filter(d=>d.districtId!==districtId));
+   assert.deepEqual(newMeta.buckets.filter(b=>b.bucket!==result.changedBucket),oldMeta.buckets.filter(b=>b.bucket!==result.changedBucket));
+   const oldBucket=JSON.parse(fs.readFileSync(sourceDirectory+'/'+result.oldBucketDigest+'.json')),nextBucket=JSON.parse(fs.readFileSync(targetDirectory+'/'+result.newBucketDigest+'.json'));
+   assert.deepEqual(nextBucket.records.filter(r=>r.id!==buildingId),oldBucket.records);assert.equal(nextBucket.records.length,oldBucket.records.length+2);
+   const oldD=oldMeta.districts.find(d=>d.districtId===districtId),newD=newMeta.districts.find(d=>d.districtId===districtId);
+   for(const k of Object.keys(oldD.groups).filter(k=>!['all','building','public-entrance'].includes(k)))assert.deepEqual(oldD.groups[k],newD.groups[k]);
+   const unchanged=validatePublicRegistryDependencies(newReader,unchangedDep),changed=validatePublicRegistryDependencies(newReader,changedDep);
+   assert.equal(unchanged.requiresFreshPin,true);assert.deepEqual(unchanged.staleObjects,[]);assert.deepEqual(unchanged.staleDistricts,[]);
+   assert.equal(changed.requiresFreshPin,true);assert.deepEqual(changed.staleObjects,[]);assert.deepEqual(changed.staleDistricts,[districtId]);
+   assert.equal(validatePublicRegistryDependencies(old,changedDep).valid,true);
+   assert.equal(old.inspectId({...pin,id:buildingId}),null);assert.deepEqual(newReader.readObject({...newPin,kind:'building',id:buildingId}),supplemental.records[0]);
+   assert.deepEqual(newReader.readObject({...newPin,kind:'public-entrance',id:buildingId}),supplemental.records[1]);
+   const newDependency=pinPublicRegistryDependencies(newReader,{objects:[{kind:'building',id:buildingId},{kind:'public-entrance',id:buildingId}]});assert.equal(validatePublicRegistryDependencies(newReader,newDependency).valid,true);
+   assert.equal(newReader.readObject({...pin,kind:'building',id:buildingId}),null);
+   // Actual read-only localhost HTTP, exact old/new pin separation, no formal
+   // facility or capacity assertion, and conditional authorization recheck.
+   const auth=()=>allowed,oldHandler=createPublicRegistryHttpHandler(old,{authorize:auth}),nextHandler=createPublicRegistryHttpHandler(newReader,{authorize:auth});
+   server=http.createServer(async(req,res)=>{const url=new URL(req.url,'http://127.0.0.1'),handler=url.pathname.startsWith('/old/')?oldHandler:nextHandler;
+     const request=new Request('http://127.0.0.1'+url.pathname.replace(/^\/(old|new)/,'')+url.search,{headers:req.headers});
+     const r=await handler(request);res.writeHead(r.status,Object.fromEntries(r.headers));res.end(Buffer.from(await r.arrayBuffer()))});
+   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+   const url=(side,p)=>'http://127.0.0.1:'+server.address().port+'/'+side+'/shadow-registry/object?'+new URLSearchParams({...p,kind:'building',id:buildingId});
+   assert.equal((await fetch(url('old',pin))).status,404);assert.equal((await fetch(url('new',pin))).status,409);
+   const response=await fetch(url('new',newPin));assert.equal(response.status,200);assert.deepEqual(await response.json(),supplemental.records[0]);
+   const etag=response.headers.get('etag');assert.equal((await fetch(url('new',newPin),{headers:{'if-none-match':etag}})).status,304);allowed=false;
+   assert.equal((await fetch(url('new',newPin),{headers:{'if-none-match':etag}})).status,403);allowed=true;
+   await new Promise(resolve=>server.close(resolve));server=null;
+   const {chromium}=require('playwright'),executablePath=process.env.CHROMIUM_PATH??(fs.existsSync('/usr/lib/chromium/chromium')?'/usr/lib/chromium/chromium':chromium.executablePath());
+   if(fs.existsSync(executablePath)){
+     const m=createMapManifestReader(manifest),spatial=createSpatialReviewSource({readRegistry:()=>newReader,readMapManifest:m.readMapManifest,readMapShard:m.readMapShard,authorize:auth});
+     const maps=createShadowMapHttpHandler(manifest,{authorize:auth}),ctrl=createCandidateConsole({currentVersion:'supplemented-original',versions:[{key:'supplemented-original',pin:newPin,baseSnapshotDigest:'a'.repeat(64)}],
+       call:(_,q)=>(q.path.startsWith('/shadow-map/')?maps:nextHandler)(new Request('http://127.0.0.1'+q.path+'?'+new URLSearchParams(q.query))),authorizeOwner:()=>allowed,listOwnerCandidates:()=>[],loadOwnerCandidate:()=>null,spatialReview:spatial});
+     web=await startCandidateConsoleWeb({controller:ctrl,authorize:()=>true});browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox']});
+     const page=await browser.newPage({viewport:{width:390,height:850}});await page.goto(web.origin);await page.locator('#token').fill(web.token);
+     const done=async id=>{await page.locator('#'+id).click();await page.waitForFunction(id=>document.querySelector('#status').textContent==='完成：'+id,id)};
+     await done('connect');await done('spatialIndex');await page.locator('#districtFilter').fill(districtId);await page.locator('#district').selectOption(districtId);await done('districtSelect');
+     const exact=[];for(let offset=0;;){const p=newReader.readDistrict({...newPin,districtId,kind:'building',offset,limit:200});exact.push(...p.records);if(p.nextOffset===null)break;offset=p.nextOffset}
+     const position=exact.findIndex(r=>r.id===buildingId);assert.ok(position>=0);
+     await page.locator('#spatialKind').selectOption('building');await page.locator('#spatialLimit').fill('100');await done('spatialLoad');
+     for(let offset=0;offset<Math.floor(position/100)*100;offset+=100)await done('spatialNext');
+     const selected=page.locator('#spatialGraph [data-object-id="'+buildingId+'"]');assert.equal(await selected.count(),1);await selected.click({force:true});
+     const shown=JSON.parse(await page.locator('#spatialObject').textContent());assert.equal(shown.id,buildingId);assert.equal(shown.sourceRectangleM2,274*158/576);assert.equal(shown.formalRights,null);
+     await done('spatialZoomObject');assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+   }else t.diagnostic('Chromium unavailable; exact HTTP tested, not browser');
+   assert.equal(verifyPublicRegistryArchive({directory:sourceDirectory,expectedArchiveDigest}).objectCount,70976);
+   keep=!!fixture.outputDirectory;
+   console.log(JSON.stringify({sourceEvidence:supplemental.receipt,archive:result,newDirectory:targetDirectory,actualChromium:fs.existsSync(executablePath),oldArchivePreserved:true,noFormalData:true}));
+ }finally{await browser?.close();await web?.close();if(server)await new Promise(resolve=>server.close(resolve));fs.rmSync(rejectDir,{recursive:true,force:true});if(!keep)fs.rmSync(targetDirectory,{recursive:true,force:true})}
+});

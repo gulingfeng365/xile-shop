@@ -1,0 +1,745 @@
+{
+  "scope": "original-native-footway-span-gap-observations-v1",
+  "sourcePin": {
+    "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+    "manifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+    "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa"
+  },
+  "sourceSummaryDigest": "b3779c827aa08206a3b01b14d40d1dbf5fbd65d2b7491fc7d507cd437cce9b07",
+  "gaps": [
+    {
+      "mode": "vertical",
+      "districtId": "YD-XL-XLC-YX",
+      "sourcePointDistrictReviewDigest": "9bacc211195e77a224c985abb5ff25b6b93267071970f69ad38fbd4bb8c13f8d",
+      "originalPointProofDigest": "0c489506a5dca6b19c5bf613826254b752d4d8a2a09be3b7433371bb2cc49c5d",
+      "sourceResult": {
+        "scope": "original-native-footway-run-continuity-observation-v1",
+        "status": "unverified",
+        "reason": "original-native-span-gap-observed",
+        "requestDigest": "27f524b4f6114997ec9d99b899a4b2867d675f0648c6d0389c3eb809e3107e53",
+        "pointProofDigest": "0c489506a5dca6b19c5bf613826254b752d4d8a2a09be3b7433371bb2cc49c5d",
+        "path": null,
+        "sourceOnly": true,
+        "candidateOnly": true,
+        "formalWriteAuthorized": false,
+        "activationEligible": false,
+        "constructionEligible": false,
+        "actualLandRights": null,
+        "actualRoadClearance": null,
+        "actualPedestrianAccessPermission": null,
+        "actualAccessibilityClearance": null,
+        "actualEmergencyAccess": null,
+        "formalArrival": false,
+        "sourcePin": {
+          "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "manifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+          "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa",
+          "shardDigest": "7cec92d9018c56eb5a0e37a7449bfa296da5f4930d8fae817a7495e3997a6c15"
+        },
+        "originalGeometryDigest": "fe4023a4510fa4212c06e77faf3ab0823243935bf8c7d9b17f35a3d90256c547",
+        "originalRunDigest": "40cba0e78698ea6f30b34f6a37f71c68093a3ef147a29b4c4b617680bf3efec8",
+        "id": "road-966293242",
+        "districtId": "YD-XL-XLC-YX",
+        "tileKey": 241573310,
+        "axis": "vertical",
+        "side": -1,
+        "run": [
+          504,
+          528
+        ],
+        "originalDoor": [
+          7893506,
+          8350268
+        ],
+        "originalTarget": {
+          "point": [
+            7893797,
+            8350197
+          ],
+          "along": 517,
+          "side": -1,
+          "sourceSpan": [
+            309,
+            345
+          ]
+        },
+        "layerCount": 25,
+        "nativeSpanLayers": 17,
+        "clearLayers": 17,
+        "candidatePoints": 58,
+        "minNativeSpanWidthMetres": 1.5,
+        "maxNativeSpanWidthMetres": 1.5,
+        "gapLayers": [
+          {
+            "along": 504,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 505,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 506,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 507,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 508,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 509,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 510,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 511,
+            "reason": "native-original-footway-span-unavailable"
+          }
+        ],
+        "reviewDigest": "c7f1552a8758d919d8ff7dd1778eb46093985b7ab45b5b09f593123f92037c5e"
+      },
+      "districtContinuityDigest": "c3c6e8fde868c41fc9028a75cf9cb77cff177d0e851f26419406178badb8c5ef"
+    },
+    {
+      "mode": "vertical",
+      "districtId": "YD-HT-04-D01",
+      "sourcePointDistrictReviewDigest": "301b4db4bf985d331657d8338d30e0e6d86103c6c2ff3e4ba8f9ae42f844dde2",
+      "originalPointProofDigest": "bb40e88e833814dfbdd8cd182fd73bd235cdda4015afc21bc93694e996c3cf8f",
+      "sourceResult": {
+        "scope": "original-native-footway-run-continuity-observation-v1",
+        "status": "unverified",
+        "reason": "original-native-span-gap-observed",
+        "requestDigest": "db5800703f8f661ed15c7bc90483918eaffd1d19d9787237a9ca8a0677e35653",
+        "pointProofDigest": "bb40e88e833814dfbdd8cd182fd73bd235cdda4015afc21bc93694e996c3cf8f",
+        "path": null,
+        "sourceOnly": true,
+        "candidateOnly": true,
+        "formalWriteAuthorized": false,
+        "activationEligible": false,
+        "constructionEligible": false,
+        "actualLandRights": null,
+        "actualRoadClearance": null,
+        "actualPedestrianAccessPermission": null,
+        "actualAccessibilityClearance": null,
+        "actualEmergencyAccess": null,
+        "formalArrival": false,
+        "sourcePin": {
+          "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "manifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+          "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa",
+          "shardDigest": "47484adff451704b5560264556eb3733d1e5e4a23fdf1b22fa2ae85d0d545ca4"
+        },
+        "originalGeometryDigest": "23bdf17e6ce221cdf330e5d5bae965c76078bebdf5b55fcea39cef66a818e70f",
+        "originalRunDigest": "b9ba2774d09a1eb5768f8441b19445508878ba9d315cbfab1979a7b288aa5951",
+        "id": "road-277255406",
+        "districtId": "YD-HT-04-D01",
+        "tileKey": 69313851,
+        "axis": "vertical",
+        "side": -1,
+        "run": [
+          504,
+          528
+        ],
+        "originalDoor": [
+          4845458,
+          2396028
+        ],
+        "originalTarget": {
+          "point": [
+            4845448.006324989,
+            2395968
+          ],
+          "along": 528,
+          "side": -1,
+          "sourceSpan": [
+            300.00632498862086,
+            336.00632498862086
+          ]
+        },
+        "layerCount": 25,
+        "nativeSpanLayers": 17,
+        "clearLayers": 17,
+        "candidatePoints": 53,
+        "minNativeSpanWidthMetres": 1.5,
+        "maxNativeSpanWidthMetres": 1.5,
+        "gapLayers": [
+          {
+            "along": 504,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 505,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 506,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 507,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 508,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 509,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 510,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 511,
+            "reason": "native-original-footway-span-unavailable"
+          }
+        ],
+        "reviewDigest": "1fd9b60b4905bdf53e78968584e2ce5aa517e209e81c780a1e558ef257bd6ec6"
+      },
+      "districtContinuityDigest": "38687c0cd4cc5b27a0e5eaf181d24c02762545b92736a843640f3901cc795346"
+    },
+    {
+      "mode": "vertical",
+      "districtId": "YD-JC-04-D01",
+      "sourcePointDistrictReviewDigest": "86b43868e5c0f52e793ed5668d5ec30d807d5bdb2637e37294d36260afd580cd",
+      "originalPointProofDigest": "9e8a717e3ee996f908895ab006d24b821d18d18d504f917fa1880ee4de5a941d",
+      "sourceResult": {
+        "scope": "original-native-footway-run-continuity-observation-v1",
+        "status": "unverified",
+        "reason": "original-native-span-gap-observed",
+        "requestDigest": "8d6d2e0c75620bfe8830267e73de2f686bceea9a13fa2848de3a70bef4d97113",
+        "pointProofDigest": "9e8a717e3ee996f908895ab006d24b821d18d18d504f917fa1880ee4de5a941d",
+        "path": null,
+        "sourceOnly": true,
+        "candidateOnly": true,
+        "formalWriteAuthorized": false,
+        "activationEligible": false,
+        "constructionEligible": false,
+        "actualLandRights": null,
+        "actualRoadClearance": null,
+        "actualPedestrianAccessPermission": null,
+        "actualAccessibilityClearance": null,
+        "actualEmergencyAccess": null,
+        "formalArrival": false,
+        "sourcePin": {
+          "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "manifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+          "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa",
+          "shardDigest": "0a2ff9560a2bb698ad64a894054ec5a488eb7d3d3f1cbad10ed76db4f0ab68a5"
+        },
+        "originalGeometryDigest": "298245f45d1f96432a13116bfe97539ce6e01a8c40de66644b40c89b7af1a216",
+        "originalRunDigest": "e33527556e43f9c7eeefc995e9fe4b983b060208b276769b4ee6f06f7d2b47da",
+        "id": "road-1404575171",
+        "districtId": "YD-JC-04-D01",
+        "tileKey": 351143792,
+        "axis": "vertical",
+        "side": 1,
+        "run": [
+          504,
+          528
+        ],
+        "originalDoor": [
+          16245259,
+          12137468
+        ],
+        "originalTarget": {
+          "point": [
+            16245271.993675012,
+            12137408
+          ],
+          "along": 528,
+          "side": 1,
+          "sourceSpan": [
+            503.99367501137914,
+            539.9936750113791
+          ]
+        },
+        "layerCount": 25,
+        "nativeSpanLayers": 17,
+        "clearLayers": 9,
+        "candidatePoints": 45,
+        "minNativeSpanWidthMetres": 1.4999999999999976,
+        "maxNativeSpanWidthMetres": 1.5,
+        "gapLayers": [
+          {
+            "along": 504,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 505,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 506,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 507,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 508,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 509,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 510,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 511,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 518,
+            "reason": "bounded-original-native-span-clear-points-unverified"
+          },
+          {
+            "along": 519,
+            "reason": "bounded-original-native-span-clear-points-unverified"
+          },
+          {
+            "along": 520,
+            "reason": "bounded-original-native-span-clear-points-unverified"
+          },
+          {
+            "along": 521,
+            "reason": "bounded-original-native-span-clear-points-unverified"
+          },
+          {
+            "along": 522,
+            "reason": "bounded-original-native-span-clear-points-unverified"
+          },
+          {
+            "along": 523,
+            "reason": "bounded-original-native-span-clear-points-unverified"
+          },
+          {
+            "along": 524,
+            "reason": "bounded-original-native-span-clear-points-unverified"
+          },
+          {
+            "along": 525,
+            "reason": "bounded-original-native-span-clear-points-unverified"
+          }
+        ],
+        "reviewDigest": "b8b8d33741effa953c288dec3b87b44f99e55d6cdf72f9690ba37885a1051cc3"
+      },
+      "districtContinuityDigest": "8b9d927b2ed9dffdd37dfe78bbce846cc4bfd6374282aca07a7b34f5a9c4bd6c"
+    },
+    {
+      "mode": "vertical",
+      "districtId": "YD-SY-03-D01",
+      "sourcePointDistrictReviewDigest": "d7672a57b4cfac87093a6a9a141e8ba7e069b6763f926ffd3de647d2d9d9a010",
+      "originalPointProofDigest": "fe5872261a1c78275760783ab88d114824b209fab69b62a74fc696be6ac46fe1",
+      "sourceResult": {
+        "scope": "original-native-footway-run-continuity-observation-v1",
+        "status": "unverified",
+        "reason": "original-native-span-gap-observed",
+        "requestDigest": "100cd9293efec3179e09590ff62338f6319d03b2423658485cbbce3724a36460",
+        "pointProofDigest": "fe5872261a1c78275760783ab88d114824b209fab69b62a74fc696be6ac46fe1",
+        "path": null,
+        "sourceOnly": true,
+        "candidateOnly": true,
+        "formalWriteAuthorized": false,
+        "activationEligible": false,
+        "constructionEligible": false,
+        "actualLandRights": null,
+        "actualRoadClearance": null,
+        "actualPedestrianAccessPermission": null,
+        "actualAccessibilityClearance": null,
+        "actualEmergencyAccess": null,
+        "formalArrival": false,
+        "sourcePin": {
+          "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "manifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+          "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa",
+          "shardDigest": "6f0f503944c361c4eda30b310eb30df7b128c5457e9a7215b2ed4761d8ca6a71"
+        },
+        "originalGeometryDigest": "5d0a55934bc173faf4ca63a275b657c0ce822358aa3a94039687c0225835905f",
+        "originalRunDigest": "3566ae20a8d8d59720bd4257147124fab67ce21da9d068e554b4d154ff56a02a",
+        "id": "road-970278650",
+        "districtId": "YD-SY-03-D01",
+        "tileKey": 242569662,
+        "axis": "vertical",
+        "side": -1,
+        "run": [
+          504,
+          528
+        ],
+        "originalDoor": [
+          5004201,
+          8384828
+        ],
+        "originalTarget": {
+          "point": [
+            5004198.006324989,
+            8384768
+          ],
+          "along": 528,
+          "side": -1,
+          "sourceSpan": [
+            300.00632498862086,
+            336.00632498862086
+          ]
+        },
+        "layerCount": 25,
+        "nativeSpanLayers": 17,
+        "clearLayers": 17,
+        "candidatePoints": 105,
+        "minNativeSpanWidthMetres": 1.5,
+        "maxNativeSpanWidthMetres": 1.5,
+        "gapLayers": [
+          {
+            "along": 504,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 505,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 506,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 507,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 508,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 509,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 510,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 511,
+            "reason": "native-original-footway-span-unavailable"
+          }
+        ],
+        "reviewDigest": "32e766d3352352a13129ecbdc200676d2310577dc1dd741aefa39d5c6990d5f9"
+      },
+      "districtContinuityDigest": "089ddf67d9ee9fc880006fcf0a4993f9493ab92be1b3cd3cb54c8a921442d4c8"
+    },
+    {
+      "mode": "vertical",
+      "districtId": "YD-FY-01-D01",
+      "sourcePointDistrictReviewDigest": "5b5a24463f72db9c0e2a81b9ab5fd4143d0683b944a2fef773ea67a87ccbb315",
+      "originalPointProofDigest": "2882ae33ad4ed4454fcaa8849b6a71685ba37e2f86c90c220f42e4fc92568b3d",
+      "sourceResult": {
+        "scope": "original-native-footway-run-continuity-observation-v1",
+        "status": "unverified",
+        "reason": "original-native-span-gap-observed",
+        "requestDigest": "b7a0fa60b2a2b445e55b6f010f2a71f2193619cf1c137277eebf746726264e05",
+        "pointProofDigest": "2882ae33ad4ed4454fcaa8849b6a71685ba37e2f86c90c220f42e4fc92568b3d",
+        "path": null,
+        "sourceOnly": true,
+        "candidateOnly": true,
+        "formalWriteAuthorized": false,
+        "activationEligible": false,
+        "constructionEligible": false,
+        "actualLandRights": null,
+        "actualRoadClearance": null,
+        "actualPedestrianAccessPermission": null,
+        "actualAccessibilityClearance": null,
+        "actualEmergencyAccess": null,
+        "formalArrival": false,
+        "sourcePin": {
+          "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "manifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+          "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa",
+          "shardDigest": "a6bf1ecb9062db1cb3a636081f913db098646c6bd7356df22a271f8c1b550666"
+        },
+        "originalGeometryDigest": "50497d3bd3c17dadbc4ebf643c40619d995a371544de95b628396ef7c9f2115d",
+        "originalRunDigest": "496183a635c9d74c5a1d8641c6d88423df84e133bbe6263bd27f9bc69d4318bd",
+        "id": "road-1481946703",
+        "districtId": "YD-FY-01-D01",
+        "tileKey": 370486675,
+        "axis": "vertical",
+        "side": 1,
+        "run": [
+          504,
+          528
+        ],
+        "originalDoor": [
+          10148542,
+          12806348
+        ],
+        "originalTarget": {
+          "point": [
+            10148551.993675012,
+            12806288
+          ],
+          "along": 528,
+          "side": 1,
+          "sourceSpan": [
+            503.99367501137914,
+            539.9936750113791
+          ]
+        },
+        "layerCount": 25,
+        "nativeSpanLayers": 17,
+        "clearLayers": 17,
+        "candidatePoints": 53,
+        "minNativeSpanWidthMetres": 1.4999999999999976,
+        "maxNativeSpanWidthMetres": 1.5,
+        "gapLayers": [
+          {
+            "along": 504,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 505,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 506,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 507,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 508,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 509,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 510,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 511,
+            "reason": "native-original-footway-span-unavailable"
+          }
+        ],
+        "reviewDigest": "5def902a6343c5f7a0a53c88f3283873c0c2218a8426b3fe18945991bfaedb7c"
+      },
+      "districtContinuityDigest": "38da8b2158190fd681804055fbf6a58aa6c5067d1a0c0275337e130569d73fab"
+    },
+    {
+      "mode": "vertical",
+      "districtId": "YD-FY-05-D01",
+      "sourcePointDistrictReviewDigest": "3f3ba62345005f2672c825b5fee202270f09a75613210463d4a24489f06d99e4",
+      "originalPointProofDigest": "a33ee2ff64cb0d91b51c4141bca014b680998a2510ab86a74154fe0098053a9f",
+      "sourceResult": {
+        "scope": "original-native-footway-run-continuity-observation-v1",
+        "status": "unverified",
+        "reason": "original-native-span-gap-observed",
+        "requestDigest": "810b518328641a991b8294a2aac44608ddc120007961cefce64eeaff615d33c8",
+        "pointProofDigest": "a33ee2ff64cb0d91b51c4141bca014b680998a2510ab86a74154fe0098053a9f",
+        "path": null,
+        "sourceOnly": true,
+        "candidateOnly": true,
+        "formalWriteAuthorized": false,
+        "activationEligible": false,
+        "constructionEligible": false,
+        "actualLandRights": null,
+        "actualRoadClearance": null,
+        "actualPedestrianAccessPermission": null,
+        "actualAccessibilityClearance": null,
+        "actualEmergencyAccess": null,
+        "formalArrival": false,
+        "sourcePin": {
+          "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "manifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+          "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa",
+          "shardDigest": "68fc1dda5853664a9c8e139ab0299c6be9ba1b910c2240ffd785f09606b28194"
+        },
+        "originalGeometryDigest": "00baa2b254daf44a3be11c81ff1cd725e39fe1a376e0c9e11bfb50a079513541",
+        "originalRunDigest": "4beb3ba1a67b09f048915e502c368a071112c4ced3f58738649528d48d627cd6",
+        "id": "road-1530929551",
+        "districtId": "YD-FY-05-D01",
+        "tileKey": 382732387,
+        "axis": "vertical",
+        "side": 1,
+        "run": [
+          504,
+          528
+        ],
+        "originalDoor": [
+          8686940,
+          13229708
+        ],
+        "originalTarget": {
+          "point": [
+            8686951.993675012,
+            13229648
+          ],
+          "along": 528,
+          "side": 1,
+          "sourceSpan": [
+            503.99367501137914,
+            539.9936750113791
+          ]
+        },
+        "layerCount": 25,
+        "nativeSpanLayers": 17,
+        "clearLayers": 17,
+        "candidatePoints": 53,
+        "minNativeSpanWidthMetres": 1.4999999999999976,
+        "maxNativeSpanWidthMetres": 1.5,
+        "gapLayers": [
+          {
+            "along": 504,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 505,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 506,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 507,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 508,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 509,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 510,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 511,
+            "reason": "native-original-footway-span-unavailable"
+          }
+        ],
+        "reviewDigest": "293c8d72a0c00edb42c77e0ee19e92580e272531f40d46f433c7de94fe936ca1"
+      },
+      "districtContinuityDigest": "d2bbc240c83ab58633b07ebfd55e51477e7e4d8f82af2ea901fb6f76da2aeafe"
+    },
+    {
+      "mode": "vertical",
+      "districtId": "YD-XL2-01-D01",
+      "sourcePointDistrictReviewDigest": "49db4c2234452925a2b5a4f2fe8c5d7fa565c5acf58393cbcadcdfbce2f3456e",
+      "originalPointProofDigest": "3eeda9112e2c8618c957489b86129a097343cf459e9a9a610475bf9a5c88ca6c",
+      "sourceResult": {
+        "scope": "original-native-footway-run-continuity-observation-v1",
+        "status": "unverified",
+        "reason": "original-native-span-gap-observed",
+        "requestDigest": "53cba2a1ae8ad0e6ff636e956aa8334016b576de36f8faa72ad65ddca4000a04",
+        "pointProofDigest": "3eeda9112e2c8618c957489b86129a097343cf459e9a9a610475bf9a5c88ca6c",
+        "path": null,
+        "sourceOnly": true,
+        "candidateOnly": true,
+        "formalWriteAuthorized": false,
+        "activationEligible": false,
+        "constructionEligible": false,
+        "actualLandRights": null,
+        "actualRoadClearance": null,
+        "actualPedestrianAccessPermission": null,
+        "actualAccessibilityClearance": null,
+        "actualEmergencyAccess": null,
+        "formalArrival": false,
+        "sourcePin": {
+          "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "manifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+          "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa",
+          "shardDigest": "290b5c09e6f770c077ede09484a0449decdfa33ca0082167745c5b3b3d3bc323"
+        },
+        "originalGeometryDigest": "f1bc1a8f099a0275544784e2fd008b025c26d31141e661726a0551f862006fee",
+        "originalRunDigest": "7fe736a0575c7ebd9cae34c17eecd90b2daa16305345a180c82e79b8cdd35935",
+        "id": "road-1335207511",
+        "districtId": "YD-XL2-01-D01",
+        "tileKey": 333801877,
+        "axis": "vertical",
+        "side": 1,
+        "run": [
+          504,
+          528
+        ],
+        "originalDoor": [
+          6008182,
+          11538428
+        ],
+        "originalTarget": {
+          "point": [
+            6008191.993675011,
+            11538368
+          ],
+          "along": 528,
+          "side": 1,
+          "sourceSpan": [
+            503.99367501137914,
+            539.9936750113791
+          ]
+        },
+        "layerCount": 25,
+        "nativeSpanLayers": 17,
+        "clearLayers": 17,
+        "candidatePoints": 53,
+        "minNativeSpanWidthMetres": 1.4999999999999976,
+        "maxNativeSpanWidthMetres": 1.5,
+        "gapLayers": [
+          {
+            "along": 504,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 505,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 506,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 507,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 508,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 509,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 510,
+            "reason": "native-original-footway-span-unavailable"
+          },
+          {
+            "along": 511,
+            "reason": "native-original-footway-span-unavailable"
+          }
+        ],
+        "reviewDigest": "61a3cda8199c4e16b22c05e19ee657fbda72dbdcc7d9702a1b6fb562079d80a7"
+      },
+      "districtContinuityDigest": "f91816d82f8588fd25d95f35cdebf06abdcb474a1566e9c99dc6d9c6851dcc22"
+    }
+  ],
+  "formalWriteAuthorized": false,
+  "actualRoadClearance": null
+}

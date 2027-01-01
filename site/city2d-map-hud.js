@@ -98,10 +98,13 @@ export function syncStickViewport({world, stick, frame, doc, win, compact = fals
  return {expanded, geometry, pad: expanded ? Number(world.dataset?.stickPad) : geometry.size};
 }
 
-export function installStickViewportSync({world, stick, frame, doc, win, compactMedia} = {}) {
+export function installStickViewportSync({world, stick, frame, doc, win, compactMedia, afterSync} = {}) {
  if (!world || !stick || !doc) return {sync() { return null; }, expanded() { return false; }};
  const compact = () => !!compactMedia?.matches;
- const sync = () => syncStickViewport({world, stick, frame, doc, win, compact: compact()});
+ const sync = () => {
+  const result=syncStickViewport({world, stick, frame, doc, win, compact: compact()});
+  afterSync?.(result);return result
+ };
  const onChange = () => sync();
  doc.addEventListener?.('fullscreenchange', onChange);
  win?.addEventListener?.('resize', onChange);
@@ -151,9 +154,12 @@ export function installCompactMapSpace({main, directions, play, keys, world, doc
  const closeAll = () => setKeys(false);
  keysToggle.addEventListener('click', () => setKeys(!main.hasAttribute('data-keys-open')));
  const onKey = e => {
-  if (e.key !== 'Escape' || doc.querySelector?.('dialog:modal')) return;
+  if (e.key !== 'Escape' || e.defaultPrevented || doc.querySelector?.('dialog:modal')) return;
   if (!main.hasAttribute('data-keys-open')) return;
   e.preventDefault();
+  // This Escape belongs to the keys sheet. Do not also let the window's
+  // ordinary map Escape handler cancel the active navigation.
+  e.stopPropagation?.();
   closeAll();
   keysToggle.focus?.({preventScroll: true});
  };

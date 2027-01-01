@@ -1,0 +1,98 @@
+{
+  "source": "d4db478c0aa4a3eba4a5ed3ec158a8c71ba6ea7d",
+  "supersedes": "PR #1955 old v1; do not publish it",
+  "status": "All raw-source exact anchors and inverse compared. Actual known base SHA supplied by root; actual target SHA calculated by publisher against exact current packed bytes. On mixed cache falls back to original valid route; full cache chain suffix necessary.",
+  "modules": [
+    {
+      "name": "city2d-rebuild-streets.js",
+      "actualBaseSha256": "5200226f288d7db9d7891a2f675609343d0b145d1d64f99fe4893a183bf5af79",
+      "sourceTargetSha256": "f8e0bc221ec9fe630d2e50666a325fcf94719ad3b8753e5baeec35a0ac43b98d",
+      "patches": [
+        {
+          "old": "groundClear=()=>true,turnAllowed=()=>true,cornerPoint,walkEdge,footways,",
+          "new": "groundClear=()=>true,turnAllowed=()=>true,cornerPoint,walkEdge,preferredWalkEdge,footways,"
+        },
+        {
+          "old": "  function link(a,b,id){\n    if(clear(a.p,b.p))return {node:b,path:[a.p,b.p],id};\n    const path=walkEdge?.(a,b,clear);\n    if(path?.length>1&&hit(path[0],a.p)&&hit(path.at(-1),b.p)&&\n       path.every((p,k)=>!k||clear(path[k-1],p)))return {node:b,path,id};\n    return null;\n  }\n  function* neighbours(n) {",
+          "new": "  function checkedLink(path,a,b){\n    return path?.length>1&&hit(path[0],a.p)&&hit(path.at(-1),b.p)&&\n      path.every((p,k)=>!k||clear(path[k-1],p));\n  }\n  function preferredPart(part,a){\n    const b=part.node;\n    if(!a||!b||!part.id||!hit(part.path[0],a.p)||!hit(part.path.at(-1),b.p))return part;\n    const preferred=preferredWalkEdge?.(a,b);\n    return checkedLink(preferred,a,b)?{node:b,path:preferred,id:part.id}:part;\n  }\n  function link(a,b,id,prefer=false){\n    if(clear(a.p,b.p)){\n      const part={node:b,path:[a.p,b.p],id};\n      return prefer?preferredPart(part,a):part;\n    }\n    const path=walkEdge?.(a,b,clear);\n    if(checkedLink(path,a,b)){\n      const part={node:b,path,id};\n      return prefer?preferredPart(part,a):part;\n    }\n    return null;\n  }\n  function* neighbours(n,prefer=false) {"
+        },
+        {
+          "old": "const path=link(n,other,a.id);",
+          "new": "const path=link(n,other,a.id,prefer);"
+        },
+        {
+          "old": "const path=link(n,next,crossing?across.id:a.id);",
+          "new": "const path=link(n,next,crossing?across.id:a.id,prefer);"
+        },
+        {
+          "old": "return parts?result('walk',parts):null;",
+          "new": "// Search the original already admitted graph with its existing cost.\n    // Project only its selected edges onto the true painted footway;\n    // result recomputes the length from the actual projected points.\n    return parts?result('walk',preferredWalkEdge?parts.map((part,i)=>preferredPart(part,parts[i-1]?.node)):parts):null;"
+        },
+        {
+          "old": "footCorner,anchors,neighbours:steps,",
+          "new": "footCorner,anchors,neighbours:preferredWalkEdge?n=>neighbours(n,true):steps,"
+        }
+      ]
+    },
+    {
+      "name": "city2d-rebuild-ground.js",
+      "actualBaseSha256": "479fc7fe2aa0c4aeb33eaee15de944527fce18ce59abbf4c8abb33c9ef98ddf3",
+      "sourceTargetSha256": "925fd04dc044bd9f812c86f7915dd5f2d7b31847976707b602c6fb3af682fbac",
+      "patches": [
+        {
+          "old": "import {streetX,streetY,lane} from",
+          "new": "import {streetX,streetY,lane,walkLine} from"
+        },
+        {
+          "old": "boulevardSideZebraY,boulevardZebraOffset,throughLane} from",
+          "new": "boulevardSideZebraY,boulevardZebraOffset,throughLane,localFootwaySpan,pedestrianWalkingPenalty,parkingBays,layout} from"
+        },
+        {
+          "old": "  function walkEdge(a,b,clear){",
+          "new": "  // The old street may have a narrower or curved sidewalk than the\n  // measured grid. A free diagonal across a corner lawn is still free\n  // ground, but it is not the painted walk for most of that block's length.\n  // Keep the measured side on its existing standard footway, make only a\n  // short transverse transition at the physical seam, and sample the\n  // retained painted strip to its existing corner. No road is added and\n  // the same graph edge and clearance still decide admission.\n  function preferredWalkEdge(a,b){\n    if(!original||Math.abs(a.i-b.i)+Math.abs(a.j-b.j)!==1)return null;\n    const first=lookup(a.i,a.j),last=lookup(b.i,b.j);\n    if(first.changed===last.changed)return null;\n    const native=first.changed?last:first,tile=native.tile;\n    if(!tile||layout(tile).rural||tile.lake||tile.harbor||tile.avenue||tile.water||\n       tile.network?.tunnel||tile.network?.spine||tile.place?.canal||tile.place?.promenade)return null;\n    const measuredNode=first.changed?a:b,oldNode=first.changed?b:a;\n    const axis=a.i===b.i?1:0,across=1-axis,side=axis?oldNode.x:oldNode.y;\n    const measured=measuredNode.p,old=oldNode.p,step=Math.sign(old[axis]-measured[axis]);\n    const mid=axis?streetTop(Math.max(a.j,b.j)):Math.max(a.i,b.i)*840;\n    if(!step||Math.sign(mid-measured[axis])!==step||Math.sign(old[axis]-mid)!==step)return null;\n    const lineCenter=axis?streetX(a.i):streetY(a.j);\n    if(measured[across]!==lineCenter+side*walkLine)return null;\n    const bays=parkingBays(tile),origin=[tile.x,tile.y],direction=axis?'vertical':'horizontal';\n    const spanAt=pos=>localFootwaySpan(tile,direction,pos-origin[axis],side,bays);\n    const painted=(p,span=spanAt(p[axis]))=>!!span&&p[across]-origin[across]>=span[0]&&\n      p[across]-origin[across]<=span[1]&&!pedestrianRoadPlace(tile,...p)&&!onRoad(tile,...p)&&\n      // Wet shapes were excluded above; only a retained rail may still\n      // suppress a true native strip's paint. Use the original predicate.\n      (!tile.footwayRail?.length||pedestrianWalkingPenalty(tile,...p)===0);\n    const at=pos=>{\n      const span=spanAt(pos);if(!span)return null;\n      const p=[];p[axis]=pos;p[across]=origin[across]+(span[0]+span[1])/2;\n      return painted(p,span)?p:null;\n    };\n    const seam=[...measured];seam[axis]=mid-step;\n    const entry=at(mid+step);\n    if(!entry||(entry[across]-lineCenter)*side<lane+8)return null;\n    // The existing old corner can have its own bounded approach. This\n    // preference never erases that endpoint or a genuine zebra crossing.\n    const lead=old[axis]-entry[axis],count=Math.max(1,Math.ceil(Math.abs(lead)/24));\n    const path=[measured,seam,entry];\n    for(let k=1;k<=count;k++){\n      const p=at(entry[axis]+lead*k/count);\n      if(!p)return null;\n      const prev=path.at(-1),len=Math.hypot(p[0]-prev[0],p[1]-prev[1]),n=Math.max(1,Math.ceil(len/6));\n      // The painted, dry strip itself must cover the interior of each\n      // approximating line, not just the selected sample points.\n      for(let t=1;t<n;t++)if(!painted([\n        prev[0]+(p[0]-prev[0])*t/n,prev[1]+(p[1]-prev[1])*t/n]))return null;\n      if(p[0]!==prev[0]||p[1]!==prev[1]){\n        const before=path.length>3?path.at(-2):null;\n        if(before&&before[across]===prev[across]&&prev[across]===p[across])path[path.length-1]=p;\n        else path.push(p);\n      }\n    }\n    if(Math.hypot(path.at(-1)[0]-old[0],path.at(-1)[1]-old[1])>40)return null;\n    if(path.at(-1)[0]!==old[0]||path.at(-1)[1]!==old[1])path.push(old);\n    return first.changed?path:path.reverse();\n  }\n  function walkEdge(a,b,clear){"
+        },
+        {
+          "old": "groundClear,cornerPoint,walkEdge,driveLanePoint",
+          "new": "groundClear,cornerPoint,walkEdge,preferredWalkEdge,driveLanePoint"
+        },
+        {
+          "old": "city2d-rebuild-streets.js?v=w63owner3-nation296",
+          "new": "city2d-rebuild-streets.js?v=w63owner3-nation296-mixed-walkway-v3"
+        }
+      ]
+    },
+    {
+      "name": "city2d-rebuild-world.js",
+      "actualBaseSha256": "75e9af9245350d2ebfda3cb1d09edf7eb3113262e233049c4bdf604e8bec2f05",
+      "patches": [
+        {
+          "old": "city2d-rebuild-ground.js?v=w63owner3-nation296",
+          "new": "city2d-rebuild-ground.js?v=w63owner3-nation296-mixed-walkway-v3"
+        }
+      ]
+    }
+  ],
+  "cacheChain": [
+    {
+      "file": "city2d-rebuild-session.js",
+      "imported": "city2d-rebuild-world.js",
+      "directive": "append -mixed-walkway-v3 to the exactly one actual existing import query; preserve all suffixes"
+    },
+    {
+      "file": "city2d-rebuild-game.js",
+      "imported": "city2d-rebuild-session.js",
+      "directive": "append same suffix exactly once to current actual query"
+    },
+    {
+      "file": "city2d.js",
+      "imported": "city2d-rebuild-game.js",
+      "directive": "append same suffix to current sole actual dynamic import"
+    },
+    {
+      "file": "open-world.html",
+      "imported": "city2d.js",
+      "directive": "append same suffix to existing module src or use official compatible cache-busting asset-version mechanism"
+    }
+  ],
+  "limits": "verify exact actual old per-module SHA, each unique anchor, target digest and inverse exact; session/game/city/html must use R1037+ actual bytes, preserving other agents' suffixes. No server authority or data writes. Current server original clear/lookup accepts all new actual paths; do not change server authority or use prior full packed code."
+}

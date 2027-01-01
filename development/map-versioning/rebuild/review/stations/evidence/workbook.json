@@ -1,0 +1,54 @@
+{
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "sheets": 11,
+  "detail": {
+    "分区住宅": {
+      "rows": 296,
+      "subtotals": 12
+    },
+    "分区设施": {
+      "rows": 296,
+      "subtotals": 11
+    },
+    "土地与路网": {
+      "rows": 296,
+      "subtotals": 20
+    },
+    "家庭分组": {
+      "rows": 3552,
+      "subtotals": 6
+    },
+    "购物接驳": {
+      "rows": 296,
+      "subtotals": 7
+    },
+    "住宅户型": {
+      "rows": 432,
+      "subtotals": 2
+    },
+    "设施类型": {
+      "rows": 244,
+      "subtotals": 1
+    },
+    "地铁线路": {
+      "rows": 5500,
+      "subtotals": 5
+    },
+    "地铁站口": {
+      "rows": 13951,
+      "subtotals": 0
+    },
+    "换乘明细": {
+      "rows": 202,
+      "subtotals": 0
+    }
+  }
+}

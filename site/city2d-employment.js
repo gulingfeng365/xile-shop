@@ -138,7 +138,11 @@ export function registryPanel(parent,city,data,join,selectFirm){
    else if(!mask&&unit.staff<unit.slots&&unit.slots>=5){
     const role=jobAt(unit,0);
     const b=add(line,'button',(unit.sector===0?'公务员招考 · ':'应聘')+role.title+' · '+role.pay+' 元 / 班');
-    b.onclick=async()=>{b.disabled=true;try{await join(row.key,n)}finally{b.disabled=false}}
+    b.onclick=async()=>{
+     if(b.disabled||!group.open||!b.isConnected||!parent.contains(group)||!results.contains(b))return;
+     b.disabled=true;
+     try{await join(row.key,n,b)}finally{b.disabled=false}
+    }
    }else if(!mask)add(line,'small',unit.slots<5?'小微单位，暂未设完整班组':'模型显示满额')
   }
  }

@@ -1,0 +1,158 @@
+{
+  "basis": "R1068 source 695c50009f10882e0737a849b50741761950a431",
+  "status": "draft, actual signed map/ordinary vehicle isolation verified 7/7; official browser acceptance remains pending",
+  "asset": {
+    "path": "/city2d.js",
+    "old": "cf7129916ceadb5c927d0a7302968a82b71a95b9b1ef7b79aac03c6252c94830",
+    "next": "cfc3878f42c0d696df2c2c59aebcf5d6b0860f8d1390316f48296ddf7db4446f",
+    "inverse": "cf7129916ceadb5c927d0a7302968a82b71a95b9b1ef7b79aac03c6252c94830",
+    "anchors": 2,
+    "patches": [
+      [
+        " streetTransmission.reset();streetControlBrake=false;resetRamp();throttle=0;reverse=!reverse;",
+        " // Switching a stationary ordinary street car must not reset the last\n // accepted lane tangent before the same swept body guard sees it.\n const keepLanePose=world63OwnerPlay&&!roadTrip&&!String(drivingRegistered??'').startsWith('combat:')&&!isSpecialStreetShape(drivenStreetStyle());\n const priorLaneYaw=laneYaw;\n streetTransmission.reset();streetControlBrake=false;resetRamp();\n if(keepLanePose)laneYaw=priorLaneYaw;\n throttle=0;reverse=!reverse;"
+      ],
+      [
+        "let tangent=heading;",
+        "let tangent=world63OwnerPlay&&!String(drivingRegistered??'').startsWith('combat:')&&!isSpecialStreetShape(drivenStreetStyle())?heading+laneYaw:heading;"
+      ]
+    ]
+  },
+  "evidence": {
+    "steeringSource": "d19dd3f01f6773194411899487e8911c7af76dba7b160be83e71952ad91274d1",
+    "highwaySource": "caf07de39746b4014d8cdb36691df87e7bdd090a095b7224d407a41286b7b561",
+    "originalFailures": [
+      {
+        "angle": 0.24,
+        "rev": false,
+        "blocked": false,
+        "oldDeg": 13.750987083139757,
+        "nextDeg": 3.1805546814635168e-15,
+        "zeroInput": [
+          0,
+          0
+        ],
+        "shift": true
+      },
+      {
+        "angle": 0.24,
+        "rev": false,
+        "blocked": true,
+        "oldDeg": 13.750987083139757,
+        "nextDeg": 3.1805546814635168e-15,
+        "zeroInput": [
+          0,
+          0
+        ],
+        "shift": true
+      },
+      {
+        "angle": 0.24,
+        "rev": true,
+        "blocked": false,
+        "oldDeg": 13.750987083139757,
+        "nextDeg": 3.1805546814635168e-15,
+        "zeroInput": [
+          0,
+          0
+        ],
+        "shift": false
+      },
+      {
+        "angle": 0.24,
+        "rev": true,
+        "blocked": true,
+        "oldDeg": 13.750987083139757,
+        "nextDeg": 3.1805546814635168e-15,
+        "zeroInput": [
+          0,
+          0
+        ],
+        "shift": false
+      },
+      {
+        "angle": -0.23,
+        "rev": false,
+        "blocked": false,
+        "oldDeg": 13.178029288008934,
+        "nextDeg": 0,
+        "zeroInput": [
+          0,
+          0
+        ],
+        "shift": true
+      },
+      {
+        "angle": -0.23,
+        "rev": false,
+        "blocked": true,
+        "oldDeg": 13.178029288008934,
+        "nextDeg": 0,
+        "zeroInput": [
+          0,
+          0
+        ],
+        "shift": true
+      },
+      {
+        "angle": -0.23,
+        "rev": true,
+        "blocked": false,
+        "oldDeg": 13.178029288008934,
+        "nextDeg": 0,
+        "zeroInput": [
+          0,
+          0
+        ],
+        "shift": false
+      },
+      {
+        "angle": -0.23,
+        "rev": true,
+        "blocked": true,
+        "oldDeg": 13.178029288008934,
+        "nextDeg": 0,
+        "zeroInput": [
+          0,
+          0
+        ],
+        "shift": false
+      }
+    ],
+    "otherSourceChecks": "6 actual direction simulations and 3 unchanged excluded/legacy/highway checks; 17 candidate pure logical cases green",
+    "remaining": "Independent actual packed reproduction and designated test-account official browser acceptance; user specific location/behavior still unconfirmed. No production data mutation or release by this line.",
+    "signedRoute": {
+      "pin": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+      "manifest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+      "district": "YD-XL-XLC-YX",
+      "districtSHA": "6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7",
+      "tile": [
+        9375,
+        11578
+      ],
+      "originalStoppedLaneYawDeg": [
+        -24.5915052800786,
+        24.5915052800786
+      ],
+      "oldZeroMovementSnapDeg": 24.5915052800786,
+      "newZeroMovementSnapDeg": 0,
+      "manualReverseM": 4.33957871395008,
+      "automaticReverseM": 6.939578713887992,
+      "obstacleBox": [
+        7874211,
+        8335724,
+        6,
+        8
+      ],
+      "hardStop": 1,
+      "safeRetreatM": 2.1815787138184533,
+      "reverseSteeringDeg": [
+        76.42021909451172,
+        -76.42021909451172
+      ],
+      "cameraMaxPxPerFrame": 1.0661619610639548,
+      "cameraRealRetreatM": 6.549578714378488,
+      "tests": "7/7 actual signed geometry/ordinary sedan, exact original host gear and yaw block, original control/lane/collision/independent camera; original official checkpoint not touched."
+    }
+  }
+}

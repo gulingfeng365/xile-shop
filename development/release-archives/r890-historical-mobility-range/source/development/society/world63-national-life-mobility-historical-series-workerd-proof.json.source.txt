@@ -1,0 +1,41 @@
+{
+  "sourceOnly": true,
+  "productionWrites": 0,
+  "actualPackedR883Owner": true,
+  "actualCore": true,
+  "actualPrivateNamedRpc": true,
+  "manifestDigest": "e9083a08dd9527321cf99fe1555daaf3e4f1fb8e0973677166ac6e7c1f94653a",
+  "manifestBytes": 7987,
+  "latestSealedDay": 3,
+  "days": [
+    {
+      "day": 1,
+      "stock": 7475851,
+      "operable": 6182126,
+      "carLegs": 607396
+    },
+    {
+      "day": 2,
+      "stock": 7475851,
+      "operable": 6779215,
+      "carLegs": 584156
+    },
+    {
+      "day": 3,
+      "stock": 7475851,
+      "operable": 6784968,
+      "carLegs": 585238
+    }
+  ],
+  "existingMobilityTrendAndEconomyRetained": true,
+  "staleOrTamperedDenied": true,
+  "isolatedWallMs": 292,
+  "ownerCandidateSha": "7a19ef3c1927672ce174f82ded0e79af8933e6c87cd5b05d491528aba96bda3d",
+  "dataModuleSha": "1c5a937fb979b244174fa0a9ed10316a14906b7baad600b3649021967271eaa5",
+  "seriesModuleSha": "fab06f7eca8d6ec71f59aed8f1245c149c662744e55730d7d04737b14177298f",
+  "nativeReads": {
+    "threeDays": 8,
+    "twoDays": 6
+  },
+  "noFormalAuthority": true
+}

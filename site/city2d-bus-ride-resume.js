@@ -6,6 +6,27 @@ const prefix='xile.world63.bus-ride.v1:';
 const finite=n=>Number.isFinite(n);
 const point=p=>p&&finite(p.x)&&finite(p.y);
 
+// A frame can update the same accepted bus ~60 times per second. The
+// only coalesced fields are clock cursors; every seat/route/proof/itinerary
+// change still writes synchronously. The original shared page registers
+// its visibility/pagehide flush AFTER these static module listeners.
+export const boardedRideProgressCheckpointMs=250;
+const progressCache=new WeakMap();
+const lifecycleDocument=globalThis.document;
+const lifecycleReady=typeof globalThis.addEventListener==='function'&&typeof lifecycleDocument?.addEventListener==='function';
+let lifecycleEpoch=0;
+if(lifecycleReady){
+ const invalidate=()=>{lifecycleEpoch++};
+ lifecycleDocument.addEventListener('visibilitychange',invalidate);
+ globalThis.addEventListener('pagehide',invalidate);
+ globalThis.addEventListener('pageshow',invalidate);
+}
+const monotonicNow=()=>globalThis.performance?.now();
+function canUseCache(storage,payload){
+ return lifecycleReady&&storage!==null&&(typeof storage==='object'||typeof storage==='function')&&
+  finite(payload.lastPhase)&&finite(payload.wallAt);
+}
+
 export function boardedRideKeepsClock({silverRide}={}){
  return !!silverRide;
 }
@@ -96,8 +117,24 @@ export function persistBoardedRide(storage,scope,ride,autoTrip=null){
   apricotStamp:ride.apricotStamp??null,line:ride.line??null,
   autoTrip:savedItinerary(autoTrip,ride,scope)
  };
- try{storage.setItem(prefix+scope,JSON.stringify(payload));return true}
- catch{return false}
+ try{
+  if(!canUseCache(storage,payload)){
+   storage.setItem(prefix+scope,JSON.stringify(payload));progressCache.delete(storage);return true
+  }
+  const {lastPhase,wallAt,...stable}=payload,signature=JSON.stringify(stable),now=monotonicNow(),old=progressCache.get(storage);
+  const same=old?.scope===scope&&old.signature===signature;
+  // A same accepted seat's progress cannot rewind between writes. A new
+  // legitimate route, generation, vehicle, proof or itinerary always writes.
+  if(same&&lastPhase<old.seenPhase)return false;
+  if(same&&old.epoch===lifecycleEpoch&&!lifecycleDocument.hidden&&
+     finite(now)&&finite(old.writtenAt)&&now>=old.writtenAt&&now-old.writtenAt<boardedRideProgressCheckpointMs&&
+     wallAt>=old.seenWall&&wallAt-old.writtenWall<boardedRideProgressCheckpointMs){
+   old.seenPhase=lastPhase;old.seenWall=wallAt;return true
+  }
+  storage.setItem(prefix+scope,JSON.stringify(payload));
+  progressCache.set(storage,{scope,signature,epoch:lifecycleEpoch,writtenAt:now,writtenWall:wallAt,seenPhase:lastPhase,seenWall:wallAt});
+  return true
+ }catch{return false}
 }
 
 export function readBoardedRide(storage,scope){
@@ -112,8 +149,11 @@ export function readBoardedRide(storage,scope){
 
 export function clearBoardedRide(storage,scope){
  if(!storage||typeof scope!=='string')return false;
- try{storage.removeItem(prefix+scope);return true}
- catch{return false}
+ try{
+  const old=progressCache.get(storage);
+  if(old?.scope===scope)progressCache.delete(storage);
+  storage.removeItem(prefix+scope);return true
+ }catch{return false}
 }
 
 export function restoreBoardedRide(saved,scope){

@@ -1,0 +1,188 @@
+{
+  "scope": "Ordinary current local visual signed door schedule only, not a national/model population record, formal presence or actual duty. Adds no production read or write, permission change, new plan, or retained actor coordinates. No city or shared session source changes.",
+  "actualBaseline": {
+    "deployment": "de887ff4-5370-44f9-b93d-cb70f39a1838",
+    "version": "724c29ed-f9bc-4812-ad69-b6e0ba1a72e2",
+    "percentage": 100
+  },
+  "source": {
+    "path": "site/city2d-rebuild-walkers.js",
+    "before": "474866238c0d1633d4ae5b2b89206b438baffacac1c8986ed8eb037cc861032c",
+    "after": "cb2368da81d3a7faeb60526541500d953c2f073f25e1f591b8331e895e7ff840"
+  },
+  "asset": {
+    "path": "/city2d-rebuild-walkers.js",
+    "owner": "actual worker.js nested public gzip; one actual packed occurrence",
+    "before": "1ab5bebc0a659f6ac6d792995fefdf8876e07f5cc437ed2672eb97ef13806894",
+    "after": "f7b613bc107b4476a93331b7ec5884b97e14d36ca0e3a7372db6c33a94a69a56",
+    "reverse": "1ab5bebc0a659f6ac6d792995fefdf8876e07f5cc437ed2672eb97ef13806894",
+    "bytes": [
+      14385,
+      17251
+    ],
+    "checks": [
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      },
+      {
+        "forward": 1,
+        "reverse": 1
+      }
+    ],
+    "patches": [
+      {
+        "old": "let previous=null,previousMs=-1,previousScale=null,admitFrom=-Infinity,firstExpiry=Infinity;\n  let artAnchor=0,motionAnchor=0,suspended=false;",
+        "replacement": "let previous=null,previousMs=-1,previousScale=null,previousMotion=null,admitFrom=-Infinity,firstExpiry=Infinity;\n  let artAnchor=0,motionAnchor=0,suspended=false,rebindDeparture=null,frameDeparture=null;\n  // At a seamless same-pin district load, only a just-departed route whose\n  // exact public origin was already in the preceding sampled street layer\n  // may start. Retain bounded route proofs, never previous actor positions.\n  let frameRoutes=new Map(),frameRouteChars=0;\n  function clearFrameRoutes(){frameRoutes=new Map();frameRouteChars=0;}\n  function rememberOrigin(trip,inView){\n    if(!trip.proof)return;\n    const sides=(inView(trip.a.point)?1:0)|(inView(trip.b.point)?2:0);\n    if(!sides)return;\n    const prior=frameRoutes.get(trip.proof);\n    if(prior){frameRoutes.set(trip.proof,prior|sides);return}\n    if(frameRoutes.size>=128||frameRouteChars+trip.proof.length>96*1024)return;\n    frameRoutes.set(trip.proof,sides);frameRouteChars+=trip.proof.length;\n  }"
+      },
+      {
+        "old": "admitted.clear();pendingProofs.clear();previous=null;previousMs=-1;previousScale=null;admitFrom=-Infinity;firstExpiry=Infinity;\n    artAnchor=motionAnchor=0;suspended=false;",
+        "replacement": "admitted.clear();pendingProofs.clear();previous=null;previousMs=-1;previousScale=previousMotion=null;admitFrom=-Infinity;firstExpiry=Infinity;\n    artAnchor=motionAnchor=0;suspended=false;rebindDeparture=frameDeparture=null;clearFrameRoutes();"
+      },
+      {
+        "old": "function suspend(){if(previous!==null)suspended=true;}",
+        "replacement": "function suspend(){rebindDeparture=frameDeparture=null;clearFrameRoutes();if(previous!==null)suspended=true;}"
+      },
+      {
+        "old": "suspend();return true;\n  }\n  function sample",
+        "replacement": "// A live, continuously sampled view is distinct from an explicit\n    // hidden/paused scene. Only a natural door departure within one short\n    // frame of this exact route may survive this same-pin handoff.\n    rebindDeparture=!suspended&&previous==='start'&&Number.isFinite(previousMotion)&&frameRoutes.size?\n      {from:previousMotion,scale:previousScale,proofs:frameRoutes}:null;\n    clearFrameRoutes();frameDeparture=null;\n    if(previous!==null)suspended=true;\n    return true;\n  }\n  function sample"
+      },
+      {
+        "old": "if(suspended){admitFrom=motion;suspended=false;}\n    // On a return to fallback",
+        "replacement": "if(frameDeparture&&(frameDeparture.ms!==ms||frameDeparture.scale!==scale||admission!=='start'))frameDeparture=null;\n    if(ms!==previousMs||scale!==previousScale||admission!==previous)clearFrameRoutes();\n    if(suspended){\n      const r=rebindDeparture,from=r?.from;\n      // Only a bounded 125ms of actual visual-motion time may be bridged.\n      // After sleep, rollback, clock-rate change, drain or a new pin no\n      // unseen trip may materialize halfway to its destination.\n      frameDeparture=r&&previous==='start'&&admission==='start'&&scale===r.scale&&motion>=from&&motion-from<=.125?\n        {...r,ms}:null;\n      admitFrom=motion;rebindDeparture=null;suspended=false;\n    }\n    // On a return to fallback"
+      },
+      {
+        "old": "previous=admission;previousMs=ms;previousScale=scale;",
+        "replacement": "previous=admission;previousMs=ms;previousScale=scale;previousMotion=motion;"
+      },
+      {
+        "old": "const [x,y,w,h]=view.bounds,people=[];\n    for(const block of view.blocks) {\n      for(const trip of restorePlan(block)) {\n        const q=active",
+        "replacement": "const [x,y,w,h]=view.bounds,people=[];\n    const inView=p=>p[0]>=x&&p[0]<x+w&&p[1]>=y&&p[1]<y+h;\n    for(const block of view.blocks) {\n      for(const trip of restorePlan(block)) {\n        if(admission==='start')rememberOrigin(trip,inView);\n        const q=active"
+      },
+      {
+        "old": "if(admission!=='start'||!q.nightAllowed||q.departAt<admitFrom||admitted.size>=maxLocalTrips)continue;",
+        "replacement": "const witnessedDoor=frameDeparture&&q.departAt>=frameDeparture.from&&q.departAt<=motion&&\n            !!(frameDeparture.proofs.get(trip.proof)&(q.reverse?2:1));\n          if(admission!=='start'||!q.nightAllowed||q.departAt<admitFrom&&!witnessedDoor||admitted.size>=maxLocalTrips)continue;"
+      },
+      {
+        "old": "let frameRoutes=new Map(),frameRouteChars=0;\n  function clearFrameRoutes(){frameRoutes=new Map();frameRouteChars=0;}\n  function rememberOrigin(trip,inView){\n    if(!trip.proof)return;\n    const sides=(inView(trip.a.point)?1:0)|(inView(trip.b.point)?2:0);\n    if(!sides)return;\n    const prior=frameRoutes.get(trip.proof);\n    if(prior){frameRoutes.set(trip.proof,prior|sides);return}\n    if(frameRoutes.size>=128||frameRouteChars+trip.proof.length>96*1024)return;\n    frameRoutes.set(trip.proof,sides);frameRouteChars+=trip.proof.length;\n  }",
+        "replacement": "let frameViews=[];\n  function clearFrameRoutes(){frameViews=[];}\n  // Record a bounded set of actual tile views once per frame. Route proofs\n  // are collected from their already-computed old plans only on the rare\n  // same-revision ground replacement, not once per walking actor per frame.\n  function departProofs(){\n    const proofs=new Map();let chars=0;\n    for(const view of frameViews){\n      const [x,y,w,h]=view.bounds,inView=p=>p[0]>=x&&p[0]<x+w&&p[1]>=y&&p[1]<y+h;\n      for(const block of view.blocks)for(const trip of paths.get(block)??[]){\n        if(!trip.proof)continue;\n        const sides=(inView(trip.a.point)?1:0)|(inView(trip.b.point)?2:0);\n        if(!sides)continue;\n        const prior=proofs.get(trip.proof);\n        if(prior){proofs.set(trip.proof,prior|sides);continue}\n        if(proofs.size>=128||chars+trip.proof.length>96*1024)continue;\n        proofs.set(trip.proof,sides);chars+=trip.proof.length;\n      }\n    }\n    return proofs;\n  }"
+      },
+      {
+        "old": "clearPlans();pendingProofs.clear();ground=next;",
+        "replacement": "const oldProofs=!suspended&&previous==='start'&&Number.isFinite(previousMotion)?departProofs():null;\n    clearPlans();pendingProofs.clear();ground=next;"
+      },
+      {
+        "old": "rebindDeparture=!suspended&&previous==='start'&&Number.isFinite(previousMotion)&&frameRoutes.size?\n      {from:previousMotion,scale:previousScale,proofs:frameRoutes}:null;",
+        "replacement": "rebindDeparture=oldProofs?.size?{from:previousMotion,scale:previousScale,proofs:oldProofs}:null;"
+      },
+      {
+        "old": "const [x,y,w,h]=view.bounds,people=[];\n    const inView=p=>p[0]>=x&&p[0]<x+w&&p[1]>=y&&p[1]<y+h;\n    for(const block of view.blocks) {\n      for(const trip of restorePlan(block)) {\n        if(admission==='start')rememberOrigin(trip,inView);\n        const q=active",
+        "replacement": "const [x,y,w,h]=view.bounds,people=[];\n    if(admission==='start'&&frameViews.length<64)frameViews.push(view);\n    for(const block of view.blocks) {\n      for(const trip of restorePlan(block)) {\n        const q=active"
+      },
+      {
+        "old": "if(admission==='start'&&frameViews.length<64)frameViews.push(view);",
+        "replacement": "if(admission==='start'&&frameViews.length<64&&view.blocks.length<=64)\n      frameViews.push({bounds:[x,y,w,h],blocks:view.blocks.slice()});"
+      }
+    ]
+  },
+  "signedFixture": {
+    "pin": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "districts": [
+      "YD-XL-XLC-YX",
+      "YD-XL-XLC-D06"
+    ],
+    "viewerBefore": [
+      7966296,
+      8639119
+    ],
+    "viewerAfter": [
+      7966296,
+      8639121
+    ],
+    "artMsBefore": 36101326774.18,
+    "artMsDeparture": 36101326807.18,
+    "id": "xl-walk-249904996-6-586365",
+    "doors": [
+      "xlb-yd-xl-xlc-satellite-0001-fu",
+      "xlb-yd-xl-xlc-satellite-0001-fv"
+    ],
+    "old": [
+      null,
+      null
+    ],
+    "new": [
+      [
+        7966331.449690788,
+        8638849
+      ],
+      [
+        7966330.492690793,
+        8638849
+      ]
+    ],
+    "modelOnly": true,
+    "formalPresence": false,
+    "actualDuty": false
+  },
+  "isolatedBrowser": {
+    "chromium": "158.0.8127.0",
+    "viewport": [
+      390,
+      760
+    ],
+    "actualArtSha": "4d927c89e9c3e1f84e40f7955658feb2409d53c408dc26124e4362eac9f460df",
+    "visibleOldPixels": 0,
+    "visibleNewPixels": 392,
+    "source": "same native standing model painter, isolated over actual signed coordinates; no formal data or browser account."
+  },
+  "tests": {
+    "actualOld": "failed at actual natural departure while current same-pin neighbouring district loaded: old absent in both target and following frame",
+    "candidate": "pass exact uninterrupted reference both frames; seven negatives hidden, long gap, drain, rate change, unseen origin, changed legal route proof, other pin"
+  },
+  "release": "not deployed by candidate owner; only unified release after current actual pin, asset hash and independent review."
+}

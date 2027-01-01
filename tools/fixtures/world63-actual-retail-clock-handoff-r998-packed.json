@@ -1,0 +1,56 @@
+{
+  "source": "88ec63f2d529b0a2dd6ca74da4952a1e35373d7b",
+  "parts": 71,
+  "assets": [
+    {
+      "path": "/city2d-retail-model-visitors.js",
+      "before": "19a8237656adb38d0b2a1485b984b70261fbe4ba456537b30b49e050e0321666",
+      "after": "afc52f7b95aeaba2ff62a7fa7685e1f248becd292c53781a91e48f8d2a09ecd5",
+      "reverse": "19a8237656adb38d0b2a1485b984b70261fbe4ba456537b30b49e050e0321666",
+      "exact": true,
+      "bytes": [
+        6939,
+        9004
+      ],
+      "anchors": 9,
+      "patches": [
+        {
+          "old": "const keyOf=(session,lot,pose)=>lot&&pose?.level===1&&isRetailStore(lot.spec)?\n session.scope+'|'+session.pin.manifestDigest+'|'+lot.district+'|'+lot.id:null;",
+          "replacement": "const keyOf=(session,lot,pose)=>lot&&pose?.level===1&&isRetailStore(lot.spec)?\n session.scope+'|'+session.pin.manifestDigest+'|'+lot.district+'|'+lot.id:null;\n// A fresh read of one immutable seal can arrive slightly ahead of the\n// client's elapsed clock. Carry the OLD existing verified packet only\n// when the new read re-verifies the entire same physical/viewer scope and\n// identical original activity proof. A changed roster or plan fails closed.\nfunction sameRetailHandoff(a,b){\n if(!a?.scope||!b?.scope||a.scope.worldMs!==a.worldMs||b.scope.worldMs!==b.worldMs||\n    a.viewerScope!==b.viewerScope||a.venue!==b.venue||a.district!==b.district||\n    !sameRevision(a.pin,b.pin)||a.sealSequence!==b.sealSequence||a.sealAsOfWorldMs!==b.sealAsOfWorldMs||\n    a.rate!==b.rate||a.paused!==b.paused||!Number.isSafeInteger(a.sealSequence)||\n    !Array.isArray(a.viewport)||!Array.isArray(b.viewport)||a.viewport.length!==2||b.viewport.length!==2||\n    !a.viewport.every(Number.isFinite)||!b.viewport.every(Number.isFinite))return false;\n const {worldMs:oldTime,...oldScope}=a.scope,{worldMs:newTime,...newScope}=b.scope;\n return JSON.stringify(oldScope)===JSON.stringify(newScope)&&JSON.stringify(a.viewport)===JSON.stringify(b.viewport)&&\n  JSON.stringify(a.plans)===JSON.stringify(b.plans)&&JSON.stringify(a.retailStays)===JSON.stringify(b.retailStays);\n}"
+        },
+        {
+          "old": " let key=null,job=null,packet=null,expires=0,next=0,prior=null;\n function clear(){\n  job?.abort();job=null;packet=null;expires=next=0;key=prior=null;\n }",
+          "replacement": " let key=null,job=null,packet=null,expires=0,next=0,prior=null,handoff=null,handoffExpires=0;\n function discardHandoff(){handoff=null;handoffExpires=0}\n function discardPackets(){packet=null;expires=0;discardHandoff()}\n function clear(){\n  job?.abort();job=null;discardPackets();next=0;key=prior=null;\n }"
+        },
+        {
+          "old": "  next=now()+12000;\n  try{",
+          "replacement": "  next=now()+12000;discardHandoff();\n  try{"
+        },
+        {
+          "old": "  packet=null;\n }\n async function read",
+          "replacement": "  discardPackets();\n }\n async function read"
+        },
+        {
+          "old": "    packet=null;next=now()+(q?.reason==='sealed-model-stale'?30000:12000);return;",
+          "replacement": "    discardPackets();next=now()+(q?.reason==='sealed-model-stale'?30000:12000);return;"
+        },
+        {
+          "old": "   packet=q;expires=now()+15000;next=now()+(q.rate===50&&!q.paused?4500:11000);",
+          "replacement": "   const receivedAt=now(),deadline=receivedAt+15000;\n   if(packet&&validTime(prior)&&prior>=packet.worldMs&&prior-packet.sealAsOfWorldMs<=LAG&&receivedAt<expires&&\n      q.worldMs>prior&&sameRetailHandoff(packet,q)){\n    // The older packet retains its absolute original deadline. The new\n    // packet cannot be sampled until the real client clock reaches it.\n    handoff=q;handoffExpires=deadline;\n   }else{discardHandoff();packet=q;expires=deadline}\n   next=receivedAt+(q.rate===50&&!q.paused?4500:11000);"
+        },
+        {
+          "old": "   if(!received&&!(error?.status>=400&&error.status<500))retry(pending,k);\n   else{packet=null;next=now()+12000}",
+          "replacement": "   if(!received&&!(error?.status>=400&&error.status<500)&&!(error instanceof SyntaxError))retry(pending,k);\n   else{discardPackets();next=now()+12000}"
+        },
+        {
+          "old": "   if(key||job||packet)clear();return [];",
+          "replacement": "   if(key||job||packet||handoff)clear();return [];"
+        },
+        {
+          "old": "  if(!job&&now()>=next)void read(key,lot,pose);\n  if(!packet)return [];\n  if(now()>=expires||t-packet.sealAsOfWorldMs>LAG){packet=null;return []}",
+          "replacement": "  const stamp=now();\n  if(!job&&stamp>=next)void read(key,lot,pose);\n  if(handoff){\n   if(stamp>=handoffExpires||t-handoff.sealAsOfWorldMs>LAG)discardHandoff();\n   else if(t>=handoff.worldMs){packet=handoff;expires=handoffExpires;discardHandoff()}\n  }\n  if(!packet)return [];\n  if(stamp>=expires||t-packet.sealAsOfWorldMs>LAG){packet=null;expires=0;return []}"
+        }
+      ]
+    }
+  ]
+}

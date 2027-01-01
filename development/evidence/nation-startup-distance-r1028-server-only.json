@@ -1,0 +1,1458 @@
+{
+  "baseSource": "09c1fb2a3ceecdaa2dbdffe86f3798b9dcbb55ac",
+  "official": "R1028; runtime unchanged verified separately",
+  "runtime": {
+    "path": "world63-map296-runtime.mjs",
+    "oldRawSHA256": "3a49dfd795ef50e7a6dd78a6d7401af413b1d933a68c2d43f91ba13c52a93c50",
+    "newRawSHA256": "564088a283e622fa1b29d2a22d96632a6095818ab06a9a83c8cc029907f5e15b",
+    "hunks": [
+      [
+        "var l1,be,X9,xe,XM,I2=s0(()=>{a0();y2();l1=(t,e)=>[t/h0,e/h0],be=(t,e)=>[t*h0,e*h0],X9=d4.map((t,e)=>d4.map((n,o)=>e===o?0:1/0));if(i0){for(let[t,e,n]of Ae)X9[t][e]=X9[e][t]=Math.min(n,X9[t][e]);for(let[t,e]of X9.entries())for(let n of X9)for(let o=0;o<n.length;o++)n[o]=Math.min(n[o],n[t]+e[o])}xe=new Map;if(i0)for(let[t,,e]of Xd)for(let n=1;n<e.length;n++){let[o,i]=e[n-1],[r,s]=e[n],a=r-o,c=s-i,l={level:t,a:o,b:i,dx:a,dy:c,d:a*a+c*c||1};for(let A=Math.floor((Math.min(o,r)-.06)/4);A<=(Math.max(o,r)+.06)/4;A++)for(let d=Math.floor((Math.min(i,s)-.06)/4);d<=(Math.max(i,s)+.06)/4;d++){let f=A*256+d;xe.has(f)||xe.set(f,[]),xe.get(f).push(l)}}XM=d4.map(({area:t,center:e,axis:n},o)=>{let i=1.12+o*11%9*.045,r=Math.sqrt(t/Math.PI/(1+(.12**2+.06**2)/2));return{city:o,center:e,cos:Math.cos(n),sin:Math.sin(n),radius:r,aspect:i,reach:r*i*1.18}})});",
+        "var l1,be,xe,XM,I2=s0(()=>{a0();y2();l1=(t,e)=>[t/h0,e/h0],be=(t,e)=>[t*h0,e*h0],xe=new Map;if(i0)for(let[t,,e]of Xd)for(let n=1;n<e.length;n++){let[o,i]=e[n-1],[r,s]=e[n],a=r-o,c=s-i,l={level:t,a:o,b:i,dx:a,dy:c,d:a*a+c*c||1};for(let A=Math.floor((Math.min(o,r)-.06)/4);A<=(Math.max(o,r)+.06)/4;A++)for(let d=Math.floor((Math.min(i,s)-.06)/4);d<=(Math.max(i,s)+.06)/4;d++){let f=A*256+d;xe.has(f)||xe.set(f,[]),xe.get(f).push(l)}}XM=d4.map(({area:t,center:e,axis:n},o)=>{let i=1.12+o*11%9*.045,r=Math.sqrt(t/Math.PI/(1+(.12**2+.06**2)/2));return{city:o,center:e,cos:Math.cos(n),sin:Math.sin(n),radius:r,aspect:i,reach:r*i*1.18}})});"
+      ]
+    ],
+    "forwardReverseExact": true,
+    "oldPublicMatrixIdentifier": "X9",
+    "allSevenReferencesInOldHunkOnly": [
+      330134,
+      330208,
+      330280,
+      330289,
+      330309,
+      330334,
+      330360
+    ],
+    "oldHunkRange": [
+      330124,
+      330972
+    ],
+    "publicRoadTierCallCount": 5,
+    "note": "The existing verified infill startup consumes roadTier, so the original road buckets remain eagerly built. Do not remove or defer them here."
+  },
+  "source": {
+    "path": "site/city2d-nation.js",
+    "oldBlob": "5157845610de85ad0a005daaa3934d9fb0843c27",
+    "newBlob": "fade17443098fe41d0a0d29edd3506324b95ca2c",
+    "algorithm": "Same original Floyd-Warshall operations and order. Browser document exists => eagerly build at import (old behavior); server without document lazily builds only if actual travelKm is called. Exact current packed runtime has no matrix consumers; it removes the pure dead block and declaration. No public asset will be replaced in this release."
+  },
+  "publicData": {
+    "seatCount": 63,
+    "roadLinkCount": 182,
+    "surveyedRouteCount": 415,
+    "canonicalJSONSHA256": {
+      "d4": "0ac227f51994d3b0b1dc22faa571f9efc84bc5b1480284ad2f166c245fce66a1",
+      "Ae": "9db00cf1eebb2e8b234a160ab9a0d85c40cc40c3666f54ae9052c1bfd0c1d89e",
+      "Xd": "5ab985ac62dc5aad82c0e6f168bd3599dc491152004bf01bd51a415fcafc1647"
+    },
+    "verifiedAgainstGitBlob": "c8292050da844932c2e6f6f5bbfe2bc1872494f2"
+  },
+  "semanticTests": {
+    "command": "CITY_NATIONAL=1 node --test tools/nation-distance-lazy.test.mjs; CITY_NATIONAL=0 node --test tools/nation-distance-lazy.test.mjs",
+    "independentReference": "4/4, no skip, 7,939 travelKm + 33,900 road point checks per mode; additional actual original module vs new equality 7,938+33,900 each mode."
+  },
+  "workerd": {
+    "scope": "Only exact public packed I2 geography slice, exact real packed y6 road-tier function and canonical matching old road source arrays, not full 71-module deployment. Fresh Workerd processes, test filter cold/firstRoad/warmRoad; pinned one permitted CPU; alternate old/new, 18 pairs per scenario; wall/cpu in ms, per-process max RSS KiB. No production config, binding, account, job, weapon, request or data modified. Cold public status tests project; first road invokes original roadTier; warm repeated 10x real route endpoints. Cold excludes server's remaining imports/init/API. Warm total improvement includes same cold startup; not proof per-request roadTier became faster.",
+    "harness": {
+      "old.mjs": "import {seats as d4,roads as Ae,routes as Xd} from './city2d-nation-data.js';const i0=true,h0=24000,a0=()=>{},y2=()=>{};var s0=(t,e)=>()=>(t&&(e=t(t=0)),e);\nvar l1,be,X9,xe,XM,I2=s0(()=>{a0();y2();l1=(t,e)=>[t/h0,e/h0],be=(t,e)=>[t*h0,e*h0],X9=d4.map((t,e)=>d4.map((n,o)=>e===o?0:1/0));if(i0){for(let[t,e,n]of Ae)X9[t][e]=X9[e][t]=Math.min(n,X9[t][e]);for(let[t,e]of X9.entries())for(let n of X9)for(let o=0;o<n.length;o++)n[o]=Math.min(n[o],n[t]+e[o])}xe=new Map;if(i0)for(let[t,,e]of Xd)for(let n=1;n<e.length;n++){let[o,i]=e[n-1],[r,s]=e[n],a=r-o,c=s-i,l={level:t,a:o,b:i,dx:a,dy:c,d:a*a+c*c||1};for(let A=Math.floor((Math.min(o,r)-.06)/4);A<=(Math.max(o,r)+.06)/4;A++)for(let d=Math.floor((Math.min(i,s)-.06)/4);d<=(Math.max(i,s)+.06)/4;d++){let f=A*256+d;xe.has(f)||xe.set(f,[]),xe.get(f).push(l)}}XM=d4.map(({area:t,center:e,axis:n},o)=>{let i=1.12+o*11%9*.045,r=Math.sqrt(t/Math.PI/(1+(.12**2+.06**2)/2));return{city:o,center:e,cos:Math.cos(n),sin:Math.sin(n),radius:r,aspect:i,reach:r*i*1.18}})});function y6(t,e){let n=Math.floor(t/4)*256+Math.floor(e/4),o=-1;for(let{level:i,a:r,b:s,dx:a,dy:c,d:l}of xe.get(n)||[]){let A=Math.min(1,Math.max(0,((t-r)*a+(e-s)*c)/l));(t-r-a*A)**2+(e-s-c*A)**2<(.03+i*.008)**2&&(o=Math.max(o,i))}return o}\nI2();export const project=l1,roadTier=y6;\n",
+      "new.mjs": "import {seats as d4,roads as Ae,routes as Xd} from './city2d-nation-data.js';const i0=true,h0=24000,a0=()=>{},y2=()=>{};var s0=(t,e)=>()=>(t&&(e=t(t=0)),e);\nvar l1,be,xe,XM,I2=s0(()=>{a0();y2();l1=(t,e)=>[t/h0,e/h0],be=(t,e)=>[t*h0,e*h0],xe=new Map;if(i0)for(let[t,,e]of Xd)for(let n=1;n<e.length;n++){let[o,i]=e[n-1],[r,s]=e[n],a=r-o,c=s-i,l={level:t,a:o,b:i,dx:a,dy:c,d:a*a+c*c||1};for(let A=Math.floor((Math.min(o,r)-.06)/4);A<=(Math.max(o,r)+.06)/4;A++)for(let d=Math.floor((Math.min(i,s)-.06)/4);d<=(Math.max(i,s)+.06)/4;d++){let f=A*256+d;xe.has(f)||xe.set(f,[]),xe.get(f).push(l)}}XM=d4.map(({area:t,center:e,axis:n},o)=>{let i=1.12+o*11%9*.045,r=Math.sqrt(t/Math.PI/(1+(.12**2+.06**2)/2));return{city:o,center:e,cos:Math.cos(n),sin:Math.sin(n),radius:r,aspect:i,reach:r*i*1.18}})});function y6(t,e){let n=Math.floor(t/4)*256+Math.floor(e/4),o=-1;for(let{level:i,a:r,b:s,dx:a,dy:c,d:l}of xe.get(n)||[]){let A=Math.min(1,Math.max(0,((t-r)*a+(e-s)*c)/l));(t-r-a*A)**2+(e-s-c*A)**2<(.03+i*.008)**2&&(o=Math.max(o,i))}return o}\nI2();export const project=l1,roadTier=y6;\n",
+      "old.capnp": "using Workerd=import \"/workerd/workerd.capnp\";const config:Workerd.Config=(services=[(name=\"public-map-geography\",worker=(compatibilityDate=\"2026-08-06\",modules=[(name=\"test.mjs\",esModule=embed \"test.mjs\"),(name=\"geo.mjs\",esModule=embed \"old.mjs\"),(name=\"city2d-nation-data.js\",esModule=embed \"city2d-nation-data.js\")]))]);",
+      "new.capnp": "using Workerd=import \"/workerd/workerd.capnp\";const config:Workerd.Config=(services=[(name=\"public-map-geography\",worker=(compatibilityDate=\"2026-08-06\",modules=[(name=\"test.mjs\",esModule=embed \"test.mjs\"),(name=\"geo.mjs\",esModule=embed \"new.mjs\"),(name=\"city2d-nation-data.js\",esModule=embed \"city2d-nation-data.js\")]))]);",
+      "test.mjs": "import {project,roadTier} from './geo.mjs';import {seats,routes} from './city2d-nation-data.js';\nconst check=()=>{const a=project(7893462.24,8349692.304);if(Math.abs(a[0]-328.89426)>1e-7||Math.abs(a[1]-347.903846)>1e-7)throw Error('project')};\nexport const cold={test(){check()}};\nexport const firstRoad={test(){check();if(roadTier(328.89,347.9)!==3)throw Error('first actual national route')}};\nexport const warmRoad={test(){check();let t=0;for(let i=0;i<10;i++)for(const [, ,path] of routes)for(const pt of [path[0],path.at(-1)])t+=roadTier(...pt);if(t<=0)throw Error('warm source')}};\n",
+      "affinity-measure.py": "import os,time,statistics as st,json,subprocess,tempfile\nexe='../anonymous-current-street-projection/.anonymous-workerd/node_modules/workerd/bin/workerd'\ndef run(mode,scenario):\n with tempfile.TemporaryFile() as f:\n  t=time.monotonic_ns();pid=os.fork()\n  if pid==0:\n   os.dup2(f.fileno(),1);os.dup2(f.fileno(),2)\n   os.sched_setaffinity(0,{max(os.sched_getaffinity(0))})\n   os.execl(exe,exe,'test','--no-verbose',mode+'.capnp','public-map-geography:'+scenario)\n  _,status,u=os.wait4(pid,0);wall=(time.monotonic_ns()-t)/1e6\n  if status: f.seek(0);raise RuntimeError(f.read().decode())\n  return [wall,1000*(u.ru_utime+u.ru_stime),u.ru_maxrss]\nresult={}\nfor scenario in ['cold','firstRoad','warmRoad']:\n row={'old':[],'new':[]}\n for i in range(18):\n  for m in (['old','new'] if i%2==0 else ['new','old']):row[m].append(run(m,scenario))\n result[scenario]=row\n for j,label in enumerate(['wall','cpu','rss']):\n  a=[x[j] for x in row['old']];b=[x[j] for x in row['new']];d=[x-y for x,y in zip(a,b)]\n  print(scenario,label,'old median',round(st.median(a),3),'new median',round(st.median(b),3),'paired median',round(st.median(d),3),'faster',sum(x>0 for x in d),'/',len(d),flush=True)\nopen('workerd-local-cpu-affinity-measurements.json','w').write(json.dumps(result,indent=2))\n"
+    },
+    "rawSingleCPUPairs": {
+      "cold": {
+        "old": [
+          [
+            162.867618,
+            129.314,
+            56632
+          ],
+          [
+            117.490432,
+            104.53999999999999,
+            56616
+          ],
+          [
+            106.886113,
+            98.612,
+            56984
+          ],
+          [
+            157.753942,
+            147.946,
+            56132
+          ],
+          [
+            953.588616,
+            923.485,
+            52364
+          ],
+          [
+            152.045252,
+            143.51,
+            57080
+          ],
+          [
+            102.544825,
+            92.87299999999999,
+            57048
+          ],
+          [
+            108.47912,
+            101.27499999999999,
+            58212
+          ],
+          [
+            114.33746,
+            108.066,
+            56600
+          ],
+          [
+            92.442442,
+            87.698,
+            57064
+          ],
+          [
+            81.53603,
+            73.937,
+            55876
+          ],
+          [
+            104.421868,
+            98.206,
+            57016
+          ],
+          [
+            92.556862,
+            85.89899999999999,
+            56324
+          ],
+          [
+            198.386553,
+            174.24699999999999,
+            58088
+          ],
+          [
+            182.876329,
+            175.435,
+            56456
+          ],
+          [
+            166.264101,
+            160.957,
+            56904
+          ],
+          [
+            97.498006,
+            90.86800000000001,
+            56004
+          ],
+          [
+            119.698766,
+            110.564,
+            56896
+          ]
+        ],
+        "new": [
+          [
+            87.81085,
+            82.188,
+            56320
+          ],
+          [
+            124.706594,
+            117.549,
+            52260
+          ],
+          [
+            75.991828,
+            67.693,
+            53864
+          ],
+          [
+            78.843659,
+            72.669,
+            55788
+          ],
+          [
+            300.173587,
+            276.009,
+            51976
+          ],
+          [
+            147.737147,
+            138.993,
+            52544
+          ],
+          [
+            91.043462,
+            83.577,
+            52280
+          ],
+          [
+            94.990452,
+            87.806,
+            55932
+          ],
+          [
+            81.590647,
+            74.21300000000001,
+            56712
+          ],
+          [
+            68.04725,
+            60.57699999999999,
+            52496
+          ],
+          [
+            94.747916,
+            90.364,
+            54760
+          ],
+          [
+            88.081943,
+            75.038,
+            52248
+          ],
+          [
+            73.044936,
+            65.691,
+            54948
+          ],
+          [
+            789.074753,
+            780.532,
+            51076
+          ],
+          [
+            126.821545,
+            112.731,
+            55368
+          ],
+          [
+            203.312187,
+            196.43699999999998,
+            55476
+          ],
+          [
+            84.353848,
+            76.293,
+            52600
+          ],
+          [
+            72.613981,
+            64.191,
+            54604
+          ]
+        ]
+      },
+      "firstRoad": {
+        "old": [
+          [
+            97.07924,
+            88.19099999999999,
+            57128
+          ],
+          [
+            85.415933,
+            77.731,
+            56312
+          ],
+          [
+            99.027679,
+            91.477,
+            56380
+          ],
+          [
+            126.140955,
+            121.15299999999999,
+            57936
+          ],
+          [
+            291.581208,
+            278.87600000000003,
+            57064
+          ],
+          [
+            137.892522,
+            129.87699999999998,
+            57836
+          ],
+          [
+            87.656562,
+            78.83,
+            56488
+          ],
+          [
+            116.282177,
+            107.633,
+            56576
+          ],
+          [
+            153.076966,
+            129.082,
+            57440
+          ],
+          [
+            125.582433,
+            118.48899999999999,
+            57496
+          ],
+          [
+            98.531885,
+            84.455,
+            55656
+          ],
+          [
+            94.50339,
+            86.491,
+            56512
+          ],
+          [
+            92.274294,
+            85.15599999999999,
+            55868
+          ],
+          [
+            117.909392,
+            113.43199999999999,
+            57084
+          ],
+          [
+            98.544974,
+            91.272,
+            55912
+          ],
+          [
+            302.593292,
+            293.99199999999996,
+            57488
+          ],
+          [
+            99.752978,
+            92.529,
+            56576
+          ],
+          [
+            98.812823,
+            93.37899999999999,
+            56808
+          ]
+        ],
+        "new": [
+          [
+            82.80841,
+            71.76199999999999,
+            52136
+          ],
+          [
+            70.439622,
+            63.340999999999994,
+            54264
+          ],
+          [
+            77.934454,
+            67.943,
+            52120
+          ],
+          [
+            104.819382,
+            94.60000000000001,
+            55784
+          ],
+          [
+            238.263974,
+            223.845,
+            53164
+          ],
+          [
+            103.146294,
+            94.66899999999998,
+            55616
+          ],
+          [
+            84.937161,
+            79.79599999999999,
+            52368
+          ],
+          [
+            86.799721,
+            78.871,
+            55812
+          ],
+          [
+            73.821867,
+            69.021,
+            55808
+          ],
+          [
+            90.281402,
+            80.762,
+            56172
+          ],
+          [
+            69.30481,
+            64.79799999999999,
+            55696
+          ],
+          [
+            67.540052,
+            63.429999999999986,
+            55108
+          ],
+          [
+            74.801238,
+            68.494,
+            55448
+          ],
+          [
+            79.652594,
+            73.42199999999998,
+            52612
+          ],
+          [
+            89.616567,
+            84.507,
+            56588
+          ],
+          [
+            329.67621,
+            321.82,
+            53480
+          ],
+          [
+            91.812325,
+            85.295,
+            55432
+          ],
+          [
+            103.918887,
+            97.17,
+            53060
+          ]
+        ]
+      },
+      "warmRoad": {
+        "old": [
+          [
+            144.227022,
+            138.07500000000002,
+            60736
+          ],
+          [
+            124.995271,
+            119.22699999999999,
+            59880
+          ],
+          [
+            109.559806,
+            102.33899999999998,
+            60152
+          ],
+          [
+            204.749951,
+            196.86200000000002,
+            60264
+          ],
+          [
+            167.036618,
+            157.659,
+            60228
+          ],
+          [
+            399.889483,
+            394.544,
+            60932
+          ],
+          [
+            155.283838,
+            150.161,
+            60280
+          ],
+          [
+            251.37716,
+            244.647,
+            59736
+          ],
+          [
+            139.749379,
+            133.27800000000002,
+            60856
+          ],
+          [
+            164.221968,
+            160.01500000000001,
+            61476
+          ],
+          [
+            173.561432,
+            166.968,
+            60816
+          ],
+          [
+            554.500883,
+            540.0409999999999,
+            60740
+          ],
+          [
+            130.877661,
+            124.93499999999999,
+            60544
+          ],
+          [
+            125.592547,
+            120.90799999999999,
+            61200
+          ],
+          [
+            140.092939,
+            135.08599999999998,
+            59688
+          ],
+          [
+            151.58004,
+            146.807,
+            60780
+          ],
+          [
+            181.985563,
+            175.20699999999997,
+            60028
+          ],
+          [
+            165.94694,
+            159.459,
+            61064
+          ]
+        ],
+        "new": [
+          [
+            103.059056,
+            97.717,
+            59760
+          ],
+          [
+            106.89672,
+            102.464,
+            61048
+          ],
+          [
+            124.558249,
+            120.14999999999999,
+            59928
+          ],
+          [
+            125.007182,
+            119.40200000000002,
+            60100
+          ],
+          [
+            157.148127,
+            152.32399999999998,
+            60324
+          ],
+          [
+            909.289008,
+            901.732,
+            60612
+          ],
+          [
+            163.365808,
+            159.03699999999998,
+            59880
+          ],
+          [
+            242.856639,
+            214.674,
+            60272
+          ],
+          [
+            126.876797,
+            121.23599999999999,
+            59392
+          ],
+          [
+            174.040426,
+            168.138,
+            61492
+          ],
+          [
+            131.371417,
+            126.082,
+            59972
+          ],
+          [
+            145.887221,
+            138.343,
+            60836
+          ],
+          [
+            114.783499,
+            109.943,
+            60288
+          ],
+          [
+            105.894641,
+            99.03,
+            60616
+          ],
+          [
+            125.16838,
+            118.68599999999999,
+            60176
+          ],
+          [
+            126.397449,
+            121.232,
+            59772
+          ],
+          [
+            104.635594,
+            96.92099999999999,
+            60428
+          ],
+          [
+            122.888804,
+            115.613,
+            60352
+          ]
+        ]
+      }
+    },
+    "firstNoisyUnpinnedTrials": {
+      "note": "High concurrent variance; not used as proof, RSS was cumulative children max not per-process.",
+      "raw": {
+        "cold": {
+          "old": [
+            [
+              526.7735030029144,
+              680.68,
+              57668
+            ],
+            [
+              211.99218100082362,
+              249.90199999999996,
+              57668
+            ],
+            [
+              159.31020800053375,
+              211.97199999999995,
+              57668
+            ],
+            [
+              185.68015299752005,
+              220.06500000000017,
+              57668
+            ],
+            [
+              91.81546399850049,
+              102.59000000000017,
+              57668
+            ],
+            [
+              157.8880150009354,
+              213.23599999999976,
+              57668
+            ],
+            [
+              177.3275330015167,
+              218.76600000000002,
+              57668
+            ],
+            [
+              99.72158600066905,
+              135.87199999999999,
+              57668
+            ],
+            [
+              112.9821920003451,
+              171.71200000000007,
+              57668
+            ],
+            [
+              111.450030002743,
+              139.84100000000032,
+              57668
+            ],
+            [
+              65.93046400303137,
+              82.37499999999964,
+              57668
+            ],
+            [
+              124.78809499953059,
+              160.9879999999997,
+              57668
+            ]
+          ],
+          "new": [
+            [
+              156.7391940006928,
+              166.761,
+              57668
+            ],
+            [
+              139.67355999920983,
+              173.94100000000006,
+              57668
+            ],
+            [
+              141.37790699896868,
+              176.192,
+              57668
+            ],
+            [
+              160.19271400000434,
+              170.7979999999999,
+              57668
+            ],
+            [
+              153.2364989980124,
+              201.2259999999999,
+              57668
+            ],
+            [
+              222.2132619972399,
+              260.96600000000024,
+              57668
+            ],
+            [
+              165.66465999858337,
+              241.18200000000024,
+              57668
+            ],
+            [
+              111.34063100325875,
+              139.61299999999977,
+              57668
+            ],
+            [
+              81.28263900289312,
+              105.13799999999995,
+              57668
+            ],
+            [
+              74.17541299946606,
+              87.75499999999981,
+              57668
+            ],
+            [
+              106.91741999835358,
+              109.58800000000024,
+              57668
+            ],
+            [
+              110.93105200052378,
+              125.76600000000005,
+              57668
+            ]
+          ],
+          "medOld": [
+            141.338055000233,
+            191.842,
+            57668
+          ],
+          "medNew": [
+            140.52573349908926,
+            168.77949999999993,
+            57668
+          ]
+        },
+        "firstRoad": {
+          "old": [
+            [
+              111.56004700023914,
+              143.43500000000043,
+              57668
+            ],
+            [
+              116.59145800149417,
+              152.7560000000001,
+              57668
+            ],
+            [
+              166.72197800289723,
+              241.22799999999955,
+              57668
+            ],
+            [
+              118.08251399997971,
+              152.73699999999968,
+              57668
+            ],
+            [
+              101.5121980017284,
+              156.787,
+              57668
+            ],
+            [
+              155.64089600229636,
+              205.75900000000001,
+              57668
+            ],
+            [
+              95.72574200137751,
+              130.40800000000007,
+              57668
+            ],
+            [
+              125.66243399851373,
+              171.66499999999996,
+              57668
+            ],
+            [
+              99.94115999870701,
+              133.58000000000027,
+              57668
+            ],
+            [
+              98.96909600138315,
+              139.05499999999992,
+              57668
+            ],
+            [
+              93.17291900151758,
+              125.6769999999996,
+              57668
+            ],
+            [
+              78.87129700247897,
+              100.81899999999999,
+              57668
+            ]
+          ],
+          "new": [
+            [
+              70.87151200175867,
+              78.4889999999998,
+              57668
+            ],
+            [
+              60.41786300193053,
+              72.84099999999994,
+              57668
+            ],
+            [
+              87.20856800209731,
+              107.35500000000053,
+              57668
+            ],
+            [
+              101.24413299854496,
+              126.3589999999999,
+              57668
+            ],
+            [
+              154.74410000024363,
+              207.05200000000002,
+              57668
+            ],
+            [
+              613.7073179997969,
+              782.07,
+              57668
+            ],
+            [
+              92.51419500287739,
+              120.10100000000001,
+              57668
+            ],
+            [
+              75.61987200097064,
+              98.09,
+              57668
+            ],
+            [
+              78.04150899755768,
+              94.97999999999962,
+              57668
+            ],
+            [
+              105.40282299916726,
+              124.88200000000037,
+              57668
+            ],
+            [
+              82.33763099997304,
+              97.6890000000008,
+              57668
+            ],
+            [
+              89.78693899916834,
+              109.07099999999926,
+              57668
+            ]
+          ],
+          "medOld": [
+            106.53612250098377,
+            148.08600000000007,
+            57668
+          ],
+          "medNew": [
+            88.49775350063283,
+            108.2129999999999,
+            57668
+          ]
+        },
+        "warmRoad": {
+          "old": [
+            [
+              119.12918999951216,
+              184.48399999999987,
+              61040
+            ],
+            [
+              137.10392099892488,
+              228.9589999999997,
+              61040
+            ],
+            [
+              130.50246800048626,
+              187.67800000000045,
+              61040
+            ],
+            [
+              186.27119099983247,
+              237.0289999999997,
+              61164
+            ],
+            [
+              142.54461800010176,
+              180.56500000000008,
+              61164
+            ],
+            [
+              93.2743199991819,
+              122.21200000000066,
+              61164
+            ],
+            [
+              234.14893500012113,
+              163.00599999999977,
+              62416
+            ],
+            [
+              121.0633560003771,
+              174.34600000000034,
+              62416
+            ],
+            [
+              106.77365899755387,
+              147.98199999999983,
+              62416
+            ],
+            [
+              184.16354100190802,
+              215.92899999999915,
+              62416
+            ],
+            [
+              181.4944170000672,
+              237.77200000000053,
+              62416
+            ],
+            [
+              135.47952500084648,
+              170.69300000000086,
+              62416
+            ]
+          ],
+          "new": [
+            [
+              160.9309769992251,
+              299.1610000000007,
+              61040
+            ],
+            [
+              79.54282999708084,
+              128.35599999999968,
+              61040
+            ],
+            [
+              387.23759899949073,
+              679.4919999999997,
+              61040
+            ],
+            [
+              244.8803469997074,
+              311.2180000000002,
+              61040
+            ],
+            [
+              97.06989599726512,
+              124.07000000000056,
+              61164
+            ],
+            [
+              78.99552099843277,
+              111.26600000000009,
+              61164
+            ],
+            [
+              83.49614300095709,
+              122.86299999999972,
+              62416
+            ],
+            [
+              97.56997500153375,
+              137.47299999999996,
+              62416
+            ],
+            [
+              98.90528799951426,
+              129.46299999999945,
+              62416
+            ],
+            [
+              99.21612199832452,
+              145.58900000000108,
+              62416
+            ],
+            [
+              154.3056769987743,
+              211.92899999999958,
+              62416
+            ],
+            [
+              199.29072100057965,
+              237.62499999999864,
+              62416
+            ]
+          ],
+          "medOld": [
+            136.29172299988568,
+            182.5245,
+            61790
+          ],
+          "medNew": [
+            99.06070499891939,
+            141.53100000000052,
+            61790
+          ]
+        }
+      }
+    },
+    "observedMedian": {
+      "cold": {
+        "oldCPU": 106.303,
+        "newCPU": 82.882,
+        "pairedDeltaCPUms": 21.688,
+        "betterPairs": 14,
+        "oldRSSKiB": 56764,
+        "newRSSKiB": 54234
+      },
+      "firstRoad": {
+        "oldCPU": 92.954,
+        "newCPU": 79.333,
+        "pairedDeltaCPUms": 21.359,
+        "betterPairs": 15,
+        "oldRSSKiB": 56692,
+        "newRSSKiB": 55270
+      },
+      "warmRoad": {
+        "oldCPU": 153.91,
+        "newCPU": 120.691,
+        "pairedDeltaCPUms": 19.32,
+        "betterPairs": 14,
+        "oldRSSKiB": 60640,
+        "newRSSKiB": 60280
+      }
+    },
+    "limits": "Cloudflare error 10021 full script startup not yet verified fixed; no repeated production uploads. Full exact runtime was verified read-only in memory and the packed unique anchor/inverse exact, but the whole 71-module pack was not physically reproduced due safe transfer limits. Requires independent release integrator owner and full cold/API/permission regression before production."
+  },
+  "publicStatic": {
+    "path": "/city2d-nation.js",
+    "origin": "original prior worker gzip (not entry patch)",
+    "oldAndRemainRawSHA256": "acdbf4636ed3af5bf48c82c343c77c0d82dd3db2697c2233e13393ce39fde00b",
+    "action": "UNCHANGED SOURCE BYTES IN PRODUCTION; do not add to current public opt.patched path. Future browser source retains eager behavior.",
+    "rejectedUnconditionalLazy": {
+      "actualCandidateSHA256": "86e230917894694a4325ab1975fe92d8a37cf1cfd0f28742cb94902bf6959a17",
+      "positive": "actual all route outputs exact",
+      "negative": "18 pair Chromium first crossing old median0.35ms/new12.75ms; old range0.2–2.2ms/new4.9–228.3ms, 7/18 new above 16.7ms (old0/18), import+first paired median benefit only3.75ms. Not safe to move work to user click, source variant #1939 not to merge."
+    },
+    "guardedFutureBrowser": {
+      "actualCandidateSHA256": "3de66539c321a1eef19f1cbd0b947d320951f59f885144f3a8b678641516695e",
+      "result": "8 real Chromium alternating pairs, first old median0.35/new0.95ms, old range0.2–0.6/new0.3–2.5ms, none above 16.7ms. Every actual trip same 194.51428000000004km and 200 warm values exactly equal; isolated browser only, no claim import CPU or real player acceptance."
+    },
+    "browserTrials": {
+      "browser-first-travel-timing.json": {
+        "old": [
+          {
+            "importMs": 128.79999999701977,
+            "first": 2.2000000029802322,
+            "warm": 6.199999999254942,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 181.09999999776483,
+            "first": 0.6000000014901161,
+            "warm": 19.5,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 98.89999999850988,
+            "first": 0.3999999985098839,
+            "warm": 4.600000001490116,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 110.5,
+            "first": 0.4000000022351742,
+            "warm": 15,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 119.79999999701977,
+            "first": 0.20000000298023224,
+            "warm": 3.399999998509884,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 43.30000000074506,
+            "first": 0.19999999925494194,
+            "warm": 4.899999998509884,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 51.400000002235174,
+            "first": 0.7999999970197678,
+            "warm": 4.300000000745058,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 65.60000000149012,
+            "first": 0.8000000007450581,
+            "warm": 3.899999998509884,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 40.100000001490116,
+            "first": 0.29999999701976776,
+            "warm": 4.800000000745058,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 57,
+            "first": 1,
+            "warm": 4.100000001490116,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 33.69999999925494,
+            "first": 0.30000000074505806,
+            "warm": 2.5,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 51.20000000298023,
+            "first": 0.19999999925494194,
+            "warm": 2.5,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 36,
+            "first": 0.30000000074505806,
+            "warm": 3.399999998509884,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 39.80000000074506,
+            "first": 0.5,
+            "warm": 3.199999999254942,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 59.600000001490116,
+            "first": 0.19999999925494194,
+            "warm": 10.199999999254942,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 69.19999999925494,
+            "first": 0.19999999925494194,
+            "warm": 11.300000000745058,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 92.60000000149012,
+            "first": 0.6999999992549419,
+            "warm": 4.399999998509884,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 70.69999999925494,
+            "first": 0.19999999925494194,
+            "warm": 4.199999999254942,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          }
+        ],
+        "new": [
+          {
+            "importMs": 76.59999999776483,
+            "first": 22.600000001490116,
+            "warm": 2.600000001490116,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 34.69999999925494,
+            "first": 138.69999999925494,
+            "warm": 43.30000000074506,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 233,
+            "first": 228.30000000074506,
+            "warm": 18.800000000745058,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 115.89999999850988,
+            "first": 53.19999999925494,
+            "warm": 2.400000002235174,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 98.19999999925494,
+            "first": 20.900000002235174,
+            "warm": 6.5,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 75.90000000223517,
+            "first": 8.699999999254942,
+            "warm": 4.5,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 29.199999999254942,
+            "first": 19.900000002235174,
+            "warm": 2.099999997764826,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 29,
+            "first": 12,
+            "warm": 5.800000000745058,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 21,
+            "first": 15,
+            "warm": 11.300000000745058,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 44.80000000074506,
+            "first": 13.5,
+            "warm": 3.699999999254942,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 34.099999997764826,
+            "first": 5.900000002235174,
+            "warm": 3.899999998509884,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 26.100000001490116,
+            "first": 16.899999998509884,
+            "warm": 7.899999998509884,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 37.399999998509884,
+            "first": 8.900000002235174,
+            "warm": 2.099999997764826,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 26.200000002980232,
+            "first": 5.799999997019768,
+            "warm": 2.800000000745058,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 21.900000002235174,
+            "first": 11.799999997019768,
+            "warm": 3.7000000029802322,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 59.5,
+            "first": 8.899999998509884,
+            "warm": 2.800000000745058,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 45.30000000074506,
+            "first": 4.899999998509884,
+            "warm": 3,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 24,
+            "first": 7.900000002235174,
+            "warm": 1.699999999254942,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          }
+        ]
+      },
+      "browser-first-travel-eager-guard.json": {
+        "old": [
+          {
+            "importMs": 186.89999999850988,
+            "first": 0.30000000074505806,
+            "warm": 4.899999998509884,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 112.5,
+            "first": 0.6000000014901161,
+            "warm": 32.19999999925494,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 121.80000000074506,
+            "first": 0.19999999925494194,
+            "warm": 3.300000000745058,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 72.69999999925494,
+            "first": 0.30000000074505806,
+            "warm": 18.100000001490116,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 89.39999999850988,
+            "first": 0.30000000074505806,
+            "warm": 5.399999998509884,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 105.69999999925494,
+            "first": 0.3999999985098839,
+            "warm": 11.400000002235174,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 250.90000000223517,
+            "first": 0.3999999985098839,
+            "warm": 20,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 137.19999999925494,
+            "first": 0.5,
+            "warm": 22.300000000745058,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          }
+        ],
+        "new": [
+          {
+            "importMs": 87.59999999776483,
+            "first": 1.4000000022351742,
+            "warm": 7.399999998509884,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 150.09999999776483,
+            "first": 0.30000000074505806,
+            "warm": 8.199999999254942,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 99.60000000149012,
+            "first": 1.2999999970197678,
+            "warm": 25.900000002235174,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 119.30000000074506,
+            "first": 0.6999999992549419,
+            "warm": 26.199999999254942,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 99.69999999925494,
+            "first": 2.5,
+            "warm": 63.100000001490116,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 53.600000001490116,
+            "first": 1.199999999254942,
+            "warm": 37.5,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 141.30000000074506,
+            "first": 0.3999999985098839,
+            "warm": 8.199999999254942,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          },
+          {
+            "importMs": 79.80000000074506,
+            "first": 0.30000000074505806,
+            "warm": 4.300000000745058,
+            "value": 194.51428000000004,
+            "sum": 38903.68516666667
+          }
+        ]
+      }
+    }
+  },
+  "limits": "undefined Public production static remains prior original bytes; original #1939 unconditional lazy variant must not merge. Full exact 71 modules not physically reproduced; no broad startup fix claim."
+}

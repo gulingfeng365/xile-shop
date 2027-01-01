@@ -1,0 +1,49 @@
+{
+  "originalMain": "222a9d4d3d25f2b9181b9f28b01faef75567013540bbd3de812e2c9766942098",
+  "idleMain": "6ebbaa80c240aeeb4a296ecd7efcb6d4f4408b4e2dc6f0a57eece5700c9524ab",
+  "finalMain": "2f423261f053b235fcdbe4d54cb7dfeb8f5cc756d5597e059ad60b41583dd502",
+  "sceneBefore": "7712badf5e19292d557bbd919dbb35d7618cf97a837f88335cc2feba46219b5f",
+  "sceneAfter": "4654b2527c813f0d34be453d389c4bc595a930b55641406138d9fe1af6ae2a29",
+  "cache": {
+    "child": "./city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-stock-fe30ede898-xl32bus507-7ebf1269b533-delivery-clock-v1-xl32rail507-54fbdc7d3533-catalog-e880d65296cf-catalog-response-15b835371515-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-outdoorfarm-964c8762cf8d-formalpop657v3-vehicleWater-80952aa7dd34-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-household-5afbbdb25913-vehicleRescue-2b2f26ac8c27-formal600k-admission-v1-vehiclePull-aeaea2a7d9ff-municipal649v2-vehicleHaul-6f5d13d80d7b-vehicleRepair-07b6f42e965f-c38-alias-domain-v1-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-batch-freight-v1-public-services707v1-formal-economic-pressure-v1-formal-response-diagnostic-v1-rescueAuto-febf80c1c409-formal-income-v1-formal-workforce-capacity-v1-workforce-guard-v2-physical-sites-v1-stats-e2efe140b8d4-industry-cc62a29daece-legacy-b92c42e1594d-bakery-8d87c517b7dd-lease532-40b56bdd2867-contacts23-cee8898e8195-popview-262a26f0274f-directorysync-a6a239ccecf6-firmowner-a2e9badb50f4-industryread-6149badc53b8-crew34-09f109772227-clinicread-563f1918d7f0-g10ticket-045716cd4165-g10court-b1243e2c26d5-g10rent-f10fcb537228-g10mealquote-6de07b4c29a9-g10pilot-lifecycle-v1-bakery-handoff-visible-v1-municipal-case-timeline-v1-g10vocational-v1-recovered-depot-status-v1-timed-freight-status-v1-g10fc-7eb5d5751f96-family-mobility-reference-v1-g10utility-f697df69e333-g10-six-campus-v1-clinic-availability-v1-g10campusrev-327b7efcaea9-g10-privacy-4ed6c029c529-g07-6a35f682ffab-g07-d8f04c9c86ae-g10-recruitment-2ec2f074ad40-obliqueCross1340-dealerDeliveryCounterR873v1-idleReadPulseFence-v1-d9fecde205d9",
+    "overlay": "city2d-formal-local-scene-overlay.js?v=r602-diagnostic-15e697980cda-g10scene1132-c91cfe28cf9f-g10probe-2623a848425c-compact-activity-v1-current-activity-scene-v1",
+    "shell": "/world63-assets/city2d.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-rooms-517127a2ca2c-rescue-91381c77e0a9-community-39f005c43465-stock-fe30ede898-inquiry-69f0767df52f-entry-00b48fd73480-firefloor-74e9f130e646-art514-bddcf359f1-xl32bus507-7ebf1269b533-delivery-clock-v1-culture532-8c25f0a8fd-door533-83faef5130-xl32rail507-54fbdc7d3533-railqueryfix-30fec83c68cd-home532-7580c114a7-inside-08d100fda9-resume509-fba780d0a6f7-catalog-1e06a8647721-catalog-response-8b594f7b6500-resume511-local-b4baa26f17eb-zebra-foot-4d0cf160bec8-xl32roadview514-893fa9d3800b-xl32pack533-b6d4bc03fb4c-xl32frontage581-bd4dddcc83e0-xl32furniture532-df8b3109beca-xl32daily532-754acf4f206d-xl32junction514-6058e30dfe09-xl32fixture514-d3474dc3da63-toll81c04cfb-waterHull-2e58066ea37c-outdoorfarm-0417a59ca0c8-formalpop657v3-vehicleWater-80952aa7dd34-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-household-5afbbdb25913-vehicleRescue-2b2f26ac8c27-formal600k-admission-v1-vehiclePull-aeaea2a7d9ff-municipal649v2-vehicleHaul-6f5d13d80d7b-vehicleRepair-07b6f42e965f-districtInfill692-8e069f14-c38-alias-domain-v1-formal-local-scene-v2-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-motion-v6-formal-batch-freight-v1-orbitBitmap-390eb59bf059-public-services707v1-formal-economic-pressure-v1-heavyYard-d8a55aa1c993-formal-response-diagnostic-v1-encounter-pending-v1-progress-foot-r561-formal-scene-readout-v7-secureRegisteredParking-bc3cd5e5ab81-rescueAuto-febf80c1c409-formal-income-v1-legacy-street-density-v1-ruralIndependent572v1-street-impact-continuity-v1-presenceAck-r591v1-formal-workforce-capacity-v1-workforce-guard-v2-ruralFeederTyped595v1-physical-sites-v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-legacyLandmark621v1-ruralLongFeeder10kmV1-ruralLongFeeder10kmBatch2V1-ruralVerifiedTownChainV1-urbanApartmentAddressV1-stats-e2efe140b8d4-firm-6532f33bdc98-industry-cc62a29daece-legacy-b92c42e1594d-entry44-5fc8c45350c1-retail-9c2364bbeeaf-compact-route-v1-clinic-guide-5cf58fa5d390-bakery-e3cf65bfcb1e-metro261-9c57454e4ea8-lease532-6ca576d60cdd-stick533-e21e0efd2394-contacts23-1ba1f32aabe1-popview-4dc094ddd496-weather24-958c158593ff-directorysync-0b8f2f803719-metroqueue-b6d51af1f551-clinicread-de437b33d294-firmowner-431708a159b8-industryread-6e75e7966443-shopfoot-bd33da0d8831-crew34-9415716a1450-rideowner-6b6035a4a014-clinicwait-7d962de51e47-life-568f6692b5d0-g10armor-04d65d8e50b3-g10policepos-7d90d5979817-g10policehandover-530491c33ba8-g10ticket-26b40c24ceeb-g10court-86a10e2878da-g10-practice-50179b8e5613-g10yunbu-389d80357e3b-serviceWall514-920b72a37215-r602diag-c899e9497f28-g10scene1132-bd50cc92a7f5-g10rent-a2c5f0f6341a-g10probe-c2d66cf60d4a-g10weather24-v1-g10alight1177-aa1d6cd05b2e-xl58-railrole-v1-g10mealquote-9b4472a16767-housing1060-v1-housing1060-search-v1-walk-cancel-caption-v1-housing705-R797-v1-rail-placed-visual-r797-v1-g10pilot-lifecycle-v1-rural-visit-scoped-r797-v1-perspective-touch-v1-g10rural-visit-finder-v1-bakery-handoff-visible-v1-g10finder-mode-v1-municipal-case-timeline-v1-g10vocational-v1-recovered-depot-status-v1-timed-freight-status-v1-g10-station-readout-v1-g10fc-3d45f9787c71-food-quote-known-v1-family-mobility-reference-v1-g10utility-07c3d0e59e1c-single-visit-v1-g10-lakeashore-b960a561b0b7-retail-exact-door-v1-g10-six-campus-v1-live-closure-v1-clinic-availability-v1-rural-shoulder-bad0f14c39f7-r834-user-ui-c3f99d3cbf40-compact-activity-v1-g10campusrev-17d6267311ac-original-run-3e2c3aeaef0d-g07-812f978b8fe0-twilight-r838-v1-perfocus-mask-r838-v1-r838-safe-three-v1-g07-79cfb2c81ba1-g10-privacy-ff9f9fb34b4a-navFourR841-g07-ff2822947889-g07-05d5052526f2-g10-recruitment-c5402aac9035-obliqueCross1340-rideContinuity1341-1388-g10-source-combo-6b8cc5fef749-xlrt-http-scope-v1-xlrt-observed-r859-v1-xlrt-readback-r864-v1-xl32through-r868-v2-crossingwait-r872-v1-dealerDeliveryCounterR873v1-xlrt-npc-static-r889-v1-xlrt-npc-static-atomic-r890-v1-bus-zebra-lifecycle-r891-v1-xlrt-npc-static-diagnostic-r891-v1-bus-local-marked-rejoin-r893-v1-initial-read-diagnostic-r895-v1-idleReadPulseFence-v1-fafa3ed19d6f-current-activity-scene-v1"
+  },
+  "assetCount": 271,
+  "unchangedAssets": 267,
+  "changed": [
+    "/open-world.html",
+    "/city2d.js",
+    "/city2d-formal-local-scene-overlay.js",
+    "/city2d-society.js"
+  ],
+  "assets": {
+    "/city2d-society.js": {
+      "old": "7859abdc31fbfa0dc12724a000c07edfe313bd58015d5310dbd0ba441b837e93",
+      "idle": "d9fecde205d9a972dcbf17af54eb861ca4e1463538b1e8dc0d26f2234700bebe",
+      "combined": "d9fecde205d9a972dcbf17af54eb861ca4e1463538b1e8dc0d26f2234700bebe",
+      "packedFinal": "7aea487041fbc716907db49079f0dde99ba80610ce85de9d29df6698b45da177"
+    },
+    "/city2d.js": {
+      "old": "563b59d7a9e989fb2cc585002b2be077a7b3e8b18b536231842d761c7b59592d",
+      "idle": "fafa3ed19d6fbabce2b85470cef82610b83197fbeac1f851cf44c43f573c9991",
+      "combined": "46fc4713431dfc590894de0d639c32fef28e49d353e45f38a30a020ba7fb0f59",
+      "packedFinal": "b31bdade77e9659e33717a3d3ef42b1cb8b1cb0c5310aeaed173a3a177ba3011"
+    },
+    "/open-world.html": {
+      "old": "3c99eafd33669534c22cbf036723466f119eb74a6ce33c676995189cd2d65755",
+      "idle": "64db7313cd2d8cf52bb0ab676ac7ec15ed7e462138bb69c156b0c1e895f11884",
+      "combined": "e90d72b07e2b58c539279a78c750adda1d4d434d32b83845dfde94b9dc53953d",
+      "packedFinal": "9cb52799835bd6f68ca1f1f22402b26f49cd9521b2b00e8bf33bc0dcef95f555"
+    },
+    "/city2d-formal-local-scene-overlay.js": {
+      "old": "3533ca10832e0ca38d5c99af3f1f986ef92fdbf0cf6b1984c56bce711d6b0044",
+      "idle": "3533ca10832e0ca38d5c99af3f1f986ef92fdbf0cf6b1984c56bce711d6b0044",
+      "combined": "728479c2201724a40cc86d5acac4cd66393f21654f2b0c975c73e92c92d1a7b4",
+      "packedFinal": "f30349b5461a71b99f449ee3056751428a095eb407f330ec84a3e1c2a7df7f63"
+    }
+  },
+  "inverse": true,
+  "noWrite": true,
+  "codec": "Cloudflare native gzip; decoded source exact"
+}

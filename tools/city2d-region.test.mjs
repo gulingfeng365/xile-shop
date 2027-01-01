@@ -1,4 +1,4 @@
-import {blockCoords} from "../site/city2d-grid.js";
+import {blockCoords,streetInset,streetRow} from "../site/city2d-grid.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {region,simulate,services} from '../site/city2d-region.js';
@@ -69,7 +69,10 @@ test('Regional roads, landmarks and addresses survive travel and eviction',()=>{
   }
   for(let i=0;i<across;i++){
     const tile=world.at(i*width,300);
-    assert.ok(tile.boxes.every(([,y,,h])=>y+h<280||y>320));
+    // Only the Ginkgo row omits the northern 160-unit strip.
+    const inset=streetInset(streetRow(tile.y));
+    assert.equal(tile.dy??0,inset);
+    assert.ok(tile.boxes.every(([,y,,h])=>y+h<inset+280||y>inset+320));
   }
   assert.ok(registered.size<=256);
   assert.deepEqual(world.at(64*width,originY(6)),before)

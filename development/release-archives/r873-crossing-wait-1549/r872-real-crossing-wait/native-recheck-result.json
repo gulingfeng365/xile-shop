@@ -1,0 +1,17 @@
+{
+  "candidate": "c23c7f8c40e8e79158377ed941f8070302addf9222893df9853d2e04e6f12890",
+  "guideRaw": "b9250ad1d00a1a43005b3f8771029bceee4ea9e4cc61aa97e7f3a2102799c9ad",
+  "output": "{\"trueStaticExit\":[7891541,8344360],\"probes\":10,\"replans\":2,\"states\":[\"waiting\",\"walking\",null],\"blockedFourSecondsNoFalseBlocked\":true,\"autoResumeAfterClear\":true,\"scopeCancellation\":true,\"arrivalCallbacks\":0,\"noFakePosition\":true}\n",
+  "exitCode": 0,
+  "signed66": {
+    "count": 66,
+    "digest": "9e420ba7efd33acb68aefecd4e31869886e7908b48cbb5d515a0f8457a0ce228",
+    "rawAndGzipIdentical": true
+  },
+  "actualCurrentGuideSource": true,
+  "exactDeployedMapRoamRegionEngine": true,
+  "otherRelevantPhysicsFromVerifiedSignedSource": true,
+  "fixture": "Independent source #1549 native-crossing-fixture.mjs, same candidate guide logic",
+  "notOfficialOrBrowserAcceptance": true,
+  "productionWrites": 0
+}

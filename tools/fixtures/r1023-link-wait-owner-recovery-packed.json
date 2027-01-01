@@ -1,0 +1,81 @@
+{
+  "source": "030a32092b2f673c986de9011aaeabe16643e733",
+  "entry": "4a303c8fb79f97a2e68c199d31f92a5ab354e1d9ad1b9a8cb92bc27337fe4592",
+  "out": {
+    "/city2d-rebuild-session.js": {
+      "base": "b59c0817615b71bb31fc6720c5a2174de9125b9f97ad4dce3c0788c4ef0976fe",
+      "candidate": "469a757d918df5a4bc711f6b4ac1edfca9a2a2d99fa64be4c6967fe69fa15339",
+      "reverse": "b59c0817615b71bb31fc6720c5a2174de9125b9f97ad4dce3c0788c4ef0976fe",
+      "anchors": 4
+    },
+    "/city2d-rebuild-link-game.js": {
+      "base": "502d25716cd621a9dd02b2175a8f9e28095a8795aee272f6178a06d149b5d5be",
+      "candidate": "db5f8fe12ee421638cc459f1cac7ed52a65240eb03a333a45cff06377ee1220a",
+      "reverse": "502d25716cd621a9dd02b2175a8f9e28095a8795aee272f6178a06d149b5d5be",
+      "anchors": 3
+    },
+    "/city2d-rebuild-game.js": {
+      "base": "be86ffa6e3720b2fb5a64f6f80eec335086a08b6e59c817d2fea1e590b8bdb17",
+      "candidate": "b133d5150f719d8aea9291e405642669643747dddb86931ebf8e1b2f6a0854c0",
+      "reverse": "be86ffa6e3720b2fb5a64f6f80eec335086a08b6e59c817d2fea1e590b8bdb17",
+      "anchors": 2
+    },
+    "/city2d.js": {
+      "base": "c02291c3b8274755207e0be4bb54dabed5d9f1fb3e940838c8504099d135d0a9",
+      "candidate": "7be5d94a23cf81ec870785c094bc2794450187113c390aaca26154aa2209ca42",
+      "reverse": "c02291c3b8274755207e0be4bb54dabed5d9f1fb3e940838c8504099d135d0a9",
+      "anchors": 1
+    }
+  },
+  "patches": {
+    "/city2d-rebuild-session.js": [
+      [
+        "let queuedMotionDistance=0,inFlightMotionDistance=0;",
+        "let queuedMotionDistance=0,inFlightMotionDistance=0,linkWriteUnknown=false;"
+      ],
+      [
+        "transfers.link=confirmed;onChange('scene');return confirmed;",
+        "transfers.link=confirmed;linkWriteUnknown=false;onChange('scene');return confirmed;"
+      ],
+      [
+        "  async function travel(mode,fields=null){\n    if(!Object.hasOwn(transfers,mode)||!transfers[mode]||locked||fault||\n       riding()&&riding()!==mode||floor||metro.pose())return null;\n    locked=true;\n    const last=transfers[mode];\n    try{\n      if(!await flush())return null;\n      const request=fields?{...fields,seq:last.seq}:null;\n      if(mode==='link'&&fields?.id==='ack'&&last.pose?.stage==='outside'&&!last.model?.visit?.legacy){\n        // One original write. Both the normal reply and a lost reply must\n        // bind the same completed street foot before releasing journey UI.\n        let response=null;\n        try{response=await exchange(mode,request)}catch(e){\n          if(e?.status===401||e?.status===403||e?.status&&e.status<500&&e.status!==409)throw e;\n        }\n        if(response){\n          expectRevision(response.pin,pin);\n          if(!response.ok&&response.reason!=='stale-visit')return response;\n          if(response.ok&&(!response.settled||response.seq!==last.seq+1))\n            throw Error('unconfirmed link acknowledgement');\n        }\n        const before=saved,owner=linkLandingRead();\n        try{\n          const snapshot=await readLinkLandingReceipt(before,last,owner.read,verified);\n          await restore(snapshot);\n          return acceptLinkLanding(snapshot,last,response);\n        }catch(e){\n          // Only the original acknowledgement was sent; after an actual\n          // read/transport outage retain its exact old owner and endpoint\n          // for an explicit read-only retry. No new ACK, fare or trip.\n          if(owner.transient(e))linkLandingFault={before,last,response};\n          throw e;\n        }\n      }\n      if(mode==='air'&&fields?.id==='ack'&&civilianAirExit(last)){\n        let response=null;\n        try{response=await exchange(mode,request)}catch(e){\n          if(e?.status===401||e?.status===403||e?.status&&e.status<500&&e.status!==409)throw e;\n        }\n        if(response){\n          expectRevision(response.pin,pin);\n          if(!response.ok&&response.reason!=='out-of-date')return response;\n          if(response.ok&&(!response.settled||response.seq!==last.seq+1))\n            throw Error('unconfirmed air acknowledgement');\n        }\n        const before=saved,owner=linkLandingRead();\n        try{\n          const snapshot=await readAirPassengerLanding(before,last,owner.read,verified);\n          await restore(snapshot);\n          return acceptAirLanding(snapshot,response);\n        }catch(e){\n          // One original civilian ACK; read-only recheck requires the\n          // same actual airport endpoint and both original CAS receipts.\n          if(owner.transient(e))airLandingFault={before,last,response};\n          throw e;\n        }\n      }\n      const response=await exchange(mode,request);\n      expectRevision(response.pin,pin);\n      if(!Number.isSafeInteger(response.seq)||response.seq<last.seq||\n          response.ok&&response.nowMs<last.nowMs)throw Error('invalid journey');\n      if(!response.ok)return response;\n      if(response.settled||inTransit(last)&&!inTransit(response)){\n        const snapshot=await exchange('pose');\n        const p=verified(snapshot);\n        if(!snapshot.ok||!snapshot.journey?.ok||snapshot.journey.pose||p.scene!=='street'||\n           snapshot[mode]?.seq!==response.seq||inTransit(snapshot.air)||inTransit(snapshot.link))\n          throw Error('unconfirmed arrival');\n        await restore(snapshot);\n        transfers.air=snapshot.air;transfers.link=snapshot.link;\n        guide=snapshot.guide??null;\n        transfers[mode]=response;\n        onChange('scene');\n      }else transfers[mode]=response;\n      return response;\n    }catch{\n      // A lookup never requests a move. A failed write must not let a\n      // pedestrian walk away until the committed pose is re-read.\n      if(fields&&!['inspect','plan','nearby','railPlan'].includes(fields.id))transfers[mode]={...last,held:true};\n      if(fields?.id==='ack'&&(mode==='link'&&last.pose?.stage==='outside'&&!last.model?.visit?.legacy||\n         mode==='air'&&civilianAirExit(last)))\n        fault=airLandingFault?'航空出站位置暂未读到。原行程已保留，可以重新核对。':linkLandingFault?'交通下车位置暂未读到。原行程已保留，可以重新核对。':'尚未确认交通出站位置。请重新连接核对，原行程已保留。';\n      return null;\n    }finally{locked=false}\n  }\n",
+        "  async function travel(mode,fields=null){\n    if(!Object.hasOwn(transfers,mode)||!transfers[mode]||locked||fault||\n       riding()&&riding()!==mode||floor||metro.pose()||\n       mode==='link'&&linkWriteUnknown&&fields)return null;\n    locked=true;\n    const last=transfers[mode];\n    try{\n      if(!await flush())return null;\n      const request=fields?{...fields,seq:last.seq}:null;\n      if(mode==='link'&&fields?.id==='ack'&&last.pose?.stage==='outside'&&!last.model?.visit?.legacy){\n        // One original write. Both the normal reply and a lost reply must\n        // bind the same completed street foot before releasing journey UI.\n        let response=null;\n        try{response=await exchange(mode,request)}catch(e){\n          if(e?.status===401||e?.status===403||e?.status&&e.status<500&&e.status!==409)throw e;\n        }\n        if(response){\n          expectRevision(response.pin,pin);\n          if(!response.ok&&response.reason!=='stale-visit')return response;\n          if(response.ok&&(!response.settled||response.seq!==last.seq+1))\n            throw Error('unconfirmed link acknowledgement');\n        }\n        const before=saved,owner=linkLandingRead();\n        try{\n          const snapshot=await readLinkLandingReceipt(before,last,owner.read,verified);\n          await restore(snapshot);\n          return acceptLinkLanding(snapshot,last,response);\n        }catch(e){\n          // Only the original acknowledgement was sent; after an actual\n          // read/transport outage retain its exact old owner and endpoint\n          // for an explicit read-only retry. No new ACK, fare or trip.\n          if(owner.transient(e))linkLandingFault={before,last,response};\n          throw e;\n        }\n      }\n      if(mode==='air'&&fields?.id==='ack'&&civilianAirExit(last)){\n        let response=null;\n        try{response=await exchange(mode,request)}catch(e){\n          if(e?.status===401||e?.status===403||e?.status&&e.status<500&&e.status!==409)throw e;\n        }\n        if(response){\n          expectRevision(response.pin,pin);\n          if(!response.ok&&response.reason!=='out-of-date')return response;\n          if(response.ok&&(!response.settled||response.seq!==last.seq+1))\n            throw Error('unconfirmed air acknowledgement');\n        }\n        const before=saved,owner=linkLandingRead();\n        try{\n          const snapshot=await readAirPassengerLanding(before,last,owner.read,verified);\n          await restore(snapshot);\n          return acceptAirLanding(snapshot,response);\n        }catch(e){\n          // One original civilian ACK; read-only recheck requires the\n          // same actual airport endpoint and both original CAS receipts.\n          if(owner.transient(e))airLandingFault={before,last,response};\n          throw e;\n        }\n      }\n      const response=await exchange(mode,request);\n      expectRevision(response.pin,pin);\n      if(!Number.isSafeInteger(response.seq)||response.seq<last.seq||\n          response.ok&&response.nowMs<last.nowMs)throw Error('invalid journey');\n      if(!response.ok)return response;\n      if(mode==='link'&&!request&&linkWriteUnknown&&!last.pose){\n        // An unknown initial wait has no confirmed visit yet. The link\n        // mirror alone cannot prove which role owns the old street foot.\n        // Resolve only the current authenticated combined snapshot; a\n        // different ground sequence/scene or scope stays held.\n        if(response.held)return response;\n        const snapshot=await exchange('pose'),p=verified(snapshot),link=snapshot.link;\n        if(!snapshot.ok||!snapshot.journey?.ok||snapshot.journey.pose||\n           snapshot.parkArrivalPending===true||inTransit(snapshot.air)||\n           p.scene!=='street'||p.seq!==saved.seq||!same(p.point,saved.point)||\n           !link?.ok||link.held&&!link.pose||link.seq!==response.seq||link.nowMs<last.nowMs||\n           !!link.pose!==!!response.pose)throw Error('unconfirmed waiting position');\n        expectRevision(link.pin,pin);\n        transfers.link=link;guide=snapshot.guide??null;linkWriteUnknown=false;\n        return link\n      }\n      if(response.settled||inTransit(last)&&!inTransit(response)){\n        const snapshot=await exchange('pose');\n        const p=verified(snapshot);\n        if(!snapshot.ok||!snapshot.journey?.ok||snapshot.journey.pose||p.scene!=='street'||\n           snapshot[mode]?.seq!==response.seq||inTransit(snapshot.air)||inTransit(snapshot.link))\n          throw Error('unconfirmed arrival');\n        await restore(snapshot);\n        transfers.air=snapshot.air;transfers.link=snapshot.link;\n        guide=snapshot.guide??null;\n        transfers[mode]=response;\n        onChange('scene');\n      }else transfers[mode]=response;\n      if(mode==='link'&&!request&&!response.held)linkWriteUnknown=false;\n      return response;\n    }catch{\n      // A lookup never requests a move. A failed write must not let a\n      // pedestrian walk away until the committed pose is re-read.\n      if(fields&&!['inspect','plan','nearby','railPlan'].includes(fields.id)){\n        transfers[mode]={...last,held:true};if(mode==='link')linkWriteUnknown=true;\n      }\n      if(fields?.id==='ack'&&(mode==='link'&&last.pose?.stage==='outside'&&!last.model?.visit?.legacy||\n         mode==='air'&&civilianAirExit(last)))\n        fault=airLandingFault?'航空出站位置暂未读到。原行程已保留，可以重新核对。':linkLandingFault?'交通下车位置暂未读到。原行程已保留，可以重新核对。':'尚未确认交通出站位置。请重新连接核对，原行程已保留。';\n      return null;\n    }finally{locked=false}\n  }\n"
+      ],
+      [
+        "travel,journey:kind=>transfers[kind],",
+        "travel,linkRecoveryPending:()=>linkWriteUnknown,journey:kind=>transfers[kind],"
+      ]
+    ],
+    "/city2d-rebuild-link-game.js": [
+      [
+        "if(!r||!r.ok||stopped)return;",
+        "if(!r||!r.ok||session.linkRecoveryPending?.()||stopped)return;"
+      ],
+      [
+        "  function received(){\n    if(stopped)return;\n    const r=read();\n    if(r?.ok&&(r.pose||journey&&r.seq>journey.seq||journey?.model.visit.legacy?.phase==='resume'))accept(r);\n    else if(r?.held&&!journey&&!page){held=true;page='hold';note('未能核对上次行程，请重新同步。')}\n    else if(r?.ok&&!r.pose&&!journey)resumeStore.clear();\n  }\n",
+        "  function received(){\n    if(stopped)return;\n    const r=read();\n    if(session.linkRecoveryPending?.()||r?.held&&(!r?.ok||!r.pose)){\n      if(!held){held=true;disarm();if(!journey)page='hold';note('未能核对上次行程，请重新同步。')}\n      return\n    }\n    if(r?.ok&&(r.pose||journey&&r.seq>journey.seq||journey?.model.visit.legacy?.phase==='resume'))accept(r);\n    else if(r?.ok&&!r.pose&&!journey)resumeStore.clear();\n  }\n"
+      ],
+      [
+        "      if(!r?.ok){failed(r?.notice);return null}\n      if(held&&!r.pose&&!r.held&&!journey){\n        held=false;closeView();\n        return r;\n      }\n",
+        "      if(session.linkRecoveryPending?.()||r?.held&&(!r?.ok||!r.pose)||value==null&&read()?.held){\n        // A null response may fall back to our old local mirror, whose\n        // ok flag still describes an earlier visit. Held never confirms it.\n        held=true;disarm();if(!journey)page='hold';\n        failed(r?.notice||'候车或交通操作尚未核实，请重新同步。');return null;\n      }\n      if(!r?.ok){failed(r?.notice);return null}\n      if(held&&!r.pose&&!journey){\n        held=false;closeView();context.tell('已核实原街面位置，未有在途行程。');\n        return r;\n      }\n"
+      ]
+    ],
+    "/city2d-rebuild-game.js": [
+      [
+        "import {createLinkGame} from './city2d-rebuild-link-game.js?v=w63owner3-nation296';",
+        "import {createLinkGame} from './city2d-rebuild-link-game.js?v=w63owner3-nation296-link-wait-owner-recovery-v1';"
+      ],
+      [
+        "./city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1",
+        "./city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1"
+      ]
+    ],
+    "/city2d.js": [
+      [
+        "./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1",
+        "./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-link-wait-owner-recovery-v1"
+      ]
+    ]
+  },
+  "note": "Only local uncertainty marker for original permitted public transit write and read-only recheck; current legitimate combined owner held with real pose stays valid, no new schema, formal ticket, fee, asset, role, or production data changes."
+}

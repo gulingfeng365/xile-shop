@@ -1,0 +1,99 @@
+{
+  "version": "R1024",
+  "assets": [
+    {
+      "asset": "/city2d.js",
+      "old": "7c1cb6e82a4a44c5aca1443d4237e30630c64b0ef0ef47689abcd581aaf36b62",
+      "edits": [
+        [
+          "function sameCrossingScene(a,b,elapsed=0){",
+          "// A confirmed forward authority catch-up can exhaust the ordinary\n// anonymous car's 30s *visual* cache despite a short real painted frame.\n// This proof is not an elapsed-world or transport clock adjustment.\nfunction npcCarVisualCarry(prior,current,cam,x,y,w,h,tileAt,stolen,hijacked,paused){\n if(!prior||!current||typeof paused!=='boolean'||!Array.isArray(prior.bodies)||\n    ![prior.clock,current.clock,prior.at,current.at].every(Number.isFinite)||\n    current.at<prior.at||current.at-prior.at>250||current.clock-prior.clock<=30000||\n    !sameCrossingScene(prior,current,current.at-prior.at))return null;\n const routes=new Set(prior.bodies.filter(({body,tile})=>!stolen?.has(body.route)&&hijacked!==body.route&&\n  visibleNpcRoadBody(body,cam,x,y,w,h)&&tileAt(body.x,body.y)===tile).map(q=>q.body.route));\n return routes.size?{routes,fromClock:prior.clock,toClock:current.clock,advance:paused?0:current.at-prior.at}:null\n}\nfunction sameCrossingScene(a,b,elapsed=0){"
+        ],
+        [
+          "  const nextNpcBodies=[];",
+          "  const carVisualCarry=npcCarVisualCarry(priorNpcTrafficFrame,npcRoadScene,cam,x,y,w,h,(u,v)=>world.at(u,v),stolenNpcCars,hijackedCar?.route,society?.roadClockPaused());\n  const nextNpcBodies=[];"
+        ],
+        [
+          "occupied:occupiedCars,stolen:stolenNpcCars,continuityScope:world",
+          "occupied:occupiedCars,stolen:stolenNpcCars,continuityScope:world,carVisualCarry"
+        ],
+        [
+          "city2d-npc-street-mobility.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-legacy-street-density-v1-signed-bay-v1",
+          "city2d-npc-street-mobility.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-legacy-street-density-v1-signed-bay-v1-visible-clock-carry-v1"
+        ]
+      ],
+      "new": "ab1561a1591d44b4eb92493dd7342f32ee1fc952583c4719c38fdeb517efa279",
+      "reverse": "7c1cb6e82a4a44c5aca1443d4237e30630c64b0ef0ef47689abcd581aaf36b62",
+      "counts": [
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "asset": "/city2d-npc-street-mobility.js",
+      "old": "8a76a58b23fb036b5e91d23d384909f13172a65c36f4e869c6f66960a4febac1",
+      "edits": [
+        [
+          "function legacyCarMemory(tile,scope,id,geometry,ms){",
+          "function legacyCarMemory(tile,scope,id,geometry,ms,carry){"
+        ],
+        [
+          " const prior=raw&&raw.geometry===geometry&&ms>=raw.at&&ms-raw.at<=30000?raw:null;\n return {prior,save(state){",
+          " // Only the host's immediately prior actual painted same-scene road\n // hull can bridge a forward source catch-up. Exact prior and current\n // source anchors plus unchanged topology are required. Never use a stale\n // old visual cache for a cold entry, hidden scene or clock rollback.\n const carried=!!(national&&raw&&carry?.routes instanceof Set&&carry.routes.has(id)&&\n  Number.isFinite(carry.advance)&&carry.advance>=0&&carry.advance<=250&&raw.at===carry.fromClock&&\n  ms===carry.toClock&&ms-raw.at>30000);\n const prior=raw&&raw.geometry===geometry&&ms>=raw.at&&(ms-raw.at<=30000||carried)?raw:null;\n return {prior,carriedMs:prior&&carried?carry.advance:null,save(state){"
+        ],
+        [
+          "stolen=[],continuityScope=null",
+          "stolen=[],continuityScope=null,carVisualCarry=null"
+        ],
+        [
+          "const memory=legacyCarMemory(tile,continuityScope,id,geometry,ms);",
+          "const memory=legacyCarMemory(tile,continuityScope,id,geometry,ms,carVisualCarry);"
+        ],
+        [
+          "const dt=previous?Math.min(500,ms-previous.at):0;",
+          "const dt=previous?memory.carriedMs??Math.min(500,ms-previous.at):0;"
+        ]
+      ],
+      "new": "b598cb7b24565e84342064be9d373db847041c9f762df211d523c62b02e44f3a",
+      "reverse": "8a76a58b23fb036b5e91d23d384909f13172a65c36f4e869c6f66960a4febac1",
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    }
+  ],
+  "seen": [
+    {
+      "asset": "/city2d.js",
+      "old": "7c1cb6e82a4a44c5aca1443d4237e30630c64b0ef0ef47689abcd581aaf36b62"
+    },
+    {
+      "asset": "/city2d-npc-street-mobility.js",
+      "old": "8a76a58b23fb036b5e91d23d384909f13172a65c36f4e869c6f66960a4febac1"
+    },
+    {
+      "asset": "/city2d.js",
+      "old": "aa0b74bf6aefcf8cc01e4f63e2f46b85d7a64367f111d96b5d36d0d8a93d408c"
+    },
+    {
+      "asset": "/city2d-npc-street-mobility.js",
+      "old": "48a0a5c0fcba87e0cb2c3418903f501844655520cdeda18c01ad81da712812b6"
+    }
+  ],
+  "sourceParent": "55f6024b7fd19e18f91ccbf9431f100a790b772b",
+  "signedGeometry": "8dde41e2dd3cb43bc5b4f79b6e83b59d868c0d6494909b0e780b9553920b70a4",
+  "oldInstantJump": [
+    121.5,
+    104.17558494851718
+  ],
+  "newInstantJump": [
+    0,
+    0
+  ],
+  "movingDistanceAfterJump": 39.01326087526101
+}

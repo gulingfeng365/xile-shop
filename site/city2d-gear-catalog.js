@@ -85,7 +85,7 @@ export const firearms=Object.freeze({
  m79:firearm('m79','M79','重型装备','launcher',{ammo:AMMO_40MM,range:200,delay:1.25,impact:22,flash:'launcher',explosive:true,recoil:.27,cost:1900,parts:7})
 });
 
-const ammoPack=(id,name,cost=40)=>({id,name,category:'弹药',kind:'ammo',ammo:name,pack:90,cost});
+const ammoPack=(id,name,cost=40,pack=90)=>({id,name,category:'弹药',kind:'ammo',ammo:name,pack,cost});
 export const ammunition=Object.freeze({
  'ammo-762x39':ammoPack('ammo-762x39',AMMO_762x39,48),
  'ammo-556x45':ammoPack('ammo-556x45',AMMO_556x45,46),
@@ -97,10 +97,10 @@ export const ammunition=Object.freeze({
  'ammo-338':ammoPack('ammo-338',AMMO_338,72),
  'ammo-762x51':ammoPack('ammo-762x51',AMMO_762x51,64),
  'ammo-45air':ammoPack('ammo-45air',AMMO_PELLET,16),
- 'ammo-40mm':ammoPack('ammo-40mm',AMMO_40MM,120),
- 'ammo-rpg':ammoPack('ammo-rpg',AMMO_RPG,180),
- 'ammo-125mm':ammoPack('ammo-125mm',AMMO_125MM,260),
- 'ammo-120mm':ammoPack('ammo-120mm',AMMO_120MM,250)
+ 'ammo-40mm':ammoPack('ammo-40mm',AMMO_40MM,120,6),
+ 'ammo-rpg':ammoPack('ammo-rpg',AMMO_RPG,180,3),
+ 'ammo-125mm':ammoPack('ammo-125mm',AMMO_125MM,260,5),
+ 'ammo-120mm':ammoPack('ammo-120mm',AMMO_120MM,250,5)
 });
 
 export const throwables=Object.freeze({
@@ -245,6 +245,7 @@ export function isArmoredVehicle(id){
 }
 export function catalogOwnershipLabel(spec,armory,actor){
  if(!spec)return '';
+ if(spec.kind==='ammo')return reserveAmmo(armory,spec.ammo)>0?' · 有库存':' · 无库存';
  if(spec.kind==='immunity'){
   if(armory?.gear?.worn?.immunity===spec.id)return ' · 已装备';
   if(Number(armory?.gear?.owned?.[spec.id]||0)>0)return ' · 已拥有';
@@ -264,6 +265,5 @@ export function catalogOwnershipLabel(spec,armory,actor){
  }
  if(armory?.selected===spec.id)return ' · 已装备';
  if(armory?.items?.[spec.id]||Number(armory?.gear?.owned?.[spec.id]||0)>0)return ' · 已拥有';
- if(spec.kind==='ammo'&&Number(armory?.ammoByType?.[spec.ammo]||0)>0)return ' · 已拥有';
  return '';
 }

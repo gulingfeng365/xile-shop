@@ -1,0 +1,20 @@
+{
+  "checks": 100,
+  "oldDenial": 403,
+  "narrowBoardAllowed": true,
+  "expiredNewBoardRejected": true,
+  "existingTicketAfterExpiry": true,
+  "allNineOriginalSegments": 9,
+  "final": "潮田北站",
+  "scopeAndRouteMismatchDenied": true,
+  "manufacturingUnchanged": true,
+  "ordinaryHostUnchanged": true,
+  "balance": 100,
+  "escrow": 12,
+  "allGateCallsReadOnly": true,
+  "nativeActualGateSource": true,
+  "originalThroughHelperExact": true,
+  "syntheticFixtureOnly": true,
+  "productionWrites": 0,
+  "sourceReference": "076b0855bb51bbc92a960623f588808ffc6de6f0"
+}

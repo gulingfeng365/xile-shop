@@ -1,0 +1,35 @@
+{
+  "member": "world63-map296-runtime.mjs",
+  "purpose": "Emergency forward-only containment: retain all confirmed old location provenance+same points, cold read, and original compatible movement/rights. Disallow newly encountered mismatched administrative index without already persisted sourceLocation; keeps existing historical migrations and source metadata; never use naked rollback. Emergency only; do not deploy as an ordinary location change.",
+  "edits": [
+    [
+      "l0(__pose.pin,u);o0.set(__scope,{old:__old,position:__pose.point,sourceLocation:__retainedLocation(__pose,__old.sourceLocation)});continue",
+      "l0(__pose.pin,u);f0(!!__old.sourceLocation,\"unavailable-street\");o0.set(__scope,{old:__old,position:__pose.point,sourceLocation:__retainedLocation(__pose,__old.sourceLocation)});continue"
+    ],
+    [
+      "if(!m&&!Y.air?.trip&&!Y.link?.trip&&(__location||t.districtAt(...I)!==H.district)){__location??={pin:H.pin,district:H.district,point:I};M=true}",
+      "if(!m&&!Y.air?.trip&&!Y.link?.trip&&(__location||t.districtAt(...I)!==H.district)){g4(!!__location);M=true}"
+    ]
+  ],
+  "standalone": {
+    "before": "497a88f81009b591d7cf0f80a50df6d0ec0c93083bb587f56da625444bd21093",
+    "after": "75b1ae5c6c7db70af468a46dcc4210dd964aac5780263297df94e836cdb55766",
+    "reverse": "497a88f81009b591d7cf0f80a50df6d0ec0c93083bb587f56da625444bd21093"
+  },
+  "compositionWith2074": {
+    "before": "1d3ca3d4a7f13deda1d8ee7d03f225e0d9dc6ddac31ef412119b4aba33540bf3",
+    "after": "e8fd65619515b4cfbfe65a666d65340b1d456926c07f576513eacac128615d7f",
+    "reverse": "1d3ca3d4a7f13deda1d8ee7d03f225e0d9dc6ddac31ef412119b4aba33540bf3"
+  },
+  "signedMapManifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+  "evidence": {
+    "source": "Independent review of #2088; test-only R1098 compositional raw runtimes reproduced with known exact hashes; no production writes or deployment.",
+    "isolated": "Actual signed alternate YD-BC-01-D05, two administrative index perturbations, historical coordinate [13568256,5423228], raw pre-2088 reader 503, forward-compatible cold owner 200 with byte-identical historical rows, original parent read 200; new mismatch first migration refuses 503 and parent unchanged; same-index genuine new child 200; staged rollback preserves accepted source and refuses new unverified source. 4/4.",
+    "packedDependenciesTested": {
+      "registeredParkBefore": "37758f23bf707ce528e5895c035f8cfd1bf34a261ac331cb23a6b59ff6f031fc",
+      "registeredParkLatest": "b13e5fa3d9ac35e20483652822196ea6dae6d233fd04e22515b2bbb2464a2640",
+      "vehicleWater": "34c1f055b2a40fce55c7ef2936a298aa1d7cbc55750574f08d9be5b29cb94fcc"
+    },
+    "formalBrowser": "not used; no authenticated production session"
+  }
+}

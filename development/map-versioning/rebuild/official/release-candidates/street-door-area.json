@@ -1,0 +1,24 @@
+{
+  "baseline": "6b2c086d184fffbb6dd86c312e59c83e20772f7e",
+  "scope": "Show footprint, storey count and total floor area from verified resident lots in the original street directory only. No geometry, private unit, entitlement, collision or route change.",
+  "version": "2e6786d6-84a4-4ee8-9d5d-20ddbee97a47",
+  "deployment": "f64ea8a9-a5a7-4a83-8997-2960c8552859",
+  "baseTree": "1828705665b29deaef743bfff975137eaa10a589a2a9523539544810ccf1f3f8",
+  "oldEntry": "508bac465c0b4d662f0c6f207c799b0fdd9077bb3187a13c3e958b9b7501ab30",
+  "entrySha256": "1679224aa3e348e6ef498789f29854b51618fb0e2d304cdeda98a6b4692844f2",
+  "releaseDigest": "7202c08fa7c64c1747fdc1a66c790069a1ec72c1c4ae02bc5896e314813e3c5b",
+  "modules": 71,
+  "tree": "209203ec4a84ecdac34fc4aa49d80789e51a0c8f6c4ccdbd4ac1180b49ff02d3",
+  "retained": "19e07f6f33ddfe4daedae369fd8373063cfcfc10d9c3dd9ac79c9ed68e493f5d",
+  "runtime": "518425aa4af2d538722304db3030c7f108567b7a1ace27e8bda7449222f7af63",
+  "bindings": "735b85bb2123df49527b3b7016129da240dd0b4a86fea582081a30dd8e05f58b",
+  "configuration": "46f0790a38ca91b223574453c46eaf2f489f748a30f5c11771b2a0484059df68",
+  "assets": 177,
+  "rollback": "2e6786d6-84a4-4ee8-9d5d-20ddbee97a47",
+  "updated": {
+    "/city2d-rebuild-access.js": {
+      "before": "21c14bd177474fdb7d83f653a9c2ff1c37d75d494cc8b668cdc79c02416cc654",
+      "after": "9eaed12b0f30f50bddaebb6e3580ede0a9f7f8e5f1fb502748e029e2479270c9"
+    }
+  }
+}

@@ -1,11 +1,11 @@
 // Live Shield + HP combat wiring. Uses the PR #45 hit-location resolver,
 // floors HP at 1, and never writes death, inheritance or character deletion.
-import {sceneCondition,sceneVitals} from './player-scene-condition.mjs';
+import {sceneCondition,sceneVitals,readWorld63LocationArmor} from './player-scene-condition.mjs';
 import {resolveWorld63Damage,world63FistShieldDamage} from './world63-damage-rules.mjs';
 import {catalogItem,weaponClassOf,armorTiers,defense,support,ammoTypeOf,reserveAmmo,addAmmoReserve,spendAmmoReserve,AMMO_BULLET} from '../../site/city2d-gear-catalog.js';
 import {seconds} from '../../site/city2d-armory.js';
 import {magazineSize,resolveThrowLanding} from '../../site/city2d-combat-controls.js';
-import {grantCombatVehicle,sanitizeHandheldVehicles} from '../../site/city2d-combat-vehicles.js';
+import {grantCombatVehicle,mountedCannonState,sanitizeHandheldVehicles} from '../../site/city2d-combat-vehicles.js';
 import {combatRecoverWorldMs,npcCombatRecoverMs,npcTakesActualCombatDamage,world63NpcCombatPolicy} from './world63-life-policy.mjs';
 
 const locations=new Set(['head','torso','chest','body','thigh','leg','legs','arm','arms','hand']);
@@ -117,11 +117,29 @@ export function markWorld63CombatInjury(actor,now,policy=world63NpcCombatPolicy)
  return actor;
 }
 
+// Old temporary recovery records may carry either the explicit recovery
+// deadline or the existing knockdown deadline. These are the same clock
+// contract for every retained character, not new evidence of injury.
+function temporaryRecoveryDue(actor,now,policy){
+ if(!Number.isSafeInteger(now)||now<0)return null;
+ const injury=actor.combatInjuredAt;
+ if(injury!=null&&(!Number.isSafeInteger(injury)||injury<0))return null;
+ const due=actor.combatRecoverAt??actor.combatKnockdown?.until??
+  (injury!=null?injury+npcCombatRecoverMs(policy):null);
+ // A lone zero deadline may be a legacy sentinel, not proof of an injury.
+ if(!Number.isSafeInteger(due)||due<0||due===0&&injury==null&&actor.combatKnockdown?.until!==0||
+  injury!=null&&due<injury||now<due)return null;
+ return due;
+}
+function hasTemporaryRecovery(actor){
+ return actor?.combatKnockdown!=null||actor?.combatInjuredAt!=null||
+  actor?.combatRecoverAt!=null&&actor.combatRecoverAt!==0;
+}
+
 export function recoverWorld63Combatant(actor,now,policy=world63NpcCombatPolicy){
  if(!actor||typeof actor!=='object'||unavailable(actor))return {applied:false,actor};
- const due=actor.combatRecoverAt??actor.combatKnockdown?.until??
-  (Number.isSafeInteger(actor.combatInjuredAt)?actor.combatInjuredAt+npcCombatRecoverMs(policy):null);
- if(!Number.isSafeInteger(now)||!Number.isSafeInteger(due)||now<due)return {applied:false,actor};
+ const due=temporaryRecoveryDue(actor,now,policy);
+ if(due===null)return {applied:false,actor};
  const {naturalMax}=sceneVitals({...actor,health:100});
  const vitals={...actor.vitals,natural:naturalMax};
  if(vitals.armor)vitals.armor=restoreArmorBag(vitals.armor);
@@ -153,8 +171,8 @@ export function markWorld63NpcCombatInjury(npc,now,policy=world63NpcCombatPolicy
 
 export function recoverWorld63NpcCombatant(npc,now,policy=world63NpcCombatPolicy){
  if(!npc||typeof npc!=='object'||unavailable(npc))return {applied:false,actor:npc};
- const due=npc.combatRecoverAt??(Number.isSafeInteger(npc.combatInjuredAt)?npc.combatInjuredAt+npcCombatRecoverMs(policy):null);
- if(!Number.isSafeInteger(now)||!Number.isSafeInteger(due)||now<due)return {applied:false,actor:npc};
+ const due=temporaryRecoveryDue(npc,now,policy);
+ if(due===null)return {applied:false,actor:npc};
  const {naturalMax}=sceneVitals({...npc,health:100});
  const vitals={...npc.vitals,natural:naturalMax};
  if(vitals.armor)vitals.armor=restoreArmorBag(vitals.armor);
@@ -175,11 +193,11 @@ export function recoverWorld63NpcCombatant(npc,now,policy=world63NpcCombatPolicy
 }
 
 export function progressWorld63CombatRescue(state,policy=world63NpcCombatPolicy){
- if(!state||typeof state!=='object')return false;
+ if(!state||typeof state!=='object'||!Number.isSafeInteger(state.now)||state.now<0)return false;
  let changed=false;
- const now=state.now??0;
+ const now=state.now;
  for(const person of Object.values(state.people??{})){
-  if(!person?.combatKnockdown&&!person?.combatRecoverAt&&!person?.combatInjuredAt)continue;
+  if(!hasTemporaryRecovery(person))continue;
   const recovered=recoverWorld63Combatant(person,now,policy);
   if(!recovered.applied)continue;
   Object.assign(person,recovered.actor);
@@ -191,7 +209,7 @@ export function progressWorld63CombatRescue(state,policy=world63NpcCombatPolicy)
  }
  for(const person of Object.values(state.people??{})){
   for(const unit of person?.armory?.case?.units||[]){
-   if(!unit?.combatRecoverAt&&!unit?.combatInjuredAt&&!unit?.combatKnockdown)continue;
+   if(!hasTemporaryRecovery(unit))continue;
    const recovered=recoverWorld63NpcCombatant(unit,now,policy);
    if(!recovered.applied)continue;
    Object.assign(unit,recovered.actor);
@@ -202,10 +220,11 @@ export function progressWorld63CombatRescue(state,policy=world63NpcCombatPolicy)
   }
  }
  for(const npc of state.npcs??[]){
-  if(!npc?.combatRecoverAt&&!npc?.combatInjuredAt&&!npc?.combatKnockdown)continue;
+  if(!hasTemporaryRecovery(npc))continue;
   const recovered=recoverWorld63NpcCombatant(npc,now,policy);
   if(!recovered.applied)continue;
-  const id=npc.cid??npc.id;
+  // The reducer already retains existing identity fields. Recovery must
+  // not derive a new formal CID or ID from a different legacy field.
   Object.assign(npc,recovered.actor);
   delete npc.combatKnockdown;
   delete npc.combatInjuredAt;
@@ -214,11 +233,10 @@ export function progressWorld63CombatRescue(state,policy=world63NpcCombatPolicy)
   delete npc.incident;
   delete npc.deceased;
   delete npc.lifeStatus;
-  if(id!=null){npc.cid??=id;npc.id??=id}
   changed=true;
  }
  for(const [id,npc] of Object.entries(state.streetCombat??{})){
-  if(!npc?.combatRecoverAt&&!npc?.combatInjuredAt&&!npc?.combatKnockdown)continue;
+  if(!hasTemporaryRecovery(npc))continue;
   const recovered=recoverWorld63NpcCombatant(npc,now,policy);
   if(!recovered.applied)continue;
   state.streetCombat[id]={...recovered.actor,id};
@@ -257,13 +275,34 @@ function stashWorn(reserve,current,slot){
  return true;
 }
 
+// Preserve the original location reader's explicit-slot precedence. Only
+// a recognized, already active legacy item with compatible saved max may
+// move through the existing reserve. Raw legacy fields remain untouched.
+function legacyAwareArmorSlot(actor,vitals,slot){
+ if(slot==='shield')return {current:vitals.riotShield,legacyKey:null,maskLegacy:false};
+ const raw=actor.vitals?.protection,spec=world63ArmorSpec(raw?.key);
+ const scoped=readWorld63LocationArmor({vitals:{protection:raw}},slot);
+ const oldPiece=scoped.ok&&scoped.origin==='protection'?scoped.armor:null;
+ const recognized=spec?.slot===slot&&slot!=='shield';
+ const maskLegacy=!!oldPiece||recognized;
+ if(Object.hasOwn(vitals.armor,slot))return {current:vitals.armor[slot],legacyKey:recognized?spec.id:null,maskLegacy};
+ if(!recognized)return {current:undefined,legacyKey:null,maskLegacy};
+ const active=readWorld63LocationArmor(actor,slot);
+ if(!oldPiece||!active.ok||active.origin!=='protection'||active.armor!==oldPiece||oldPiece.max!==spec.max)
+  return {invalid:true,legacyKey:spec.id,maskLegacy};
+ return {current:oldPiece,legacyKey:spec.id,maskLegacy};
+}
+
 export function equipWorld63Armor(actor,itemId){
  const item=world63ArmorSpec(itemId);
  if(!actor||!item)return {ok:false,reason:'unknown-armor',actor};
  const vitals={...actor.vitals,armor:{...actor.vitals?.armor}};
  const reserve=reserveFrom(vitals);
  if(!reserve)return {ok:false,reason:'invalid-armor-reserve',actor};
- const current=item.slot==='shield'?vitals.riotShield:vitals.armor[item.slot];
+ const slotState=legacyAwareArmorSlot(actor,vitals,item.slot);
+ if(slotState.invalid||slotState.current?.key!==item.id&&slotState.legacyKey===item.id&&!Object.hasOwn(reserve,item.id))
+  return {ok:false,reason:'invalid-legacy-armor',actor};
+ const current=slotState.current;
  const durability=current?.key===item.id?current.durability:Object.hasOwn(reserve,item.id)?reserve[item.id]:item.max;
  if(!validDurability(durability)||(current?.key!==item.id&&!stashWorn(reserve,current,item.slot)))
   return {ok:false,reason:'invalid-armor-durability',actor};
@@ -281,13 +320,18 @@ export function unequipWorld63Armor(actor,itemId){
  const slot=item?.slot??(['head','torso','shield'].includes(itemId)?itemId:null);
  if(!slot)return {ok:false,reason:'unknown-armor',actor};
  const vitals={...actor.vitals,armor:{...actor.vitals?.armor}};
- const current=slot==='shield'?vitals.riotShield:vitals.armor[slot];
+ const slotState=legacyAwareArmorSlot(actor,vitals,slot);
+ if(slotState.invalid)return {ok:false,reason:'invalid-legacy-armor',actor};
+ const current=slotState.current;
  if(item&&current?.key&&current.key!==item.id)return {ok:false,reason:'not-worn',actor};
  if(!current)return {ok:true,actor,condition:sceneCondition(actor,0)};
  const reserve=reserveFrom(vitals);
  if(!reserve)return {ok:false,reason:'invalid-armor-reserve',actor};
  if(!stashWorn(reserve,current,slot))return {ok:false,reason:'invalid-armor-durability',actor};
  if(slot==='shield')delete vitals.riotShield;
+ // An explicitly empty slot suppresses the historical fallback. Retaining
+ // that old record must not make it spring back into the shield after stow.
+ else if(slotState.maskLegacy)vitals.armor[slot]=null;
  else delete vitals.armor[slot];
  persistReserve(vitals,reserve);
  const next={...actor,vitals};
@@ -317,21 +361,19 @@ export function grantCatalogLoadout(armory,itemId){
  armory.items??={};
  armory.ammoByType??={};
  if(item.kind==='ammo'){
-  addAmmoReserve(armory,item.ammo,item.pack||90);
-  armory.gear??={owned:{},worn:{}};
-  armory.gear.owned[item.id]=(armory.gear.owned[item.id]||0)+1;
+  if(!Number.isSafeInteger(reserveAmmo(armory,item.ammo)+item.pack))return {ok:false,reason:'capacity'};
+  // The typed round count is the stock. A permanent "owned pack" marker
+  // would survive consumption and make an empty inventory look full.
+  addAmmoReserve(armory,item.ammo,item.pack);
   return {ok:true,item};
  }
- if(item.kind==='vehicle'){
-  const granted=grantCombatVehicle(armory,item);
-  if(item.cannon&&item.ammo){
-   addAmmoReserve(armory,item.ammo,Math.max(0,90-reserveAmmo(armory,item.ammo)));
-  }
-  return granted;
- }
+ if(item.kind==='vehicle')return grantCombatVehicle(armory,item);
  if(item.kind==='firearm'||item.kind==='throwable'||item.kind==='melee'){
-  armory.items[item.id]={model:item.id,finish:0,trim:false,ammo:item.ammo,rounds:item.kind==='firearm'?magazineSize(item.id):1};
-  if(item.kind==='firearm'&&item.ammo){
+  const separate=item.kind==='firearm'&&item.explosive===true;
+  if(separate)reconcileLauncher(armory,item.id);
+  if(!separate||!armory.items[item.id])
+   armory.items[item.id]={model:item.id,finish:0,trim:false,ammo:item.ammo,rounds:item.kind==='firearm'?separate?0:magazineSize(item.id):1};
+  if(item.kind==='firearm'&&item.ammo&&!separate){
    addAmmoReserve(armory,item.ammo,Math.max(0,90-reserveAmmo(armory,item.ammo)));
   }
  }
@@ -348,11 +390,32 @@ export function oldSaveCompatible(actor){
  return view.health?.max===100&&view.shield?.max>=20&&(actor?.health===undefined||actor.health>=0);
 }
 
+// Some early catalog records used the five-round launcher default. Only an
+// exact, already-owned match can be split. Never turn a mismatch into stock.
+export function reconcileLauncher(armory,model){
+ const spec=catalogItem(model),item=armory?.items?.[model];
+ if(!item||item.model!==model||spec?.class!=='launcher')return;
+ if(item.rounds==null&&item.ammo==null){
+  item.rounds=0;item.ammo=spec.ammo;return;
+ }
+ const size=magazineSize(model);
+ if(item.ammo!==spec.ammo||!Number.isSafeInteger(item.rounds)||item.rounds<=size||item.rounds>5)return;
+ const surplus=item.rounds-size,stock=reserveAmmo(armory,spec.ammo);
+ if(stock<0||!Number.isSafeInteger(stock+surplus))return;
+ addAmmoReserve(armory,spec.ammo,surplus);
+ item.rounds=size;
+}
 export function reloadWorld63Magazine(armory,model){
- const item=armory?.items?.[model]||armory?.gear?.vehicles?.[model];
+ reconcileLauncher(armory,model);
+ const spec=catalogItem(model);
+ const item=spec?.kind==='vehicle'?mountedCannonState(armory,model)?.record:armory?.items?.[model];
  if(!item)return {ok:false,reason:'no-item'};
+ if(spec&&spec.kind!=='firearm'&&!spec.cannon||spec?.cannon&&!(item.durability>0))
+  return {ok:false,reason:'unavailable'};
  const ammoType=ammoTypeOf(model)||item.ammo||AMMO_BULLET;
  const size=magazineSize(model);
+ if(spec?.explosive&&(!Number.isSafeInteger(item.rounds)||item.rounds<0||item.rounds>size||
+    item.model!==model||item.ammo!==ammoType))return {ok:false,reason:'wrong-ammo'};
  const need=Math.max(0,size-(item.rounds??0));
  const reserve=reserveAmmo(armory,ammoType);
  if(need<=0)return {ok:true,loaded:0,item,ammo:reserve,ammoType};

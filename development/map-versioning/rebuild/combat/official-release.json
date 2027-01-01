@@ -1,0 +1,188 @@
+{
+  "format": "xl-map-official-receipt-v2",
+  "scope": "装备、独立弹药与可恢复战损",
+  "pr": 1651,
+  "source": "b80cba401c6c1bc713c3f0992be146d70e4b398f",
+  "at": "2026-12-29T18:05:29.137742Z",
+  "official": "99d6a7ce-08ee-422e-adbb-3fe7eecfa570",
+  "rollBack": "c9e0fb64-d15f-48d6-ba3d-c7f596ad5ae6",
+  "deployment": "5d33f465-4b13-428b-89ac-e63674c6db67",
+  "percentage": 100,
+  "coordinated": [
+    8194982254,
+    8195089381
+  ],
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "modules": 69,
+  "retainedTree": "f3060ae868a752abf8ce95edacf89a23532a8deeb6f2a06b39c80cdb147846a9",
+  "tree": "3b828727c641e5894cbda257d966d48e8e347c93926391abaa53c591f929be5e",
+  "total": 34633592,
+  "checks": {
+    "base": true,
+    "script": true,
+    "modules": true,
+    "full": true,
+    "runtime": true,
+    "release": true,
+    "handoff": true,
+    "wrapper": true,
+    "browser": true,
+    "top": true,
+    "bytes": true,
+    "active": true
+  },
+  "flags": {
+    "oldOrNew": true,
+    "top": true,
+    "version": true,
+    "commit": true,
+    "reviewed": true,
+    "runtime": true,
+    "allBindings": true,
+    "mapBinding": true,
+    "workerFirst": true,
+    "handlers": true,
+    "firstParty": true,
+    "schema": true,
+    "zeroSchedules": true
+  },
+  "bindings": 89,
+  "static": {
+    "count": 324,
+    "digest": "53ccf38ce78114246606ab53df68b9fee626a68908689fa2e1596994fc8786e8",
+    "issues": 0,
+    "totals": {
+      "scripts": 321,
+      "edges": 1011,
+      "dynamic": 27,
+      "strings": 0,
+      "absolutes": 1,
+      "unversioned": 0
+    }
+  },
+  "anonymous": {
+    "checks": 21,
+    "files": [
+      {
+        "file": "/city2d-armory-art.js",
+        "digest": "28dd25ef65ab459c310decdea36ae83bab74d9494b393512ea42088385f934e2",
+        "bytes": 13360
+      },
+      {
+        "file": "/city2d-armory-ui.js",
+        "digest": "85ffc0b40b137ce284f756f45a2b10d057c7524d3192834c0ea0dc14e43f5149",
+        "bytes": 53561
+      },
+      {
+        "file": "/city2d-combat-controls.js",
+        "digest": "5fa4de87cefc8c577064a81575ff0815213474314970c2b90f050b97b64f0f9a",
+        "bytes": 9501
+      },
+      {
+        "file": "/city2d-combat-fx.js",
+        "digest": "c27a2590b370da97ac6bc08b1fb00a92258cfa78dbf554e4c202d04538875f95",
+        "bytes": 9579
+      },
+      {
+        "file": "/city2d-combat-vehicles.js",
+        "digest": "eea068fd025c2d013d5caf1a7eeeaf808cd8172de348a005ce68c6126e5cf671",
+        "bytes": 3003
+      },
+      {
+        "file": "/city2d-equipment-panel.js",
+        "digest": "bde09e5db9a0684b82856ca84bedfba60dc2eda5a3eca915bb2592f1acae5edb",
+        "bytes": 5181
+      },
+      {
+        "file": "/city2d-gear-catalog.js",
+        "digest": "857d40b0f10700f1762e7b2fba71fec57b636648f8a573e95a8a414f926e7823",
+        "bytes": 18326
+      },
+      {
+        "file": "/city2d-orbit.js",
+        "digest": "b80bfa7eb7ce5d1e596090813ee6d02a59a89dbde3ae9c9387fd8513a8e28540",
+        "bytes": 41570
+      },
+      {
+        "file": "/city2d-rebuild-armor-art.js",
+        "digest": "ef5e0f20b8be11a339393860492e18a3c4bddd5a58fd62a261629e060ce3003b",
+        "bytes": 9840
+      },
+      {
+        "file": "/city2d-rebuild-damage.js",
+        "digest": "f6e7f6dd3766680634bd02133f7ed639e57a638aee3502d8db2676e71c667c11",
+        "bytes": 7864
+      },
+      {
+        "file": "/city2d-rebuild-game.js",
+        "digest": "a815ce05bbde086ff218c73183206e3d49530be01489a916dbece0077aad1bd9",
+        "bytes": 24629
+      },
+      {
+        "file": "/city2d-rebuild-impact-art.js",
+        "digest": "5f82ec9255826d4070e3f05f6128c99e1ddc4a3279ccefd45dff1f6672305bde",
+        "bytes": 20213
+      },
+      {
+        "file": "/city2d-rebuild-weapon-detail.js",
+        "digest": "9ab5f593d5e73337c45494887c6019cd49d4360e52858d2ae45111f8738f74c0",
+        "bytes": 17111
+      },
+      {
+        "file": "/city2d-vehicles.js",
+        "digest": "8f76e9007b7592619272f64cd335ceeeec5f5777e72f21f5a5b71af18381e68f",
+        "bytes": 31835
+      },
+      {
+        "file": "/city2d-weapon-art.js",
+        "digest": "0e522df11586150427dad2574e0b604cad39005a98d01f106bd7066b9db4f32c",
+        "bytes": 9250
+      },
+      {
+        "file": "/city2d.js",
+        "digest": "e85502e6f12ded0aadc67dc82fc698ae46fc59451366ebc6f90255dbe0c94a94",
+        "bytes": 728898
+      }
+    ]
+  },
+  "signedInLive": false,
+  "combat": {
+    "qa": [
+      "60 ammo, inventory, police, HUD, effects and life regressions",
+      "7 case, damage and persistence tests",
+      "2 gallery and model tests",
+      "2 reversible owner bridge tests",
+      "8 owner runtime integration tests",
+      "296 districts 592 buildings 2368 surfaces",
+      "Chromium phone + desktop replayed ten controls and cold reload",
+      "workerd search, resume, guide and shell",
+      "321 scripts, 1011 imports, no missing modules"
+    ],
+    "wrappedMain": {
+      "original": "e5bbe4b49c2aa307563e3a5011e9868d9169d604be0c0bcb96f6f7fd7c9f3bff",
+      "updated": "3ad3aefd2662e2cb2199e56ff3e7fab7523fc9163de3aad16bc43c8e3d400ba2",
+      "inserted": 632,
+      "roundTrip": true
+    },
+    "releaseCheck": {
+      "networkChanged": 16,
+      "matchedCatalog": 324,
+      "phoneReplay": 10,
+      "temporaryStale": [
+        "/city2d-armory-art.js",
+        "/city2d-combat-vehicles.js",
+        "/city2d-combat-controls.js"
+      ],
+      "resolved": true
+    },
+    "sample": "field-296.json"
+  }
+}

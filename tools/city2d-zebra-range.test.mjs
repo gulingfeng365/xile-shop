@@ -11,7 +11,7 @@ const take=(a,b)=>{const i=source.indexOf(a),j=source.indexOf(b,i);assert.ok(i>=
 const sample=new Function('x','y','u','v','placeAt',`
  const world63OwnerPlay=true,indoor=()=>false,roadWalkers=[],outerCrossings=[],p={id:'npc'};
  ${take('function crossingWalkers(','let lastFootFrame=')}
- ${take('if(world63OwnerPlay&&!indoor()&&Math.abs(u-x)','aimSubjects.push({x:u,y:v,height:p.child')}
+ ${take('if(world63OwnerPlay&&!indoor()&&Math.abs(u-x)','if(interactiveNpc(p))aimSubjects.push({x:u,y:v,height:p.child')}
  if(Math.abs(u-x)>=225&&roadWalkers.length)throw Error('local interaction radius changed');
  return crossingWalkers(roadWalkers.concat(outerCrossings),16,placeAt);
 `);

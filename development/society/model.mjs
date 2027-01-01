@@ -1,3 +1,4 @@
+import {protectCooperation} from './world63-case-timing.mjs';
 import {_xileG10PoliceProjectionV2} from './world63-g10-police-reference-display.mjs';
 import {municipalAction,municipalFormalAct} from './world63-municipal-formal.mjs';
 import {captureFormalManufacturing,deriveFormalManufacturingReceipt,appendFormalManufacturingReceipt,publicManufacturingEvidence} from './world63-formal-manufacturing.mjs';
@@ -7,7 +8,7 @@ import {settleHome} from './home-market.mjs';
 import {continuationBlocked,continuationBlockedMessage} from './world63-life-policy.mjs';
 import {noteWorld63EnterpriseGrowth} from './world63-life-growth-admission.mjs';
 import {armorTiers} from '../../site/city2d-gear-catalog.js';
-import {sceneCondition} from './player-scene-condition.mjs';
+import {sceneCondition,readWorld63LocationArmor} from './player-scene-condition.mjs';
 import {newBlankPlayer as person} from './player-shape.mjs';
 import {itemLoanView} from './item-loans.mjs';
 import {findListing,privateListingView,offerBargain,acceptBargain,resolveListingPrice} from './market-bargain.mjs';
@@ -379,6 +380,7 @@ export function advance(s,now,observers,formalMfgContext=null){
  if(changedWorks||built)snapshot(s);
  // Keep a recovered player out of return fire for this same advance only.
  const downAtStart=new Set(Object.values(s.people).filter(p=>p?.combatKnockdown));
+ protectCooperation(s,downAtStart);
  const rescued=progressWorld63CombatRescue(s);
  const police=progressPoliceCombat(s,downAtStart);
  return progressLaw(s)||changedWorks||built||delivered||reported||populationChanged||outings||shopping||drivers||rescued||police;
@@ -458,7 +460,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  else if(contestActions.includes(a.type))message=contestAct(s,p,a,check,log,undefined,spot,id,runningClock);
  else if(incidentActions.includes(a.type))[delta,message]=handleIncident(s,id,p,a,check,log,undefined,lifeRule,runningClock);
  else if(tramActions.includes(a.type))[delta,message]=tramAction(s,p,a,check,log);
- else if(a.type==='vehicleWater'){check(formalWorld63,'正式车辆涉水仅对现有正式世界开放');message=['claimRescue','rescueCheckpoint','arriveRescue','releaseRescue','hookRescue','pullRescue','beginHaul','haulCheckpoint','unloadDepot'].includes(a.op)?vehicleRescueAction(s,id,p,a,spot,check):waterIncidentAction(s,p,a,spot,check)}
+ else if(a.type==='vehicleWater'){check(formalWorld63,'正式车辆涉水仅对现有正式世界开放');message=['claimRescue','rescueCheckpoint','arriveRescue','releaseRescue','hookRescue','pullRescue','beginHaul','haulCheckpoint','unloadDepot'].includes(a.op)?vehicleRescueAction(s,id,p,a,spot,check,spot?.waterWorld):waterIncidentAction(s,p,a,spot,check,spot?.waterWorld)}
  else if(a.type==='vehicleParking'){check(formalWorld63,'正式车辆停车仅对现有正式世界开放');message=vehicleParkingAction(s,id,p,a,spot,peers,check,spot?.parkingMap)}
  else if(fleetActions.includes(a.type))[delta,message]=fleetAct(s,p,a,check,log,issueVehicleInstances,spot);
  else if(serviceActions.includes(a.type))message=perform(s,p,id,a,check,log);
@@ -853,7 +855,8 @@ function playerView(person,worldMs,ownerUid){
  // Only project recognized, removable equipment. Keep raw vitals private.
  const armor={};
  for(const slot of ['head','torso']){
-  const key=vitals?.armor?.[slot]?.key;
+  const active=readWorld63LocationArmor(person,slot);
+  const key=vitals?.armor?.[slot]?.key??(active.ok&&active.origin==='protection'?active.armor.key:null);
   if(typeof key==='string'&&Object.hasOwn(armorTiers,key)&&armorTiers[key].slot===slot)armor[slot]={key};
  }
  const riot=vitals?.riotShield?.key==='riotshield';

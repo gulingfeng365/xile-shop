@@ -60,7 +60,9 @@ test('surrender accepts a nearby officer inside the relaxed range and the button
  const s=create(clock);
  command(s,'owner','issue',{model:'glock18'});
  command(s,'owner','equip',{model:'glock18'});
- command(s,'owner','fire',{dx:2,dy:63,model:'glock18'},place,[{actor:'target',alias:'public-target',x:161,y:243}]);
+ // The earlier absolute position is now behind a wall and tests discharge only.
+ command(s,'owner','fire',{dx:2,dy:63,model:'glock18'},place,[{actor:'target',alias:'public-target',x:place.x+1,y:place.y+17}]);
+ assert.equal(s.armorySignals.at(-1).impact.kind,'player');
  const file=s.people.owner.armory.case;
  advance(s,file.arrival+seconds*4);
  const range=nearestPoliceDistance(file,s.now,place,[file.leadOfficer,...(file.units||[])]);

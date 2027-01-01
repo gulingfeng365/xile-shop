@@ -2,17 +2,18 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
-import {coreX,coreY,national} from '../site/city2d-grid.js';
+import {coreX,coreY,national,streetTrafficPace} from '../site/city2d-grid.js';
 import {streetStops,blocker} from '../site/city2d-geometry.js';
 import {region,simulate,width,originY} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
 import {campusFederalBus} from '../site/city2d-campus-federal-bus.js';
 import {freightPickupCounter} from '../site/city2d-depot-bays.js';
 import {resolveSurveyedBusCurb} from '../site/city2d-physical-bus.js';
-import {pedestrianRoadPlace} from '../site/city2d-streets.js';
-import {flows,roadVehicleFootprint,pedestrianVehicleBlocked} from '../site/city2d-traffic.js';
+import {layout as streetLayout,localFootwaySpan,surveyedZebraExit,pedestrianRoadPlace,pedestrianWalkingPenalty,surveyedCurbExit} from '../site/city2d-streets.js';
+import {occupiedLanding,flows,roadVehicleFootprint,pedestrianVehicleBlocked} from '../site/city2d-traffic.js';
 import {longWalkingConnection,nextProvenWalkingChunk} from '../site/city2d-traffic-clock.js';
-import {findFootPath,nextFootSegment,outwardFootSegment,roadsideWalkingPath} from '../site/city2d-journey-guide.js';
+import {UI_PATH_SLICE_MS} from '../site/city2d-path-budget.js';
+import {markedDetour,frontageWalk,localMarkedCrossing,surveyedRuralShoulderPath,createProgressFootQueue,buildingDoorDetour,localFootObstacleDetour,preferPedestrianPath,findFootPath,nextFootSegment,outwardFootSegment,roadsideWalkingPath} from '../site/city2d-journey-guide.js';
 
 const snapshot=()=>{
  const w=region(simulate(0));
@@ -23,24 +24,28 @@ const snapshot=()=>{
  const spec=campusFederalBus.stops.find(s=>s.name==='大学路东站');
  const stop=resolveSurveyedBusCurb(w,spec,w.at(spec.i*width,originY(spec.j)));
  assert.deepEqual([stop.x,stop.y],[7845380,8347164]);
- const actor=flows(homeTile,1110).find(p=>p.route==='h11593/9337/-1');
+ const actor=flows(homeTile,1110/streetTrafficPace).find(p=>p.route==='h11593/9337/-1');
  assert.ok(actor?.bus&&actor.stopped);
  const body=roadVehicleFootprint(actor);
  assert.deepEqual([body.x,body.y,body.halfLength,body.halfWidth],[7843315,8347195,120,30]);
  return {w,from,stop,body};
 };
 const source=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
-const js=source.slice(source.indexOf('function startFootSegment('),source.indexOf('function updateBridgeApproach('));
+const js=source.slice(source.indexOf('const footEscapeQueue=createProgressFootQueue()'),source.indexOf('function updateBridgeApproach('));
 function controller({w,from,body},bodies=[body]){
  const state={
   x:from[0],y:from[1],nav:'',path:[],world:w,roadBodies:bodies,watching:false,
+  streetLayout,localFootwaySpan,surveyedZebraExit,markedDetour,frontageWalk,localMarkedCrossing,surveyedRuralShoulderPath,
+  pedestrianRoadFramePending:false,roadWalkers:[],outerCrossings:[],waypoint:null,autoTrip:null,
+  createProgressFootQueue,buildingDoorDetour,localFootObstacleDetour,preferPedestrianPath,
+  pedestrianWalkingPenalty,surveyedCurbExit,occupiedLanding,performance,UI_PATH_SLICE_MS,
   refresh(){},world63OwnerPlay:true,silverRightSurvey:{relevant:()=>false},
   walkable:(x,y)=>!blocker('street',x,y,w,true),
   pedestrianVehicleBlocked,pedestrianRoadPlace,roadsideWalkingPath,findFootPath,
   nextFootSegment,outwardFootSegment,nextProvenWalkingChunk,
   route(x,y,options){return findFootPath([state.x,state.y],[x,y],{...options,width:w.w})}
  };
- vm.runInNewContext(js,state);
+ vm.runInNewContext(js+'\nthis.pending=t=>footEscapeQueue.pending(footEscapeContext(t));this.advance=t=>footEscapeQueue.advance(footEscapeContext(t))',state);
  return state;
 }
 function follow(state,points){
@@ -70,18 +75,34 @@ test('real Silver Ginkgo home overlap releases outward for both routes, then eac
  assert.ok(busProof?.distance>2100);
  for(const target of [goal,{...stop,name:'大学路东站',exactBusPoint:true,walkingProof:busProof}]){
   const state=controller(scene);
+  state.waypoint={mode:'步行'};
+  state.pedestrianRoadFramePending=true;
+  assert.equal(state.startFootSegment(target),null);
+  state.pedestrianRoadFramePending=false;
   const start=state.startFootSegment(target);
-  assert.deepEqual(JSON.parse(JSON.stringify(start)),[[7843240,8347158]]);
+  // The live 8.25-unit foot hull still touches the bus two units north.
+  assert.equal(occupiedLanding([scene.body],7843240,8347158),true);
+  assert.equal(occupiedLanding([scene.body],7843240,8347156),false);
+  assert.deepEqual(JSON.parse(JSON.stringify(start)),[[7843240,8347156]]);
   assert.deepEqual([state.x,state.y],from,'planning leaves the player at their real feet');
   follow(state,start);
   assert.ok(Math.hypot(state.x-target.x,state.y-target.y)>2000);
   // Advance to a later clear window of the same live road, not a synthetic
   // completion or altered geometry, then allow each normal route chunk.
-  const moved=flows(w.at(coreX,coreY),50000).filter(v=>Math.hypot(v.x-state.x,v.y-state.y)<410).map(roadVehicleFootprint);
+  const moved=flows(w.at(coreX,coreY),50000/streetTrafficPace).filter(v=>Math.hypot(v.x-state.x,v.y-state.y)<410).map(roadVehicleFootprint);
   state.roadBodies=moved;
   const threshold=target.exactBusPoint ? .15 : 16;
-  for(let i=0;i<64&&Math.hypot(state.x-target.x,state.y-target.y)>=threshold;i++){
-   const next=state.startFootSegment({station:{point:target},x:target.x,y:target.y});
+  // Frontage detours can finish a slice after 96 or 128 units. Give
+  // the full 52,000-unit depot trip a distance-based iteration budget.
+  const maxSegments=64+Math.ceil(Math.hypot(state.x-target.x,state.y-target.y)/64);
+  for(let i=0;i<maxSegments&&Math.hypot(state.x-target.x,state.y-target.y)>=threshold;i++){
+   const leg={station:{point:target},x:target.x,y:target.y};
+   let next=state.startFootSegment(leg);
+   if(!next&&state.pending(leg)){
+    let frames=0;
+    while(!state.advance(leg))assert.ok(++frames<10000);
+    next=state.startFootSegment(leg);
+   }
    follow(state,next);
   }
   assert.ok(Math.hypot(state.x-target.x,state.y-target.y)<threshold);

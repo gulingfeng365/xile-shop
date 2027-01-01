@@ -1,0 +1,83 @@
+{
+  "scope": "national-original-native-footway-continuity-durable-summary-v1",
+  "sourcePin": {
+    "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+    "manifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+    "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa"
+  },
+  "sourceSummaryDigest": "b3779c827aa08206a3b01b14d40d1dbf5fbd65d2b7491fc7d507cd437cce9b07",
+  "districtModes": 888,
+  "originalPointProofOccurrences": 844,
+  "continuityProofOccurrences": 837,
+  "unknownModeOccurrences": 51,
+  "modes": [
+    {
+      "mode": "near",
+      "districts": 296,
+      "pointProofCount": 296,
+      "continuityProofCount": 296,
+      "unknownCount": 0,
+      "stats": {
+        "static-original-native-run-chain-observed:verified": 296
+      },
+      "totalLayers": 7400,
+      "totalPathSamples": 14339,
+      "observationColumns": [
+        "districtId",
+        "sourcePointDistrictReviewDigest",
+        "originalPointProofDigest",
+        "districtContinuityDigest",
+        "status",
+        "reason",
+        "reviewDigest"
+      ]
+    },
+    {
+      "mode": "distant",
+      "districts": 296,
+      "pointProofCount": 296,
+      "continuityProofCount": 296,
+      "unknownCount": 0,
+      "stats": {
+        "static-original-native-run-chain-observed:verified": 296
+      },
+      "totalLayers": 7400,
+      "totalPathSamples": 14208,
+      "observationColumns": [
+        "districtId",
+        "sourcePointDistrictReviewDigest",
+        "originalPointProofDigest",
+        "districtContinuityDigest",
+        "status",
+        "reason",
+        "reviewDigest"
+      ]
+    },
+    {
+      "mode": "vertical",
+      "districts": 296,
+      "pointProofCount": 252,
+      "continuityProofCount": 245,
+      "unknownCount": 51,
+      "stats": {
+        "unverified:original-native-span-gap-observed": 7,
+        "static-original-native-run-chain-observed:verified": 245,
+        "unverified:original-B31-point-source-path-unknown": 44
+      },
+      "totalLayers": 6300,
+      "totalPathSamples": 12048,
+      "observationColumns": [
+        "districtId",
+        "sourcePointDistrictReviewDigest",
+        "originalPointProofDigest",
+        "districtContinuityDigest",
+        "status",
+        "reason",
+        "reviewDigest"
+      ]
+    }
+  ],
+  "formalWriteAuthorized": false,
+  "actualRoadClearance": null,
+  "actualLandRights": null
+}

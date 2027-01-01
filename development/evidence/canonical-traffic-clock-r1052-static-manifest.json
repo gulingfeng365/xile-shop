@@ -1,0 +1,188 @@
+{
+  "base": "e6a270cb3b2844437485427b4379efd04adfd41d",
+  "actualVersion": "R1052",
+  "files": {
+    "site/city2d-transit.js": {
+      "oldGitBlob": "ddc3ea523e121b3fa718504d3cc2ba0ecdfb4c70",
+      "newGitBlob": "92f993293bac328381a19a34785ab8baa145879f",
+      "oldActualRawSHA256": "c1a946d1f0631e8fd116ff68b8f69b2bd0585418c74b1e41f9c7f185c8abc052",
+      "newActualRawSHA256": "9057c804d9f55ff2d81c8ab2a944418ff85398e67b77a201820f0c453ac4e988",
+      "hunks": [
+        [
+          "'./city2d-traffic-clock.js?v=w63owner2-r149-pr71-xl32bus507-7ebf1269b533-zebra-foot-4d0cf160bec8-obliqueCross1340'",
+          "'./city2d-traffic-clock.js?v=w63owner2-r149-pr71-xl32bus507-7ebf1269b533-zebra-foot-4d0cf160bec8-entry44-e16efe6909ed-obliqueCross1340'"
+        ]
+      ],
+      "forwardReverseExact": true
+    },
+    "site/city2d-society.js": {
+      "oldGitBlob": "69bc87833cfd6d9415b7e30d7a914119c6ccb004",
+      "newGitBlob": "10020d29b874e22b856ea4e85a4f1870c8cac8d5",
+      "oldActualRawSHA256": "29198b374f92e317091bd762d4699c28ba344d46f8fa1c0d702cd9fe369af459",
+      "newActualRawSHA256": "adab8101105cd38cf24f201b7d4373e40d417570ee04616093728bf3521543d8",
+      "hunks": [
+        [
+          "'./city2d-traffic-clock.js?v=w63owner2-r340-xl32bus507-7ebf1269b533-zebra-foot-4d0cf160bec8-obliqueCross1340'",
+          "'./city2d-traffic-clock.js?v=w63owner2-r149-pr71-xl32bus507-7ebf1269b533-zebra-foot-4d0cf160bec8-entry44-e16efe6909ed-obliqueCross1340'"
+        ]
+      ],
+      "forwardReverseExact": true
+    }
+  },
+  "entryAdditionalB64Chars": 40,
+  "clockModule": {
+    "path": "/city2d-traffic-clock.js",
+    "actualRawSHA256": "76b27287b09eaa1bcc4524b9838f1bceda1542c4deeae37f452e4d9f4736171d",
+    "rawBytes": 38094,
+    "publishedGzipBytes": 12619,
+    "unchanged": true,
+    "canonical": "./city2d-traffic-clock.js?v=w63owner2-r149-pr71-xl32bus507-7ebf1269b533-zebra-foot-4d0cf160bec8-entry44-e16efe6909ed-obliqueCross1340",
+    "priorAliasesPreserved": true
+  },
+  "evidence": {
+    "test": "tools/traffic-clock-canonical-import.test.mjs",
+    "actualLocal": "CITY_NATIONAL=1 node --test traffic-clock-canonical-import.test.mjs; 3/3 no skips on exact original public clock/dependency snapshot with candidate literal consumers.",
+    "stateProof": {
+      "actualModuleAST": "Only 3 imports, constants (2 numeric, one exported two-string array, one frozen modes array) and function declarations. No top-level mutable clock state, cache or side-effect execution. createTrafficClock state sample/lastAccepted belongs to each factory. Existing published direct references only main, transit, society; mutable silverBusStops only includes/map/spread/flatMap/index and a pair() pure constructor, no writes or exporting it onward. Society calls factory once inside independent host; exact current R1052 society rechecked same other clock factory use.",
+      "dependencyGraph": {
+        "reachablePaths": 10,
+        "cyclesBackToClock": 0,
+        "missing": 0,
+        "importsRemainExactlyOriginal": true
+      }
+    },
+    "browserColdGraph": {
+      "snapshot": "R1049 exact 202 public static JS SHA verified prior/patched assets; root actual signed map pin prefix preserved with same public dictionary key semantics, no private data. Headless Chromium fresh browser contexts cache-disabled; served identical gzip raw mirror, changed two public import literals only. Actual original main fetched as modulepreload and exact static import declarations used without main startup/auth or business execution.",
+      "full": {
+        "completedPairs": 1,
+        "paths": [
+          202,
+          202
+        ],
+        "requests": [
+          255,
+          253
+        ],
+        "clockRequests": [
+          3,
+          1
+        ],
+        "clockEncoded": [
+          37857,
+          12619
+        ],
+        "totalEncoded": [
+          1908894,
+          1883689
+        ],
+        "totalTransfer": [
+          1985394,
+          1959589
+        ],
+        "graphEvalEventMs": [
+          9555.5,
+          10660.7
+        ],
+        "errors": [
+          0,
+          0
+        ],
+        "missing": [
+          0,
+          0
+        ],
+        "otherAttempts": "One later full graph navigation timed out at 30s under concurrent load and excluded; intermediate modulepreload-only / unprefixed path mirror were incomplete test setup, not site defects."
+      },
+      "threeRootSubgraph": {
+        "completedPairs": 3,
+        "paths": [
+          99,
+          99
+        ],
+        "requests": [
+          121,
+          119
+        ],
+        "clockEncoded": [
+          37857,
+          12619
+        ],
+        "totalEncoded": [
+          930790,
+          905585
+        ],
+        "totalTransfer": [
+          967090,
+          941285
+        ],
+        "oldGraphEvalEventMs": [
+          8057.6,
+          8312.2,
+          17584.1
+        ],
+        "newGraphEvalEventMs": [
+          6425,
+          8308.2,
+          29362
+        ],
+        "allErrors": 0,
+        "allMissing": 0
+      },
+      "note": "Actual local Chrome network transfer, not measured official HTTP wire compression or full site load latency. Deterministic 2 fewer requests and ~25KB encoded in this mirror; timing mixed/no general speedup claim."
+    },
+    "actualSignedFirstFrame": {
+      "snapshot": "Same R1049 exact static public assets plus current R1051 dynamic renderer, verified true signed YX fixture at lawful [7836696,8346122]; temporary first-person view only, no login/authority operation. Fixture actual dynamic public source bytes verified; this is not official website gameplay.",
+      "mapRevision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+      "manifest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+      "size": [
+        585,
+        1266
+      ],
+      "allFivePixelSHA256": "e31d0404848fd58546e073fd6e3876b36c9f18149b3732126911bd2c1bdb7757",
+      "oldTwo": {
+        "requests": 176,
+        "clockRequests": 3,
+        "paintMs": [
+          5701,
+          11697.1
+        ],
+        "renderMs": [
+          70,
+          118.4
+        ]
+      },
+      "newTwo": {
+        "requests": 174,
+        "clockRequests": 1,
+        "paintMs": [
+          4877.9,
+          3700.1
+        ],
+        "renderMs": [
+          84.5,
+          65.5
+        ]
+      },
+      "mixedOldTransitNewSociety": {
+        "requests": 175,
+        "clockRequests": 2,
+        "paintMs": 3259,
+        "renderMs": 53.1
+      },
+      "allErrors": 0,
+      "allMissing": 0,
+      "clockValues": [
+        null,
+        560,
+        150,
+        true,
+        false
+      ],
+      "oldDeparture401TextSame": true,
+      "visualServiceFiveSamplesIdentical": "Published original two station tile centres as bounded input only. No real boarding/route receipt claimed. Factory A reset independent of B paused/C advancing.",
+      "note": "First-frame observed local samples, shared executor; not an official FPS or startup speed guarantee. An earlier fixture tried to fetch an original authority platform not present in that independent fixture; it failed locally and was replaced by explicit original published station tile-centre visual input, no fabricated authority."
+    },
+    "rejectedPriorOption": "Projection alias dedupe not shipped: Chrome 4→3 request saves only 2757B encoded, would add 38,012 gzip bytes from 11 prior parents and +51,094 entry chars; first limited projection canvas timing unstable. This candidate adds no prior full module and only +40 entry chars.",
+    "scope": "Only two already existing public consumer import specifiers; no main, traffic-clock implementation, time, data, route, platform, permissions, cache lifetime, map pin, other module identity, finance, weapon/gear, or production configuration change. All older legal URLs keep serving same original module bytes. Unified release and actual official gameplay acceptance pending."
+  }
+}

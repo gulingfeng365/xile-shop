@@ -1,0 +1,155 @@
+{
+  "baseline": "b3173c47fe3733aeea796a9d86d45edd9b884f8c",
+  "baselineTree": "c7eae99e1ba754f26f69c12d3ae52afc72bc2f81",
+  "scope": "Every path merged cleanly without a file change at the historical witness, except the listed and individually reviewed overlaps. Keep the successor implementation and all later changes. History only, no runtime deployment or acceptance claim.",
+  "sources": [
+    {
+      "pr": 1726,
+      "head": "a1b0bbf8bcdb05f87ecc10d24abad6010677b596",
+      "commonBase": "f8112e00b6a92e95580f0240ffc962c834bea2d2",
+      "witness": "3b824ae1e0848197f115257cbd0c4fbc88b8c37e",
+      "paths": [
+        "development/map-versioning/rebuild/links/host.mjs",
+        "development/map-versioning/rebuild/links/legacy-arrived.mjs",
+        "development/map-versioning/rebuild/links/legacy-arrived.test.mjs",
+        "development/map-versioning/rebuild/links/legacy.mjs",
+        "development/map-versioning/rebuild/official/actor.mjs",
+        "development/map-versioning/rebuild/owner-scene.mjs",
+        "development/society/rail-life.mjs",
+        "development/society/worker.mjs",
+        "development/society/world63-metro2-bound-receipt.test.mjs"
+      ],
+      "conflicts": [
+        "development/map-versioning/rebuild/links/legacy-arrived.mjs",
+        "development/map-versioning/rebuild/official/actor.mjs"
+      ],
+      "reviewedWitnessConflicts": {
+        "development/map-versioning/rebuild/official/actor.mjs": 2
+      },
+      "resolution": "Retain legacy-arrival proof, exact original trip and branch verification alongside mutually exclusive parked and transport receipts. Never consume two receipts."
+    },
+    {
+      "pr": 1736,
+      "head": "8864f5909180ef5822588aa04f36c63c8cc29f6e",
+      "commonBase": "b7000b3533ebba0c209cb501408a4a8bc30645d7",
+      "witness": "62af76aab6dce40259312803964ff97e3aab8901",
+      "paths": [
+        "development/map-versioning/rebuild/links/catalog.mjs",
+        "development/map-versioning/rebuild/links/ferry-owner.mjs",
+        "development/map-versioning/rebuild/links/ferry-owner.test.mjs",
+        "development/map-versioning/rebuild/links/host.mjs",
+        "development/map-versioning/rebuild/official/actor.mjs",
+        "development/society/world63-auth-entry.mjs",
+        "development/society/world63-coast-pilot-gate.mjs",
+        "site/city2d-rebuild-link-ferry.js",
+        "site/city2d-rebuild-link-game.js",
+        "site/city2d-rebuild-link-plan.js",
+        "site/city2d-rebuild-link-view.js",
+        "site/city2d-rebuild-link-visit.js",
+        "site/city2d.js"
+      ],
+      "conflicts": [
+        "development/map-versioning/rebuild/links/ferry-owner.test.mjs",
+        "development/map-versioning/rebuild/official/actor.mjs",
+        "site/city2d-rebuild-link-game.js",
+        "site/city2d.js"
+      ],
+      "reviewedWitnessConflicts": {
+        "development/map-versioning/rebuild/official/actor.mjs": 2,
+        "site/city2d-rebuild-link-game.js": 1
+      },
+      "resolution": "The actor retains the ferry verification fields plus the existing parked-ground read. Preserve approach cancellation and native arrival reset together."
+    },
+    {
+      "pr": 1740,
+      "head": "07a665aa021e9020e15b053549483e6124206715",
+      "commonBase": "1c5fb83fdfef466970d970918cc0fbe0423c8109",
+      "witness": "62af76aab6dce40259312803964ff97e3aab8901",
+      "paths": [
+        "site/city2d-coast-ferry.js",
+        "site/city2d-coast-port-access.js",
+        "site/city2d-rebuild-ground.js",
+        "site/city2d-rebuild-world.js",
+        "site/city2d-streets.js",
+        "site/city2d.js",
+        "tools/world63-coast-auto.test.mjs",
+        "tools/world63-coast-ferry.test.mjs",
+        "tools/world63-coast-port-geometry.test.mjs"
+      ],
+      "conflicts": [
+        "site/city2d-rebuild-ground.js",
+        "site/city2d-streets.js"
+      ],
+      "reviewedWitnessConflicts": {
+        "site/city2d-rebuild-ground.js": 1
+      },
+      "resolution": "The network constructor already includes the proposed external footway lookup plus other signed access. Preserve the later sidewalk and path changes."
+    },
+    {
+      "pr": 1810,
+      "head": "2a7d93059ed898f58f3c1f7ba73ab701ec19767d",
+      "commonBase": "3e483f68f977ecd0083500474c1b9625c4e53f29",
+      "witness": "412e3979791b559086d1b60f6d40e904812bc604",
+      "paths": [
+        "development/commerce/official-city-shop-checkout.test.mjs",
+        "site/city2d-society.js"
+      ],
+      "conflicts": [
+        "development/commerce/official-city-shop-checkout.test.mjs",
+        "site/city2d-society.js"
+      ],
+      "reviewedWitnessConflicts": {
+        "development/commerce/official-city-shop-checkout.test.mjs": 2,
+        "site/city2d-society.js": 2
+      },
+      "resolution": "Keep the integrated city checkout and extra confirmed read-state requirement on the same role. Retain the later shared checkout regression assertions."
+    },
+    {
+      "pr": 1838,
+      "head": "3637289baf7b33cacaa20dde85efab9d864277d7",
+      "commonBase": "5ea4ecc8be4c7977921e4d7282728aa97fc3a4ed",
+      "witness": "004300ab326e6498e947a250ca3d75be0fa25243",
+      "paths": [
+        "site/city2d.js",
+        "tools/city2d-reviewed-departure-recovery.test.mjs",
+        "tools/city2d-reviewed-pickup-recovery.test.mjs",
+        "tools/xl32-registered-parking-secure.test.mjs"
+      ],
+      "conflicts": [
+        "site/city2d.js",
+        "tools/city2d-reviewed-departure-recovery.test.mjs",
+        "tools/city2d-reviewed-pickup-recovery.test.mjs"
+      ],
+      "reviewedWitnessConflicts": {
+        "site/city2d.js": 2
+      },
+      "resolution": "Keep both pickup results with the verified original point and sequence added to the permit, including the reviewed-only condition."
+    },
+    {
+      "pr": 2053,
+      "head": "062270f22bdba063f99eb044f00988e8ef56495c",
+      "commonBase": "d46186d0bea463c9c0e9b1bad587645fef81b84f",
+      "witness": "ae468da8e6ea24efaa78832fcbc3280ec8912f42",
+      "paths": [
+        "development/map-versioning/rebuild/official/actor.mjs",
+        "development/map-versioning/rebuild/official/world63-reviewed-park-handoff.mjs",
+        "development/society/worker.mjs",
+        "development/society/world63-owner-entry.mjs",
+        "tools/city2d-registered-release-ground.test.mjs",
+        "tools/fixtures/r1079-registered-egress-atomic.json",
+        "tools/verify-r1079-registered-egress-atomic.mjs"
+      ],
+      "conflicts": [
+        "development/map-versioning/rebuild/official/actor.mjs",
+        "development/map-versioning/rebuild/official/world63-reviewed-park-handoff.mjs",
+        "development/society/world63-owner-entry.mjs"
+      ],
+      "reviewedWitnessConflicts": {
+        "development/map-versioning/rebuild/official/actor.mjs": 2,
+        "development/map-versioning/rebuild/official/world63-reviewed-park-handoff.mjs": 2,
+        "development/society/world63-owner-entry.mjs": 1
+      },
+      "resolution": "Preserve the subsequent explicit ordinary-driver and parked authority paths, signed scope forwarding and conditional side-door placement. No original proof replay or approval change."
+    }
+  ]
+}

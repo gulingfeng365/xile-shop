@@ -1,0 +1,33 @@
+{
+  "source": "a040b1961a083586b12e8ee48283da1347c17758",
+  "files": [
+    {
+      "path": "site/city2d-society.js",
+      "oldSha256": "4896ff919e327de452f83f8aac3245549b3838a89d1abbdabde0ebdbd1a88fa2",
+      "newSha256": "5b7ee0bc92cddcc6de4038493dbb3602532fd5972b23440e2127b6bdbbecc5ec",
+      "liveOldSha256": "4896ff919e327de452f83f8aac3245549b3838a89d1abbdabde0ebdbd1a88fa2",
+      "hunks": [
+        {
+          "old": " return {...address(f.city,f.sector),city:f.city};\n}\nexport function homeMarketViewSignature(snapshot,city){\n const me=snapshot?.me;\n",
+          "new": " return {...address(f.city,f.sector),city:f.city};\n}\n// A listed original buyback price describes what the seller would receive,\n// not whether the original construction firm can currently settle it. Only\n// use existing public firm fields for the exact city of this owned home.\nexport function homeSaleAvailability(snapshot,unit,price){\n if(!Number.isSafeInteger(unit)||unit<0||!wards[unit]||!Number.isSafeInteger(price)||price<0)return null;\n const city=wards[unit].city,f=snapshot?.firms?.[city*12+9];\n if(!f||f.city!==city||f.sector!==9)return null;\n if(f.open===false||f.sealed===true||Number.isSafeInteger(f.sealed)&&f.sealed>0)return 'closed';\n if(f.open!==true||!(f.sealed===0||f.sealed===false)||!Number.isSafeInteger(f.cash))return null;\n return f.cash<price?'funds':'ready';\n}\nexport function homeSaleAvailabilityText(status){\n return status==='closed'?'本户所在城市营造社暂停办理售回。':status==='funds'?'本户所在城市营造社暂无足够回购资金。':\n  status===null?'营造社当前回购状态待核实，实际仍以原服务审核为准。':'';\n}\nexport function homeMarketViewSignature(snapshot,city){\n const me=snapshot?.me;\n"
+        },
+        {
+          "old": " return JSON.stringify([snapshot.visualReturnScope,me.cid,me.generation??snapshot.life?.generation,city,\n  snapshot.homeMarket,snapshot.account,me.lease,me.homeTitle,\n  me.homeTitle?[snapshot.tick,me.energy,me.rested,!!me.work]:null,\n  snapshot.paused,me.suspended,!!me.incident]);\n}\n",
+          "new": " return JSON.stringify([snapshot.visualReturnScope,me.cid,me.generation??snapshot.life?.generation,city,\n  snapshot.homeMarket,snapshot.account,me.lease,me.homeTitle,\n  me.homeTitle?[snapshot.tick,me.energy,me.rested,!!me.work,homeSaleAvailability(snapshot,snapshot.homeMarket.sale?.unit,snapshot.homeMarket.sale?.price)]:null,\n  snapshot.paused,me.suspended,!!me.incident]);\n}\n"
+        },
+        {
+          "old": "    !wards[args.unit]||!Number.isSafeInteger(args.price)||args.price<0)return false;\n if(args.op==='sell'){\n  return market.sale?.unit===args.unit&&market.sale.price===args.price&&market.sale.serial===args.serial&&\n   me.homeTitle?.unit===args.unit&&me.homeTitle.serial===args.serial&&\n   (!me.homeTitle.sharedUntil||me.homeTitle.sharedUntil<=snapshot.tick)&&\n",
+          "new": "    !wards[args.unit]||!Number.isSafeInteger(args.price)||args.price<0)return false;\n if(args.op==='sell'){\n  const availability=homeSaleAvailability(snapshot,args.unit,args.price);\n  return availability!=='closed'&&availability!=='funds'&&market.sale?.unit===args.unit&&market.sale.price===args.price&&market.sale.serial===args.serial&&\n   me.homeTitle?.unit===args.unit&&me.homeTitle.serial===args.serial&&\n   (!me.homeTitle.sharedUntil||me.homeTitle.sharedUntil<=snapshot.tick)&&\n"
+        },
+        {
+          "old": "     const available=data.account?.deposit;\n     const after=available+(op==='sell'?price:-price);\n     const usable=(data.preview||!!marketScope)&&!data.paused&&!data.account?.frozen&&Number.isSafeInteger(available)&&\n      Number.isSafeInteger(after)&&after>=0;\n     if(usable)el(prompt,'p',(data.preview?'试玩存款 ':'银行存款 ')+available+' 联邦币 · 交易后剩余 '+after+' 联邦币');\n     if(op==='rent')el(prompt,'small',data.preview?'预付七天租金，到期不自动续费。':'含当前班共 42 班，到期不自动续费。');\n",
+          "new": "     const available=data.account?.deposit;\n     const after=available+(op==='sell'?price:-price);\n     const saleState=op==='sell'&&!marketPreview?homeSaleAvailability(data,unit,price):'ready';\n     const saleNote=homeSaleAvailabilityText(saleState);if(saleNote)el(prompt,'small',saleNote);\n     const usable=(data.preview||!!marketScope)&&!data.paused&&!data.account?.frozen&&Number.isSafeInteger(available)&&\n      Number.isSafeInteger(after)&&after>=0&&saleState!=='closed'&&saleState!=='funds';\n     if(usable)el(prompt,'p',(data.preview?'试玩存款 ':'银行存款 ')+available+' 联邦币 · 交易后剩余 '+after+' 联邦币');\n     if(op==='rent')el(prompt,'small',data.preview?'预付七天租金，到期不自动续费。':'含当前班共 42 班，到期不自动续费。');\n"
+        },
+        {
+          "old": "     action(market,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100);\n     if(me.homeTitle?.sharedUntil>data.tick)el(market,'p','客房临时安置还剩 '+(me.homeTitle.sharedUntil-data.tick)+' 班，结束后可售回');\n     else button(market,'售回 '+sale.price+' 联邦币',()=>confirmOffer('sell',sale.unit,sale.price,sale.serial),data.paused)\n    }else if(!data.preview&&me.lease?.until>data.tick&&homeTiming?.active!==true){\n     // The ordinary GET can carry an older saved tick than its signed clock.\n",
+          "new": "     action(market,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100);\n     if(me.homeTitle?.sharedUntil>data.tick)el(market,'p','客房临时安置还剩 '+(me.homeTitle.sharedUntil-data.tick)+' 班，结束后可售回');\n     else{\n      const saleState=marketPreview?'ready':homeSaleAvailability(data,sale.unit,sale.price),saleNote=homeSaleAvailabilityText(saleState);\n      if(saleNote)el(market,'small',saleNote);\n      button(market,'售回 '+sale.price+' 联邦币',()=>confirmOffer('sell',sale.unit,sale.price,sale.serial),\n       data.paused||saleState==='closed'||saleState==='funds');\n     }\n    }else if(!data.preview&&me.lease?.until>data.tick&&homeTiming?.active!==true){\n     // The ordinary GET can carry an older saved tick than its signed clock.\n"
+        }
+      ]
+    }
+  ]
+}
