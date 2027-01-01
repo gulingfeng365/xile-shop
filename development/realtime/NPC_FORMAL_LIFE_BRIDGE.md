@@ -31,3 +31,13 @@
 实际官网 XILE_DB 的 schema-only `EXPLAIN QUERY PLAN`（无效 epoch 参数，rows_read=0，无真实人员记录读取）：原精确 head 和 receipt 均按 (epoch_id,epoch_at,subject_kind,subject_key[,request_id]) 唯一索引读取，局部重叠按 world63_formal_motion_scene_index 覆盖索引和狭小空间边界读取。只对一个既有授权目标工作，不做全国 head/CID 扫描。
 
 正式验收待现役集成方采用已获批准的正常入口和真实 owner：分别验证已有有效 anchor、已移动 head、未有 head 的 exact fixed preview、原 head 已失效/身份 materialized/正式作用域变化/真实观察者变更，确保无原数据写入、无新 scope/路由、无坐标外泄、无假 movement/attendance。当前仅源码与实际 schema 计划预检，没有调用任何角色、实际游戏状态或写操作，不作为官网验收。
+
+
+### 有界原 NPC 目标审批准备（仅源码，非正式批量生成）
+实际当前 R1244 原 `formal-encounter` gate 仍只有一个 `targetOrdinal`，未发现可用的正式批 placement owner 或完整区域碰撞 lease。#840/#953 的批量队列仅资格/初始化，#966 初始化模型不等于真实在场；#992/#1474 原区域全来源拒绝在缺 lease/coverage 时推进。不得扩大这些历史授权，也不得把候选模型坐标、照片、记录数或 schema 证据冒充实际位置。
+
+现役原 `world63-pop-initial-simulation-state.mjs` 与本分支同 blob `6d72afb27ca2d36d5f35e20f79cf85e7a22aab00`，具有原 `readInitializedPartition` 和 2–3 exact refs 的原 `readInitializedPartitions`；现役 packed `pop-formal-current-activity-owner-runtime.mjs` SHA256 `5098abc8db9eb8680cfc7492f8ea5f44ddfa427750e76e5bee80a03055f50ed7` 已用同一 private initializer/authority 适配两者，尚未提供公开能力给本桥。本候选的 `loadOriginalPopulationState` 必须由实际现役 owner 提供原已授权的私有读取实例与同一 Symbol；不可新建伪造 initializer、活动状态、读授权或任何运行入口。尚缺此接线及明确的原 owner 读审批。
+
+私有 `createNpcAnchorApprovalPreparation` 复用 #1507 的不同 preview pin 合同（源 blob `4767a8dbd2b830cca249b7a4141d62d3e6b60203`），另要求实际 owner verify 回调确认该独立只读审批和准确 compact receipt/state refs，**不得将已批准单目标 scope 当列表权限**。请求不接收任意 target、refs 或 pin。已有 1–3 接续分片由原 initializer read-only 核查 epoch/manifest/append/state/非 overlay/current world cursor，原 genuine fresh observer receipt 才能调用现役原列表（最多12）；不把 preview 冒充新鲜回执、不自动发 hold/创建观察坐标。只选该已批准 compact refs 中最多4个原合法候选；复用 #2337 原统一身份读、#2342 原 fixed preview owner 和 exact head/空间索引，排除现有 head、重复 ordinal/CID、候选点彼此重叠、当前真实 head 重叠；复核原 scope/session、独立审批、frame、原观察者、分区状态/overlay 和 fixed candidate。最终 read-only 已持久观察者只用于同一 receipt 连续性，不赋予新鲜运动或完整 collision 权利。
+
+结果仅内部 owner 审核用的 ordinal/区/compact receipt/state 并明示候选、尚未在场/落地、须另申请准确原目标许可、真实 placement owner、完整区域 clearance 和独立 motion grant。既有原单目标 gate 不改、不产生授权凭据、实际 actor 记录、位置或收入，不调用任何 place/greet/initialize/advance 或新公共入口。没有独立审批或实际当前 source 时明确 blocked；只存在正式全国登记范围不构成批量正式活动许可。只复用 #2342 已在现役 D1 做的 head/receipt/局部 overlap 索引 EXPLAIN（读取0行）；本次未重复生产查询、未调用任何正式账号/现场候选、未改变生产资料。源码仅 Node 静态语法检查和 Git byte readback，官网实际验收待接线和授权。
