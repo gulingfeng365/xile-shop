@@ -82,12 +82,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
    await world63VisualReturnScope(db,user,row.state.people[user]):null;
   // Observe errors immediately but keep clock, pause and admission errors
   // first. A paused action does not wait for this optional projection.
-  // The regular street overview occupies the same client slot as an
-  // action. Overlap its optional scope read without looking up an action
-  // request ID. Keep any world advancement and its commit in order.
-  const overview=command===null&&!policeFeed&&env[existingWorld63]===true&&!!user&&admitted;
-  const parallelView=directGear||overview;
-  const scopeRead=parallelView?readFarmScope().then(value=>({value}),error=>({error})):null;
+  const gearScope=directGear?readFarmScope().then(value=>({value}),error=>({error})):null;
   const [clock,gearReceipt]=directGear?await Promise.all([
    readClock(env),query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first()
   ]):[await readClock(env),null];
@@ -95,9 +90,9 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   if(paused&&command)throw new RuleError('世界时钟已暂停');
   if(env[existingWorld63]&&!admitted)
    throw new RuleError('全国世界或角色尚未建立，未写入数据');
-  const scopeResult=parallelView?await scopeRead:null;
+  const scopeResult=directGear?await gearScope:null;
   if(scopeResult&&'error' in scopeResult)throw scopeResult.error;
-  const farmScope=parallelView?scopeResult.value:await readFarmScope();
+  const farmScope=directGear?scopeResult.value:await readFarmScope();
   const farmAccess=farmScope?{scope:farmScope}:farmEnabled&&!env[existingWorld63]?{sandbox:true}:null;
   if(farmAction(command)&&(!farmAccess||farmScope&&command.scope!==farmScope))
    throw new RuleError('请核对农场权限与当前角色');
@@ -416,7 +411,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   // the two existing SELECTs into one read batch, never into the CAS.
   const accountRead=query('SELECT deposit,frozen FROM bank_accounts WHERE user_id=?',user);
   const ledgerRead=query('SELECT delta,world_ms FROM society_receipts WHERE actor=? AND delta!=0 ORDER BY version DESC LIMIT 8',user);
-  const [account,ledger]=parallelView?
+  const [account,ledger]=directGear?
    await db.batch([accountRead,ledgerRead]).then(([a,b])=>[a.results[0]??null,b.results]):
    [await accountRead.first(),(await ledgerRead.all()).results];
   let appointmentHistory,employmentHistory,lineageHistory;

@@ -181,12 +181,20 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  for(const group of projected.associations.groups)for(const item of group.issues){
   delete item.reviews;delete item.ownReview;delete item.mayReview
  }
- const ledger=(await env.XILE_DB.prepare(`SELECT delta,world_ms FROM society_receipts
+ // This is the authenticated map GET. Keep the ledger capped at the
+ // admitted version. The initialization receipt is immutable and optional.
+ const readsAt=performance.now();
+ const [ledgerRows,epoch]=await Promise.all([
+  env.XILE_DB.prepare(`SELECT delta,world_ms FROM society_receipts
   WHERE actor=? AND delta!=0 AND version<=? ORDER BY version DESC LIMIT 8`)
-  .bind(user,version).all()).results;
+   .bind(user,version).all(),
+  readWorld63Epoch(env.XILE_DB)
+ ]);
+ const ledger=ledgerRows.results;
+ const responseHeaders=new Headers(headers);
+ responseHeaders.append('Server-Timing','overview-reads;dur='+Math.max(0,Math.round(performance.now()-readsAt)));
  const crop=ownerFarmRead?readOfficialFarm(state,user,authority):null;
  const court=ownerCommunications?ownCourtReview(state,user,authority.clock):null;
- const epoch=await readWorld63Epoch(env.XILE_DB);
  const visualReturnScope=ownerVisualReturn
   ?await world63VisualReturnScope(env.XILE_DB,user,state.people[user],epoch):null;
  if(visualReturnScope)projected.homeMarket=homeMarketView(state,user);
@@ -201,7 +209,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
   ...(visualReturnScope?{visualReturnScope}:{}),
   ...(epoch?{npcAgeOriginMs:epoch.world_ms}:{}),
   worldVersion:version,...(backpack?{officialBackpackAvailable:true}:{}),paused:authority.clock.paused,...(ownerCommunications&&!authority.clock.paused?{communications:true}:{}),...(authority.clock.calendar?{calendar:authority.clock.calendar}:{})},
- {headers})
+ {headers:responseHeaders})
 }
 
 
