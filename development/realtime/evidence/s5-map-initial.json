@@ -1,0 +1,231 @@
+{
+  "environment": "Two Chromium contexts on the local original play fixture, ordered injected WS delay and retransmission. No public network. Time in ms.",
+  "routeMaxDifference": {
+    "count": 301,
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "max": 0
+  },
+  "pulses": [
+    {
+      "actor": 0,
+      "key": "ArrowDown",
+      "holdMs": 380,
+      "samples": 5,
+      "keyboardToSample": 32.66,
+      "keyboardToLocal": 123.96,
+      "keyboardToPeer": 292.04,
+      "inputToPeer": 264.51,
+      "stopToServer": 29.55
+    },
+    {
+      "actor": 1,
+      "key": "ArrowDown",
+      "holdMs": 380,
+      "samples": 5,
+      "keyboardToSample": 46.08,
+      "keyboardToLocal": 151.88,
+      "keyboardToPeer": 304.35,
+      "inputToPeer": 270.59,
+      "stopToServer": 36.76
+    },
+    {
+      "actor": 0,
+      "key": "ArrowRight",
+      "holdMs": 780,
+      "samples": 8,
+      "keyboardToSample": 33.36,
+      "keyboardToLocal": 124.16,
+      "keyboardToPeer": 271.94,
+      "inputToPeer": 243.71,
+      "stopToServer": 30.75
+    },
+    {
+      "actor": 1,
+      "key": "ArrowLeft",
+      "holdMs": 780,
+      "samples": 8,
+      "keyboardToSample": 40.23,
+      "keyboardToLocal": 156.93,
+      "keyboardToPeer": 271,
+      "inputToPeer": 243.09,
+      "stopToServer": 32.15
+    },
+    {
+      "actor": 0,
+      "key": "ArrowLeft",
+      "holdMs": 780,
+      "samples": 8,
+      "keyboardToSample": 37.88,
+      "keyboardToLocal": 115.28,
+      "keyboardToPeer": 230.86,
+      "inputToPeer": 198.11,
+      "stopToServer": 30.68
+    },
+    {
+      "actor": 1,
+      "key": "ArrowRight",
+      "holdMs": 780,
+      "samples": 8,
+      "keyboardToSample": 27.68,
+      "keyboardToLocal": 116.38,
+      "keyboardToPeer": 218.65,
+      "inputToPeer": 203.29,
+      "stopToServer": 33.08
+    }
+  ],
+  "observations": [
+    {
+      "start": [
+        7843240,
+        8347160
+      ],
+      "finish": [
+        7843240,
+        8347220.799999986
+      ]
+    },
+    {
+      "start": [
+        7843240,
+        8347160
+      ],
+      "finish": [
+        7843240,
+        8347223.999999985
+      ]
+    },
+    {
+      "start": [
+        7843240,
+        8347220.799999986
+      ],
+      "finish": [
+        7843367.99999997,
+        8347220.799999986
+      ]
+    },
+    {
+      "start": [
+        7843240,
+        8347223.999999985
+      ],
+      "finish": [
+        7843112.00000003,
+        8347223.999999985
+      ]
+    },
+    {
+      "start": [
+        7843367.99999997,
+        8347220.799999986
+      ],
+      "finish": [
+        7843241.6,
+        8347220.799999986
+      ]
+    },
+    {
+      "start": [
+        7843112.00000003,
+        8347223.999999985
+      ],
+      "finish": [
+        7843236.800000001,
+        8347223.999999985
+      ]
+    }
+  ],
+  "connection": {
+    "opens": 3,
+    "up": 61,
+    "down": 125,
+    "bytes": 45830
+  },
+  "heldInputMs": {
+    "count": 34,
+    "p50": 112.08,
+    "p95": 183.96,
+    "p99": 193.35,
+    "max": 193.35
+  },
+  "changedPositionDeliveryMs": {
+    "count": 47,
+    "p50": 100.39,
+    "p95": 107.73,
+    "p99": 120.58,
+    "max": 120.58
+  },
+  "keyboardToPeerMs": {
+    "count": 6,
+    "p50": 271,
+    "p95": 304.35,
+    "p99": 304.35,
+    "max": 304.35
+  },
+  "poseErrorAfterStop": [
+    0,
+    0
+  ],
+  "pending": [
+    0,
+    0
+  ],
+  "faults": [],
+  "network": {
+    "rtt": 60,
+    "loss": 0,
+    "jitter": 10
+  },
+  "counters": {
+    "attempts": 186,
+    "retransmit": 0
+  },
+  "clocks": [
+    {
+      "offset": 5.13,
+      "error": 5.98
+    },
+    {
+      "offset": 12.32,
+      "error": 16
+    }
+  ],
+  "reconnect": {
+    "elapsed": 484.04,
+    "opens": 1,
+    "pending": 0
+  },
+  "browser": "156.0.8078.79",
+  "inputToPeerMs": {
+    "count": 6,
+    "p50": 243.09,
+    "p95": 270.59,
+    "p99": 270.59,
+    "max": 270.59
+  },
+  "localMs": {
+    "count": 6,
+    "p50": 123.96,
+    "p95": 156.93,
+    "p99": 156.93,
+    "max": 156.93
+  },
+  "frameGaps": [
+    {
+      "count": 304,
+      "p50": 35.8,
+      "p95": 53.8,
+      "p99": 88.6,
+      "max": 422.2
+    },
+    {
+      "count": 298,
+      "p50": 37.8,
+      "p95": 55.9,
+      "p99": 94.1,
+      "max": 113.4
+    }
+  ]
+}

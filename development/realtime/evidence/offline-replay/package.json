@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "esbuild": "^0.25.12",
+    "miniflare": "^4.20260730.0"
+  }
+}

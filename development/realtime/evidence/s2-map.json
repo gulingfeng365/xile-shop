@@ -1,0 +1,176 @@
+{
+  "environment": "Two Chromium contexts, Playwright WebSocket route to local in-memory region, R849 loopback HTTP. No injected network delay. Milliseconds, same host timeOrigin + performance.now().",
+  "routeMaxDifference": {
+    "count": 301,
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "max": 0
+  },
+  "pulses": [
+    {
+      "actor": 0,
+      "key": "ArrowDown",
+      "holdMs": 380,
+      "samples": 5,
+      "keyboardToSample": 36.91,
+      "keyboardToLocal": 44.11,
+      "keyboardToPeer": 191.71,
+      "inputToPeer": 154.8,
+      "stopToServer": 3.43
+    },
+    {
+      "actor": 1,
+      "key": "ArrowDown",
+      "holdMs": 380,
+      "samples": 5,
+      "keyboardToSample": 38.22,
+      "keyboardToLocal": 44.02,
+      "keyboardToPeer": 256.62,
+      "inputToPeer": 218.4,
+      "stopToServer": 5.22
+    },
+    {
+      "actor": 0,
+      "key": "ArrowRight",
+      "holdMs": 780,
+      "samples": 8,
+      "keyboardToSample": 43.2,
+      "keyboardToLocal": 88.3,
+      "keyboardToPeer": 196.6,
+      "inputToPeer": 153.4,
+      "stopToServer": 1.58
+    },
+    {
+      "actor": 1,
+      "key": "ArrowLeft",
+      "holdMs": 780,
+      "samples": 8,
+      "keyboardToSample": 78.09,
+      "keyboardToLocal": 178.29,
+      "keyboardToPeer": 253.89,
+      "inputToPeer": 175.8,
+      "stopToServer": 90.97
+    },
+    {
+      "actor": 0,
+      "key": "ArrowLeft",
+      "holdMs": 780,
+      "samples": 9,
+      "keyboardToSample": 32.72,
+      "keyboardToLocal": 36.72,
+      "keyboardToPeer": 180.22,
+      "inputToPeer": 147.5,
+      "stopToServer": 10.82
+    },
+    {
+      "actor": 1,
+      "key": "ArrowRight",
+      "holdMs": 780,
+      "samples": 9,
+      "keyboardToSample": 32.61,
+      "keyboardToLocal": 37.41,
+      "keyboardToPeer": 204.71,
+      "inputToPeer": 172.1,
+      "stopToServer": 28.78
+    }
+  ],
+  "observations": [
+    {
+      "start": [
+        7843240,
+        8347160
+      ],
+      "finish": [
+        7843240,
+        8347227.199999984
+      ]
+    },
+    {
+      "start": [
+        7843240,
+        8347160
+      ],
+      "finish": [
+        7843240,
+        8347223.999999985
+      ]
+    },
+    {
+      "start": [
+        7843240,
+        8347227.199999984
+      ],
+      "finish": [
+        7843366.399999971,
+        8347227.199999984
+      ]
+    },
+    {
+      "start": [
+        7843240,
+        8347223.999999985
+      ],
+      "finish": [
+        7843099.200000033,
+        8347223.999999985
+      ]
+    },
+    {
+      "start": [
+        7843366.399999971,
+        8347227.199999984
+      ],
+      "finish": [
+        7843235.200000001,
+        8347227.199999984
+      ]
+    },
+    {
+      "start": [
+        7843099.200000033,
+        8347223.999999985
+      ],
+      "finish": [
+        7843235.200000001,
+        8347223.999999985
+      ]
+    }
+  ],
+  "connection": {
+    "opens": 2,
+    "up": 60,
+    "down": 134,
+    "bytes": 49714
+  },
+  "heldInputMs": {
+    "count": 36,
+    "p50": 119.73,
+    "p95": 143.26,
+    "p99": 145.75,
+    "max": 145.75
+  },
+  "changedPositionDeliveryMs": {
+    "count": 51,
+    "p50": 99.62,
+    "p95": 111.22,
+    "p99": 118.53,
+    "max": 118.53
+  },
+  "keyboardToPeerMs": {
+    "count": 6,
+    "p50": 196.6,
+    "p95": 256.62,
+    "p99": 256.62,
+    "max": 256.62
+  },
+  "poseErrorAfterStop": [
+    0,
+    0
+  ],
+  "pending": [
+    0,
+    0
+  ],
+  "faults": []
+}

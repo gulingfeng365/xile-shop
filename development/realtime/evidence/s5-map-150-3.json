@@ -1,0 +1,270 @@
+{
+  "environment": "Two Chromium contexts on the local original play fixture, ordered injected WS delay and retransmission. No public network. Time in ms.",
+  "routeMaxDifference": {
+    "count": 301,
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "max": 0
+  },
+  "pulses": [
+    {
+      "actor": 0,
+      "key": "ArrowDown",
+      "holdMs": 380,
+      "samples": 5,
+      "keyboardToSample": 31.5,
+      "keyboardToLocal": 38.8,
+      "keyboardToPeer": 320.81,
+      "inputToPeer": 306.91,
+      "stopToServer": 82.2
+    },
+    {
+      "actor": 1,
+      "key": "ArrowDown",
+      "holdMs": 380,
+      "samples": 5,
+      "keyboardToSample": 37.49,
+      "keyboardToLocal": 43.39,
+      "keyboardToPeer": 366.89,
+      "inputToPeer": 341.89,
+      "stopToServer": 79.31
+    },
+    {
+      "actor": 0,
+      "key": "ArrowRight",
+      "holdMs": 780,
+      "samples": 8,
+      "keyboardToSample": 40.71,
+      "keyboardToLocal": 44.81,
+      "keyboardToPeer": 276.82,
+      "inputToPeer": 253.71,
+      "stopToServer": 72.94
+    },
+    {
+      "actor": 1,
+      "key": "ArrowLeft",
+      "holdMs": 780,
+      "samples": 9,
+      "keyboardToSample": 40.75,
+      "keyboardToLocal": 46.35,
+      "keyboardToPeer": 250.05,
+      "inputToPeer": 221.79,
+      "stopToServer": 82.22
+    },
+    {
+      "actor": 0,
+      "key": "ArrowLeft",
+      "holdMs": 780,
+      "samples": 9,
+      "keyboardToSample": 40.38,
+      "keyboardToLocal": 44.48,
+      "keyboardToPeer": 252.09,
+      "inputToPeer": 229.31,
+      "stopToServer": 80.91
+    },
+    {
+      "actor": 1,
+      "key": "ArrowRight",
+      "holdMs": 780,
+      "samples": 9,
+      "keyboardToSample": 36.07,
+      "keyboardToLocal": 39.57,
+      "keyboardToPeer": 234.97,
+      "inputToPeer": 211.39,
+      "stopToServer": 78.64
+    }
+  ],
+  "observations": [
+    {
+      "start": [
+        7843240,
+        8347160
+      ],
+      "finish": [
+        7843240,
+        8347222.3999999855
+      ]
+    },
+    {
+      "start": [
+        7843240,
+        8347160
+      ],
+      "finish": [
+        7843240,
+        8347220.799999986
+      ]
+    },
+    {
+      "start": [
+        7843240,
+        8347222.3999999855
+      ],
+      "finish": [
+        7843364.799999971,
+        8347222.3999999855
+      ]
+    },
+    {
+      "start": [
+        7843240,
+        8347220.799999986
+      ],
+      "finish": [
+        7843112.00000003,
+        8347220.799999986
+      ]
+    },
+    {
+      "start": [
+        7843364.799999971,
+        8347222.3999999855
+      ],
+      "finish": [
+        7843236.800000001,
+        8347222.3999999855
+      ]
+    },
+    {
+      "start": [
+        7843112.00000003,
+        8347220.799999986
+      ],
+      "finish": [
+        7843240,
+        8347220.799999986
+      ]
+    }
+  ],
+  "connection": {
+    "opens": 3,
+    "up": 66,
+    "down": 143,
+    "bytes": 52660
+  },
+  "heldInputMs": {
+    "count": 37,
+    "p50": 114.01,
+    "p95": 146.26,
+    "p99": 146.64,
+    "max": 146.64
+  },
+  "changedPositionDeliveryMs": {
+    "count": 55,
+    "p50": 100.4,
+    "p95": 104.64,
+    "p99": 109.55,
+    "max": 109.55
+  },
+  "keyboardToPeerMs": {
+    "count": 6,
+    "p50": 252.09,
+    "p95": 366.89,
+    "p99": 366.89,
+    "max": 366.89
+  },
+  "poseErrorAfterStop": [
+    0,
+    0
+  ],
+  "pending": [
+    0,
+    0
+  ],
+  "faults": [],
+  "network": {
+    "rtt": 150,
+    "loss": 0.03,
+    "jitter": 10
+  },
+  "counters": {
+    "attempts": 209,
+    "retransmit": 5
+  },
+  "clocks": [
+    {
+      "offset": 17.6,
+      "error": 19.31
+    },
+    {
+      "offset": 12.49,
+      "error": 14.43
+    }
+  ],
+  "reconnect": {
+    "elapsed": 608.18,
+    "opens": 1,
+    "pending": 0
+  },
+  "browser": "156.0.8078.79",
+  "originalPresence": {
+    "requests": 29,
+    "statuses": [
+      200
+    ],
+    "httpBodyIn": 4060,
+    "httpBodyOut": 9547,
+    "queries": 203,
+    "rowsReturned": 172,
+    "rowsChanged": 31,
+    "handlerMs": {
+      "count": 29,
+      "p50": 3.01,
+      "p95": 11,
+      "p99": 14.87,
+      "max": 14.87
+    },
+    "leaves": 0
+  },
+  "build": [
+    {
+      "owner": true,
+      "sha256": "7ebf8440be28ed5bc3c786bc51710c40a9ed568427b8bfbdbbfac1aeb7ed80f8",
+      "bytes": 2530994,
+      "assetCount": 264,
+      "entry": "/world63-assets/city2d.js?v=w63owner2-bridge-walk",
+      "city": "a1d21818370651a2aed3847bfea5ed136fa8d390271a1868290c0770f7c713e2",
+      "online": "d3715a1242fdc21d157607a2b0e4b33e091f22856b76ef3df034c127b9c085e1"
+    },
+    {
+      "owner": false,
+      "sha256": "f2e8d6f2032d16bee18e64489375047da1ecfb633e63d329175e2b34f8364169",
+      "bytes": 2508247,
+      "assetCount": 260,
+      "entry": "/world63-assets/city2d.js?v=w63play1",
+      "city": "2c3f0f062f8ee887717fa03a63a2aab27e834e2e9def16e9bae1642eb13d3729",
+      "online": "d3715a1242fdc21d157607a2b0e4b33e091f22856b76ef3df034c127b9c085e1"
+    }
+  ],
+  "inputToPeerMs": {
+    "count": 6,
+    "p50": 229.31,
+    "p95": 341.89,
+    "p99": 341.89,
+    "max": 341.89
+  },
+  "localMs": {
+    "count": 6,
+    "p50": 43.39,
+    "p95": 46.35,
+    "p99": 46.35,
+    "max": 46.35
+  },
+  "frameGaps": [
+    {
+      "count": 308,
+      "p50": 39.8,
+      "p95": 48.6,
+      "p99": 56.9,
+      "max": 528.5
+    },
+    {
+      "count": 340,
+      "p50": 37.7,
+      "p95": 46,
+      "p99": 49.3,
+      "max": 92.7
+    }
+  ]
+}
