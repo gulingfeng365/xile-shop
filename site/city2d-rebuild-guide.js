@@ -239,11 +239,15 @@ export function createDoorGuide(session,ui) {
         const gate=world.area().metro.gates.get(leg.id);
         if(!gate||!same(gate.entry.point,leg.points.at(-1)))return false;
       }
-      if(!direct)await session.bookmark(plan.to.id);
+      if(!direct)await session.bookmark(plan.to.id,mode==='walkTrip');
       else if(session.guide())await session.bookmark(null);
+      // A player may move while the bookmark is in flight. Update only
+      // the acknowledged target, never start the stale route in that case.
+      if(job!==serial||session.guide()!==(direct?null:plan.to.id))return false;
+      target=direct?null:plan.to;
+      plannedGate=null;ride=null;journey=[];
       if(!ready())return false;
       ui.close();
-      target=direct?null:plan.to;
       plannedGate=leg?.transfer?leg.id:null;
       ride=leg?.transfer??null;
       journey=plan.route?.legs??[];
@@ -261,7 +265,9 @@ export function createDoorGuide(session,ui) {
   function stage(point) {
     const to=goal();
     if(to&&length(to.point,point)<=1)return {arrived:true,id:to.id,label:'到达 · '+publicTitle(to)};
-    if(to)return {id:to.id,label:'继续前往 '+publicTitle(to)};
+    if(to)return {id:to.id,mode:session.walkOnlyGuide?.()?'walkTrip':'autoPublicTrip',
+      label:'继续前往 '+publicTitle(to)};
+    if(session.guide())return null;
     const link=connectionFrom(world.area(),point);
     return link?{id:link.destination,label:link.label??(link.mode==='metro'?'乘地铁去聚居点中心':'步行去聚居点中心')}:null;
   }

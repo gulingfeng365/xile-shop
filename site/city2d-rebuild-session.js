@@ -1243,11 +1243,27 @@ export async function openRebuildSession(binding) {
         map.view().districtFor(r.id)!==r.district))throw Error('invalid map search');
     return result.rows;
   }
-  async function bookmark(door) {
+  // Only an acknowledged destination may recover its walking preference.
+  // Keep it tab-local, scoped to the same verified role, life and map.
+  // A hint cannot supply a destination, position, route or boarding command.
+  const walkKey=/^[a-f0-9]{64}$/.test(initial.ordinaryLocalLife??'')&&
+    /^[a-f0-9]{64}$/.test(pin.manifestDigest??'')?
+    'xl-door-walk-v1:'+scope+':'+initial.ordinaryLocalLife+':'+pin.manifestDigest:null;
+  let walkingDoor=null;
+  if(walkKey)try{
+    if(guide&&sessionStorage.getItem(walkKey)===guide)walkingDoor=guide;
+    else sessionStorage.removeItem(walkKey);
+  }catch{}
+  async function bookmark(door,walkOnly=false) {
     const result=await exchange('guide',{door});
     if(!result.ok||result.door!==door)throw Error('invalid guide');
     expectRevision(result.pin,map.pin());
     guide=door;
+    walkingDoor=walkOnly===true?door:null;
+    if(walkKey)try{
+      if(walkingDoor)sessionStorage.setItem(walkKey,walkingDoor);
+      else sessionStorage.removeItem(walkKey);
+    }catch{} // No storage is needed for a retry in this page.
   }
   async function confirm() {
     if(!floor||locked||fault||!await flush())return null;
@@ -2442,7 +2458,7 @@ export async function openRebuildSession(binding) {
     return true;
   }
   return Object.freeze({
-    pin,map,world,scope,advance,ready,flush,mark,movementBackpressure,localMovementAllowed,timingAutomaticPending,timingOwnerCheck,holdStreetFoot,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,recoverNativeArrival,beginNativeArrival,nativeArrivalVisual,nativeArrivalCanWalk,nativeArrivalStored:()=>nativeStored,nativeArrivalNotice:()=>{const q=nativePending;return q?{...q,point:q.point&&[...q.point],base:[...q.base],get tail(){return (q.tail??[]).map(p=>[...p])}}:null},nativeHandoffGuard:2,nativeArrivalViewGuard:1,canRecoverMovement,recoverMovementFault,canRecoverBuilding,recoverBuildingFault,canRecoverLinkLanding,recoverLinkLandingFault,canRecoverMetroLanding,recoverMetroLandingFault,canRecoverMetroAlight,recoverMetroAlightFault,metroRideNotice:()=>metroRideNotice,canRecoverAirLanding,recoverAirLandingFault,guide:()=>guide,
+    pin,map,world,scope,advance,ready,flush,mark,movementBackpressure,localMovementAllowed,timingAutomaticPending,timingOwnerCheck,holdStreetFoot,transition,search,destination,directions,bookmark,confirm,confirmRegisteredPark,recoverNativeArrival,beginNativeArrival,nativeArrivalVisual,nativeArrivalCanWalk,nativeArrivalStored:()=>nativeStored,nativeArrivalNotice:()=>{const q=nativePending;return q?{...q,point:q.point&&[...q.point],base:[...q.base],get tail(){return (q.tail??[]).map(p=>[...p])}}:null},nativeHandoffGuard:2,nativeArrivalViewGuard:1,canRecoverMovement,recoverMovementFault,canRecoverBuilding,recoverBuildingFault,canRecoverLinkLanding,recoverLinkLandingFault,canRecoverMetroLanding,recoverMetroLandingFault,canRecoverMetroAlight,recoverMetroAlightFault,metroRideNotice:()=>metroRideNotice,canRecoverAirLanding,recoverAirLandingFault,guide:()=>guide,walkOnlyGuide:()=>!!guide&&guide===walkingDoor,
     travel,linkRecoveryPending:()=>linkWriteUnknown,journey:kind=>transfers[kind],
     async claimWage(receipt){
       if(locked||fault||!await flush())return false;
