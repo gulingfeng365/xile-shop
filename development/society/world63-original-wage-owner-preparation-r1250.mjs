@@ -50,7 +50,7 @@ export async function readOriginalWageReadiness(db,authority){
 // Exact current original player's shift start receipt. This query must
 // only be called by the pre-existing authenticated private owner, never
 // a public caller-selected actor. No record leaves the capability closure.
-export const originalOpenShiftSQL=`WITH h AS (SELECT w.version worldVersion,json_extract(w.body,'$.now') worldMs,e.request_id epochId,e.world_ms epochAt FROM society_world w CROSS JOIN
+export const originalOpenShiftSQL=`WITH h AS (SELECT w.version worldVersion,json_extract(w.body,'$.now') worldMs,w.body exactWorldBody,e.request_id epochId,e.world_ms epochAt FROM society_world w CROSS JOIN
  (SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND request_id IN ('national-initial-world.formal.v1','national-initial-world.formal.v2') ORDER BY version DESC LIMIT 1)e WHERE w.singleton=1 AND json_extract(w.body,'$.format')=2)
  SELECT h.*,p.revision personRevision,p.body personBody,f.revision firmRevision,f.body firmBody,r.request_id startRequest,r.command startCommand,r.version startVersion,r.world_ms startWorldMs,r.delta startDelta
  FROM h JOIN society_entities p ON p.kind='people' AND p.entity_id=?
@@ -80,9 +80,13 @@ const clean=(p,q,s,a,v)=>Object.freeze({schema:'original-work-wage-quote-v1',uni
 // These callbacks must be the original private authenticated role, approved
 // policy/quote and start-record verification owners. No such new quote
 // authority is currently mounted in R1250; this proposal cannot grant it.
-export function createOriginalPlayerWagePreparation({readOriginalScope,readApprovedPolicy,readApprovedQuote,verifyOriginalStart},authority){
+export function createOriginalPlayerWagePreparation({readOriginalScope,readApprovedPolicy,readApprovedQuote,verifyOriginalStart,verifyOriginalPayCAS},authority){
  if(authority!==originalWagePreparationAuthority||![readOriginalScope,readApprovedPolicy,readApprovedQuote,verifyOriginalStart].every(f=>typeof f==='function'))throw Error('original owner callbacks required');
- const issued=new WeakMap;
+ const issued=new WeakMap, payIssued=new WeakMap;
+ // Never accept a public request or a synthetic transaction object. This
+ // owner returns an exact reservation of the original pay transaction CAS.
+ const verifyPayCAS=verifyOriginalPayCAS;
+ const payTokenAgeMs=2000;
  async function prepareNewShift(env,uid,startRecord,a){
   if(a!==authority||!K(uid))return null;
   try{
@@ -117,7 +121,7 @@ export function createOriginalPlayerWagePreparation({readOriginalScope,readAppro
    const row=await read(),person=parse(row?.personBody),firm=parse(row?.firmBody),w=person?.work,start=w?._careerStart,command=parse(row?.startCommand);
    if(!same(row,s,['epochId','epochAt','worldVersion','worldMs'])||!same(person,s,['cid','generation','firm','role'])||!firm||!w||!startOK(start,s)||
     row.startRequest!==start.request||row.startDelta!==0||row.startWorldMs!==start.worldMs||!N(row.startVersion,1)||row.startVersion>row.personRevision||row.personRevision>s.worldVersion||row.firmRevision>s.worldVersion||
-    !command||command.type!=='start'||command.request!==start.request||!N(w.elapsed)||w.elapsed>shiftMs||typeof w.done!=='boolean')return null;
+    typeof row.exactWorldBody!=='string'||!N(row.personRevision,1)||!N(row.firmRevision,1)||!command||command.type!=='start'||command.request!==start.request||!N(w.elapsed)||w.elapsed>shiftMs||typeof w.done!=='boolean')return null;
    const startArgs=Object.freeze({receiptStatus:'committed-original-receipt',startVersion:row.startVersion,
     receiptRequest:row.startRequest,receiptWorldMs:row.startWorldMs,receiptDelta:row.startDelta});
    const proof=await verifyOriginalStart(env,s,start,startArgs);
@@ -159,11 +163,58 @@ export function createOriginalPlayerWagePreparation({readOriginalScope,readAppro
       !eq(proof,await verifyOriginalStart(env,final,start,startArgs))||
       !eq(policy,await readApprovedPolicy(env,final,policyRef))||
       quote&& !eq(quote,await readApprovedQuote(env,final,policy,quoteRef)))return null;
-   return Object.freeze({source:kind,unit,lockedAmount:locked,elapsed:w.elapsed,completed:w.done,escrow:w.escrow??null,
+   const privateProof=Object.freeze({
+    schema:'original-open-shift-cas-proof-v1',scope:Object.freeze({...s}),
+    epochId:row.epochId,epochAt:row.epochAt,worldVersion:row.worldVersion,worldMs:row.worldMs,
+    exactWorldBody:row.exactWorldBody,personRevision:row.personRevision,personBody:row.personBody,
+    firmRevision:row.firmRevision,firmBody:row.firmBody,
+    startReceipt:Object.freeze({request:row.startRequest,command:row.startCommand,version:row.startVersion,worldMs:row.startWorldMs,delta:row.startDelta}),
+    start:Object.freeze({...start}),startProof:Object.freeze({...proof}),policy:Object.freeze({...policy}),
+    quote:quote?Object.freeze({...quote}):null,source:kind,unit,lockedAmount:locked,elapsed:w.elapsed,completed:w.done,escrow:w.escrow??null
+   });
+   // Inspection remains diagnostic unless the original private transaction
+   // verifier is supplied. Even then the opaque ticket alone cannot pay.
+   const payProof=typeof verifyPayCAS==='function'?Object.freeze({}):null;
+   if(payProof)payIssued.set(payProof,{env,uid,db,privateProof,issuedAt:Date.now()});
+   return Object.freeze({source:kind,unit,lockedAmount:locked,elapsed:w.elapsed,completed:w.done,escrow:w.escrow??null,payProof,
     // No payout, no approval, no bank mutation. Original tc/m7, receipt
     // journal and compare-and-swap owner must consume this exact proof.
     authorizesPay:false,readyForRelease:false,writes:0});
   }catch{return null}
  }
- return Object.freeze({prepareNewShift,consumeStartSnapshot,inspectOpenShift});
+ // Only an original in-flight private pay transaction may consume this.
+ // It must supply its *existing* verified transaction identity, exact
+ // snapshot and the corresponding atomic CAS guard, not just a boolean.
+ // No such caller/verifier is mounted yet. A failed check burns the ticket.
+ async function consumePayProof(token,env,uid,transaction,a){
+  if(a!==authority||typeof verifyPayCAS!=='function')return null;
+  const saved=payIssued.get(token);payIssued.delete(token);
+  if(!saved||saved.env!==env||saved.db!==env?.XILE_DB||saved.uid!==uid||!transaction||Date.now()-saved.issuedAt<0||Date.now()-saved.issuedAt>payTokenAgeMs)return null;
+  try{
+   const p=saved.privateProof;
+   // Re-inspect current policy, exact historical start, work/escrow and
+   // whole authoritative world/role/firm rows using the same private owner.
+   const inspected=await inspectOpenShift(env,uid,a);
+   const fresh=inspected?.payProof&&payIssued.get(inspected.payProof);
+   if(inspected?.payProof)payIssued.delete(inspected.payProof);
+   if(!fresh||!eq(p,fresh.privateProof)||!p.completed||p.elapsed!==shiftMs||p.escrow!==p.lockedAmount)return null;
+   const guard=await verifyPayCAS(env,transaction,p);
+   if(guard?.source!=='original-pay-transaction-cas-v1'||guard.verified!==true||
+     guard.transaction!==transaction||guard.db!==saved.db||guard.uid!==uid||
+     !same(guard.scope,p.scope,scopeFields)||guard.cid!==p.scope.cid||guard.generation!==p.scope.generation||
+     !same(guard,p,['epochId','epochAt','worldVersion','worldMs','exactWorldBody','personRevision','personBody','firmRevision','firmBody'])||
+     !eq(guard.startReceipt,p.startReceipt)||!eq(guard.startProof,p.startProof)||guard.escrow!==p.escrow||guard.lockedAmount!==p.lockedAmount||
+     !K(guard.payRequest)||!H(guard.casFenceHash)||guard.command!=='pay'||guard.atomicOriginalCAS!==true)return null;
+   if(Date.now()-saved.issuedAt<0||Date.now()-saved.issuedAt>payTokenAgeMs)return null;
+   // This exact immutable set is a private *required predicate* for the
+   // existing owner, never a successful payment or reusable authority.
+   // The original pay batch must condition all role/firm/receipt/bank
+   // changes on these values and original pay-request idempotency. No
+   // current implementation is claimed to enforce that atomic contract.
+   return Object.freeze({schema:'original-pay-cas-required-predicate-v1',
+    proof:p,payRequest:guard.payRequest,casFenceHash:guard.casFenceHash,
+    authorizesPay:false,readyForRelease:false,writes:0});
+  }catch{return null}
+ }
+ return Object.freeze({prepareNewShift,consumeStartSnapshot,inspectOpenShift,consumePayProof});
 }
