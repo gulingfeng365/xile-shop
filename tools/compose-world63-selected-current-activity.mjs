@@ -4,7 +4,10 @@ import {createHash} from 'node:crypto';
 const originalSha='5098abc8db9eb8680cfc7492f8ea5f44ddfa427750e76e5bee80a03055f50ed7';
 const anchorCandidateSha='00719b99d877a1834548a8ad85a6bf6651a725d19d8494f4073975234e7f3777';
 const oldReaderSha='25c908c5943a1ed8ab7bd5f0aa6926e2140a2f0b6f82bd1890ad09bf1ba86691';
-const newReaderSha='0e70ecb2a672ea4ecb2068ea77d7bbc3090fb8f73fb13561ea1c3059211e2f90';
+const previousReaderSha='0e70ecb2a672ea4ecb2068ea77d7bbc3090fb8f73fb13561ea1c3059211e2f90';
+const newReaderSha='9bb00bafa91595fabb9afb5c6d3a92898d1fb093a54dced020b27dc696ffbc68';
+const previousSoloSha='683dd7157e0dcd259a1ae4a7e8ed600b7437e4187a5aed9bb264ab0d6ab9e0a7',previousCombinedSha='7b4031b09befa6079eb5e80712e8e21a0501a1d522046597731b48b9c3a2ba1f';
+const nextSoloSha='b69cfee926fffcf500d844d1f4002ec4ac5e2d827743a5b7266f9d84923e1b92',nextCombinedSha='cecb9b43227ccfb7d2d79af70e3fd6cd993efb278e55567d2096a5f9744baa63';
 const sha=x=>createHash('sha256').update(x,'utf8').digest('hex');
 const once=(s,a,b)=>{const i=s.indexOf(a);if(i<0||i!==s.lastIndexOf(a))throw Error('exact original current owner marker missing');return s.slice(0,i)+b+s.slice(i+a.length)};
 const body=s=>s.slice(s.indexOf('export function createSelectedCompactSceneActivityReader'),s.indexOf('// Private compiled-host linkage only.')<0?s.length:s.indexOf('// Private compiled-host linkage only.')).replace('export function ','function ').trim();
@@ -61,12 +64,20 @@ const hostLink=`
   })!==true)throw Error('private selected current model composition unavailable');
  }`;
 export function composeVerifiedSelectedCurrentActivity(original,oldReaderSource,newReaderSource){
- if(typeof original!=='string'||![originalSha,anchorCandidateSha].includes(sha(original))||typeof oldReaderSource!=='string'||sha(oldReaderSource)!==oldReaderSha||typeof newReaderSource!=='string'||sha(newReaderSource)!==newReaderSha)throw Error('exact original official packed and selected-reader sources required');
+ if(typeof original!=='string'||typeof oldReaderSource!=='string'||typeof newReaderSource!=='string'||sha(newReaderSource)!==newReaderSha)throw Error('exact selected-reader sources required');
+ const inputSha=sha(original),finish=(candidate,expected)=>{if(sha(candidate)!==expected)throw Error('selected current model source hash mismatch');return candidate};
+ // A source branch that has already composed #2361 replaces only the exact
+ // old inline reader; preserve both original host hooks and handler bytes.
+ if(inputSha===previousSoloSha||inputSha===previousCombinedSha){
+  if(sha(oldReaderSource)!==previousReaderSha)throw Error('exact previous #2361 reader required');
+  return finish(once(original,body(oldReaderSource),body(newReaderSource)),inputSha===previousSoloSha?nextSoloSha:nextCombinedSha);
+ }
+ if(![originalSha,anchorCandidateSha].includes(inputSha)||sha(oldReaderSource)!==oldReaderSha)throw Error('exact original official packed and selected-reader sources required');
  let s=once(original,body(oldReaderSource),body(newReaderSource));
  s=once(s,'export function createFormalSelectedCompactSceneActivityReader({loadC38}={})','export function createFormalSelectedCompactSceneActivityReader({loadC38,readCurrentModelHeads=null}={})');
  s=once(s,'createSelectedCompactSceneActivityReader({loadC38,createState:b1,','createSelectedCompactSceneActivityReader({loadC38,currentSegmentSchemaVerified:true,readCurrentModelHeads,createState:b1,');
  s=once(s,ownerMarker,privateMethod+ownerMarker.replace('inspectDurable','inspectDurable,readSelectedCurrentHeads'));
- const factory=sha(original)===anchorCandidateSha?'physicalBindingProof=null,bindPrivateNpcAnchorPreparation=null,now=Date.now}={}){':'physicalBindingProof=null,now=Date.now}={}){';
+ const factory=inputSha===anchorCandidateSha?'physicalBindingProof=null,bindPrivateNpcAnchorPreparation=null,now=Date.now}={}){':'physicalBindingProof=null,now=Date.now}={}){';
  s=once(s,factory,factory.replace('now=Date.now','bindPrivateSelectedCurrentSceneReader=null,now=Date.now'));
- return once(s,hostOwner,hostOwner+'\n'+hostLink);
+ return finish(once(s,hostOwner,hostOwner+'\n'+hostLink),inputSha===anchorCandidateSha?nextCombinedSha:nextSoloSha);
 }
