@@ -1,0 +1,77 @@
+{
+  "scope": "source-only exact same-parent modern packed overlay for #2349; no production data, upload, binding or runtime action",
+  "hostedActualMultipart": {
+    "version": "127ab292-267d-41a2-9dad-19140f3ecfc3",
+    "parts": 71,
+    "changed": [
+      "world63-map296-entry.mjs"
+    ],
+    "untouchedParts": 70,
+    "moduleParent": "d9a3cd783709b0377ac32d9d82c85f355b3efd6c67639fcbbd297a9cfa1139dd",
+    "moduleCandidate": "eca32b8b21d5fcb74f793be5a7f9daad190c491b348fb499bba8a4a1a392a82c",
+    "assetParent": "f44d1c2716b5ee9391db163139a8d9abb6a4cad92d6fb09b1df01e2c80f8120c",
+    "assetCandidate": "733445cea8e4268f19a6fffd77bbed921d13f5fe3dc04d74db93add6917109dd",
+    "gzipParent": "9c7c99b21ae852e58e7a8940c363ad572d083f15611af7b8be8093c3e94f8fd3",
+    "gzipCandidate": "d931875234651c2e9d4c9e34398d41368e1b17feae5c0b0961d7a490744a29c8",
+    "originalPackedLength": 160196,
+    "candidatePackedLength": 160632,
+    "bundleDigest": "51d012f37a66f9962652b0d46ff57803c99ca1f03818a162815a553ad42056d0",
+    "mapManifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "browserAssetTreeDigest": "e4ee0ab8f84eccacf2cc466a75eb066d090280d5360140926581d5e483e9b871",
+    "browserLinks": 3,
+    "exactBundle": true,
+    "exactModuleInverse": true,
+    "exactMultipartInverse": true,
+    "decodedCandidateExact": true,
+    "otherModulesUnchanged": true,
+    "sourceOnly": true
+  },
+  "nodeStaticActualOwner": {
+    "sourceOnly": true,
+    "releaseAuthorized": false,
+    "officialQa": false,
+    "module": "world63-map296-entry.mjs",
+    "parentSha256": "d9a3cd783709b0377ac32d9d82c85f355b3efd6c67639fcbbd297a9cfa1139dd",
+    "candidateSha256": "eca32b8b21d5fcb74f793be5a7f9daad190c491b348fb499bba8a4a1a392a82c",
+    "assetParent": "f44d1c2716b5ee9391db163139a8d9abb6a4cad92d6fb09b1df01e2c80f8120c",
+    "assetCandidate": "733445cea8e4268f19a6fffd77bbed921d13f5fe3dc04d74db93add6917109dd",
+    "gzipParent": "9c7c99b21ae852e58e7a8940c363ad572d083f15611af7b8be8093c3e94f8fd3",
+    "gzipCandidate": "d931875234651c2e9d4c9e34398d41368e1b17feae5c0b0961d7a490744a29c8",
+    "bundleDigest": "51d012f37a66f9962652b0d46ff57803c99ca1f03818a162815a553ad42056d0",
+    "exactSignedBundle": true,
+    "exactModuleInverse": true,
+    "fullModuleSyntax": true,
+    "appendOriginalExact": true,
+    "packedOwnerBytes": 2856217
+  },
+  "signedBoundary": {
+    "runtime": "world63-map296-runtime.mjs: gM/w derives current f.prefix; patched asset served separately with mM private, no-store; __xilePublicAssetByteCache scoped to one compiled release",
+    "bundlePinVerified": true,
+    "rawBundleBytesUnchanged": true,
+    "browserLinksUnchanged": true,
+    "releaseDigestUnchanged": true,
+    "noMainOrHTMLChanges": true
+  },
+  "combinedBatch": {
+    "existingPR": 2347,
+    "existingModernSlots": [
+      "city2d-traffic.js",
+      "city2d-npc-street-mobility.js",
+      "city2d-ambient-motion.js",
+      "city2d.js",
+      "open-world.html"
+    ],
+    "additionalSlot": "world63-map296-entry.mjs:/city2d-society.js",
+    "disjointByActualAssetName": true,
+    "wrapperNodeSyntax": true,
+    "wrapperFullActualBatchExecuted": false,
+    "wrapperRequiresExistingBatchInverseAndOriginalSocietyPackedBytes": true,
+    "standaloneCompleteActualMultipartVerified": true
+  },
+  "limitations": [
+    "No signed bundle regeneration: patched overlay outside signed bundle exists in deployed runtime, exactly preserved manifest and cache refs.",
+    "Actual original release pin, full manifest and rollback must be re-read by authorized coordinator before publish.",
+    "Formal normal-account website acceptance still required; no gameplay, cloud preview, isolated runtime, deployment or production data operation occurred.",
+    "Optional #2347+industry wrapper was syntax checked and exact interval/inverse guarded; combined full existing batch was not executed in this task."
+  ]
+}
