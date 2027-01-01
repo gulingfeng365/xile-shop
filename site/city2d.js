@@ -1140,7 +1140,12 @@ function dialogAt(id){
   clearInput();modal.showModal()
 }
 modal.addEventListener('close',()=>{
- silverCurbWait.cancel();tell('回到'+locNames[here()]+'。');refresh()
+ silverCurbWait.cancel();
+ // The rebuilt interior owns its prompt. The legacy street key here
+ // still names the previous outdoor scene.
+ if(rebuilt?.inside())return;
+ if(!rebuilt||here()!=='street')tell('回到'+locNames[here()]+'。');
+ refresh()
 });
 // The camera follows the player at every magnification. No fit-world mode.
 const fadeControl=$('facadeFade'),fadeKey='ginkgo.facadeFade.v1';
@@ -1166,10 +1171,70 @@ const stickViewport=installStickViewportSync({
  compactMedia:matchMedia('(max-width:680px), (orientation:landscape) and (max-height:500px)'),
  afterSync:releaseDisplacedStick
 });
-if(world63ScopedPlay)installCompactMapSpace({
+const compactPanels=world63ScopedPlay&&installCompactMapSpace({
  main:worldViewport.closest('main'),directions:document.querySelector('.directions'),
  play:$('play'),keys:$('keys'),world:worldViewport,doc:document
 });
+// Keep the real city controls and their handlers in place. Never fold an
+// urgent notice, an unfamiliar control, or a dashboard into the toolbar.
+function installStreetCityMenu(){
+ const main=worldViewport.closest('main'),toolbar=$('mapSpaceToggles'),keys=$('mapKeysToggle');
+ const routes=$('routes'),civic=$('civic'),works=$('publicWorks'),growth=$('grow');
+ const frame=worldViewport.closest('.frame'),body=document.body,directions=routes?.closest('.directions');
+ if(!main||!toolbar||!keys||!directions||!frame||!civic||!works||!growth||
+    !globalThis.MutationObserver||!globalThis.CSS?.supports('selector(:has(*))'))return;
+ const media=matchMedia('(pointer:coarse) and (orientation:portrait) and (max-width:680px)');
+ const toggle=document.createElement('button');
+ toggle.type='button';toggle.id='mapCityToggle';toggle.textContent='城市';toggle.hidden=true;
+ toggle.setAttribute('aria-controls','routes');toggle.setAttribute('aria-expanded','false');
+ const expanded=()=>toggle.getAttribute('aria-expanded')==='true';
+ const set=open=>toggle.setAttribute('aria-expanded',String(open));
+ const eligible=()=>media.matches&&worldViewport.dataset.mapScene==='street'&&
+  !document.fullscreenElement&&!frame.hasAttribute('data-map-presentation')&&
+  !body.matches('.case-admin,.handling,.competing,.driving-tram,.combat-armed,[data-world63-auth-readonly]')&&
+  !worldViewport.matches('.riding,.eye-level,.onHighway,.flying,.combat-armed')&&
+  canvas.dataset.car!=='true'&&!canvas.hasAttribute('data-passenger')&&
+  !directions.hasAttribute('data-street-choice-dock')&&retryJourney.hidden&&
+  !routes.hidden&&!keys.hidden&&civic.textContent==='城市生活'&&
+  [civic,works,growth].every(b=>b.parentNode===routes&&!b.hidden)&&
+  [...routes.children].every(b=>b.hidden||b===civic||b===works||b===growth);
+ function sync(){
+  const show=eligible();
+  if(!show&&expanded())set(false);
+  if(show&&toggle.hidden&&routes.contains(document.activeElement))set(true);
+  if(toggle.hidden===show)toggle.hidden=!show;
+ }
+ toggle.addEventListener('click',e=>{
+  if(!eligible())return sync();
+  compactPanels.closeAll();
+  set(!expanded());
+  if(expanded()&&!e.detail)([civic,works,growth].find(b=>!b.disabled)||toggle).focus();
+ });
+ keys.addEventListener('click',()=>set(false));
+ // Transfer focus before showModal records a soon-to-be-hidden invoker.
+ routes.addEventListener('click',e=>{
+  if(expanded()&&[civic,works,growth].includes(e.target.closest?.('button')))toggle.focus({preventScroll:true});
+ },true);
+ routes.addEventListener('click',e=>{
+  if(!expanded()||![civic,works,growth].includes(e.target.closest?.('button')))return;
+  set(false);
+ });
+ document.addEventListener('keydown',e=>{
+  if(!expanded()||e.key!=='Escape'||e.defaultPrevented||document.querySelector('dialog:modal'))return;
+  e.preventDefault();e.stopPropagation();set(false);toggle.focus({preventScroll:true});
+ });
+ const watch=new MutationObserver(sync);
+ watch.observe(routes,{childList:true,subtree:true,characterData:true,attributeFilter:['hidden']});
+ for(const [node,attributeFilter] of [[retryJourney,['hidden']],[directions,['data-street-choice-dock']],
+  [frame,['data-map-presentation']],[keys,['hidden']],
+  [body,['class','data-world63-auth-readonly']],[worldViewport,['class','data-map-scene']],
+  [canvas,['data-car','data-passenger']]])watch.observe(node,{attributeFilter});
+ document.addEventListener('fullscreenchange',sync);
+ media.addEventListener?.('change',sync);
+ if(!media.addEventListener)media.addListener?.(sync);
+ toolbar.insertBefore(toggle,keys);
+ sync();
+}
 function syncTouchKeysPanel(){
  const keys=$('keys');if(!keys)return;
  const touch=matchMedia('(pointer:coarse)').matches||matchMedia('(max-width:680px)').matches||matchMedia('(orientation:landscape) and (max-height:500px)').matches;
@@ -9504,6 +9569,7 @@ if(world63OwnerPlay){
  // that same surface, never in the retired recommendation card above the map.
  journeyStatus.hidden=true;
  $('status').after(journeyHud);
+ if(rebuilt&&compactPanels)installStreetCityMenu();
 }else $('routeCard').append(journeyHud);
 // Route only through existing walkable geometry. When equal alternatives
 // exist, prefer leaving the roadway; intersections remain crossable.
