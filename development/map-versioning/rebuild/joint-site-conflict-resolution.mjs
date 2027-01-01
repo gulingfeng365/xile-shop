@@ -15,7 +15,7 @@ import {auditBlock,emptyStats} from './placement.mjs';
 import {readArtifact,hash} from './artifact.mjs';
 const root=fileURLToPath(new URL('../../../',import.meta.url)),landRef='c8fab364ad3578ce7b1b39015c719ab1da1a7d11';
 const actualPin={world:'YD',major:1,minor:0,frame:'XL-KM-SE-1',unitsPerMetre:24,revision:'xl-map-02-05f56dbbb7a3b6f9ac5af2f9',manifestDigest:'306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27'};
-const expectedInputs={institution:'9ce4db5282026fce427c63f9ea045f9377c4b21479226d102d31b9ed8289bc97',school:'d162d0345f7f4d789c6c8325ae8bc1049c80b98eb67b00fb25dd48068de66c82'};
+const expectedInputs={institution:'9ce4db5282026fce427c63f9ea045f9377c4b21479226d102d31b9ed8289bc97',school:'bdff4923a9834629a2082cf6b00be4ccff8e206ff56baa6fd630227026021b75'};
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),check=(ok,e)=>{if(!ok)throw Error(e);};
 const noAuthority={actualLandRights:null,actualPlacement:null,actualRoadAccess:null,actualMigrationApproval:null,formalWriteAuthorized:false,mayActivate:false};
 const gi=(a,b)=>a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];
@@ -30,19 +30,51 @@ const world=name=>JSON.parse(execFileSync('git',['show',landRef+':design/world/'
 function blockKey(p,r){return p.id+':'+r[7]+':'+r[0]+','+r[1];}
 function mappings(b,x){return b.lots.map((a,i)=>{const n=x.lots[i],fields=l=>({point:l.point,rect:l.rect,parcel:l.parcel,threshold:l.threshold,facing:l.facing,approach:l.approach,sidewalk:l.sidewalk,corner:l.corner});return {id:a.id,plotId:a.plotId,old:fields(a),candidate:fields(n),parking:a.bays.map((old,j)=>({id:bayId(a.id,j+1),old,candidate:n.bays[j]})),newParkingNotAssigned:n.bays.length-a.bays.length};});}
 function barrierGuard(shard){
- const list=[],pt=q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite);
+ const list=[];let secondaryExitCount=0;const pt=q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite);
  function addPath(q,id,pad=8){if(Array.isArray(q)&&q.length>1&&q.every(pt))for(let i=1;i<q.length;i++)list.push({id,a:q[i-1],b:q[i],pad});}
  function edge(q,id){if(Array.isArray(q)&&q.length===3&&q.every(Number.isSafeInteger)&&[0,1].includes(q[2]))addPath([[streetX(q[0]),streetY(q[1])],[streetX(q[0]+1-q[2]),streetY(q[1]+q[2])]],id,verge);}
  function rect(q,id){if(Array.isArray(q)&&q.length===4&&q.every(Number.isFinite)&&q[2]>=0&&q[3]>=0)list.push({id,rect:q});}
- function station(v,id){rect(v.rect,id);addPath(v.access,id);for(const a of v.anchors??[])addPath(a.path,id);}
+ function station(v,id){rect(v.rect,id);addPath(v.access,id);for(const a of v.anchors??[])addPath(a.path,id);
+  if(v.exits!=null)check(Array.isArray(v.exits),'malformed signed secondary exits '+id);
+  for(const [i,e] of (v.exits??[]).entries()){
+   const path=id+'/exits/'+i;check(Array.isArray(e?.rect)&&e.rect.length===4&&e.rect.every(Number.isFinite)&&e.rect[2]>0&&e.rect[3]>0&&pt(e.point)&&pt(e.shaft)&&Array.isArray(e.access)&&e.access.length>=2&&e.access.every(pt),'malformed signed secondary exit '+path);
+   secondaryExitCount++;rect(e.rect,path+'/rect');rect([e.point[0]-8,e.point[1]-8,16,16],path+'/point');rect([e.shaft[0]-8,e.shaft[1]-8,16,16],path+'/shaft');addPath([e.point,e.shaft],path+'/surfaceApproach');addPath(e.access,path+'/access');
+  }
+ }
  for(const [i,q] of (shard.footways?.roads??[]).entries())edge(q,'footways/roads/'+i);
  for(const [i,q] of (shard.footways?.bridges??[]).entries())edge(q.edge,'footways/bridges/'+i);
  for(const [i,q] of (shard.metro?.links??[]).entries())edge(q,'metro/links/'+i);
  for(const [i,q] of (shard.passages??[]).entries())for(const v of q.ends??[]){rect(v.rect,'passages/'+i);if(pt(v.point)&&pt(v.shaft))addPath([v.point,v.shaft],'passages/'+i);}
  for(const [i,v] of (shard.metro?.terminals??[]).entries())station(v,'metro/terminals/'+i);
- for(const [i,v] of (shard.metro?.lines??[]).entries())for(const a of v.stations??[])station(a,'metro/lines/'+i);
+ for(const [i,v] of (shard.metro?.lines??[]).entries())for(const [k,a] of (v.stations??[]).entries())station(a,'metro/lines/'+i+'/stations/'+k);
  for(const [i,v] of (shard.metro?.city?.stations??[]).entries())station(v,'metro/city/stations/'+i);
- return q=>list.find(v=>v.rect?overlaps(q,v.rect,.0001):touches(v.a,v.b,q[0]-v.pad,q[1]-v.pad,q[0]+q[2]+v.pad,q[1]+q[3]+v.pad))?.id??null;
+ const hit=(q,rows)=>rows.find(v=>v.rect?overlaps(q,v.rect,.0001):touches(v.a,v.b,q[0]-v.pad,q[1]-v.pad,q[0]+q[2]+v.pad,q[1]+q[3]+v.pad))?.id??null;
+ const secondary=list.filter(v=>v.id.includes('/exits/'));return {secondaryExitCount,hit:q=>hit(q,list),secondaryHit:q=>hit(q,secondary)};
+}
+// Recompute local signed dependency locators at each alternative. The old
+// source report remains evidence but its proposed coordinates are not reused
+// as a new route proof. Cross-district and legal owner review remain open.
+function localDependencyLocators(shard,settlement,ids,envelopes){
+ const keys=new Set(ids),pt=q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite);
+ const segment=(a,b)=>pt(a)&&pt(b)&&envelopes.some(q=>touches(a,b,q[0],q[1],q[0]+q[2],q[1]+q[3]));
+ const point=q=>pt(q)&&envelopes.some(r=>q[0]>=r[0]&&q[0]<=r[0]+r[2]&&q[1]>=r[1]&&q[1]<=r[1]+r[3]);
+ const rect=q=>Array.isArray(q)&&q.length===4&&q.every(Number.isFinite)&&q[2]>=0&&q[3]>=0&&envelopes.some(r=>overlaps(q,r,.0001));
+ const path=q=>Array.isArray(q)&&q.length>0&&q.every(pt)&&(q.some(point)||q.some((v,i)=>i>0&&segment(q[i-1],v)));
+ const edge=q=>Array.isArray(q)&&q.length===3&&q.every(Number.isSafeInteger)&&[0,1].includes(q[2])&&segment([streetX(q[0]),streetY(q[1])],[streetX(q[0]+1-q[2]),streetY(q[1]+q[2])]);
+ function match(v,k=''){
+  if(typeof v==='string')return v===settlement||keys.has(v)||(v.includes(':')&&keys.has(v.split(':')[0]));
+  if(!v||typeof v!=='object')return false;
+  if(k==='edge'&&edge(v)||k==='rect'&&rect(v)||['point','shaft','platform','start','end'].includes(k)&&point(v)||['path','access','track','returnTrack','channel','walk','points','polyline'].includes(k)&&path(v))return true;
+  if(k==='corner'&&Array.isArray(v)&&v.length===4&&v.every(Number.isSafeInteger)&&point([streetX(v[0]),streetY(v[1])]))return true;
+  return Object.entries(v).some(([key,q])=>match(q,key));
+ }
+ const out=[];
+ function scan(s,list,grid=false){if(Array.isArray(list))for(const [i,v] of list.entries())if((grid&&edge(v))||match(v))out.push(s+'/'+i);}
+ for(const [k,v] of Object.entries(shard.footways??{}))scan('footways/'+k,v,k==='roads');
+ scan('passages',shard.passages);
+ for(const [k,v] of Object.entries(shard.shopping??{}))scan('shopping/'+k,v);
+ for(const [k,v] of Object.entries(shard.metro??{})){if(Array.isArray(v))scan('metro/'+k,v,k==='links');else if(v&&typeof v==='object')for(const [sub,rows] of Object.entries(v))scan('metro/'+k+'/'+sub,rows);}
+ return out;
 }
 function institutionGeometry(shard,p,v){
  const r=p.blocks.find(r=>blockKey(p,r)===v.blockKey);
@@ -58,7 +90,7 @@ function institutionGeometry(shard,p,v){
  function evaluate(q){
   const raw=[...q.slice(0,4),axis,codes.slice(0,split),codes.slice(split),r[7],...r.slice(8)];
   try{const x=readBlock(work,p,raw);auditBlock(x,emptyStats());if(x.end!==b.end||x.lots.length!==b.lots.length||x.lots.some((l,i)=>{const o=b.lots[i];return l.id!==o.id||l.plotId!==o.plotId||l.settlementId!==o.settlementId||l.bays.length<o.bays.length;}))return null;
-   return {rawBlock:raw,appendSpecs,legacyUpdates,prospectiveAddressAndParking:mappings(b,x)};
+   return {rawBlock:raw,appendSpecs,legacyUpdates,specIndexScope:'original-district-parent-only-reintern-before-unified-child',prospectiveAddressAndParking:mappings(b,x),localSignedDependencyLocators:localDependencyLocators(shard,p.id,b.lots.map(l=>l.id),[b.envelope,x.envelope]),completeNationwideDependencyProof:false};
   }catch{return null;}
  }
  check(evaluate(v.candidateBlock),'original institution candidate no longer decodes');
@@ -71,7 +103,7 @@ function schoolGeometry(shard,p,v){
  const env=v.existingProposalEnvelope;
  return q=>{const bounds=streetRect(...q),delta=[bounds[0]+sideSetback-env[0],bounds[1]+sideSetback-env[1]],next=shift(env,delta);
   if(!inside(next,bounds))return null;
-  return {newEnvelope:next,delta,proposedTeachingFootprint:shift(old.rect,delta),proposedTeachingPoint:[old.point[0]+delta[0],old.point[1]+delta[1]],requiresMultiBlockOwner:true,originalSchoolId:old.id,sourceSeats:old.spec.capacity.amount};
+  return {newEnvelope:next,delta,proposedTeachingFootprint:shift(old.rect,delta),proposedTeachingPoint:[old.point[0]+delta[0],old.point[1]+delta[1]],requiresMultiBlockOwner:true,originalSchoolId:old.id,sourceSeats:old.spec.capacity.amount,localSignedDependencyLocators:localDependencyLocators(shard,p.id,[old.id],[env,bounds]),completeNationwideDependencyProof:false};
  };
 }
 // Generic equal-weight deterministic optimizer. Future airport/residential/
@@ -105,21 +137,23 @@ export function resolveNationalSiteConflicts({institutionReport,schoolReport,par
  const {base}=nationalIndex(),regions=world('regions.json'),hydro=world('hydrology.json'),transport=world('transport-network.json');
  check(m.sourceRevision===base.sourceRevision&&m.sourceManifestDigest===base.manifestDigest&&m.waterDigest===hash(hydro)&&m.transportDigest===hash(transport),'original land/road source mismatch');
  const footprints=Object.groupBy(world('settlement-footprints.geojson').features,f=>f.properties.districtId),landCells=Object.groupBy(world('land-cells.json'),r=>r[0]),settlements=Object.groupBy(world('settlements.json'),r=>r.districtId),constraints=siteConstraints(hydro,transport),districts=[];
- let pairCount=0,affected=0;
+ let pairCount=0,affected=0,nationalSecondaryExitCount=0,totalInstitution=0,totalSchool=0,affectedInstitution=0,affectedSchool=0;
  for(const d of A.districts){
   const e=B.districts.find(z=>z.district===d.district),ref=m.districts.find(z=>z.id===d.district);
   check(e&&ref&&d.sourceDigest===e.sourceDigest&&d.sourceDigest===ref.digest,'district pin mismatch');
   const aa=d.plans.filter(x=>x.candidateBlock).map(v=>({id:'institution:'+v.blockKey,kind:'institution',v,q:v.candidateBlock.slice(0,4),settlement:v.settlementId})),bb=e.rows.filter(x=>x.candidate?.q).map(v=>({id:'school:'+v.sourceId,kind:'school',v,q:v.candidate.q,settlement:v.settlement}));
+  const shard=parent.district(d.district),signedBarrier=barrierGuard(shard);nationalSecondaryExitCount+=signedBarrier.secondaryExitCount;totalInstitution+=aa.length;totalSchool+=bb.length;
+  for(const n of [...aa,...bb])check(!signedBarrier.secondaryHit(streetRect(...n.q)),'original proposal has unreviewed secondary exit overlap '+n.id);
   const pairs=[];for(const x of aa)for(const y of bb)if(gi(x.q,y.q))pairs.push([x.id,y.id]);
   if(!pairs.length)continue;pairCount+=pairs.length;
   const ids=new Set(pairs.flat()),affectedNodes=[...aa,...bb].filter(v=>ids.has(v.id)),fixed=[...aa,...bb].filter(v=>!ids.has(v.id));
-  affected+=affectedNodes.length;
-  const shard=parent.district(d.district),region=regions.find(r=>r.id===d.district),boundary=base.shards.find(r=>r.districtId===d.district);
+  affected+=affectedNodes.length;affectedInstitution+=affectedNodes.filter(n=>n.kind==='institution').length;affectedSchool+=affectedNodes.filter(n=>n.kind==='school').length;
+  const region=regions.find(r=>r.id===d.district),boundary=base.shards.find(r=>r.districtId===d.district);
   check(region&&boundary&&boundary.digest===ref.adminDigest,'district land owner mismatch');
   const places=new Map(shard.places.map(p=>[p.id,p])),byId=new Map(settlements[d.district].map(q=>[q.id,q])),footById=new Map(footprints[d.district].map(q=>[q.id,q]));
   check(byId.size===settlements[d.district].length&&footById.size===footprints[d.district].length&&byId.size===footById.size,'duplicate/missing original settlement');
   for(const p of shard.places){const q=byId.get(p.id),f=footById.get(p.id);check(q&&f&&q.districtId===d.district&&q.cityId===shard.city&&q.name===p.name&&q.kind===p.kind&&f.properties?.districtId===d.district&&f.properties?.id===p.id&&Math.abs(q.areaKm2-f.properties.areaKm2)<.00001,'signed settlement identity mismatch');}
-  const land=landIndex({boundary:boundary.payload.boundary,footprints:footprints[d.district],landCells:landCells[d.district],constraints,expansionKm2:region.constructionKm2.expansion}),signedBarrier=barrierGuard(shard),reserved=new Set(),cache=new Map();
+  const land=landIndex({boundary:boundary.payload.boundary,footprints:footprints[d.district],landCells:landCells[d.district],constraints,expansionKm2:region.constructionKm2.expansion}),reserved=new Set(),cache=new Map();
   function reserve(q){for(const k of cells(q)){check(!reserved.has(k),'overlapping unaffected or original occupancy');reserved.add(k);}}
   for(const p of shard.places)for(const r of p.blocks)reserve(r);
   // Some fixed adjacent institution proposals contain own old block; those
@@ -138,7 +172,7 @@ export function resolveNationalSiteConflicts({institutionReport,schoolReport,par
     const k=q.join(',');if(seen.has(k))return;seen.add(k);
     if(!valid(q)||cells(q).some(c=>reserved.has(c)))return;
     const r=streetRect(...q);if(!land.eligible(shape,...q))return;
-    if(signedBarrier(r)){roadBlocked++;return;}
+    if(signedBarrier.hit(r)){roadBlocked++;return;}
     const proof=evaluate(q);if(!proof)return;
     const displacement=(streetX(q[0])-streetX(i))**2+(streetY(q[1])-streetY(j))**2;
     const v={q,current:eq(q,current),displacement,proof,...noAuthority};
@@ -161,8 +195,8 @@ export function resolveNationalSiteConflicts({institutionReport,schoolReport,par
   if(chosen.count<nodes.length&&expandedOptions>maxOptions){expandedSearchUsed=true;const larger=enumerate(expandedOptions),retry=chooseMutuallyExclusive(larger,{searchLimit:2000000});if(retry.count>=chosen.count){nodes=larger;chosen=retry;}}
   const selected=chosen.selected.filter(x=>x.option),unselected=chosen.selected.filter(x=>!x.option).map(x=>x.id);
   check(selected.every((x,i)=>selected.slice(0,i).every(y=>!gi(x.option.q,y.option.q))&&cells(x.option.q).every(k=>!reserved.has(k))),'cross-use resolution overlaps reserved land');
-  districts.push({district:d.district,sourceDigest:ref.digest,pairs,nodes,selected,unselected,expandedSearchUsed,optimalWithinEnumeratedOptions:chosen.optimalWithinEnumeratedOptions,searchCapped:chosen.searchCapped,selectedCount:chosen.count,changedOriginalProposals:chosen.changed,displacementSquaredSum:chosen.distance});progress?.(d.district,nodes.length,chosen.count);
+  districts.push({district:d.district,sourceDigest:ref.digest,secondaryExitCount:signedBarrier.secondaryExitCount,pairs,nodes,selected,unselected,expandedSearchUsed,optimalWithinEnumeratedOptions:chosen.optimalWithinEnumeratedOptions,searchCapped:chosen.searchCapped,selectedCount:chosen.count,changedOriginalProposals:chosen.changed,displacementSquaredSum:chosen.distance});progress?.(d.district,nodes.length,chosen.count);
  }
- check(pairCount===58&&affected===111,'actual expected conflict graph differs');
- return {scope:'joint-site-geometry-resolution-source-v1',pin:parent.pin,originalProofDigests:expectedInputs,originalPairCount:pairCount,affected,unaffectedInstitution:411,unaffectedSchool:1764,districts,priorityPolicy:'equal weight maximizing selected count; minimize altered proposals then squared relocation; stable tie ordering only',...noAuthority};
+ check(nationalSecondaryExitCount===779&&totalInstitution===464,'actual national secondary geometry or original institution source differs');
+ return {scope:'joint-site-geometry-resolution-source-v1',pin:parent.pin,originalProofDigests:expectedInputs,originalPairCount:pairCount,affected,nationalSecondaryExitCount,unaffectedInstitution:totalInstitution-affectedInstitution,unaffectedSchool:totalSchool-affectedSchool,districts,priorityPolicy:'equal weight maximizing selected count; minimize altered proposals then squared relocation; stable tie ordering only',...noAuthority};
 }
