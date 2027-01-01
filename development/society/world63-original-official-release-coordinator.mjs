@@ -119,7 +119,7 @@ export function createOriginalOfficialReleaseCoordinator({db,account,transport,a
  const originalDb=db,key=snap(approvedBrokerKey),mapKey=approvedStationMapKey?snap(approvedStationMapKey):null,tickets=new WeakMap,mapPlans=new WeakMap;
  const observe=()=>observeOriginalOfficialDeployment(transport,account,a);
  // Future original release broker must deliver the actual audited private single-send adapter, absent today. Generic request/SDK POST is not accepted.
- const oneSend=async()=>{const p=await verifyOriginalSingleSendTransport(transport,originalDb,account,SCRIPT,a);return !!p&&p.transport===transport&&p.db===originalDb&&p.source==='original-official-release-single-send-transport-v1'&&p.sourceHash===key.singleSendTransportSourceHash&&p.account===account&&p.script===SCRIPT&&p.sdkRetries===0&&p.proxyRetries===0&&p.redirects==='error'&&p.singleSendPerDurablePending===true};
+ const oneSend=async()=>{const p=await verifyOriginalSingleSendTransport(transport,originalDb,account,SCRIPT,a);return !!p&&p.transport===transport&&p.db===originalDb&&p.source==='original-official-release-single-send-transport-v1'&&p.sourceHash===key.singleSendTransportSourceHash&&p.account===account&&p.script===SCRIPT&&p.sdkRetries===0&&p.proxyRetries===0&&p.redirects==='error'&&p.singleSendPerDurablePending===true&&p.verifiesFinalDurablePendingRevision===true&&p.verifiesFinalLeaseHash===true&&p.verifiesFinalServerExpiry===true};
  // A persisted current tuple originates only from prior actual fully verified deployment observation.
  // If an upload changed script-scoped latest bytes, compare that persisted immutable version against actual deployment+version metadata; no fresh active-byte claim.
  const stillPrevious=async(current)=>{
@@ -188,10 +188,10 @@ export function createOriginalOfficialReleaseCoordinator({db,account,transport,a
    const {r,t}=v;if(!await oneSend())return null;const targetMeta=await versionMeta(transport,rootPath(account),t.p.target.versionId);if(!targetMeta||!same(targetMeta,t.p.target,['formalDbId','bindingCount','bindingTopologyHash','scriptEtag'])||!await approvalValid(t.g,t.p,account,key)||await verifyOriginalReleaseQueueSlot(t.p.queueReceipt,t.p.releaseApprovalId,t.p.releaseApprovalHash,key.originalStationExclusiveBrokerGrantHash,a)!==true||!await stillPrevious(parse(r.current_json))||!eq(t.evidence,await artifact(t.p))||!await verifyVersionEvidence(t.evidence,t.p,key,transport,account,readOriginalVersionArtifactBytes,originalDb))return null;
    // Durable pending must succeed before the one and only external promotion.
    const pending=advance(r,'external-pending');if(!await cas(r,pending,r.expires_real_ms))return null;
-   if(Date.now()>=r.expires_real_ms||!await oneSend())return Object.freeze({ok:false,requiresOriginalReleaseReconciliation:true});
+   if(Date.now()>=r.expires_real_ms||!await oneSend()||!eq(pending,await read(db))||Date.now()>=r.expires_real_ms)return Object.freeze({ok:false,requiresOriginalReleaseReconciliation:true});
    // Future sole release credential, not the Worker or user-facing route.
    // Once pending, never re-send on failure; reconcile authoritative GET.
-   try{await transport.postOfficialDeploymentOnce({method:'POST',path:rootPath(account)+'/deployments',retry:'never',redirect:'error',durablePendingRevision:pending.revision,body:{strategy:'percentage',versions:[{version_id:t.p.target.versionId,percentage:100}],annotations:{'workers/message':'Original queue '+t.p.queueReceipt}}})}catch{}
+   try{await transport.postOfficialDeploymentOnce({method:'POST',path:rootPath(account)+'/deployments',retry:'never',redirect:'error',durablePendingRevision:pending.revision,durablePendingLeaseHash:pending.lease_hash,durablePendingApprovalHash:pending.approval_hash,expiresRealMs:pending.expires_real_ms,body:{strategy:'percentage',versions:[{version_id:t.p.target.versionId,percentage:100}],annotations:{'workers/message':'Original queue '+t.p.queueReceipt}}})}catch{}
    return await reconcile(ticket,a)
   }catch{return null}
  }
