@@ -89,7 +89,7 @@ import {drawCombatBars,drawFloatingCombatText,hitLocationLabel} from './city2d-c
 import {armoryUI} from './city2d-armory-ui.js?v=pursuit-1183';
 import {catalogItem,isArmoredVehicle} from './city2d-gear-catalog.js?v=w63owner2-r149-pr71';
 import {combatVehicleFleetIndex,ownedCombatVehicles} from './city2d-combat-vehicles.js?v=w63owner2-r149-pr71';
-import {chooseCombatVehicleBay,combatParkLabel,combatParkingKey} from './city2d-combat-parking.js?v=w63owner2-r347-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-heavyYard-d8a55aa1c993';
+import {chooseCombatVehicleBay,combatParkLabel,combatParkingKey,occupiesThroughLane} from './city2d-combat-parking.js?v=w63owner2-r347-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-heavyYard-d8a55aa1c993';
 import {hasWalkingGuide,walkingRouteHint,suppressPassByPrompt,southFronts,blocker,projectileBlocker,reachableStreetBench,streetBenchPosture,lakeFooting,lakePace,lakeReturnPoint,streetStops as coreStops,inside,metroRidersAt,shopStaff,trees,terminalAccessCounter} from './city2d-geometry.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {market,nearMarket,officerAt} from './city2d-armory.js?v=w63owner2-r149-pr71';
 import {createPoliceMotionTracker,drawPoliceHeldWeapon,policeOfficerVisual,policePerspectivePerson} from './city2d-police-visual.js?v=w63owner2-r149-pr71';
@@ -8049,6 +8049,7 @@ function parkAssist(){
  for(const n of [0,1]){
   const b=world.at(tile.x+420+d*n*width,y);if(!b||b.lake)break;
   for(const p of parkingBays(b)){
+   if(b.rebuild&&(p.axis!==0||p.width<2*drivenStreetModel()[1]))continue;
    const distance=d*(p.x+b.x-x);
    if(distance>104&&p.dir===d&&p.length>=length*2+6)bays.push({x:p.x+b.x,y:p.y+b.y,d,distance})
   }
@@ -8081,7 +8082,7 @@ function rollIntoBay(dt){
  $('speedometer').textContent='P　'+Math.ceil(metresFor(gap))+' m';
  drivingDashboard?.speed('P · '+Math.ceil(metresFor(gap))+' m');
  if(final){
-  stopParking();const registered=!!parkingTitle();setCar(false);if(!registered)tell('已靠边停车，车库可导航返回。')
+  stopParking();const registered=!!parkingTitle()||drivingRegistered?.startsWith('combat:');setCar(false);if(!registered&&!car)tell('已靠边停车，车库可导航返回。')
  }
 }
 $('parkAssist').onclick=parkAssist;
@@ -8604,13 +8605,13 @@ function registeredTitle(model){
 }
 function clearCombatBayCorridor(record){
  const spot=record?.spot;if(!spot||!world||record.fromObservation)return;
- const origin=world.at(spot.x,spot.y);if(!origin)return;
+ const origin=world.at(spot.x,spot.y);if(!origin||origin.rebuild)return;
  const tiles=[origin];
  for(const [dx,dy] of [[840,0],[-840,0],[0,720],[0,-720]]){
   const near=world.at(spot.x+dx,spot.y+dy);if(near&&!tiles.includes(near))tiles.push(near);
  }
  for(const tile of tiles){
- if(!tile?.trees)continue;
+ if(!tile?.trees||tile.rebuild)continue;
  const halfWidth=models[cars[record.model]?.[4]]?.[1]||20;
  const doors=[-1,1].map(side=>({
   x:spot.x-side*(halfWidth+18)*Math.sin(spot.heading||0),
@@ -8631,14 +8632,20 @@ function clearCombatBayCorridor(record){
  cache.delete(tile.key);grounds.delete(tile.key);lastPaint='';
  }
 }
+function currentEquipmentRecord(record){
+ if(!record?.key?.startsWith('combat:')||record.map!==world||!society||society.sessionRejected())return false;
+ const id=record.key.slice(7),scope=society.visualReturnScope();
+ return !!scope&&record.scope===scope&&(!rebuilt||rebuilt.session?.scope===scope)&&
+  record===combatParkedVehicles.get(id)&&ownedCombatVehicles(society.tradeSnapshot()?.me?.armory).includes(id);
+}
 function combatParkedRecord(){
- if(registeredParked?.key?.startsWith?.('combat:')&&vehicleDoor(registeredParked.spot,x,y,pickupGuard(registeredParked.model)))
+ if(currentEquipmentRecord(registeredParked)&&vehicleDoor(registeredParked.spot,x,y,pickupGuard(registeredParked.model)))
   return registeredParked;
  for(const record of combatParkedVehicles.values()){
-  if(record.key===drivingRegistered)continue;
+  if(record.key===drivingRegistered||!currentEquipmentRecord(record))continue;
   if(vehicleDoor(record.spot,x,y,pickupGuard(record.model)))return record;
  }
- return registeredParked?.key?.startsWith?.('combat:')?registeredParked:null;
+ return currentEquipmentRecord(registeredParked)?registeredParked:null;
 }
 function combatReservedBays(exceptId){
  const reserved=[];
@@ -8654,11 +8661,71 @@ function combatReservedBays(exceptId){
  }
  return reserved;
 }
+function curbDoor(spot,guard){
+ return pickupDoorPoint(spot,x,y,{...guard,landing:(u,v)=>{
+  const tile=world.at(u,v);
+  return !!tile&&!pedestrianRoadPlace(tile,u,v)&&(!guard.landing||guard.landing(u,v));
+ }});
+}
+function equipmentDoor(spot,guard,key){
+ const blocked=[...roadBodies.filter(q=>q.depotKey!==key),...roadWalkers];
+ const safe={...guard,walkable:(u,v)=>guard.walkable(u,v)&&!occupiedLanding(blocked,u,v)};
+ return (world.at(spot.x,spot.y)?.rebuild&&curbDoor(spot,safe))||pickupDoorPoint(spot,x,y,safe);
+}
+// A measured frontage can run north/south. The historical allocator
+// assumes horizontal bays; use its selected bay, never turn a saved pose.
+function measuredEquipmentSpot(p,index,reserved,pendingFoot){
+ if(!p?.key?.startsWith('street:'))return p;
+ const tile=world.at(p.x,p.y);
+ if(!tile?.rebuild)return p;
+ const bays=parkingBays(tile);
+ const key=b=>'street:'+tile.x+':'+tile.y+':'+b.x+':'+b.y;
+ const first=bays.find(b=>key(b)===p.key);
+ if(!first)return null;
+ const size=models[cars[index][4]],guard={...pickupGuard(index),clear:(u,v,a)=>clearDriveHull(world,size,u,v,a)};
+ const originX=tile.x+first.x,originY=tile.y+first.y;
+ function* candidates(){
+  const byDistance=(a,b)=>a.dist-b.dist;
+  const list=t=>parkingBays(t).map(b=>{
+   const x=t.x+b.x,y=t.y+b.y;
+   return {b,x,y,dist:Math.hypot(x-originX,y-originY)};
+  });
+  yield* list(tile).sort(byDistance);
+  const seen=new Set([tile]),around=[];
+  for(const dx of [-840,0,840])for(const dy of [-720,0,720]){
+   const t=world.at(originX+dx,originY+dy);
+   if(!t?.rebuild||t.lake||t.network?.tunnel||seen.has(t))continue;
+   seen.add(t);around.push(...list(t));
+  }
+  yield* around.sort(byDistance);
+ }
+ const fixed=reserved.map(q=>({...q,c:Math.cos(q.heading),s:Math.sin(q.heading)}));
+ const blocked=[...fixed,...roadBodies,...roadWalkers].filter(q=>q&&q.level!=='underpass');
+ // A restored pedestrian may still be standing inside the *new* parallel
+ // footprint of an old perpendicular allocation. Leave that person in place.
+ for(const {b,x:u,y:v} of candidates()){
+  if(!Number.isFinite(b.angle)||!(b.length>=2*size[0]+8&&b.width>=2*size[1]))continue;
+  const spot={x:u,y:v,heading:b.angle};
+  const hull={...spot,halfLength:size[0],halfWidth:size[1],c:Math.cos(b.angle),s:Math.sin(b.angle)};
+  if(!guard.clear(spot.x,spot.y,b.angle)||occupiesThroughLane(world,spot,size)||
+     blocked.some(q=>stationaryRoadOverlap(hull,q))||occupiedLanding([hull],x,y)||
+     pendingFoot&&occupiedLanding([hull],pendingFoot[0],pendingFoot[1]))continue;
+  const door=curbDoor(spot,{...guard,
+   walkable:(u,v)=>guard.walkable(u,v)&&!occupiedLanding(blocked,u,v),
+   landing:(u,v)=>!occupiedLanding([hull],u,v)});
+  if(door)return spot;
+ }
+ return null;
+}
 function assignCombatVehicleBay(modelId,{announce=false}={}){
  const spec=catalogItem(modelId),index=combatVehicleFleetIndex(modelId);
  if(!spec||index<0||!world)return null;
+ const currentScope=society?.visualReturnScope?.();
+ if(world63OwnerPlay&&(!currentScope||society.sessionRejected()||rebuilt&&rebuilt.session?.scope!==currentScope||
+    !ownedCombatVehicles(society.tradeSnapshot()?.me?.armory).includes(modelId)))return null;
  const existing=combatParkedVehicles.get(modelId);
- if(existing&&drivingRegistered!==existing.key){clearCombatBayCorridor(existing);return existing}
+ if(existing&&world63OwnerPlay&&!currentEquipmentRecord(existing))return null;
+ if(existing){if(drivingRegistered!==existing.key)clearCombatBayCorridor(existing);return existing}
  const scope=society?.visualReturnScope?.()||'';
  // Only restore the existing owner's local rendering on this map and
  // life, with a valid side door. Re-run the ordinary bay/hull checks below.
@@ -8669,18 +8736,20 @@ function assignCombatVehicleBay(modelId,{announce=false}={}){
   vehicleDoor(parked,door[0],door[1],pickupGuard(index))?
   {x:parked.x,y:parked.y,heading:parked.heading}:null;
  const persisted=scope?parkedLocations.get(scope,combatParkingKey(modelId))??observed:existing?.spot;
+ const reserved=combatReservedBays(modelId);
  const chosen=chooseCombatVehicleBay(world,{id:modelId,model:index,city:nearestSeat(x,y)},{
-  reserved:combatReservedBays(modelId),persisted,origin:{x,y}
+  reserved,persisted,origin:{x,y}
  });
- if(!chosen.ok){
+ const spot=chosen.ok&&(world63OwnerPlay?measuredEquipmentSpot(chosen.pickup,index,reserved,pending?.latest??door):chosen.pickup);
+ if(!spot){
   if(announce)tell(spec.name+' 暂时没有可用停靠点。');
   return null;
  }
  const record={
-  key:combatParkingKey(modelId),model:index,scope,city:nearestSeat(x,y),
-  fromObservation:!!observed&&chosen.pickup.x===observed.x&&chosen.pickup.y===observed.y,
-  spot:{x:chosen.pickup.x,y:chosen.pickup.y,heading:chosen.pickup.heading},
-  label:combatParkLabel(world,chosen.pickup)
+  key:combatParkingKey(modelId),model:index,scope,map:world,city:nearestSeat(x,y),
+  fromObservation:!!observed&&spot.x===observed.x&&spot.y===observed.y,
+  spot:{x:spot.x,y:spot.y,heading:spot.heading},
+  label:combatParkLabel(world,spot)
  };
   combatParkedVehicles.set(modelId,record);
  clearCombatBayCorridor(record);
@@ -8690,13 +8759,22 @@ function assignCombatVehicleBay(modelId,{announce=false}={}){
 }
 function syncOwnedCombatVehicles(){
  const owned=new Set(ownedCombatVehicles(society?.tradeSnapshot()?.me?.armory));
- for(const id of [...combatParkedVehicles.keys()])if(!owned.has(id)&&drivingRegistered!==combatParkingKey(id))combatParkedVehicles.delete(id);
+ for(const [id,record] of combatParkedVehicles){
+  if(owned.has(id)&&(!world63OwnerPlay||currentEquipmentRecord(record)))continue;
+  if(registeredParked===record)registeredParked=null;
+  if(waypoint?.depotKey===record.key)setWaypoint(null);
+  if(record.scope===society.visualReturnScope())parkedLocations.drop(record.scope,record.key);
+  combatParkedVehicles.delete(id);
+ }
  for(const id of owned){
   const record=assignCombatVehicleBay(id);
   if(record)clearCombatBayCorridor(record);
  }
+ refreshEquipmentDoors();
+}
+function refreshEquipmentDoors(){
  if(world63OwnerPlay) canvas.dataset.combatBay=JSON.stringify([...combatParkedVehicles.entries()].map(([id,record])=>{
-  const door=pickupDoorPoint(record.spot,x,y,pickupGuard(record.model));
+  const door=equipmentDoor(record.spot,pickupGuard(record.model),record.key);
   const tile=world.at(record.spot.x,record.spot.y);
   return {id,x:Math.round(record.spot.x),y:Math.round(record.spot.y),label:record.label,key:record.key,
    doorX:door?Math.round(door.x):null,doorY:door?Math.round(door.y):null,
@@ -8704,7 +8782,7 @@ function syncOwnedCombatVehicles(){
  }));
 }
 function combatVehicleBayInfo(modelId){
- const record=combatParkedVehicles.get(modelId)||assignCombatVehicleBay(modelId);
+ const cached=combatParkedVehicles.get(modelId);const record=currentEquipmentRecord(cached)?cached:assignCombatVehicleBay(modelId);
  if(!record)return {label:'暂无可用车位',driving:false};
  return {label:record.label,driving:drivingRegistered===record.key,spot:record.spot};
 }
@@ -9177,7 +9255,8 @@ function guideParkedCar(p,index=garage.selected,depotKey){
  if(!p){tell('附近没有你可驾驶的车辆。');return}
  if(indoor()){tell('请先到街上，再导航去取车。');return}
  const model=cars[index][4];
- const point=pickupDoorPoint(p,x,y,{...pickupGuard(index),halfWidth:models[model][1]});
+ const guard={...pickupGuard(index),halfWidth:models[model][1]};
+ const point=depotKey?.startsWith?.('combat:')?equipmentDoor(p,guard,depotKey):pickupDoorPoint(p,x,y,guard);
  if(!point){tell('这个停车点没有通过检查的步行车门；还不能上车或开始自驾。');return false}
  const tile=world.at(p.x,p.y);
  const location=tile?.key?(tile.area||('第 '+(column(p.x)+1)+' 列街区')):'银杏路';
@@ -9345,14 +9424,14 @@ function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null,n
   if(indoor()||(!revoked&&paused())||bridgeRide)return;
   const boardingFoot=world63OwnerPlay&&on&&!car&&!revoked&&!inDetention()&&!society.sessionRejected()
    ?{x,y,session:rebuilt?.session,scope:society.visualReturnScope(),world}:null;
-  const depotKey=world63OwnerPlay&&on?waypoint?.depotKey:null;
-  const depot=depotKey?registeredParked:null;
+  let depotKey=world63OwnerPlay&&on?waypoint?.depotKey:null;
+  let depot=depotKey?registeredParked:null;
   if(on&&!depotKey){
    const combat=combatParkedRecord();
    if(combat&&vehicleDoor(combat.spot,x,y,pickupGuard(combat.model))){
-    registeredParked=combat;
-    drivingRegistered=combat.key;garage.selected=combat.model;garage.paint=paintFor(garage,combat.model);
-    ({x,y,heading}=vehicleDoor(combat.spot,x,y,pickupGuard(combat.model)));
+    // Direct and guided boarding must validate the same actor, door and
+    // free body before changing the pedestrian's pose or selected car.
+    depot=combat;depotKey=combat.key;
    }else if(hijackedCar&&!hijackedCar.parked){
     const seat=hijackSeatPose(hijackedCar);
     if(seat){x=seat.x;y=seat.y;heading=seat.heading}
@@ -9363,7 +9442,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null,n
    }
   }
   if(depotKey&&(cab||passage)){tell('请先离开其他交通工具。');return}
-  if(depotKey&&(!depot||depot.key!==depotKey||depot.scope!==society?.visualReturnScope()||(!depot.key.startsWith?.('combat:')&&registeredTitle(depot.model)?.key!==depotKey))){
+  if(depotKey&&(!depot||depot.key!==depotKey||depot.scope!==society?.visualReturnScope()||(depot.key.startsWith?.('combat:')?!currentEquipmentRecord(depot):registeredTitle(depot.model)?.key!==depotKey))){
    registeredParked=null;setWaypoint(null);tell(registeredPickupKind(depotKey)+'状态已变更，请重新查看提车点。');return
   }
   if(on&&!society.canDrive(depot?.model??garage.selected)){
@@ -9382,6 +9461,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null,n
     if(!body||roadBodies.some(other=>other.depotKey!==depot.key&&stationaryRoadOverlap(body,other))){
       tell('车位暂被挡住，请等其他车辆离开后再上车。');return
     }
+    registeredParked=depot;
     drivingRegistered=depot.key;
     garage.selected=index;garage.paint=paintFor(garage,index);
    }
@@ -9416,6 +9496,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null,n
   const stillExit=!on&&car&&!revoked&&!verifiedExit&&!confirmed&&!wet?stillDoorExit():null;
   if(stillExit===false){tell('车门旁有障碍，请稍候或移到空旷位置再下车。');return}
   const arrival=!on&&car&&!revoked&&!confirmed&&!verifiedExit&&!wet&&!stillExit?equipmentArrival():null;
+  const temporaryStop=arrival&&occupiesThroughLane(world,arrival,drivenStreetModel());
   let movedExit=null;
   if(arrival){
    const hull=driverBody(x,y,heading),guard=pickupGuard(garage.selected);
@@ -9477,7 +9558,9 @@ function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null,n
   canvas.dataset.car=String(car);syncVehiclePlate();tell(car?cars[garage.selected][0]+(world63OwnerPlay?(transmissionMode==='auto'?' · 自动挡：W 前进，S 停车后倒车，空格刹车；也可用方向键或摇杆。':' · 摇杆自动前后行驶；键盘手动：W 加速，A/D 转向，S 或空格刹车，R 换挡。'):' · 摇杆上推前进、下拉停稳后倒车。'):(legacyParkingUnverified?'已临时离车；正式停车位置尚未核验，不能保证跨刷新。':'已停车，可在车库定位。'));canvas.focus({preventScroll:true});lastPaint='';
   if(movedExit&&!car){
    const held=rebuilt.beginNativeAlight([x,y],arrival)&&rebuilt.session.nativeArrivalStored?.();
-   tell(held?'已下车，位置暂存本机，等待同步。':'已下车，位置尚未保存。');
+   refreshEquipmentDoors();
+   tell(temporaryStop?(held?'下车位置已暂存。车辆占道，重进将另选车位。':'位置未保存。车辆占道，重进将另选车位。'):
+    held?'已下车，位置暂存本机，等待同步。':'已下车，位置尚未保存。');
   }
   if(ownNativeAlight&&!car){
    rebuilt.beginNativeAlight([x,y]);
