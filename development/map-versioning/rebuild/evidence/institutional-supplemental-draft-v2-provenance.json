@@ -1,0 +1,15 @@
+{
+  "sourceOnly": true,
+  "priorV1InventorySHA": "834864ccffb141da3cb89f34d35af7344c136ee78ebfda15b6d802124377e94e",
+  "v2ActualInventorySHA": "834864ccffb141da3cb89f34d35af7344c136ee78ebfda15b6d802124377e94e",
+  "actualNodeExit": 0,
+  "actualFull296Same": true,
+  "changedRawSHAExact": 293,
+  "newReviewSHAExact": 27,
+  "priorAll296ReviewRawAndIdentityVerified": true,
+  "actualNegativeChecks": 6,
+  "exactAdditionalManifestSHA": "a475fd1be411a3e2df19b3b8efeead7cafb350064e84bae479d895f908e655a8",
+  "scope": "exact-source checkpoint; original unresolved blocks only; exact raw original block+union+source-only flags; no formal rights",
+  "formalWrites": 0,
+  "mayActivate": false
+}
