@@ -67,7 +67,7 @@ const obligationFence="(SELECT COALESCE(SUM(amount),0) FROM world63_formal_vacan
 const memberFence="EXISTS(SELECT 1 FROM society_pop_members WHERE epoch_id=? AND epoch_at=? AND ordinal=? AND cid=? AND generation=? AND revision=? AND current_json=? AND state_hash=?)";
 const sessionFence="EXISTS(SELECT 1 FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.user_id=? AND s.expires_at=? AND s.created_at=? AND s.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now'))";
 const expiryFence="CAST(unixepoch('subsec')*1000 AS INTEGER)<?";
-const revokeFence="NOT EXISTS(SELECT 1 FROM society_receipts r WHERE r.actor=? AND r.delta=0 AND r.version<=? AND json_extract(CASE WHEN json_valid(r.command) THEN r.command END,'$.source')=? AND json_extract(CASE WHEN json_valid(r.command) THEN r.command END,'$.revokedReceipt')=? AND json_extract(CASE WHEN json_valid(r.command) THEN r.command END,'$.revokedPayloadHash')=?)";
+const revokeFence="NOT EXISTS(SELECT 1 FROM society_receipts r WHERE r.actor=? AND r.delta=0 AND r.version<=? AND json_array(json_extract(CASE WHEN json_valid(r.command) THEN r.command END,'$.source'),json_extract(CASE WHEN json_valid(r.command) THEN r.command END,'$.type'),json_extract(CASE WHEN json_valid(r.command) THEN r.command END,'$.authorityDomain'),json_extract(CASE WHEN json_valid(r.command) THEN r.command END,'$.epochId'),json_extract(CASE WHEN json_valid(r.command) THEN r.command END,'$.epochAt'),json_extract(CASE WHEN json_valid(r.command) THEN r.command END,'$.revokedReceipt'),json_extract(CASE WHEN json_valid(r.command) THEN r.command END,'$.revokedPayloadHash'))=json(?))";
 const iso=x=>typeof x==='string'&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString()===x;
 export const nativeWageSessionSQL="SELECT s.user_id actor,s.expires_at expiresAt,s.created_at createdAt FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.user_id=? AND s.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')";
 const sessionBind=x=>[x.tokenHash,x.actor,x.expiresAt,x.createdAt];
@@ -91,19 +91,28 @@ export function createOriginalA2SessionFence({authorize,originalCookiePrefix,has
   }catch{return null}
  }
 }
-const revocationBind=(actor,h,source,receiptId,payloadHash)=>[actor,h.worldVersion,source,receiptId,payloadHash];
-async function mapHeadProof(db,h,site){
- const path=site?.originalMapHeadPath,revision=site?.mapRevision??site?.currentMapRevision;
- if(!Array.isArray(path)||!path.length||path.length>8||!path.every(x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(x))||!K(revision)||!K(site.originalMapReceiptActor)||!K(site.originalMapReceiptId)||!H(site.originalMapReceiptPayloadHash)||site.originalMapHeadVerified!==true)return null;
- let value=parse(h.exactWorldBody);for(const k of path){if(!value||!Object.hasOwn(value,k))return null;value=value[k]}
- if(value!==revision)return null;
- const receipt=await get(db,nativeWageReceiptSQL,site.originalMapReceiptActor,site.originalMapReceiptId),body=parse(receipt?.command);
- if(!receipt||receipt.delta!==0||receipt.version>h.worldVersion||receipt.worldMs>h.worldMs||!body||await hash(body)!==site.originalMapReceiptPayloadHash)return null;
- return {receipt,revision,payloadHash:site.originalMapReceiptPayloadHash};
+const revokeTypes=freeze({'original-system-employer-governance-revocation-v2':['formalSystemEmployerGovernanceRevocation','formal-system-employer-governance'],'original-system-employer-delegation-revocation-v1':['formalSystemEmployerDelegationRevocation','formal-system-employer-governance'],'original-wage-policy-revocation-v1':['formalWagePolicyRevocation','formal-wage-policy'],'original-employer-quote-revocation-v1':['formalEmployerWageQuoteRevocation','formal-employer-wage'],'original-signed-map-revocation-v1':['formalSignedMapReleaseRevocation','formal-official-signed-map']});
+const revocationBind=(actor,h,source,receiptId,payloadHash)=>[actor,h.worldVersion,JSON.stringify([source,...revokeTypes[source],h.epochId,h.epochAt,receiptId,payloadHash])];
+// Fixed prospective original native contracts. R1254 has no actual
+// typed head or receipt producer. Arbitrary path/receipt is not authority.
+const mapHeadKeys=['source','epochId','epochAt','mapRevision','manifestHash','bundleHash','releaseId','receiptActor','receiptId','receiptHash','effectiveVersion','effectiveWorldMs','expiresRealMs','expiresWorldMs'];
+async function mapHeadProof(db,h,site,nativeSource){
+ const revision=site?.mapRevision??site?.currentMapRevision,head=parse(h.exactWorldBody)?.formalSignedMapAuthorityV2;
+ if(!exact(head,mapHeadKeys)||head.source!=='original-official-signed-map-head-v2'||!same(head,h,['epochId','epochAt'])||head.mapRevision!==revision||!K(revision)||!H(head.manifestHash)||!H(head.bundleHash)||!K(head.releaseId)||
+  !K(nativeSource?.mapAuthorityActor)||head.receiptActor!==nativeSource.mapAuthorityActor||head.receiptActor!==site.originalMapReceiptActor||head.receiptId!==site.originalMapReceiptId||head.receiptHash!==site.originalMapReceiptPayloadHash||!H(head.receiptHash)||
+  site.originalMapHeadVerified!==true||!same(head,site,['manifestHash','bundleHash','releaseId'])||site.originalMapHeadPath!==undefined&&!eq(site.originalMapHeadPath,['formalSignedMapAuthorityV2'])||
+  !N(head.effectiveVersion,1)||head.effectiveVersion>h.worldVersion||!N(head.effectiveWorldMs,h.epochAt)||head.effectiveWorldMs>h.worldMs||!N(head.expiresRealMs,Date.now()+1)||!N(head.expiresWorldMs,h.worldMs+1))return null;
+ const receipt=await get(db,nativeWageReceiptSQL,head.receiptActor,head.receiptId),body=parse(receipt?.command);
+ if(!receipt||receipt.delta!==0||receipt.version!==head.effectiveVersion||receipt.worldMs!==head.effectiveWorldMs||body?.source!=='original-official-signed-map-release-v2'||body.type!=='formalSignedMapRelease'||body.authorityDomain!=='formal-official-signed-map'||body.approved!==true||body.request!==head.receiptId||!same(body,head,['epochId','epochAt','mapRevision','manifestHash','bundleHash','releaseId','effectiveVersion','effectiveWorldMs','expiresRealMs','expiresWorldMs'])||await hash(body)!==head.receiptHash)return null;
+ return {receipt,revision,payloadHash:head.receiptHash,expiresRealMs:head.expiresRealMs};
 }
-async function governanceProof(db,h,scope){
+async function governanceProof(db,h,scope,expected,nativeSource){
+ if(!K(nativeSource?.governanceAuthorityActor)||scope.originalGovernanceReceiptActor!==nativeSource.governanceAuthorityActor||!K(scope.originalGovernanceReceipt)||!H(scope.governanceReceiptPayloadHash)||!H(scope.governanceFenceHash)||!expected)return null;
  const receipt=await get(db,nativeWageReceiptSQL,scope.originalGovernanceReceiptActor,scope.originalGovernanceReceipt),body=parse(receipt?.command);
- if(!receipt||receipt.delta!==0||receipt.version>h.worldVersion||receipt.worldMs>h.worldMs||receipt.command!==scope.originalGovernanceReceiptBody||!body||!H(scope.governanceReceiptPayloadHash)||await hash(body)!==scope.governanceReceiptPayloadHash)return null;
+ if(!receipt||receipt.delta!==0||receipt.version>h.worldVersion||receipt.worldMs>h.worldMs||receipt.command!==scope.originalGovernanceReceiptBody||
+  body?.source!=='original-system-employer-governance-receipt-v2'||body.type!=='formalSystemEmployerGovernance'||body.authorityDomain!=='formal-system-employer-governance'||body.approved!==true||body.request!==receipt.requestId||!same(body,h,['epochId','epochAt'])||
+  !same(body,expected,['firmKey','city','sector','delegateUid','delegateCid','delegateGeneration','maxShiftAmount','maxTotalBudget'])||!eq(body.siteIds,expected.siteIds)||!eq(body.roleKeys,expected.roleKeys)||
+  !N(body.effectiveVersion,1)||body.effectiveVersion!==receipt.version||!N(body.effectiveWorldMs,h.epochAt)||body.effectiveWorldMs!==receipt.worldMs||!N(body.expiresWorldMs,h.worldMs+1)||!N(expected.expiresWorldMs,h.worldMs+1)||body.expiresWorldMs<expected.expiresWorldMs||!N(body.expiresRealMs,Date.now()+1)||body.governanceFenceHash!==scope.governanceFenceHash||await hash(body)!==scope.governanceReceiptPayloadHash)return null;
  return receipt;
 }
 const worldFence="EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=? AND body=?) AND EXISTS(SELECT 1 FROM ("+epochSQL+") e WHERE e.request_id=? AND e.world_ms=?)";
@@ -116,9 +125,9 @@ function nativeWageReceiptCAS(db,actor,request,body,h,session,expiresRealMs,extr
  if(a!==originalNativeWageOwnerAuthority||!db?.prepare||!K(actor)||!key(request)||!headOK(h)||!body||body.request!==request)return null;
  // Extra predicates are private fixed templates built by this module only.
  // Never accept SQL or binds from a browser/remote owner as an arbitrary string.
- const allowed=[firmFence,personFence,receiptFence,memberFence,obligationFence,revokeFence];
+ const allowed=[firmFence,personFence,receiptFence,memberFence,obligationFence,revokeFence,expiryFence];
  if(!Array.isArray(extra)||extra.some(x=>!allowed.includes(x)))return null;
- const required=extra.reduce((n,x)=>n+(x===receiptFence?6:x===memberFence?8:x===obligationFence?2:x===revokeFence?5:3),0);
+ const required=extra.reduce((n,x)=>n+(x===receiptFence?6:x===memberFence?8:x===obligationFence?2:x===revokeFence?3:x===expiryFence?1:3),0);
  if(!Array.isArray(bind)||bind.length!==required)return null;
  const version=h.worldVersion+1;
  return [db.prepare("INSERT INTO society_receipts VALUES(?,?,?,0,CASE WHEN "+worldFence+" AND "+sessionFence+" AND "+expiryFence+extra.map(x=>" AND "+x).join("")+" THEN ? ELSE -1 END,?)").bind(actor,request,JSON.stringify(body),...worldBind(h),...sessionBind(session),expiresRealMs,...bind,version,h.worldMs),
@@ -185,7 +194,7 @@ export function createNativeWageReceiptOwner({authorize,readOriginalAuthSessionF
      // system employer authority, not flag/cash/ordinary station access.
      scope=await verifySystemEmployerGovernance(request,env,actor,firm,approval,h,db);
      if(scope?.source!=='original-system-employer-governance-v2'||scope.verified!==true||!same(scope,firm,['firmKey','firmRevision','firmBody'])||!same(scope,h,['epochId','epochAt','worldVersion','worldMs','exactWorldBody'])||!K(scope.originalGovernanceReceiptActor)||!K(scope.originalGovernanceReceipt)||!H(scope.governanceFenceHash))return null;
-     const gov=await governanceProof(db,h,scope);if(!gov)return null;add(receiptFence,receiptBind(gov));add(revokeFence,revocationBind(gov.actor,h,'original-system-employer-governance-revocation-v2',gov.requestId,scope.governanceReceiptPayloadHash));scope=freeze({...scope,gov});
+     const gov=await governanceProof(db,h,scope,{...approval,firmKey:cmd.firmKey,city:f.city,sector:f.sector},nativeSource);if(!gov)return null;add(receiptFence,receiptBind(gov));add(expiryFence,[parse(gov.command).expiresRealMs]);add(revokeFence,revocationBind(gov.actor,h,'original-system-employer-governance-revocation-v2',gov.requestId,scope.governanceReceiptPayloadHash));scope=freeze({...scope,gov});
      person=await get(db,nativeWageActorSQL,approval.delegateUid);const p=parse(person?.personBody);
      if(!roleOK(p)||p.cid!==approval.delegateCid||p.generation!==approval.delegateGeneration||person.personRevision>h.worldVersion)return null;add(personFence,[approval.delegateUid,person.personRevision,person.personBody]);
      body=await sealedBody({source:'original-system-employer-delegation-v1',approved:true,request:cmd.request,rule,unit,epochId:h.epochId,epochAt:h.epochAt,firmKey:cmd.firmKey,city:f.city,sector:f.sector,delegateUid:approval.delegateUid,delegateCid:p.cid,delegateGeneration:p.generation,siteIds:approval.siteIds,roleKeys:approval.roleKeys,maxShiftAmount:approval.maxShiftAmount,maxTotalBudget:approval.maxTotalBudget,effectiveVersion:h.worldVersion+1,effectiveWorldMs:h.worldMs,expiresWorldMs:approval.expiresWorldMs,originalApprovalId:approval.approvalId,originalApprovalHash:approval.payloadHash,originalApprovalExpiresRealMs:approval.expiresRealMs,governanceReceiptActor:gov.actor,governanceReceipt:gov.requestId,governanceFenceHash:scope.governanceFenceHash,governanceReceiptPayloadHash:scope.governanceReceiptPayloadHash});
@@ -200,7 +209,7 @@ export function createNativeWageReceiptOwner({authorize,readOriginalAuthSessionF
       scope=await verifySystemEmployerGovernance(request,env,actor,firm,{...approval,delegation},h,db);
       if(!employerScopeOK(scope,actor,firm,h)||scope.kind!=='system-delegate'||scope.cid!==p.cid||scope.generation!==p.generation||scope.delegationReceipt!==delegation.row.requestId||scope.delegationHash!==d.payloadHash||scope.currentDelegationValid!==true||scope.delegationNotRevoked!==true||!N(scope.delegationUsedBudget)||!N(scope.delegationReservedBudget)||!N(scope.delegationUsedBudget+scope.delegationReservedBudget)||!H(scope.delegationBudgetFenceHash))return null;
       add(receiptFence,receiptBind(delegation.row));add(revokeFence,revocationBind(delegation.row.actor,h,'original-system-employer-delegation-revocation-v1',delegation.row.requestId,d.payloadHash));
-      const gov=await governanceProof(db,h,scope);if(!gov||gov.actor!==d.governanceReceiptActor||gov.requestId!==d.governanceReceipt||scope.governanceReceiptPayloadHash!==d.governanceReceiptPayloadHash)return null;add(receiptFence,receiptBind(gov));add(revokeFence,revocationBind(gov.actor,h,'original-system-employer-governance-revocation-v2',gov.requestId,d.governanceReceiptPayloadHash));
+      const gov=await governanceProof(db,h,scope,d,nativeSource);if(!gov||gov.actor!==d.governanceReceiptActor||gov.requestId!==d.governanceReceipt||scope.governanceReceiptPayloadHash!==d.governanceReceiptPayloadHash)return null;add(receiptFence,receiptBind(gov));add(expiryFence,[parse(gov.command).expiresRealMs]);add(revokeFence,revocationBind(gov.actor,h,'original-system-employer-governance-revocation-v2',gov.requestId,d.governanceReceiptPayloadHash));
      }
      if(!K(approval.policyReceipt)||!N(approval.amount,1)||approval.amount>10000000||!K(approval.roleKey)||!K(approval.siteId)||!K(approval.districtId)||!N(approval.shiftStart,h.worldMs+1)||!N(approval.shiftStart+shiftMs)||f.hiring!==true||f.cash<approval.amount)return null;
      policy=await verifiedReceipt(db,env.XILE_OWNER_UID,approval.policyReceipt,'original-approved-wage-policy-v1');
@@ -210,7 +219,7 @@ export function createNativeWageReceiptOwner({authorize,readOriginalAuthSessionF
      if(delegation&&(!Array.isArray(delegation.body.siteIds)||!Array.isArray(delegation.body.roleKeys)||!delegation.body.siteIds.includes(approval.siteId)||!delegation.body.roleKeys.includes(approval.roleKey)||approval.amount>delegation.body.maxShiftAmount||approval.shiftStart+shiftMs>delegation.body.expiresWorldMs||scope.delegationUsedBudget+scope.delegationReservedBudget+(kind==='reserve'?0:approval.amount)>delegation.body.maxTotalBudget))return null;
      site=await verifyCurrentWorksite(request,env,scope,approval,h,db);
      if(site?.source!=='original-current-signed-worksite-owner-v2'||site.verified!==true||site.currentMap!==true||site.signedMapVerified!==true||!N(site.capacity,1)||!same(site,firm,['firmKey','firmRevision','firmBody'])||!same(site,h,['epochId','epochAt','worldVersion','worldMs','exactWorldBody'])||site.siteId!==approval.siteId||site.roleKey!==approval.roleKey||site.districtId!==approval.districtId||!K(site.mapRevision)||!H(site.worksiteFenceHash))return null;
-     mapProof=await mapHeadProof(db,h,site);if(!mapProof)return null;add(receiptFence,receiptBind(mapProof.receipt));add(revokeFence,revocationBind(mapProof.receipt.actor,h,'original-signed-map-revocation-v1',mapProof.receipt.requestId,mapProof.payloadHash));
+     mapProof=await mapHeadProof(db,h,site,nativeSource);if(!mapProof)return null;add(receiptFence,receiptBind(mapProof.receipt));add(expiryFence,[mapProof.expiresRealMs]);add(revokeFence,revocationBind(mapProof.receipt.actor,h,'original-signed-map-revocation-v1',mapProof.receipt.requestId,mapProof.payloadHash));
      if(kind==='quote'){
       const outstanding=(await get(db,originalObligationTotalSQL,cmd.firmKey))?.outstanding;if(!N(outstanding)||!N(outstanding+approval.amount)||outstanding+approval.amount>f.cash)return null;add(obligationFence,[cmd.firmKey,outstanding]);
       body=await sealedBody({source:'original-employer-approved-wage-v1',approved:true,request:cmd.request,rule,unit,epochId:h.epochId,epochAt:h.epochAt,firmKey:cmd.firmKey,city:f.city,districtId:approval.districtId,sector:f.sector,roleKey:approval.roleKey,siteId:approval.siteId,shiftStart:approval.shiftStart,shiftMs,amount:approval.amount,effectiveVersion:h.worldVersion+1,effectiveWorldMs:h.worldMs,policyReceipt:policy.row.requestId,policyHash:policy.body.payloadHash,employerUid:actor,employerCid:p.cid,employerGeneration:p.generation,delegationReceipt:delegation?.row.requestId??null,originalApprovalId:approval.approvalId,originalApprovalHash:approval.payloadHash,originalApprovalExpiresRealMs:approval.expiresRealMs,mapRevision:site.mapRevision,worksiteFenceHash:site.worksiteFenceHash});
@@ -270,7 +279,7 @@ export function createNativeWageReceiptOwner({authorize,readOriginalAuthSessionF
     const rows=(await db.prepare(nativeWageReserveFactsSQL).bind(cmd.holdId,cmd.firmKey).all()).results;
     if((await get(db,originalObligationTotalSQL,cmd.firmKey))?.outstanding!==reserve.obligationTotal||rows.length!==1||!eq(reserve.row,rows[0])||!eq(reserve.actual,await verifyOriginalReserveEvidence(request,env,scope,reserve.row,policy,quote,site,approval,h,db)))return null;
    }
-   if(env.XILE_DB!==db||Date.now()>=approval.expiresRealMs||!eq(nativeSource,await verifyOriginalNativeSource(env,db))||!eq(session,await readSession(request,env,actor,db,readOriginalAuthSessionFence))||mapProof&&!eq(mapProof,await mapHeadProof(db,h,site)))return null;
+   if(env.XILE_DB!==db||Date.now()>=approval.expiresRealMs||!eq(nativeSource,await verifyOriginalNativeSource(env,db))||!eq(session,await readSession(request,env,actor,db,readOriginalAuthSessionFence))||mapProof&&!eq(mapProof,await mapHeadProof(db,h,site,nativeSource)))return null;
    // The actual write is express, original native transaction only.
    // Currently no caller may reach it. Reserve evidence is added to the
    // same receipt version predicate, not a subsequent unchecked SELECT.
@@ -333,20 +342,20 @@ export function createNativeWageReceiptOwner({authorize,readOriginalAuthSessionF
    // atomically. No direct release INSERT here, no bank or cash mutation.
    const h=freeze({worldVersion:row.worldVersion,worldMs:row.worldMs,epochId:row.epochId,epochAt:row.epochAt,exactWorldBody:row.exactWorldBody}),approvalBody=parse(row.approvalBody);
    if(!headOK(h)||!N(approvalBody?.originalApprovalExpiresRealMs,Date.now()+1)||!eq(h,await readHead(db))||!eq(session,await readSession(request,env,actor,db,readOriginalAuthSessionFence)))return null;
-   const map=await mapHeadProof(db,h,p.current);if(!map)return null;
+   const map=await mapHeadProof(db,h,p.current,nativeSource);if(!map)return null;
    const quoteBody=parse(p.newApproval.quoteBody),person=snapshot(await get(db,nativeWageActorSQL,actor)),identity=parse(person?.personBody),f=parse(row.firmBody);
    if(!f||!roleOK(identity)||identity.cid!==quoteBody?.employerCid||identity.generation!==quoteBody?.employerGeneration)return null;
    const policy=await verifiedReceipt(db,p.newApproval.policyActor,row.policyReceipt,'original-approved-wage-policy-v1'),quote=await verifiedReceipt(db,actor,row.quoteReceipt,'original-employer-approved-wage-v1');
    if(!policy||!quote||policy.row.command!==p.newApproval.policyBody||quote.row.command!==p.newApproval.quoteBody||policy.body.payloadHash!==row.policyHash||quote.body.payloadHash!==row.quoteHash)return null;
-   const nativePredicates=[worldFence,sessionFence,expiryFence,personFence,receiptFence,revokeFence,receiptFence,revokeFence,receiptFence,revokeFence],nativeBinds=[...worldBind(h),...sessionBind(session),approvalBody.originalApprovalExpiresRealMs,actor,person.personRevision,person.personBody,...receiptBind(map.receipt),...revocationBind(map.receipt.actor,h,'original-signed-map-revocation-v1',map.receipt.requestId,map.payloadHash),...receiptBind(policy.row),...revocationBind(policy.row.actor,h,'original-wage-policy-revocation-v1',policy.row.requestId,policy.body.payloadHash),...receiptBind(quote.row),...revocationBind(quote.row.actor,h,'original-employer-quote-revocation-v1',quote.row.requestId,quote.body.payloadHash)];
+   const nativePredicates=[worldFence,sessionFence,expiryFence,personFence,receiptFence,expiryFence,revokeFence,receiptFence,revokeFence,receiptFence,revokeFence],nativeBinds=[...worldBind(h),...sessionBind(session),approvalBody.originalApprovalExpiresRealMs,actor,person.personRevision,person.personBody,...receiptBind(map.receipt),map.expiresRealMs,...revocationBind(map.receipt.actor,h,'original-signed-map-revocation-v1',map.receipt.requestId,map.payloadHash),...receiptBind(policy.row),...revocationBind(policy.row.actor,h,'original-wage-policy-revocation-v1',policy.row.requestId,policy.body.payloadHash),...receiptBind(quote.row),...revocationBind(quote.row.actor,h,'original-employer-quote-revocation-v1',quote.row.requestId,quote.body.payloadHash)];
    if(f.owner!==actor||f.privateOwner!==true||f.publicOffice){
     if(f.owner!=null||f.privateOwner===true||!K(quoteBody.delegationReceipt))return null;
     const d=await verifiedReceipt(db,env.XILE_OWNER_UID,quoteBody.delegationReceipt,'original-system-employer-delegation-v1'),v=d?.body;
     if(!v||v.delegateUid!==actor||v.delegateCid!==identity.cid||v.delegateGeneration!==identity.generation||v.firmKey!==row.firmKey||!same(v,h,['epochId','epochAt'])||!N(v.expiresWorldMs,h.worldMs+1)||!Array.isArray(v.siteIds)||!v.siteIds.includes(row.siteId)||!Array.isArray(v.roleKeys)||!v.roleKeys.includes(row.roleKey)||row.amount>v.maxShiftAmount||p.authority.currentDelegationValid!==true||p.authority.delegationNotRevoked!==true||p.authority.delegationReceipt!==d.row.requestId||p.authority.delegationHash!==v.payloadHash)return null;
-    const gov=await governanceProof(db,h,p.authority);if(!gov||gov.actor!==v.governanceReceiptActor||gov.requestId!==v.governanceReceipt||p.authority.governanceReceiptPayloadHash!==v.governanceReceiptPayloadHash)return null;
-    nativePredicates.push(receiptFence,revokeFence,receiptFence,revokeFence);nativeBinds.push(...receiptBind(d.row),...revocationBind(d.row.actor,h,'original-system-employer-delegation-revocation-v1',d.row.requestId,v.payloadHash),...receiptBind(gov),...revocationBind(gov.actor,h,'original-system-employer-governance-revocation-v2',gov.requestId,v.governanceReceiptPayloadHash));
+    const gov=await governanceProof(db,h,p.authority,v,nativeSource);if(!gov||gov.actor!==v.governanceReceiptActor||gov.requestId!==v.governanceReceipt||p.authority.governanceReceiptPayloadHash!==v.governanceReceiptPayloadHash)return null;
+    nativePredicates.push(receiptFence,revokeFence,receiptFence,expiryFence,revokeFence);nativeBinds.push(...receiptBind(d.row),...revocationBind(d.row.actor,h,'original-system-employer-delegation-revocation-v1',d.row.requestId,v.payloadHash),...receiptBind(gov),parse(gov.command).expiresRealMs,...revocationBind(gov.actor,h,'original-system-employer-governance-revocation-v2',gov.requestId,v.governanceReceiptPayloadHash));
    }
-   if(env.XILE_DB!==db||!eq(session,await readSession(request,env,actor,db,readOriginalAuthSessionFence))||!eq(map,await mapHeadProof(db,h,p.current)))return null;
+   if(env.XILE_DB!==db||!eq(session,await readSession(request,env,actor,db,readOriginalAuthSessionFence))||!eq(map,await mapHeadProof(db,h,p.current,nativeSource)))return null;
    const selectedFields=[...originalFields,'holdId','holdScope','holdProofs','memberBody','memberRevision','firmBody','exactWorldBody','approvalBody','quoteHash','policyHash'];
    const generalFields=[...originalFields,'holdId','approvalBody','policyActor','policyBody','quoteBody','qualificationReceipt','worksiteReceipt','budgetReceipt'];
    const condition=nativePredicates.join(" AND ")+" AND EXISTS(SELECT 1 FROM world63_selected_hold_conversion_source_v2 WHERE json_array("+selectedFields.join(",")+")=json(?)) AND EXISTS(SELECT 1 FROM world63_original_new_wage_approval_v2 WHERE json_array("+generalFields.join(",")+")=json(?))";
