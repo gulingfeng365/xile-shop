@@ -1,0 +1,448 @@
+{
+  "sourceOnly": true,
+  "authorizesWrite": false,
+  "mayActivate": false,
+  "digest": "5fb5825a32a99c9585274588525278c51bcc77730ca413fba10e6ba32ee4ad8d",
+  "counts": {
+    "yards": 382,
+    "yardGeometryClear": 382,
+    "yardGateStaticClear": 376,
+    "yardGeometryNewlyBlocked": 0,
+    "yardAccessNewlyBlocked": 0,
+    "yardProtectedOwnerRequired": 6,
+    "lines": 34,
+    "lineCoverClear": 29,
+    "lineCoverNewlyBlocked": 1,
+    "lineNewlyGateBlocked": 11,
+    "passages": 0,
+    "passageStaticTwoWayClear": 0,
+    "passageNewlyBlocked": 0
+  },
+  "defects": {
+    "yards": [
+      {
+        "district": "YD-CG-01-D01",
+        "id": "xly-xlt-66448010-0",
+        "newGeometry": false,
+        "newAccess": false,
+        "errors": [],
+        "gates": [
+          {
+            "gate": "xlt-66448010-station",
+            "scope": "protected-original-terminal-anchor-only",
+            "canonical": true,
+            "staticAccess": null
+          }
+        ],
+        "oldErrors": []
+      },
+      {
+        "district": "YD-HT-01-D01",
+        "id": "xly-xlt-31011606-0",
+        "newGeometry": false,
+        "newAccess": false,
+        "errors": [],
+        "gates": [
+          {
+            "gate": "xlt-31011606-station",
+            "scope": "protected-original-terminal-anchor-only",
+            "canonical": true,
+            "staticAccess": null
+          }
+        ],
+        "oldErrors": []
+      },
+      {
+        "district": "YD-JH-01-D01",
+        "id": "xly-xlt-249389054-0",
+        "newGeometry": false,
+        "newAccess": false,
+        "errors": [],
+        "gates": [
+          {
+            "gate": "xlt-249389054-station",
+            "scope": "protected-original-terminal-anchor-only",
+            "canonical": true,
+            "staticAccess": null
+          }
+        ],
+        "oldErrors": []
+      },
+      {
+        "district": "YD-XL-03-D01",
+        "id": "xly-xlt-226825328-0",
+        "newGeometry": false,
+        "newAccess": false,
+        "errors": [],
+        "gates": [
+          {
+            "gate": "xlt-226825328-station",
+            "scope": "protected-original-terminal-anchor-only",
+            "canonical": true,
+            "staticAccess": null
+          }
+        ],
+        "oldErrors": []
+      },
+      {
+        "district": "YD-XL-XLC-YX",
+        "id": "xly-xlt-240781815-0",
+        "newGeometry": false,
+        "newAccess": false,
+        "errors": [],
+        "gates": [
+          {
+            "gate": "xlt-240781815-station",
+            "scope": "protected-original-terminal-anchor-only",
+            "canonical": true,
+            "staticAccess": null
+          }
+        ],
+        "oldErrors": []
+      },
+      {
+        "district": "YD-XL2-01-D01",
+        "id": "xly-xlt-334489237-0",
+        "newGeometry": false,
+        "newAccess": false,
+        "errors": [],
+        "gates": [
+          {
+            "gate": "xlt-334489237-station",
+            "scope": "protected-original-terminal-anchor-only",
+            "canonical": true,
+            "staticAccess": null
+          }
+        ],
+        "oldErrors": []
+      }
+    ],
+    "lines": [
+      {
+        "district": "YD-BC-01-D01",
+        "id": "xlu-yd-bc-01-main-0001-l2",
+        "depthM": 30,
+        "oldCover": 0,
+        "newCover": 0,
+        "newCoverBlocked": false,
+        "invalidGates": [
+          {
+            "gate": "xlu-yd-bc-01-main-0001-l2-s4",
+            "scope": "native-city-public-lobby",
+            "canonical": false,
+            "staticAccess": false
+          }
+        ]
+      },
+      {
+        "district": "YD-CG-01-D01",
+        "id": "xlu-yd-cg-01-main-0001-l2",
+        "depthM": 30,
+        "oldCover": 0,
+        "newCover": 0,
+        "newCoverBlocked": false,
+        "invalidGates": [
+          {
+            "gate": "xlu-yd-cg-01-main-0001-l2-s5",
+            "scope": "native-city-public-lobby",
+            "canonical": false,
+            "staticAccess": false
+          }
+        ]
+      },
+      {
+        "district": "YD-CG-01-D01",
+        "id": "xlr-local-xlb-yd-cg-01-main-0001-18bt",
+        "depthM": 18,
+        "oldCover": 24.6,
+        "newCover": 24.6,
+        "newCoverBlocked": false,
+        "invalidGates": []
+      },
+      {
+        "district": "YD-FY-01-D01",
+        "id": "xlu-yd-fy-01-main-0001-l1",
+        "depthM": 30,
+        "oldCover": 0,
+        "newCover": 0,
+        "newCoverBlocked": false,
+        "invalidGates": [
+          {
+            "gate": "xlu-yd-fy-01-main-0001-l1-s5",
+            "scope": "native-city-public-lobby",
+            "canonical": false,
+            "staticAccess": false
+          }
+        ]
+      },
+      {
+        "district": "YD-FY-01-D01",
+        "id": "xlu-yd-fy-01-main-0001-l4",
+        "depthM": 42,
+        "oldCover": 0,
+        "newCover": 0,
+        "newCoverBlocked": false,
+        "invalidGates": [
+          {
+            "gate": "xlu-yd-fy-01-main-0001-l4-s4",
+            "scope": "native-city-public-lobby",
+            "canonical": false,
+            "staticAccess": false
+          }
+        ]
+      },
+      {
+        "district": "YD-FY-01-D01",
+        "id": "xlu-yd-fy-01-main-0001-l5",
+        "depthM": 42,
+        "oldCover": 0,
+        "newCover": 0,
+        "newCoverBlocked": false,
+        "invalidGates": [
+          {
+            "gate": "xlu-yd-fy-01-main-0001-l5-s4",
+            "scope": "native-city-public-lobby",
+            "canonical": false,
+            "staticAccess": false
+          },
+          {
+            "gate": "xlu-yd-fy-01-main-0001-l5-s5",
+            "scope": "native-city-public-lobby",
+            "canonical": false,
+            "staticAccess": false
+          }
+        ]
+      },
+      {
+        "district": "YD-FY-01-D01",
+        "id": "xlr-local-xlb-yd-fy-01-main-0001-njx",
+        "depthM": 18,
+        "oldCover": 12.6,
+        "newCover": 22.799999999999997,
+        "newCoverBlocked": true,
+        "invalidGates": []
+      },
+      {
+        "district": "YD-HT-01-D01",
+        "id": "xlu-yd-ht-01-main-0001-l1",
+        "depthM": 30,
+        "oldCover": 0,
+        "newCover": 0,
+        "newCoverBlocked": false,
+        "invalidGates": [
+          {
+            "gate": "xlu-yd-ht-01-main-0001-l1-s3",
+            "scope": "native-city-public-lobby",
+            "canonical": false,
+            "staticAccess": false
+          }
+        ]
+      },
+      {
+        "district": "YD-XL-03-D01",
+        "id": "xlt-226825328",
+        "depthM": 18,
+        "oldCover": 22.2,
+        "newCover": 22.2,
+        "newCoverBlocked": false,
+        "invalidGates": [
+          {
+            "gate": "xlt-226825328-hall",
+            "scope": "unverified-exact-gate",
+            "canonical": false,
+            "staticAccess": false
+          }
+        ]
+      },
+      {
+        "district": "YD-XL-XLC-YX",
+        "id": "xlt-240781815",
+        "depthM": 18,
+        "oldCover": 24,
+        "newCover": 24,
+        "newCoverBlocked": false,
+        "invalidGates": [
+          {
+            "gate": "xlt-240781815-hall",
+            "scope": "unverified-exact-gate",
+            "canonical": false,
+            "staticAccess": false
+          }
+        ]
+      },
+      {
+        "district": "YD-XL-XLC-YX",
+        "id": "xlu-yd-xl-xlc-main-0001-l2",
+        "depthM": 30,
+        "oldCover": 0,
+        "newCover": 0,
+        "newCoverBlocked": false,
+        "invalidGates": [
+          {
+            "gate": "xlu-yd-xl-xlc-main-0001-l2-s7",
+            "scope": "native-city-public-lobby",
+            "canonical": false,
+            "staticAccess": false
+          }
+        ]
+      },
+      {
+        "district": "YD-XL-XLC-YX",
+        "id": "xlu-yd-xl-xlc-main-0001-l3",
+        "depthM": 30,
+        "oldCover": 0,
+        "newCover": 0,
+        "newCoverBlocked": false,
+        "invalidGates": [
+          {
+            "gate": "xlu-yd-xl-xlc-main-0001-l3-s5",
+            "scope": "native-city-public-lobby",
+            "canonical": false,
+            "staticAccess": false
+          },
+          {
+            "gate": "xlu-yd-xl-xlc-main-0001-l3-s8",
+            "scope": "native-city-public-lobby",
+            "canonical": false,
+            "staticAccess": false
+          },
+          {
+            "gate": "xlu-yd-xl-xlc-main-0001-l3-s9",
+            "scope": "native-city-public-lobby",
+            "canonical": false,
+            "staticAccess": false
+          }
+        ]
+      },
+      {
+        "district": "YD-XL-XLC-YX",
+        "id": "xlu-yd-xl-xlc-main-0001-l6",
+        "depthM": 42,
+        "oldCover": 0,
+        "newCover": 0,
+        "newCoverBlocked": false,
+        "invalidGates": [
+          {
+            "gate": "xlu-yd-xl-xlc-main-0001-l6-s5",
+            "scope": "native-city-public-lobby",
+            "canonical": false,
+            "staticAccess": false
+          },
+          {
+            "gate": "xlu-yd-xl-xlc-main-0001-l6-s7",
+            "scope": "native-city-public-lobby",
+            "canonical": false,
+            "staticAccess": false
+          },
+          {
+            "gate": "xlu-yd-xl-xlc-main-0001-l6-s9",
+            "scope": "native-city-public-lobby",
+            "canonical": false,
+            "staticAccess": false
+          }
+        ]
+      },
+      {
+        "district": "YD-XL2-01-D01",
+        "id": "xlu-yd-xl2-01-main-0001-l3",
+        "depthM": 42,
+        "oldCover": 0,
+        "newCover": 0,
+        "newCoverBlocked": false,
+        "invalidGates": [
+          {
+            "gate": "xlu-yd-xl2-01-main-0001-l3-s3",
+            "scope": "native-city-public-lobby",
+            "canonical": false,
+            "staticAccess": false
+          }
+        ]
+      },
+      {
+        "district": "YD-YJ-01-D01",
+        "id": "xlr-yd-yj-01-village-0005",
+        "depthM": 18,
+        "oldCover": 23.4,
+        "newCover": 23.4,
+        "newCoverBlocked": false,
+        "invalidGates": []
+      },
+      {
+        "district": "YD-YL-01-D01",
+        "id": "xlu-yd-yl-01-main-0001-l4",
+        "depthM": 42,
+        "oldCover": 0,
+        "newCover": 0,
+        "newCoverBlocked": false,
+        "invalidGates": [
+          {
+            "gate": "xlu-yd-yl-01-main-0001-l4-s2",
+            "scope": "native-city-public-lobby",
+            "canonical": false,
+            "staticAccess": false
+          }
+        ]
+      }
+    ],
+    "passages": []
+  },
+  "example": {
+    "yard": {
+      "district": "YD-BC-01-D01",
+      "q": {
+        "id": "xly-xlr-through-992e68bbbc92919b6bff-0",
+        "originalYardDigest": "15522fc4d67d7ee8641f6477c2229721848eac35fcab745b682c23584d8344a9",
+        "originalPublicCivilGeometryDigest": "9cae55ca8b7224e1de6709f29650776247f9e58647f721a07dd870d2a0ea94ca",
+        "old": {
+          "foundationAndReservedGeometryClear": true,
+          "errors": [],
+          "projectedLotIds": [
+            "xlb-yd-bc-01-main-0001-68n",
+            "xlb-yd-bc-01-main-0001-68o",
+            "xlb-yd-bc-01-main-0001-691",
+            "xlb-yd-bc-01-main-0001-692",
+            "xlb-yd-bc-01-main-0001-693",
+            "xlb-yd-bc-01-main-0001-694",
+            "xlb-yd-bc-01-main-0001-695"
+          ],
+          "gateAccess": [
+            {
+              "gate": "xlr-urban-yd-bc-01-d01-xlb-yd-bc-01-main-0001-6d2",
+              "scope": "native-measured-door-lift",
+              "canonical": true,
+              "staticAccess": true
+            }
+          ],
+          "staticPublicAccessProved": true,
+          "protectedOwnerRequired": false
+        },
+        "candidate": {
+          "foundationAndReservedGeometryClear": true,
+          "errors": [],
+          "projectedLotIds": [
+            "xlb-yd-bc-01-main-0001-68n",
+            "xlb-yd-bc-01-main-0001-68o",
+            "xlb-yd-bc-01-main-0001-691",
+            "xlb-yd-bc-01-main-0001-692",
+            "xlb-yd-bc-01-main-0001-693",
+            "xlb-yd-bc-01-main-0001-694",
+            "xlb-yd-bc-01-main-0001-695"
+          ],
+          "gateAccess": [
+            {
+              "gate": "xlr-urban-yd-bc-01-d01-xlb-yd-bc-01-main-0001-6d2",
+              "scope": "native-measured-door-lift",
+              "canonical": true,
+              "staticAccess": true
+            }
+          ],
+          "staticPublicAccessProved": true,
+          "protectedOwnerRequired": false
+        },
+        "geometryNewlyBlocked": false,
+        "accessNewlyBlocked": false,
+        "actualOperations": null
+      }
+    }
+  }
+}
