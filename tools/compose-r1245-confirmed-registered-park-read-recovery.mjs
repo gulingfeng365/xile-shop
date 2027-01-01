@@ -12,6 +12,11 @@ function unique(s,a,b){
  return s.slice(0,i)+b+s.slice(i+a.length);
 }
 const cityEdits=[
+ ["if(registeredParkAwaitingCurrent()){tell('车辆已停车或等待原停车回执，请先核对合法下车侧门。');return}","if(registeredParkAwaitingCurrent()){tell(registeredParkReceiptNotice());return}"],
+ ["if(!on&&car&&confirmed&&!revoked&&!verifiedExit&&registeredParkAwaitingCurrent()){tell('车辆已停车，请核对原下车侧门。');return}","if(!on&&car&&confirmed&&!revoked&&!verifiedExit&&registeredParkAwaitingCurrent()){tell(registeredParkReceiptNotice());return}"],
+ ["if(!current()||fresh?.visualReturnScope!==scope)throw Error('先核对原停车回执，暂不能下车');","if(!current()||fresh?.visualReturnScope!==scope)throw Error('原停车回执尚未确认，未重复提交停车');"],
+ ["else throw Error('原停车结果尚未确认，请刷新记录核对，不重复提交。');","else throw Error(registeredParkReceiptNotice());"],
+ ["if(!await rebuilt.session.confirmRegisteredPark(p)||!current())throw Error('地图下车位置尚未确认，车辆已停车，请重新核对');","if(!await rebuilt.session.confirmRegisteredPark(p)||!current())throw Error(registeredParkReceiptNotice());"],
  [" if(!title||!scope||registeredParkingReady!==key||registeredParkingPending)return;\n if(throttle>8)", " if(!title||!scope||registeredParkingReady!==key||registeredParkingPending||registeredParkAwaitingCurrent()&&registeredParkAwaiting.autoBusy)return;\n if(throttle>8)"],
  ["  if(registeredParkAwaitingCurrent()||registeredDepartureAwaitingCurrent()||car&&registeredParkingPending){throttle=0;return}",
   "  if(registeredParkAwaitingCurrent()){pumpRegisteredParkReceiptRead();throttle=0;return}\n  if(registeredDepartureAwaitingCurrent()||car&&registeredParkingPending){throttle=0;return}"],
@@ -22,7 +27,10 @@ const cityEdits=[
  ["function parkingArrivalOffered(){",`// A committed original park may lose its map-handoff reply. Never replay
 // the parking command or its ambiguous handoff. Read their exact receipts
 // in the original life/scope at the actually stopped car; leave the
-// existing manual escape for unresolved or nonmatching authoritative data.
+// original ordinary exit action remains distinct from location-sync,\n// for unresolved or nonmatching authoritative data.
+function registeredParkReceiptNotice(){
+ return registeredParkAwaiting?.autoClaim?'原停车手续尚未完成，自动读取实际下车回执，不重复提交。':'原停车回执的同一身份资料未核实，保留当前位置，不重复提交。';
+}
 function makeRegisteredParkReceiptHold(key,scope,title){
  const session=rebuilt?.session,me=society.tradeSnapshot()?.me,q=me?.caravan?.vehicleParking;
  const valid=session?.scope===scope&&session.scene()==='street'&&typeof me?.cid==='string'&&!!me.cid&&
@@ -73,7 +81,7 @@ function pumpRegisteredParkReceiptRead(){
    // Only a confirmed map handoff can finish this recovery. A still-pending
    // marker must not result in a second POST from this read-only path.
    const session=hold.autoClaim.session;
-   if(!await session.confirmRegisteredPark(q.door,null,true)||!currentRegisteredParkReceiptHold(hold)||
+   if(!await session.confirmRegisteredPark(q.door,null,true,()=>currentRegisteredParkReceiptHold(hold)&&sameOriginalParkReceipt(q,originalCommittedParkReceipt(society.tradeSnapshot(),hold)))||!currentRegisteredParkReceiptHold(hold)||
      !sameOriginalParkReceipt(q,originalCommittedParkReceipt(society.tradeSnapshot(),hold)))return;
    x=q.x;y=q.y;heading=bodyYaw=q.angle;
    setCar(false,0,false,true,{x:q.door[0],y:q.door[1]});
@@ -89,10 +97,12 @@ function pumpRegisteredParkReceiptRead(){
 function parkingArrivalOffered(){`]
 ];
 const sessionEdits=[
+ ["          fault='原停车后的角色位置已改变，请重新连接核对当前位置。';return false","          if(!readOnly)fault='原停车后的角色位置已改变，请重新连接核对当前位置。';return false"],
+ ["        await restore(before);confirmedLocalPark={seq:p.seq,point:[...p.point]};return true;","        if(readOnly){\n          if(!stillReadOnly()||savedLocationNotice(before,p)?.unresolved||await restore(before,stillReadOnly)===false||!readCurrent())return false;\n        }else await restore(before);\n        confirmedLocalPark={seq:p.seq,point:[...p.point]};return true;"],
  ["  async function confirmRegisteredPark(expected=null,first=null){\n    if(locked||fault||riding()||metro.pose()||metro.pending()||saved.scene!=='street')return false;\n    locked=true;\n    try{\n      if(!await flush())return false;",
-  "  async function confirmRegisteredPark(expected=null,first=null,readOnly=false){\n    if(locked||fault||riding()||metro.pose()||metro.pending()||saved.scene!=='street')return false;\n    if(readOnly&&(first!==null||!point(expected)||sending||steps.length))return false;\n    locked=true;\n    try{\n      if(!readOnly&&!await flush())return false;"],
+  "  async function confirmRegisteredPark(expected=null,first=null,readOnly=false,readCurrent=()=>true){\n    if(locked||fault||riding()||metro.pose()||metro.pending()||saved.scene!=='street')return false;\n    if(readOnly&&(first!==null||!point(expected)||sending||steps.length||typeof readCurrent!=='function'||!readCurrent()))return false;\n    const originalSaved=saved,stillReadOnly=()=>!readOnly||saved===originalSaved&&readCurrent();\n    locked=true;\n    try{\n      if(!readOnly&&!await flush())return false;"],
  ["      const before=first??await exchange('pose'),p=bind(before),seq=p.seq;",
-  "      const before=first??(readOnly?await automaticPositionRead():await exchange('pose')),p=bind(before),seq=p.seq;"],
+  "      const before=first??(readOnly?await automaticPositionRead():await exchange('pose')),p=bind(before),seq=p.seq;\n      if(!stillReadOnly())return false;"],
  ["      if(seq!==saved.seq||!same(p.point,saved.point))return false;\n      // Keep only this original, tiny acknowledgement alive on navigation.",
   "      if(readOnly||seq!==saved.seq||!same(p.point,saved.point))return false;\n      // Keep only this original, tiny acknowledgement alive on navigation."]
 ];
