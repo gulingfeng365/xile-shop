@@ -333,13 +333,16 @@ function vehicleSide(parked,side,distance){
 
 // Offer only a point on the exterior of the hull that the existing door
 // rule itself accepts. Reject blocked shoulders or the backing solid wall.
-export function pickupDoorPoint(parked,x,y,{halfWidth,walkable,clear}){
+export function pickupDoorPoint(parked,x,y,{halfWidth,walkable,clear,landing}){
  if(!parked||![parked.x,parked.y,parked.heading,x,y,halfWidth].every(Number.isFinite))return null;
  const closest=Math.max(35,halfWidth+9), choices=[];
  for(const side of [-1,1]){
   for(const offset of [closest,closest+8,closest+16]){
    const p=vehicleSide(parked,side,offset);
-   if(vehicleDoor(parked,p.x,p.y,{halfWidth,walkable,clear})){choices.push(p);break}
+   // Approach samples reach the sill. Check the full standing footprint
+   // against the vehicle itself only at an actual candidate landing.
+   if(vehicleDoor(parked,p.x,p.y,{halfWidth,walkable,clear})&&
+      (!landing||landing(p.x,p.y))){choices.push(p);break}
   }
  }
  return choices.sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0]??null
