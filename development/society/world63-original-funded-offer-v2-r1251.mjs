@@ -47,7 +47,7 @@ export const originalFundingObligationsSQL=`SELECT 'wage' kind,r.reservation_id 
  ORDER BY kind,obligationId`;
 function staffOK(rows,f,s,role){
  if(!Array.isArray(f.staff)||!Array.isArray(rows)||f.staff.length!==rows.length||new Set(f.staff).size!==f.staff.length)return false;
- return rows.every((r,i)=>{const person=parse(r.personBody);return r.staffIndex===i&&K(r.staffUid)&&r.staffUid===f.staff[i]&&N(r.personRevision,1)&&r.personRevision<=s.worldVersion&&person&&person.firm===s.firm&&N(person.role)&&person.role<5&&person.role!==role});
+ return rows.every((r,i)=>{const person=parse(r.personBody);return r.staffIndex===i&&K(r.staffUid)&&r.staffUid===f.staff[i]&&N(r.personRevision,1)&&r.personRevision<=s.worldVersion&&person&&K(person.cid)&&N(person.generation,1)&&person.firm===s.firm&&N(person.role)&&person.role<5&&person.role!==role});
 }
 function exactCmd(raw){
  if(!raw||Object.getPrototypeOf(raw)!==Object.prototype&&Object.getPrototypeOf(raw)!==null)return null;
@@ -125,7 +125,7 @@ export function createOriginalFundedOfferV2({readOriginalScope,verifyOriginalSit
    // The future original CAS command stores exact approved quote/policy/site
    // evidence with delta=0, not a second bank ledger or payout.
    const receipt=cmd.op==='publish'?{...cmd,offer}:{...cmd,originalOffer:offer,publishReceiptHash:prior.receiptHash};
-   const after=await readOriginalScope(env,uid,cmd.firm);
+   const after=await readOriginalScope(env,uid,cmd.firm,db);
    if(env.XILE_DB!==db||!checkScope(after,uid,cmd.firm)||!same(s,after,scope)||!eq(r,await row())||
     !eq(obligationRows,await readObligations())||!eq(obligations,await readOriginalObligations(env,after,db))||!eq(lifecycle,await verifyOriginalLifecycle(env,after,db))||
     staff!==null&&!eq(staff,await readStaff())||
@@ -140,7 +140,7 @@ export function createOriginalFundedOfferV2({readOriginalScope,verifyOriginalSit
   if(!saved||saved.env!==env||saved.uid!==uid||!transaction||Date.now()-saved.at<0||Date.now()-saved.at>2000)return null;
   try{if(env.XILE_DB!==saved.db)return null;const retry=await prepare(env,uid,saved.cmd,auth),fresh=retry&&tickets.get(retry);
    if(retry)tickets.delete(retry);const p=saved.privatePlan;if(!fresh||fresh.db!==saved.db||env.XILE_DB!==saved.db||!eq(fresh.privatePlan,p))return null;
-   const c=await verifyOriginalOfferCAS(env,transaction,p);
+   const c=await verifyOriginalOfferCAS(env,transaction,p,saved.db);
    if(c?.source!=='original-firm-offer-receipt-cas-v2'||c.verified!==true||c.transaction!==transaction||c.db!==saved.db||env.XILE_DB!==saved.db||!eq(c.plan,p)||!H(c.casFenceHash)||c.atomicOriginalCAS!==true||Date.now()-saved.at<0||Date.now()-saved.at>2000)return null;
    return Object.freeze({schema:'original-funded-offer-required-cas-v2',plan:p,casFenceHash:c.casFenceHash,actualVacancy:null,authorizesHire:false,authorizesPay:false,readyForRelease:false,writes:0});
   }catch{return null}
