@@ -55,7 +55,7 @@ function matchesOriginalMotionKey(head){
 //    absolute clocks, model speed, previous server state or authority.
 //  A client path remains an untrusted claim. Validation can show it satisfies
 //    current constraints; it cannot prove past collisions, game events or time.
-export async function planRegisteredDrivePathRecovery(head,request,{now,verifySegment,coverPath}={}){
+export function validateRegisteredDrivePathEnvelope(head,request,{now}={}){
  must(head&&HEX.test(head.anchorRef??'')&&typeof head.cid==='string'&&head.cid&&
   natural(head.generation)&&head.generation>0&&typeof head.titleKey==='string'&&head.titleKey&&
   natural(head.revision)&&head.revision>0&&HEX.test(head.scope??'')&&
@@ -64,7 +64,7 @@ export async function planRegisteredDrivePathRecovery(head,request,{now,verifySe
   typeof head.epochId==='string'&&head.epochId&&natural(head.epochWorldMs)&&HEX.test(head.geometryPin??'')&&
   HEX.test(head.priorRowHash??'')&&typeof head.motionKey==='string'&&matchesOriginalMotionKey(head)&&
   natural(head.seen)&&pose(head.pose)&&finite(head.topSpeed)&&head.topSpeed>0,'owner-head');
- must(natural(now)&&now>head.seen&&typeof verifySegment==='function'&&typeof coverPath==='function','owner-clock-or-geometry');
+ must(natural(now)&&now>head.seen,'owner-clock');
  must(keys(request,['anchorRef','requestId','samples'])&&request.anchorRef===head.anchorRef&&
   typeof request.requestId==='string'&&ID.test(request.requestId)&&Array.isArray(request.samples)&&
   request.samples.length>=1&&request.samples.length<=MAX_STEPS,'envelope');
@@ -97,6 +97,13 @@ export async function planRegisteredDrivePathRecovery(head,request,{now,verifySe
  Object.freeze(steps);
  const requestId=request.requestId;
  const canonicalPayload=JSON.stringify({anchorRef:binding.anchorRef,requestId,samples:steps.map(step=>({seq:step.seq,durationMs:step.durationMs,pose:step.to}))});
+ return Object.freeze({binding,steps,requestId,canonicalPayload,proposedPose:prior,totalMs,totalDistance,totalExcessDistance,now});
+}
+// Full prospective plan still demands actual complete dynamic source coverage.
+// The pure envelope helper above is not an occupancy or commit proof.
+export async function planRegisteredDrivePathRecovery(head,request,{now,verifySegment,coverPath}={}){
+ must(typeof verifySegment==='function'&&typeof coverPath==='function','owner-geometry');
+ const {binding,steps,requestId,canonicalPayload,proposedPose:prior,totalMs,totalDistance,totalExcessDistance}=validateRegisteredDrivePathEnvelope(head,request,{now});
  // Never write an historical seen value: current server clock is the sole
  // prospective final commit time. Existing stationary/parking proof starts
  // afresh; no historic stop, collision or payment is inferred.
