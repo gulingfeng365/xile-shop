@@ -1,5 +1,8 @@
 // Exact native replay of already-found unsigned relocation candidates. Only
 // source material for root's existing single-block or new split-block review.
+// Direct API only replays native geometry against signed original shard bytes.
+// It CANNOT certify land, protected-site barriers, or the original search.
+// Independently authenticate the compact search artifact before extracting a row.
 import {createHash} from 'node:crypto';
 import {readBlock} from '../../../site/city2d-rebuild-district.js';
 import {streetX,streetY,streetRect,overlaps,pitch,rowDepth,sideSetback} from '../../../site/city2d-rebuild-block.js';
@@ -102,6 +105,7 @@ function checkComponents(raw,union){
  for(let y=q[1];y<q[1]+q[3];y++)for(let x=q[0];x<q[0]+q[2];x++){const k=x+':'+y;check(!cells.has(k),'overlapping campus component');cells.add(k);}}
  check(cells.size===union[2]*union[3],'noncontiguous campus components');
 }
+/** Geometry-only: raw districtPlan is not an authenticated search or land/protection proof. */
 export function replayRemainingInstitutionDistrict({previousBytes,districtPlan,parentManifestBytes}){
  const manifest=JSON.parse(parentManifestBytes);
  check(sha(parentManifestBytes)==='306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27','signed parent manifest differs');

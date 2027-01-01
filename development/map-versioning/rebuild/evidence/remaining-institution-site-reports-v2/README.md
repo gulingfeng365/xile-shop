@@ -19,3 +19,6 @@ Node24.24.0真实静态全量搜索exit0，148/148原block、149/149机构（104
 - 30双block使用 `status=two-native-block-campus-review / candidateBlock:null / candidateRowSplit:null`，另外明确 `candidateUnion, candidateRawBlocks, candidateComponents[{candidateBlock,candidateRowSplit,first,rawBlock}], originalRawBlock,originalRawBlockDigest`。先按原target measuredSpec重新intern共享district spec，保同一个原compact序列边界；不可向旧单块materializer冒充单块，必须原双块变更审查。追加spec索引仅适用原district父，不能覆盖已物化464的spec/index及原block。root合成时只替换148原unresolved，保原464已选/1822学校原候选，22站owner独立。
 - `tools/audit-remaining-institutional-sites.mjs` 用exact原Git的native源checkout及已固定父manifest、上述5份原/V3/物化报告、V4两份报告、#2444原source文本流式复算，stdout仅静态报告，无启动游戏或写数据。实际运行用相同源body，只改import指向云电脑真实原Git checkout，args固定。之后 `tools/replay-remaining-institution-sites.mjs` 逐区核对静态候选raw/地址原hash与signed refs，生成上述完整字段。实际27区全148复放均exit0，银杏37项按每9项分批再合并保序，以免云端只读here-doc长度限制。两个旧source helper按原文复制，未更改共享land/services。
 - 撤回仅候选源码/报告，不改现役。完整实际正式道路、土地权属及双块新增原block目录、原状态迁移、全国新地图签章与官网验收未执行，不能把本地静态几何当实际合法或上线资格。
+
+### V3 复放边界补强
+CLI 在 JSON.parse 之前对原始字节 SHA256 核验，仅接受原 stdout 无换行 e1e02c42… 或 Git 保存的唯一追加 LF 版本 c32b0ac0…。直接传 districtPlan 的 API 仅能复放原签图父、地块/编号、几何及局部定位器；不具备搜索原始性、全域土地或保护区域核验能力。调用方必须独立认证完整原compact记录，不能以自行重算的 addressSHA 冒充真实搜索。原27分片不变。
