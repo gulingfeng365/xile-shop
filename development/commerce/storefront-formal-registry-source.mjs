@@ -50,6 +50,12 @@ const WORLD=`SELECT w.version worldVersion,json_extract(w.body,'$.now') worldMs,
  WHERE actor='' AND command='initial-national-world' AND delta=0
  AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2))
  ORDER BY version DESC LIMIT 1) epoch WHERE w.singleton=1 AND json_extract(w.body,'$.format')=2`;
+// Actual original system epoch receipts are the only cross-epoch ordering
+// source. Calendar world_ms may be identical for distinct epoch ordinals.
+const EPOCH_CHAIN=`SELECT request_id epoch,world_ms epochAt,version epochOrdinal FROM society_receipts
+ WHERE actor='' AND command='initial-national-world' AND delta=0
+ AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2))
+ ORDER BY version`;
 const WORLD_BYTES=WORLD.replace('w.version worldVersion,','w.body worldBody,w.version worldVersion,');
 const actualWorld=(r,s)=>r&&r.worldVersion===s.worldVersion&&r.worldMs===s.worldMs&&r.epoch===s.epoch&&r.epochAt===s.epochAt;
 const rowFields=`e.legal_namespace namespace,e.sequence,e.revision,e.head_digest headDigest,
@@ -78,6 +84,15 @@ const HEAD=`WITH world AS (${WORLD})
 const HEAD_FENCE=`WITH world AS (${WORLD_BYTES}) SELECT h.legal_namespace namespace,h.sequence,h.revision,h.head_digest headDigest,
  world.worldVersion liveWorldVersion,world.worldMs liveWorldMs,world.epoch liveEpoch,world.epochAt liveEpochAt,world.worldBody worldBody
  FROM world63_commercial_legal_head_v1 h CROSS JOIN world WHERE h.legal_namespace=?1`;
+// Prospective read-only original-authority views; they do NOT exist on the
+// current site. Only a real separately authorized legal/finance/viewer owner
+// may provide these as views of its original durable permissions. No DDL,
+// binding, writer, or fallback to address/housing scopes is included.
+const AUTHORITY_FENCE=`WITH wanted AS (SELECT json_extract(value,'$.domain') domain,json_extract(value,'$.keyId') keyId,json_extract(value,'$.grantId') grantId,json_extract(value,'$.grantHash') grantHash FROM json_each(?1))
+ SELECT f.legal_namespace namespace,f.domain,f.key_id keyId,f.grant_id grantId,f.grant_hash grantHash,f.authorization_revision authorizationRevision,f.revocation_revision revocationRevision,f.authority_row_digest authorityRowDigest,f.read_allowed readAllowed
+ FROM wanted w JOIN world63_commercial_original_authority_fence_v3 f ON f.domain=w.domain AND f.key_id=w.keyId AND f.grant_id=w.grantId AND f.grant_hash=w.grantHash AND f.legal_namespace=?2`;
+const VIEWER_FENCE=`SELECT legal_namespace namespace,viewer_scope viewerScope,district,world_version worldVersion,world_body_digest worldBodyDigest,epoch_id epoch,epoch_at epochAt,elapsed_ms elapsedMs,elapsed_authority_anchor elapsedAuthorityAnchor,map_revision mapRevision,map_manifest_digest mapManifestDigest,authorization_revision authorizationRevision,revocation_revision revocationRevision,authority_row_digest authorityRowDigest,read_allowed readAllowed
+ FROM world63_commercial_original_viewer_fence_v3 WHERE legal_namespace=?1 AND viewer_scope=?2`;
 const requestedKeys=['rightId','unitId','offerId','occupancyRevision'];
 const EVIDENCE=`WITH world AS (${WORLD}), wanted AS (
  SELECT json_extract(value,'$.rightId') rightId,json_extract(value,'$.unitId') unitId,
@@ -151,6 +166,19 @@ const keyAllocationFields=Object.freeze(['publicKey','keyKind','subjectId','subj
 const validAlias=(a,d)=>exact(a,aliasFields)&&id(a.mapBuildingId)&&a.legalNamespace===d.legalNamespace&&a.legalBuildingId===d.legalBuildingId&&a.legalLandId===d.landId&&
  id(a.firstMapRevision)&&digest(a.firstMapManifestDigest)&&ref(a.aliasSourceRef)&&digest(a.aliasSourceDigest);
 const exactAlias=(a,b)=>sameFields(a,b,aliasFields);
+function historicalAliasesRetained(relevant,latest,allocations){
+ for(const h of relevant){
+   const original=h.proof.payload;
+   for(const alias of original.decision.aliasInventory){
+     if(!latest.some(x=>exactAlias(x,alias))||!allocations.some(x=>exactAlias(x,alias)))return false;
+   }
+   for(const alias of original.aliasAllocations){
+     const actual=allocations.find(x=>exactAlias(x,alias));
+     if(!latest.some(x=>exactAlias(x,alias))||!actual||actual.allocatedSequence!==h.row.sequence)return false;
+   }
+ }
+ return true;
+}
 const validPublicAllocation=(a,p)=>exact(a,keyAllocationFields)&&publicId(a.publicKey)&&['unit','offer','offer-revision'].includes(a.keyKind)&&id(a.subjectId)&&
  (a.keyKind==='offer-revision'?id(a.subjectRevision):a.subjectRevision==='')&&a.legalBuildingId===p.legalBuildingId;
 function validAllocations(p){
@@ -201,7 +229,45 @@ const validLeaseEvent=r=>['unknown','none'].includes(r.leaseState)?
   !(r.leaseReceiptActor===r.leaseAcceptActor&&r.leaseReceiptRequestId===r.leaseAcceptRequestId)&&r.leaseReceiptHash!==r.leaseAcceptHash);
 const canonical=(s,max)=>{if(typeof s!=='string'||s.length>max||utf(s).byteLength>max)throw Error('invalid signed original legal record');const p=JSON.parse(s);if(JSON.stringify(p)!==s)throw Error('noncanonical signed original legal record');return p};
 const sameExactScope=(a,b)=>exact(a,Object.keys(b))&&sameFields(a,b,Object.keys(b));
-function validEventRow(r,s,source,historical){
+const epochFields=Object.freeze(['epoch','epochAt','epochOrdinal']);
+function actualEpochChain(rows,s){
+ if(!Array.isArray(rows)||rows.length<1||rows.length>2||rows.some((r,i)=>!exact(r,epochFields)||r.epochOrdinal!==i+1||
+  r.epoch!=='national-initial-world.formal.v'+(i+1)||!nat(r.epochAt)))return null;
+ const last=rows.at(-1);if(last.epoch!==s.epoch||last.epochAt!==s.epochAt)return null;
+ return Object.freeze(rows.map(r=>copy(r,epochFields)));
+}
+const epochOrdinal=(chain,epoch,at)=>chain.find(r=>r.epoch===epoch&&r.epochAt===at)?.epochOrdinal??null;
+function strictlyBeforeEpochPoint(earlier,later,chain){
+ const a=epochOrdinal(chain,earlier.epoch,earlier.epochAt),b=epochOrdinal(chain,later.epoch,later.epochAt);
+ if(a===null||b===null||a>b)return false;
+ // v1->v2 is checked against actual original predecessor receipts. Do not
+ // compare reset world versions or display calendar across epochs.
+ if(a<b)return b===a+1;
+ // Same committed world version does not prove receipt order. Fail closed.
+ return earlier.worldVersion<later.worldVersion&&earlier.elapsedMs<=later.elapsedMs;
+}
+const authorityStampFields=Object.freeze(['namespace','domain','keyId','grantId','grantHash','authorizationRevision','revocationRevision','authorityRowDigest','readAllowed']);
+const viewerStampFields=Object.freeze(['namespace','viewerScope','district','worldVersion','worldBodyDigest','epoch','epochAt','elapsedMs','elapsedAuthorityAnchor','mapRevision','mapManifestDigest','authorizationRevision','revocationRevision','authorityRowDigest','readAllowed']);
+const validRevisionFields=x=>x&&[x.authorizationRevision,x.revocationRevision,x.authorityRowDigest].every(digest);
+const grantKey=x=>JSON.stringify([x.namespace,x.domain,x.keyId,x.grantId,x.grantHash]);
+function rememberGrant(ctx,issuer,domain,keyId,grantId,grantHash){
+ if(!issuer||issuer.authorityDb!==ctx.db||issuer.verifiedOriginalGrantRevision!==true||issuer.currentReadAllowed!==true||!validRevisionFields(issuer))return false;
+ const stamp=Object.freeze({namespace:ctx.namespace,domain,keyId,grantId,grantHash,authorizationRevision:issuer.authorizationRevision,revocationRevision:issuer.revocationRevision,authorityRowDigest:issuer.authorityRowDigest,readAllowed:1});
+ const key=grantKey(stamp),old=ctx.grants.get(key);
+ if(old&&!sameFields(old,stamp,authorityStampFields))return false;
+ ctx.grants.set(key,stamp);
+ return true;
+}
+function finalGrantRowsMatch(rows,grants){
+ if(!Array.isArray(rows)||rows.length!==grants.length)return false;
+ const actual=new Map();
+ for(const x of rows){
+   if(!exact(x,authorityStampFields)||!validRevisionFields(x)||x.readAllowed!==1||actual.has(grantKey(x)))return false;
+   actual.set(grantKey(x),x);
+ }
+ return grants.every(x=>sameFields(actual.get(grantKey(x)),x,authorityStampFields));
+}
+function validEventRow(r,s,source,historical,chain){
  if(!r||r.namespace!==source.namespace||!pos(r.sequence)||r.sequence>source.sequence||!digest(r.revision)||!digest(r.headDigest)||
   !id(r.legalBuildingId)||!id(r.district)||!eventKinds.includes(r.eventKind)||!id(r.epoch)||!nat(r.epochAt)||
   !pos(r.worldVersion)||!nat(r.worldMs)||!nat(r.elapsedMs)||!digest(r.worldBodyDigest)||!digest(r.elapsedAuthorityAnchor)||
@@ -210,11 +276,13 @@ function validEventRow(r,s,source,historical){
   !(r.sequence===1?r.previousRevision===null&&r.previousHeadDigest===null&&r.priorRevision===null&&r.priorHeadDigest===null:
     digest(r.previousRevision)&&digest(r.previousHeadDigest)&&r.previousRevision===r.priorRevision&&r.previousHeadDigest===r.priorHeadDigest)||
   !hexSignature(r.signature)||!live(r,s))return false;
- const sameEpoch=r.epoch===s.epoch&&r.epochAt===s.epochAt;
+ const eventOrdinal=epochOrdinal(chain,r.epoch,r.epochAt),currentOrdinal=epochOrdinal(chain,s.epoch,s.epochAt);
+ if(eventOrdinal===null||currentOrdinal===null||eventOrdinal>currentOrdinal)return false;
+ const sameEpoch=eventOrdinal===currentOrdinal;
  // A historical original contract/title is not erased by a later epoch reset.
  // For another epoch its actual signed historical grant/receipt must be
  // verified below; do not equate its calendar/version to the current epoch.
- if(!sameEpoch)return historical===true;
+ if(!sameEpoch)return historical===true&&eventOrdinal===currentOrdinal-1;
  return r.worldVersion<=s.worldVersion&&r.elapsedMs<=s.elapsedMs&&
   (r.worldVersion!==s.worldVersion||r.worldBodyDigest===s.worldBodyDigest&&r.worldMs===s.worldMs&&r.elapsedAuthorityAnchor===s.elapsedAuthorityAnchor);
 }
@@ -244,39 +312,48 @@ function validLeasePayload(p,r,kind,prefix){
  (kind==='active'?p.acceptActor===null&&p.acceptRequestId===null&&p.acceptPayloadHash===null&&p.closureRef===null&&p.closureDigest===null&&p.closureEligible===false&&p.rightsReleased===false:
  p.acceptActor===r.leaseAcceptActor&&p.acceptRequestId===r.leaseAcceptRequestId&&p.acceptPayloadHash===r.leaseAcceptHash&&ref(p.closureRef)&&digest(p.closureDigest)&&p.closureEligible===true&&p.rightsReleased===true);
 }
-async function verifyLeaseReceipt(r,kind,prefix,source,readTrustedLeaseIssuer,current){
+async function verifyLeaseReceipt(r,kind,prefix,source,readTrustedLeaseIssuer,current,ctx,acceptance=null){
  const raw=prefix==='accept'?r.leaseAcceptCommand:r.leaseReceiptCommand,expectedHash=prefix==='accept'?r.leaseAcceptHash:r.leaseReceiptHash;
  const envelope=canonical(raw,32*1024),p=envelope.payload;
  if(!exact(envelope,leaseEnvelopeFields)||envelope.domain!==leaseDomain||!id(envelope.keyId)||!hexSignature(envelope.signature)||
-   !validLeasePayload(p,r,kind,prefix))return failed();
+   !validLeasePayload(p,r,kind,prefix)||!strictlyBeforeEpochPoint(p,r,ctx.epochs)||
+   (kind==='ended'&&(!acceptance||!strictlyBeforeEpochPoint(acceptance.payload,p,ctx.epochs))))return failed();
  const receiptHash=await sha(raw);if(!current()||receiptHash!==expectedHash)return failed();
  const payloadHash=await sha(JSON.stringify(p));if(!current())return failed();
+ const receiptOrdinal=epochOrdinal(ctx.epochs,p.epoch,p.epochAt),legalOrdinal=epochOrdinal(ctx.epochs,r.epoch,r.epochAt);
+ const acceptOrdinal=acceptance?epochOrdinal(ctx.epochs,acceptance.payload.epoch,acceptance.payload.epochAt):null;
+ const crossEpoch=receiptOrdinal!==legalOrdinal||acceptance&&acceptOrdinal!==receiptOrdinal;
  const scope=Object.freeze({domain:leaseDomain,namespace:r.namespace,operation:kind,legalBuildingId:r.legalBuildingId,legalLandId:r.legalLandId,
   contractId:p.contractId,contractDigest:p.contractDigest,unitId:p.unitId,rightId:p.rightId,tenantFirmId:p.tenantFirmId,actor:p.actor,requestId:p.requestId,
   epoch:p.epoch,epochAt:p.epochAt,worldVersion:p.worldVersion,worldMs:p.worldMs,elapsedMs:p.elapsedMs,elapsedAuthorityAnchor:p.elapsedAuthorityAnchor,delta:p.delta,
   mapBuildingId:p.mapBuildingId,mapRevision:p.mapRevision,mapManifestDigest:p.mapManifestDigest,financeGrantId:p.financeGrantId,financeGrantHash:p.financeGrantHash,receiptHash,payloadHash,
   acceptActor:p.acceptActor,acceptRequestId:p.acceptRequestId,acceptPayloadHash:p.acceptPayloadHash,closureRef:p.closureRef,closureDigest:p.closureDigest,
-  sourceHeadRevision:source.revision,sourceHeadDigest:source.headDigest});
+  legalEventEpoch:r.epoch,legalEventEpochAt:r.epochAt,legalEventWorldVersion:r.worldVersion,legalEventElapsedMs:r.elapsedMs,
+  receiptEpochOrdinal:receiptOrdinal,legalEpochOrdinal:legalOrdinal,acceptEpochOrdinal:acceptOrdinal,
+  acceptEpoch:acceptance?.payload.epoch??null,acceptEpochAt:acceptance?.payload.epochAt??null,acceptWorldVersion:acceptance?.payload.worldVersion??null,acceptElapsedMs:acceptance?.payload.elapsedMs??null,
+  requiresOriginalEpochPredecessor:!!crossEpoch,sourceHeadRevision:source.revision,sourceHeadDigest:source.headDigest});
  const issuer=await readTrustedLeaseIssuer(envelope.keyId,scope),verificationKey=issuer?.publicKey;
  if(!current()||issuer?.valid!==true||issuer.domain!==leaseDomain||issuer.verifiedOriginalLeaseTransaction!==true||
    issuer.verifiedOriginalReceipt!==true||issuer.verifiedOriginalContractIdentity!==true||issuer.verifiedHistoricalGrantAtReceipt!==true||issuer.revocationVerified!==true||
    issuer.grantId!==p.financeGrantId||issuer.grantHash!==p.financeGrantHash||!sameExactScope(issuer.authorizedScope,scope)||
    (kind==='ended'&&(issuer.verifiedActualClosureEligibility!==true||issuer.verifiedRightsReleased!==true||issuer.verifiedOriginalAcceptance!==true))||
+   (crossEpoch&&issuer.verifiedOriginalEpochPredecessor!==true)||
+   !rememberGrant(ctx,issuer,leaseDomain,envelope.keyId,p.financeGrantId,p.financeGrantHash)||
    !isCryptoKey(verificationKey,'Ed25519','public','verify'))return failed();
  if(!await crypto.subtle.verify('Ed25519',verificationKey,hex(envelope.signature),utf(JSON.stringify([leaseDomain,envelope.keyId,p])))||!current())return failed();
  return Object.freeze({payload:Object.freeze({...p}),receiptHash,payloadHash});
 }
-async function verifyTenure(r,source,readTrustedLeaseIssuer,current){
+async function verifyTenure(r,source,readTrustedLeaseIssuer,current,ctx){
  if(['unknown','none'].includes(r.leaseState))return Object.freeze({state:r.leaseState});
- const accept=await verifyLeaseReceipt(r,'active','accept',source,readTrustedLeaseIssuer,current);
+ const accept=await verifyLeaseReceipt(r,'active','accept',source,readTrustedLeaseIssuer,current,ctx);
  if(!accept||!current())return failed();
  if(r.leaseState==='active')return Object.freeze({state:'active',accept});
- const closed=await verifyLeaseReceipt(r,'ended','receipt',source,readTrustedLeaseIssuer,current);
+ const closed=await verifyLeaseReceipt(r,'ended','receipt',source,readTrustedLeaseIssuer,current,ctx,accept);
  if(!closed||!current()||!sameFields(accept.payload,closed.payload,contractFields)||
    closed.payload.acceptActor!==accept.payload.actor||closed.payload.acceptRequestId!==accept.payload.requestId||closed.payload.acceptPayloadHash!==accept.receiptHash)return failed();
- // Same-epoch finance elapsed ordering is authoritative, not display dates.
- if(closed.payload.epoch===accept.payload.epoch&&closed.payload.epochAt===accept.payload.epochAt&&
-    (closed.payload.worldVersion<accept.payload.worldVersion||closed.payload.elapsedMs<accept.payload.elapsedMs))return failed();
+ // Both actual finance receipts must be strictly prior to the legal event;
+ // closure itself is strictly after acceptance in original epoch/version order.
+ if(!strictlyBeforeEpochPoint(accept.payload,closed.payload,ctx.epochs)||!strictlyBeforeEpochPoint(closed.payload,r,ctx.epochs))return failed();
  return Object.freeze({state:'ended',accept,closed});
 }
 function actualLegalReceipt(r,eventPayloadHash){
@@ -290,8 +367,8 @@ function actualLegalReceipt(r,eventPayloadHash){
 // Prospective actual legal registrar proof. NOT the existing restricted
 // address/housing signer. Both new legal and finance original grants must be
 // genuine, exact event/receipt scopes, including original historical rights.
-async function verifyEvent(r,s,source,readTrustedIssuer,readTrustedLeaseIssuer,current,issuers,historical=false){
- if(!validEventRow(r,s,source,historical)||!current())return failed();
+async function verifyEvent(r,s,source,readTrustedIssuer,readTrustedLeaseIssuer,current,issuers,ctx,historical=false){
+ if(!validEventRow(r,s,source,historical,ctx.epochs)||!current())return failed();
  const p=canonical(r.signedJson,32*1024);
  if(!exact(p,eventFields)||p.domain!==commercialLegalDomain||p.receiptType!==receiptType||!sameFields(p,r,eventRowFields)||
     !validDecision(p.decision,p)||!validAllocations(p)||p.decision.landId!==r.legalLandId||p.decision.buildingId!==r.currentBuildingId||
@@ -299,6 +376,10 @@ async function verifyEvent(r,s,source,readTrustedIssuer,readTrustedLeaseIssuer,c
     p.assertion!==null&&!validAssertion(p.assertion,p))return failed();
  if(p.assertion===null){if([r.rightId,r.unitId,r.offerId,r.occupancyRevision].some(x=>x!==null))return failed()}
  else if(!sameFields(p.assertion,r,requestedKeys))return failed();
+ const eventOrdinal=epochOrdinal(ctx.epochs,r.epoch,r.epochAt),registeredOrdinal=epochOrdinal(ctx.epochs,p.decision.registeredEpoch,p.decision.registeredEpochAt),
+   liveOrdinal=epochOrdinal(ctx.epochs,s.epoch,s.epochAt);
+ if(registeredOrdinal===null||eventOrdinal===null||liveOrdinal===null||registeredOrdinal>eventOrdinal)return failed();
+ const crossEpoch=registeredOrdinal<eventOrdinal||eventOrdinal<liveOrdinal;
  const aliasHash=await sha(JSON.stringify(p.decision.aliasInventory));
  if(!current()||aliasHash!==p.decision.aliasInventoryDigest)return failed();
  const payloadHash=await sha(r.signedJson);
@@ -315,6 +396,7 @@ async function verifyEvent(r,s,source,readTrustedIssuer,readTrustedLeaseIssuer,c
    receiptActor:r.receiptActor,receiptRequestId:r.receiptRequestId,receiptPayloadHash:receiptHash,decisionRef:p.decision.decisionRef,decisionDigest:p.decision.decisionDigest,
    aliasInventoryDigest:aliasHash,leaseState:r.leaseState,leaseId:r.leaseId,leaseReceiptHash:r.leaseReceiptHash,leaseAcceptHash:r.leaseAcceptHash,
    offerId:p.assertion?.offerId??null,approvalDigest:p.assertion?.approvalDigest??null,vacancySourceDigest:p.assertion?.vacancySourceDigest??null,
+   registeredEpochOrdinal:registeredOrdinal,eventEpochOrdinal:eventOrdinal,currentEpochOrdinal:liveOrdinal,requiresOriginalEpochPredecessor:crossEpoch,
    sourceHeadRevision:source.revision,sourceHeadDigest:source.headDigest,historical});
  const cacheKey=JSON.stringify([r.issuerKeyId,keyScope]);
  let issuer=issuers.get(cacheKey);
@@ -323,7 +405,8 @@ async function verifyEvent(r,s,source,readTrustedIssuer,readTrustedLeaseIssuer,c
    if(!current()||issuer?.valid!==true||issuer.domain!==commercialLegalDomain||issuer.grantId!==r.issuerGrantId||issuer.grantHash!==r.issuerGrantHash||
       !sameExactScope(issuer.authorizedScope,keyScope)||issuer.verifiedOriginalDecision!==true||issuer.revocationVerified!==true||
       (historical?issuer.verifiedHistoricalGrantAtReceipt!==true:issuer.verifiedCurrentGrant!==true)||
-      issuer.authorizedStableMappingVerified!==true||issuer.authorizedEpochContinuityVerified!==true||issuer.authorizedAliasInventoryComplete!==true||
+      issuer.authorizedStableMappingVerified!==true||issuer.authorizedEpochContinuityVerified!==true||issuer.authorizedAliasInventoryComplete!==true||(crossEpoch&&issuer.verifiedOriginalEpochPredecessor!==true)||
+      !rememberGrant(ctx,issuer,commercialLegalDomain,r.issuerKeyId,r.issuerGrantId,r.issuerGrantHash)||
       (p.publicKeyAllocations.length&&issuer.verifiedOriginalPublicKeyAllocation!==true)||
       (p.aliasAllocations.length&&issuer.verifiedOriginalMapAliasAllocation!==true)||
       (p.assertion!==null&&(issuer.authorizedHistoricalLeaseCheck!==true||issuer.authorizedNoConflictingTitle!==true||issuer.authorizedPublicKeyNamespaceDisjoint!==true||issuer.authorizedPublicationVerified!==true||issuer.authorizedVacancyVerified!==true))||
@@ -331,7 +414,7 @@ async function verifyEvent(r,s,source,readTrustedIssuer,readTrustedLeaseIssuer,c
    issuer=Object.freeze({publicKey:verificationKey});issuers.set(cacheKey,issuer);
  }
  if(!await crypto.subtle.verify('Ed25519',issuer.publicKey,hex(r.signature),utf(r.signedJson))||!current())return failed();
- const tenure=await verifyTenure(r,source,readTrustedLeaseIssuer,current);
+ const tenure=await verifyTenure(r,source,readTrustedLeaseIssuer,current,ctx);
  if(!tenure||!current())return failed();
  return Object.freeze({payload:p,tenure});
 }
@@ -349,9 +432,9 @@ const unb64=v=>{
 // readPublishedHead() is the original committed registry owner's live sync
 // view; readScope() is the original current world/elapsed/viewer authority.
 // cursorKey is an existing nonextractable owner secret; no creation/binding.
-export function createCommercialRegistrySourceOwner(db,{namespace,mapOwner,readPublishedHead,readScope,readOriginalElapsedAuthority,readTrustedIssuer,readTrustedLeaseIssuer,cursorKey}={},authority){
- if(authority!==commercialRegistryReadAuthority||!db?.prepare||!id(namespace)||!Object.isFrozen(mapOwner)||typeof mapOwner?.view!=='function'||
-   ![readPublishedHead,readScope,readOriginalElapsedAuthority,readTrustedIssuer,readTrustedLeaseIssuer].every(f=>typeof f==='function')||
+export function createCommercialRegistrySourceOwner(db,{namespace,mapOwner,readPublishedHead,readScope,readOriginalElapsedAuthority,readOriginalViewerAuthority,readTrustedIssuer,readTrustedLeaseIssuer,cursorKey}={},authority){
+ if(authority!==commercialRegistryReadAuthority||!db?.prepare||typeof db.batch!=='function'||!id(namespace)||!Object.isFrozen(mapOwner)||typeof mapOwner?.view!=='function'||
+   ![readPublishedHead,readScope,readOriginalElapsedAuthority,readOriginalViewerAuthority,readTrustedIssuer,readTrustedLeaseIssuer].every(f=>typeof f==='function')||
    !isCryptoKey(cursorKey,'AES-GCM','secret','encrypt')||!isCryptoKey(cursorKey,'AES-GCM','secret','decrypt')||cursorKey.algorithm.length!==256||cursorKey.extractable!==false)
    throw Error('original commercial registry source authority unavailable');
  const currentHead=()=>fixedSource(readPublishedHead(),namespace);
@@ -365,35 +448,67 @@ export function createCommercialRegistrySourceOwner(db,{namespace,mapOwner,readP
  // Independent actual raw world SHA plus genuine original elapsed checkpoint
  // bytes. The elapsed checkpoint may predate the current world version; no
  // forced settlement or interpretation of the displayed calendar as time.
- async function verifyWorldElapsed(s,head,view,provided=null){
-   if(!current(s,head,view))return false;
-   const w=provided??await db.prepare(WORLD_BYTES).first();
-   if(!current(s,head,view)||!actualWorld(w,s)||typeof w.worldBody!=='string'||await sha(w.worldBody)!==s.worldBodyDigest||!current(s,head,view))return false;
+ async function verifyWorldElapsed(s,head,view){
+   if(!current(s,head,view))return null;
+   const w=await db.prepare(WORLD_BYTES).first(),worldBody=w?.worldBody;
+   if(!current(s,head,view)||!actualWorld(w,s)||typeof worldBody!=='string'||await sha(worldBody)!==s.worldBodyDigest||!current(s,head,view))return null;
    const p=await readOriginalElapsedAuthority(db,s);
    if(!current(s,head,view)||p?.source!=='original-committed-elapsed-authority-v1'||p.db!==db||
-      p.verifiedOriginalElapsedAuthority!==true||p.verifiedCurrentReadScope!==true||p.currentWorldVersion!==s.worldVersion||p.currentWorldBodyDigest!==s.worldBodyDigest)return false;
+      p.verifiedOriginalElapsedAuthority!==true||p.verifiedCurrentReadScope!==true||p.currentWorldVersion!==s.worldVersion||p.currentWorldBodyDigest!==s.worldBodyDigest)return null;
    const rawAnchor=p.rawAnchor,anchor=canonical(rawAnchor,32*1024);
    if(!exact(anchor,['source','epoch','epochAt','elapsedMs','committedWorldVersion','checkpointId','checkpointDigest','sourceRevision'])||
       anchor.source!=='original-committed-elapsed-anchor-v1'||anchor.epoch!==s.epoch||anchor.epochAt!==s.epochAt||anchor.elapsedMs!==s.elapsedMs||
-      !pos(anchor.committedWorldVersion)||anchor.committedWorldVersion>s.worldVersion||!id(anchor.checkpointId)||!digest(anchor.checkpointDigest)||!digest(anchor.sourceRevision))return false;
-   return await sha(rawAnchor)===s.elapsedAuthorityAnchor&&current(s,head,view);
+      !pos(anchor.committedWorldVersion)||anchor.committedWorldVersion>s.worldVersion||!id(anchor.checkpointId)||!digest(anchor.checkpointDigest)||!digest(anchor.sourceRevision))return null;
+   return await sha(rawAnchor)===s.elapsedAuthorityAnchor&&current(s,head,view)?Object.freeze({worldBody,rawAnchor}):null;
+ }
+ async function openReadContext(s,head,view){
+   const world=await verifyWorldElapsed(s,head,view);if(!world||!current(s,head,view))return null;
+   const er=await db.prepare(EPOCH_CHAIN).all(),epochs=er?.success===true?actualEpochChain(er.results,s):null;
+   if(!epochs||!current(s,head,view))return null;
+   const v=await readOriginalViewerAuthority(db,s);
+   if(!current(s,head,view)||v?.source!=='original-commercial-viewer-authority-v3'||v.db!==db||v.verifiedOriginalViewerScope!==true||v.currentReadAllowed!==true||
+      !sameScope(v.scope,s)||!validRevisionFields(v))return null;
+   const viewer=Object.freeze({namespace,viewerScope:s.viewerScope,district:s.district,worldVersion:s.worldVersion,worldBodyDigest:s.worldBodyDigest,epoch:s.epoch,epochAt:s.epochAt,elapsedMs:s.elapsedMs,elapsedAuthorityAnchor:s.elapsedAuthorityAnchor,mapRevision:s.pin.revision,mapManifestDigest:s.pin.manifestDigest,authorizationRevision:v.authorizationRevision,revocationRevision:v.revocationRevision,authorityRowDigest:v.authorityRowDigest,readAllowed:1});
+   return {db,namespace,world,epochs,viewer,grants:new Map()};
+ }
+ async function verifyCurrentHead(s,head,view,ctx,issuers){
+   const r=await db.prepare(HEAD).bind(namespace).first();
+   return current(s,head,view)&&sameSource(r,head)&&!!await verifyEvent(r,s,head,readTrustedIssuer,readTrustedLeaseIssuer,()=>current(s,head,view),issuers,ctx)&&current(s,head,view);
+ }
+ // Last await must be ONE original D1 read-only batch. Fixed SELECTs bind
+ // the actual legal head, world bytes, epoch history, private viewer and
+ // every legal/finance grant revision used during async verification. There
+ // is no fallback to cached flags or to caller-prepared SQL. These two
+ // authority views are a prospective original-owner read contract; absent
+ // actual installed authority, batch failure returns null.
+ async function finalAuthorityFence(s,head,view,ctx){
+   if(!current(s,head,view)||ctx.db!==db||ctx.namespace!==namespace||!ctx.grants.size)return false;
+   const latest=await verifyWorldElapsed(s,head,view);
+   if(!latest||latest.worldBody!==ctx.world.worldBody||latest.rawAnchor!==ctx.world.rawAnchor||!current(s,head,view))return false;
+   const grants=[...ctx.grants.values()],wanted=grants.map(x=>copy(x,['domain','keyId','grantId','grantHash']));
+   const batch=await db.batch([
+     db.prepare(HEAD_FENCE).bind(namespace),
+     db.prepare(EPOCH_CHAIN),
+     db.prepare(AUTHORITY_FENCE).bind(JSON.stringify(wanted),namespace),
+     db.prepare(VIEWER_FENCE).bind(namespace,s.viewerScope)
+   ]);
+   if(!current(s,head,view)||!Array.isArray(batch)||batch.length!==4||batch.some(x=>x?.success!==true||!Array.isArray(x.results)||x.meta?.rows_written!==undefined&&x.meta.rows_written!==0))return false;
+   const [h,ep,g,v]=batch.map(x=>x.results),last=h[0],chain=actualEpochChain(ep,s);
+   if(h.length!==1||!sameSource(last,head)||!live(last,s)||last.worldBody!==ctx.world.worldBody||!chain||
+      JSON.stringify(chain)!==JSON.stringify(ctx.epochs)||g.length!==grants.length||v.length!==1||!exact(v[0],viewerStampFields)||
+      !sameFields(v[0],ctx.viewer,viewerStampFields))return false;
+   return finalGrantRowsMatch(g,grants)&&current(s,head,view);
  }
  async function readHead(given){
    try{
      const {scope:s,view}=pinScope(given),head=currentHead();
-     if(!head||!await verifyWorldElapsed(s,head,view))return failed();
-     const r=await db.prepare(HEAD).bind(namespace).first();
-     if(!current(s,head,view)||!sameSource(r,head)||!await verifyEvent(r,s,head,readTrustedIssuer,readTrustedLeaseIssuer,()=>current(s,head,view),new Map())||
-        !current(s,head,view))return failed();
-     // A verifier awaiting original signature/grant checks cannot deliver
-     // a stale actual D1 head, even when a local source-head view lags.
-     const last=await db.prepare(HEAD_FENCE).bind(namespace).first();
-     if(!sameSource(last,head)||!live(last,s)||!current(s,head,view)||
-        !await verifyWorldElapsed(s,head,view,{worldVersion:last.liveWorldVersion,worldMs:last.liveWorldMs,epoch:last.liveEpoch,epochAt:last.liveEpochAt,worldBody:last.worldBody}))return failed();
+     if(!head)return failed();
+     const ctx=await openReadContext(s,head,view);
+     if(!ctx||!await verifyCurrentHead(s,head,view,ctx,new Map())||!await finalAuthorityFence(s,head,view,ctx))return failed();
      return Object.freeze({...head,scope:s});
    }catch{return failed()}
  }
- async function readHistory(candidates,s,head,view,issuers,verified){
+ async function readHistory(candidates,s,head,view,issuers,verified,ctx){
    if(!candidates.length)return [];
    const desired=candidates.map(({row,proof})=>({legalBuildingId:row.legalBuildingId,legalLandId:row.legalLandId,
      aliases:proof.payload.decision.aliasInventory.map(x=>x.mapBuildingId)}));
@@ -414,7 +529,7 @@ export function createCommercialRegistrySourceOwner(db,{namespace,mapOwner,readP
      if(known){
        if(!sameFields(row,known.row,historyProofRowFields))return null;
        proof=known.proof;
-     }else proof=await verifyEvent(row,s,head,readTrustedIssuer,readTrustedLeaseIssuer,()=>current(s,head,view),issuers,true);
+     }else proof=await verifyEvent(row,s,head,readTrustedIssuer,readTrustedLeaseIssuer,()=>current(s,head,view),issuers,ctx,true);
      if(!proof||!current(s,head,view))return null;
      if(proof.tenure.accept){
        const a=proof.tenure.accept.payload,key=JSON.stringify([a.legalNamespace,a.legalBuildingId,a.legalLandId,a.contractDigest]);
@@ -439,6 +554,11 @@ export function createCommercialRegistrySourceOwner(db,{namespace,mapOwner,readP
        if(alloc?.eventKind!=='register-map-alias'||alloc.legalBuildingId!==d.legalBuildingId||
          !alloc.aliasAllocations.some(y=>exactAlias(x,y)))return false;
      }
+     // Every historical signed alias inventory, including aliases never used
+     // as that event's currentBuildingId, must remain in the latest exact
+     // inventory AND the actual immutable registered allocation. A missing
+     // historic alias cannot be silently hidden by shrinking the latest list.
+     if(!historicalAliasesRetained(relevant,d.aliasInventory,relatedAlias))return false;
      const keyRefs=[['publicUnit','unit',a.unitId,'',a.publicUnitId],['publicOffer','offer',a.offerId,'',a.publicOfferId],
        ['publicRevision','offer-revision',a.offerId,a.offerRevision,a.publicOfferRevision]];
      for(const [prefix,kind,subject,revision,key] of keyRefs){
@@ -473,16 +593,17 @@ export function createCommercialRegistrySourceOwner(db,{namespace,mapOwner,readP
      const {scope:s,view}=pinScope(given),head=fixedSource(source,namespace);
      if(!head||!current(s,head,view)||!Array.isArray(requested)||requested.length>128||
        requested.some(r=>!exact(r,requestedKeys)||!offerId(r.offerId)||![r.rightId,r.unitId,r.occupancyRevision].every(id))||
-       new Set(requested.map(r=>r.offerId)).size!==requested.length||!await verifyWorldElapsed(s,head,view))return failed();
+       new Set(requested.map(r=>r.offerId)).size!==requested.length)return failed();
+     const ctx=await openReadContext(s,head,view);if(!ctx)return failed();
      const wanted=requested.map(r=>copy(r,requestedKeys)),byOffer=new Map(wanted.map(r=>[r.offerId,r]));
-     if(!wanted.length){const end=await readHead(s);return sameSource(end,head)&&current(s,head,view)?Object.freeze({source:head,scope:s,rows:Object.freeze([])}):failed()}
+     if(!wanted.length){return await verifyCurrentHead(s,head,view,ctx,new Map())&&await finalAuthorityFence(s,head,view,ctx)?Object.freeze({source:head,scope:s,rows:Object.freeze([])}):failed()}
      const result=await db.prepare(EVIDENCE).bind(namespace,JSON.stringify(wanted),head.sequence,head.revision,head.headDigest,s.district).all();
      if(!current(s,head,view)||result?.success!==true||!Array.isArray(result.results)||result.results.length>wanted.length)return failed();
      const candidates=[],seen=new Set(),issuers=new Map(),verified=new Map();
      for(const row of result.results){
        if(!sameFields(byOffer.get(row.offerId),row,requestedKeys)||seen.has(row.offerId)||verified.has(row.sequence))return failed();
        seen.add(row.offerId);
-       const proof=await verifyEvent(row,s,head,readTrustedIssuer,readTrustedLeaseIssuer,()=>current(s,head,view),issuers);
+       const proof=await verifyEvent(row,s,head,readTrustedIssuer,readTrustedLeaseIssuer,()=>current(s,head,view),issuers,ctx);
        if(!current(s,head,view)||!proof)return failed();
        verified.set(row.sequence,{row,proof});
        const p=proof.payload,a=p.assertion;
@@ -492,11 +613,10 @@ export function createCommercialRegistrySourceOwner(db,{namespace,mapOwner,readP
           !Number.isSafeInteger(s.elapsedMs+a.periodMs))continue;
        candidates.push({row,proof});
      }
-     const attested=await readHistory(candidates,s,head,view,issuers,verified);
+     const attested=await readHistory(candidates,s,head,view,issuers,verified,ctx);
      if(!attested||!current(s,head,view))return failed();
      const rows=attested.map(x=>copy(x.proof.payload.assertion,assertionFields));
-     const end=await readHead(s);
-     if(!sameSource(end,head)||!current(s,head,view))return failed();
+     if(!await verifyCurrentHead(s,head,view,ctx,issuers)||!await finalAuthorityFence(s,head,view,ctx))return failed();
      return Object.freeze({source:head,scope:s,rows:Object.freeze(rows)});
    }catch{return failed()}
  }
@@ -510,6 +630,7 @@ export function createCommercialRegistrySourceOwner(db,{namespace,mapOwner,readP
      const packed=new Uint8Array(iv.length+cipher.length);packed.set(iv);packed.set(cipher,iv.length);
      const token=b64url(packed);
      if(!/^[A-Za-z0-9_-]{64,2048}$/.test(token)||token===after)return failed();
+     const end=await readHead(scope);if(!sameSource(end,head)||!current(scope,head,view))return failed();
      return Object.freeze({source:head,scope,token});
    }catch{return failed()}
  }
@@ -521,6 +642,7 @@ export function createCommercialRegistrySourceOwner(db,{namespace,mapOwner,readP
      if(!current(scope,head,view))return failed();
      const p=canonical(new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(raw),2048);
      if(!exact(p,['domain','scope','source','after'])||p.domain!==cursorDomain||!sameScope(p.scope,scope)||!sameSource(p.source,head)||!offerId(p.after)||token===p.after)return failed();
+     const end=await readHead(scope);if(!sameSource(end,head)||!current(scope,head,view))return failed();
      return Object.freeze({source:head,scope,after:p.after});
    }catch{return failed()}
  }
