@@ -9210,20 +9210,22 @@ async function recoverSeatedDriverExit(){
 let stillPickup=null;
 function stillDoorExit(){
  const q=stillPickup;
- if(!q||!rebuilt||q.session!==rebuilt.session||q.world!==world||q.session.scene()!=='street'||
-    !reviewedMapIdentityReady()||q.session.nativeArrivalNotice?.()||q.session.fault()||
-    !q.scope||q.scope!==society?.visualReturnScope()||q.scope!==q.session.scope||
-    drivingRegistered!==q.key||garage.selected!==q.model||garage.distance!==q.distance||
-    x!==q.cx||y!==q.cy||Math.abs(Math.atan2(Math.sin(heading-q.angle),Math.cos(heading-q.angle)))>1e-8||roadTrip||hijackedCar&&!hijackedCar.parked||inDetention()||
-    inTunnel(world.at(x,y),x,y,heading))return null;
- const record=combatParkedVehicles.get(q.key.slice(7)),[u,v]=q.session.street();
- if(record?.key!==q.key||record.scope!==q.scope||record.model!==q.model||
-    !ownedCombatVehicles(society.tradeSnapshot()?.me?.armory).includes(q.key.slice(7))||
-    !Number.isFinite(q.distance))return null;
+ if(!q||!world63OwnerPlay||q.world!==world||!q.scope||society.sessionRejected()||
+    q.scope!==society.visualReturnScope()||q.session!==rebuilt?.session||
+    (q.session&&q.scope!==q.session.scope)||drivingRegistered!==q.key||
+    garage.selected!==q.model||garage.distance!==q.distance||
+    Math.hypot(x-q.cx,y-q.cy)>.01||Math.abs(Math.atan2(Math.sin(heading-q.angle),Math.cos(heading-q.angle)))>1e-6||
+    roadTrip||hijackedCar&&!hijackedCar.parked||inDetention()||inTunnel(world.at(x,y),x,y,heading))return null;
+ const record=combatParkedVehicles.get(q.key.slice(7));
+ if(record?.key!==q.key||record.model!==q.model||record.scope&&record.scope!==q.scope||
+    !ownedCombatVehicles(society.tradeSnapshot()?.me?.armory).includes(q.key.slice(7)))return null;
+ // Reuse only the actual foot that passed the door test on this mount.
+ // The journal can lag behind live walking; never read it as a landing.
+ const {x:u,y:v}=q;
  const pose={x,y,heading},hull=driverBody(),guard=pickupGuard(q.model);
  const clear=(a,b)=>guard.walkable(a,b)&&!occupiedLanding(roadBodies,a,b)&&!occupiedLanding(roadWalkers,a,b);
  const doors={...guard,walkable:clear};
- if(hull&&Math.hypot(q.x-u,q.y-v)<=.01&&!occupiedLanding([hull],u,v)&&vehicleDoor(pose,u,v,doors))
+ if(hull&&!occupiedLanding([hull],u,v)&&vehicleDoor(pose,u,v,doors))
   return {x:u,y:v};
  // Do not turn an obstructed first door into an unchecked midpoint.
  const other=hull&&pickupDoorPoint(pose,q.x,q.y,doors);
@@ -9290,8 +9292,8 @@ function setCar(on,direction=0,revoked=false,confirmed=false,verifiedExit=null,n
    if(spot&&Math.hypot(spot.x-x,spot.y-y)<1800){stopAdvice('board');return}
   }
   if(indoor()||(!revoked&&paused())||bridgeRide)return;
-  const boardingFoot=world63OwnerPlay&&rebuilt&&on&&!car&&reviewedGroundWalk()&&reviewedMapIdentityReady()
-   ?{x,y,session:rebuilt.session,scope:society.visualReturnScope(),world}:null;
+  const boardingFoot=world63OwnerPlay&&on&&!car&&!revoked&&!inDetention()&&!society.sessionRejected()
+   ?{x,y,session:rebuilt?.session,scope:society.visualReturnScope(),world}:null;
   const depotKey=world63OwnerPlay&&on?waypoint?.depotKey:null;
   const depot=depotKey?registeredParked:null;
   if(on&&!depotKey){
