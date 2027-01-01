@@ -75,6 +75,14 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   const directGear=env[existingWorld63]===true&&user&&command?.type==='armory'&&
    ['issue','equip','stow','unequip','reload','fire'].includes(command.op)&&
    typeof command.request==='string'&&admitted;
+  // The farm projection needs only the immutable initialization receipt
+  // and this attempt's admitted player. Settle it before advancing the
+  // world. A missing scope stays missing, and retries re-read everything.
+  const readFarmScope=async()=>user&&env[existingWorld63]&&await farmAllowed(env,user)?
+   await world63VisualReturnScope(db,user,row.state.people[user]):null;
+  // Observe errors immediately but keep clock, pause and admission errors
+  // first. A paused action does not wait for this optional projection.
+  const gearScope=directGear?readFarmScope().then(value=>({value}),error=>({error})):null;
   const [clock,gearReceipt]=directGear?await Promise.all([
    readClock(env),query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first()
   ]):[await readClock(env),null];
@@ -82,8 +90,9 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   if(paused&&command)throw new RuleError('世界时钟已暂停');
   if(env[existingWorld63]&&!admitted)
    throw new RuleError('全国世界或角色尚未建立，未写入数据');
-  const farmScope=user&&env[existingWorld63]&&await farmAllowed(env,user)?
-   await world63VisualReturnScope(db,user,row.state.people[user]):null;
+  const scopeResult=directGear?await gearScope:null;
+  if(scopeResult&&'error' in scopeResult)throw scopeResult.error;
+  const farmScope=directGear?scopeResult.value:await readFarmScope();
   const farmAccess=farmScope?{scope:farmScope}:farmEnabled&&!env[existingWorld63]?{sandbox:true}:null;
   if(farmAction(command)&&(!farmAccess||farmScope&&command.scope!==farmScope))
    throw new RuleError('请核对农场权限与当前角色');
