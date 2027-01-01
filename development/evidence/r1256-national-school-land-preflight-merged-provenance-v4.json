@@ -1,0 +1,34 @@
+{
+  "sourceOnly": true,
+  "parentMap": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+  "previousIndependentProof": {
+    "pr": 2451,
+    "head": "0788b3bc7ddaeb656dcd28358235a95b48daa17f",
+    "reportGitRef": "83121cbead21d929cde19e61d3c5855aeaf94f0a",
+    "reportPath": "development/artifacts/r1256-site-source-reports-secondary-v3/manifest.json",
+    "rawSHA256": "bdff4923a9834629a2082cf6b00be4ccff8e206ff56baa6fd630227026021b75"
+  },
+  "canonicalGuardMergedRef": "0aa2aa5ea4ee1c5f0192d77ca75ccc0f35b245c4",
+  "actualFreshReport": {
+    "bytes": 6200512,
+    "rawSHA256": "46f5b4c50fac5d345495e2f1ed42733ecc1b09404bd04d74ee9cf6c4adba81df",
+    "districts": 296,
+    "schools": 5214,
+    "originalDesignSeats": 4431900,
+    "signedAdminDigests": 296,
+    "secondaryExits": 779,
+    "allDistrictRowsIdenticalToV3": true,
+    "changedTopLevelKeys": [
+      "geometryGitRef"
+    ],
+    "priorGeometryGitRef": "97e0a46f544e01a3cdbb9106f3299f390490be00",
+    "actualGeometryGitRef": "0aa2aa5ea4ee1c5f0192d77ca75ccc0f35b245c4",
+    "exitCode": 0
+  },
+  "recovery": "Verify artifact old rawSHA256 first; replace exact unique JSON geometryGitRef value only, verify new byte count and SHA. Actual fresh source run independently produced this result.",
+  "formalWriteAuthorized": false,
+  "mayActivate": false,
+  "gameRuntime": false,
+  "landRights": null,
+  "officialGameAcceptance": false
+}
