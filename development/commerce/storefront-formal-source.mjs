@@ -1,0 +1,108 @@
+// Read-only bridge from ORIGINAL format-2 enterprise locations and rebuilt
+// geometry. An address/closed shop/undeveloped site NEVER grants a lease.
+// The original world has no authoritative commercial listing/tenure owner
+// in this base, so this adapter publishes status, NOT rentable offers.
+import {territories} from '../../site/city2d-territories.js';
+import {cities,towns,address,frontage} from '../../site/city2d-jobs.js';
+import {byDoor} from '../../site/city2d-development.js';
+import {requirePin,sameRevision} from '../../site/city2d-map-contract.js';
+export const commercialSiteReadAuthority=Symbol('original server commercial site read only');
+const nat=n=>Number.isSafeInteger(n)&&n>=0;
+const id=v=>typeof v==='string'&&v.trim()===v&&v.length>0&&v.length<=256;
+const deny=reason=>({ok:false,reason,rows:[],listings:[],complete:false,verifiedVacantCount:null,writes:0,authorizesLease:false});
+// Projection is bounded to 128 requested IDs, one authorized district, and
+// at most 2000 firms within the containing city. No principal, bank, staff,
+// actual tenant ID, licensing party or private store journal is selected.
+const SQL=`WITH h AS (
+ SELECT version worldVersion,json_extract(body,'$.now') worldMs,body
+ FROM society_world WHERE singleton=1 AND json_extract(body,'$.format')=2
+), requested AS(SELECT value id FROM json_each(?1))
+SELECT worldVersion,worldMs,
+ (SELECT json_group_array(json_object('key',key,'revision',revision,'sector',sector,'opened',opened,'sealed',sealed,'sites',json(sites))) FROM (
+  SELECT entity_id key,revision,json_extract(e.body,'$.sector') sector,json_extract(e.body,'$.open') opened,
+   coalesce(json_extract(e.body,'$.sealed'),0) sealed,
+   json_extract(e.body,'$.sites') sites
+  FROM society_entities e WHERE kind='firms' AND json_extract(e.body,'$.city')=?2
+  ORDER BY entity_id LIMIT 2001
+ )) firms,
+ (SELECT json_group_array(json_object('door',d.key,'kind',json_extract(d.value,'$.kind'),
+   'phase',json_extract(d.value,'$.phase'))) FROM json_each(h.body,'$.development') d
+   JOIN requested r ON r.id=d.key) development,
+ (SELECT json_group_array(json_object('door',s.key,'kind',json_extract(s.value,'$.kind'),
+   'opened',json_extract(s.value,'$.open'))) FROM json_each(h.body,'$.enterprises') s
+   JOIN requested r ON r.id=s.key) enterprises
+ FROM h`;
+const HEAD=`SELECT version worldVersion,json_extract(body,'$.now') worldMs FROM society_world WHERE singleton=1 AND json_extract(body,'$.format')=2`;
+const parse=v=>{const r=JSON.parse(v);if(!Array.isArray(r))throw Error('invalid projected rows');return r;};
+const sameWorld=(a,b)=>a?.worldVersion===b?.worldVersion&&a?.worldMs===b?.worldMs;
+function cityClaims(firms,city,requested,version){
+ const claims=new Map(),insert=(door,open)=>{if(requested.has(door)){const arr=claims.get(door)??[];arr.push(open);claims.set(door,arr);}};
+ for(const f of firms){
+  if(!/^(0|[1-9][0-9]{0,6})$/.test(f.key)||!nat(f.revision)||f.revision>version||
+    !nat(f.sector)||f.sector>11||![0,1].includes(f.opened)||!nat(f.sealed))throw Error('bad firm evidence');
+  const open=f.opened===1&&!f.sealed;
+  if(Number(f.key)===city*12+f.sector)insert(address(city,f.sector).id,open);
+  if(f.sites!==null){
+    if(!Array.isArray(f.sites)||f.sites.length>200||new Set(f.sites).size!==f.sites.length||
+      f.sites.some(x=>!nat(x)||x>99999))throw Error('bad frontage evidence');
+    for(const n of f.sites)insert(frontage(city,n).id,open);
+  }
+ }
+ return claims;
+}
+// The official host is responsible for authenticated access, current map
+// pin, geometry loader and committed-world scope. Never accept a browser's
+// 'vacancy', title, use or geometry claims.
+export async function readCurrentCommercialSites(db,{scope,doors,readPin,locate},authority){
+ if(authority!==commercialSiteReadAuthority||!db?.prepare||!scope||!nat(scope.worldVersion)||!scope.worldVersion||!nat(scope.worldMs)||!nat(scope.elapsedMs)||
+   towns.length!==63||!Array.isArray(doors)||doors.length>128||doors.some(d=>!id(d))||
+   new Set(doors).size!==doors.length||typeof readPin!=='function'||typeof locate!=='function')return deny('scope');
+ // Snapshot the authority-provided arguments before the first await. A
+ // shared route context or requested list may be reused by the host.
+ scope={district:scope.district,worldVersion:scope.worldVersion,worldMs:scope.worldMs,
+   elapsedMs:scope.elapsedMs,pin:scope.pin&&{world:scope.pin.world,major:scope.pin.major,minor:scope.pin.minor,
+   frame:scope.pin.frame,unitsPerMetre:scope.pin.unitsPerMetre,revision:scope.pin.revision,manifestDigest:scope.pin.manifestDigest}};
+ doors=[...doors];
+ const district=territories.find(t=>t.id===scope.district&&t.tier==='district'),city=cities.findIndex(t=>t.id===district?.parentId);
+ if(city<0)return deny('district');
+ try{
+   requirePin(scope.pin);
+   if(!sameRevision(readPin(),scope.pin))return deny('map-changed');
+   const r=await db.prepare(SQL).bind(JSON.stringify(doors),city).first();
+   if(!sameWorld(r,scope))return deny('world-head-changed');
+   const f=parse(r.firms),d=parse(r.development),e=parse(r.enterprises);
+   if(f.length>2000||d.length>doors.length||e.length>doors.length)return deny('source-over-limit');
+   const claims=cityClaims(f,city,new Set(doors),scope.worldVersion);
+   const developments=new Map(d.map(x=>[x.door,x])),enterprises=new Map(e.map(x=>[x.door,x]));
+   if(developments.size!==d.length||enterprises.size!==e.length)return deny('duplicate-source');
+   const rows=[];
+   for(const door of doors){
+     const space=await locate(scope.district,door);
+     if(!space||space.id!==door||space.district!==scope.district||space.kind!=='building'||space.use!=='retail'||
+       space.door?.id!==door||!Array.isArray(space.door.point)||space.door.point.length!==2||
+       !space.door.point.every(Number.isFinite)||!Number.isFinite(space.usableM2)||space.usableM2<=0){
+       rows.push({buildingId:door,registration:'geometry-unverified',rent:null,legalVacancy:null});continue;
+     }
+     const c=claims.get(door)??[],dev=developments.get(door),ep=enterprises.get(door),original=byDoor.get(door);
+     let registration='no-verified-operator';
+     const registeredCounter=original?.city===city&&dev?.kind===1&&dev.phase==='open'&&ep?.kind===1&&[0,1].includes(ep.opened);
+     if(c.length>1||c.length&&ep)registration='conflicting-registration';
+     else if(c.length===1)registration=c[0]?'registered-firm-open':'registered-firm-closed';
+     else if(registeredCounter)registration=ep.opened===1?'licensed-counter-open':'licensed-counter-closed';
+     else if(ep)registration='counter-registration-unverified';
+     else if(dev)registration='development-record-no-lease-right';
+     rows.push({buildingId:door,district:scope.district,door:[...space.door.point],usableM2:space.usableM2,
+       registration,rent:null,legalVacancy:null,commercialTitle:null});
+   }
+   // Read pin AFTER the asynchronous head read: a map revision change
+   // while that read is in flight must invalidate every row on this page.
+   const head=await db.prepare(HEAD).first();
+   if(!sameWorld(head,scope)||!sameRevision(readPin(),scope.pin))return deny('head-changed');
+   return {ok:true,source:'original-commercial-location-evidence-v1',district:scope.district,pin:scope.pin,
+     worldVersion:scope.worldVersion,elapsedMs:scope.elapsedMs,rows,
+     // #1678/#1689 may consume this as an explicitly incomplete page.
+     // Empty VERIFIED listings is not an actual vacancy census.
+     listings:[],complete:false,fromStart:false,cursor:null,verifiedVacantCount:null,
+     commercialListingSource:'unavailable',writes:0,authorizesLease:false};
+ }catch{return deny('source-unverified');}
+}
