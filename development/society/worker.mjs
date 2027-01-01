@@ -68,9 +68,19 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
  for(let attempt=0;attempt<5;attempt++){
   let row;
   try{row=await readState(db)}catch(cause){throw new Error('state',{cause})}
-  const clock=await readClock(env),{worldMs:now,paused,calendar}=clock;
+  // For an already authenticated armory command, the idempotency lookup
+  // and the clock are independent. Read after this attempt's world state,
+  // never reuse either across a CAS retry. Position checks still run later.
+  const admitted=env[existingWorld63]&&validWorld63(row.state)&&Object.hasOwn(row.state.people??{},user);
+  const directGear=env[existingWorld63]===true&&user&&command?.type==='armory'&&
+   ['issue','equip','stow','unequip','reload','fire'].includes(command.op)&&
+   typeof command.request==='string'&&admitted;
+  const [clock,gearReceipt]=directGear?await Promise.all([
+   readClock(env),query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first()
+  ]):[await readClock(env),null];
+  const {worldMs:now,paused,calendar}=clock;
   if(paused&&command)throw new RuleError('世界时钟已暂停');
-  if(env[existingWorld63]&&(!validWorld63(row.state)||!Object.hasOwn(row.state.people??{},user)))
+  if(env[existingWorld63]&&!admitted)
    throw new RuleError('全国世界或角色尚未建立，未写入数据');
   const farmScope=user&&env[existingWorld63]&&await farmAllowed(env,user)?
    await world63VisualReturnScope(db,user,row.state.people[user]):null;
@@ -126,7 +136,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   const courtChanged=!paused&&advance(s,now,observers,{formalWorld63:env[existingWorld63]===true});
   let delta=0,replay=false,payout,parkingFence,stagedParkFoot;
   if(command){
-   const receipt=surrenderReceipt??await query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first();
+   const receipt=directGear?gearReceipt:surrenderReceipt??await query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first();
    if(receipt&&receipt.command!==JSON.stringify(command))throw new RuleError('请求编号已被使用');
    if(env[existingWorld63]===true&&command.type==='exam'&&command.op==='cancel'){
     const actor=s.people[user],scope=await world63VisualReturnScope(db,user,actor);
@@ -388,8 +398,13 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   }
   if(!user)return;
   if(policeFeed)return caseDesk(db,s,user,{worldMs:now,paused});
-  const account=await query('SELECT deposit,frozen FROM bank_accounts WHERE user_id=?',user).first();
-  const ledger=(await query('SELECT delta,world_ms FROM society_receipts WHERE actor=? AND delta!=0 ORDER BY version DESC LIMIT 8',user).all()).results;
+  // Keep the financial view after the write, including on replay. Group
+  // the two existing SELECTs into one read batch, never into the CAS.
+  const accountRead=query('SELECT deposit,frozen FROM bank_accounts WHERE user_id=?',user);
+  const ledgerRead=query('SELECT delta,world_ms FROM society_receipts WHERE actor=? AND delta!=0 ORDER BY version DESC LIMIT 8',user);
+  const [account,ledger]=directGear?
+   await db.batch([accountRead,ledgerRead]).then(([a,b])=>[a.results[0]??null,b.results]):
+   [await accountRead.first(),(await ledgerRead.all()).results];
   let appointmentHistory,employmentHistory,lineageHistory;
   if(env.SOCIETY==='sandbox'&&env.SOCIETY_WORLD_EVENTS==='isolated'){
    employmentHistory=await readEmploymentHistory(db,s,user);

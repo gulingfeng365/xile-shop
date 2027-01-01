@@ -4513,7 +4513,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(!pair&&busy&&command&&command.type!=='pulse'&&command.type!=='stride'){
    // Preserve the original queued command itself, but do not let an old
    // overview's queued click cross a later authenticated role boundary.
-   const overviewRole=world63OwnerPlay&&(activeOverviewRead||manufacturingInFlight)?{overviewRole:mapScopeReadState==='confirmed'?societyOverviewRoleKey(visualReturnScope,data):null}:{};
+   const gear=world63OwnerPlay&&command.type==='armory'&&
+    ['issue','equip','stow','unequip'].includes(command.op)&&
+    /^(?:(?:helmet|vest)-lv[1-5]|riotshield|wanted-immunity-badge)$/.test(command.model);
+   const overviewRole=gear?
+    {overviewRole:queuedGearRole(),gearScene:sceneWakeEpoch,needsOverview:!!activeOverviewRead}:
+    world63OwnerPlay&&(activeOverviewRead||manufacturingInFlight)?
+     {overviewRole:mapScopeReadState==='confirmed'?societyOverviewRoleKey(visualReturnScope,data):null}:{};
    return new Promise(resolve=>{commandQueue.push({command,resolve,...overviewRole,...(shotPair?{shotOwner:shotOwner()}:{} )})});
   }
   if(busy&&!pair)return;
@@ -4632,7 +4638,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     if(res.ok&&mapScopeReadState!=='rejected')overviewAuthRejected=false;
     if(world63OwnerPlay){
      overviewRecovery=mapScopeReadState!=='confirmed';
-     if(overviewScopeOutcome==='confirmed')rejectQueuedOverviewRoles(societyOverviewRoleKey(result.visualReturnScope,result),overviewRecovery);
+     if(overviewScopeOutcome==='confirmed')rejectQueuedOverviewRoles(societyOverviewRoleKey(result.visualReturnScope,result),overviewRecovery,true);
      else if(overviewScopeOutcome==='unavailable'||overviewScopeOutcome==='rejected')rejectQueuedOverviewRoles(null,true);
     }
    }
@@ -4914,13 +4920,34 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   window.addEventListener('pagehide',armSceneWake);
   window.addEventListener('pageshow',event=>{if(event.persisted)resumeScene()})
  }
- function rejectQueuedOverviewRoles(current,all=false){
+ // An accepted POST can carry the same character but no GET scope.
+ // Compare only with the last confirmed identity. Never stamp a response
+ // with a scope or use an unscoped reply to confirm an outstanding read.
+ function queuedGearRole(){
+  if(!world63OwnerPlay||mapScopeReadState!=='confirmed'||overviewRecovery||overviewAuthRejected||
+     sessionRejected||document.hidden||sceneAsleep||sceneWakePending||strideNeedsRead||!strideOwner||
+     !data?.me||data.paused!==false||data.preview!==false)return null;
+  if(Object.hasOwn(data,'visualReturnScope'))return societyOverviewRoleKey(visualReturnScope,data);
+  const cid=data.me.cid,generation=roleGeneration(data);
+  return data.readOnly===undefined&&data.worldVersion===undefined&&
+   /^[a-f0-9]{64}$/.test(visualReturnScope)&&strideOwner.scope===visualReturnScope&&
+   typeof cid==='string'&&cid&&cid===strideOwner.cid&&Number.isSafeInteger(generation)&&
+   generation>0&&generation===strideOwner.generation?JSON.stringify([visualReturnScope,cid,generation]):null;
+ }
+ function rejectQueuedOverviewRoles(current,all=false,fromOverview=false){
   for(let i=0;i<commandQueue.length;){
    const row=commandQueue[i];
-   if(Object.hasOwn(row,'overviewRole')&&(all||!current||row.overviewRole!==current)||
+   const gear=Object.hasOwn(row,'gearScene');
+   const owner=gear&&!fromOverview?queuedGearRole():current;
+   if(gear&&(row.gearScene!==sceneWakeEpoch||document.hidden||sceneAsleep||sessionRejected||
+      row.needsOverview&&!fromOverview)||
+      Object.hasOwn(row,'overviewRole')&&(all||!owner||row.overviewRole!==owner)||
       Object.hasOwn(row,'shotOwner')&&(all||!row.shotOwner||row.shotOwner!==shotOwner())){
     commandQueue.splice(i,1);row.resolve(societyCommandFailure(row.command,'原排队操作的角色或授权已变化，未提交该操作。',true));
-   }else i++;
+   }else{
+    if(gear&&fromOverview)row.needsOverview=false;
+    i++;
+   }
   }
  }
  function flushPending(){
