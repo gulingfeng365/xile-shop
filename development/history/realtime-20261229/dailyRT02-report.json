@@ -1,0 +1,648 @@
+{
+  "revision": "15bf5d30ef49cdf16fd31d0f88ec5e3cd2d25607",
+  "scenario": "daily",
+  "n": 1000,
+  "started": "2026-12-29T20:11:45.600Z",
+  "network": {
+    "rtt": 60,
+    "loss": 0,
+    "jitter": 10
+  },
+  "hardware": {
+    "node": "v24.22.3",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "available": 4,
+    "quota": "400000 100000"
+  },
+  "seconds": 1800,
+  "warmup": 4700,
+  "openRate": 1,
+  "peak": 1000,
+  "online": 1000,
+  "server": 1000,
+  "setups": 1000,
+  "rejected": 0,
+  "timeout": 0,
+  "offline": 0,
+  "lateDrive": 60291,
+  "reanchored": 60291,
+  "conflicts": 0,
+  "mismatches": 0,
+  "remaining": 0,
+  "unresolved": 0,
+  "rowsPerS": 10.214,
+  "drivingRowsPerS": 24.526,
+  "batches": 5566,
+  "offeredPerS": 3564.931,
+  "wireFrames": 7078886,
+  "up": 616893667,
+  "down": 8641727100,
+  "peakQueue": 0,
+  "merged": 0,
+  "peakSocket": 0,
+  "ignoredInFlight": 0,
+  "late": 0,
+  "cores": 1.734,
+  "serverCores": 0.777,
+  "firstMiB": 219.262,
+  "lastMiB": 799.57,
+  "peakMiB": 802.605,
+  "protocolOnly": true,
+  "observations": [
+    {
+      "key": "before",
+      "nearWalk": {
+        "n": 361804,
+        "avg": 138.37,
+        "p50": 105,
+        "p95": 338,
+        "p99": 819,
+        "max": 1747.39
+      },
+      "drive": {
+        "n": 165346,
+        "avg": 108.1,
+        "p50": 81,
+        "p95": 270,
+        "p99": 698,
+        "max": 1259.42
+      },
+      "turn": {
+        "n": 35792,
+        "avg": 242.79,
+        "p50": 172,
+        "p95": 646,
+        "p99": 1029,
+        "max": 1685.76
+      },
+      "far": {
+        "n": 9,
+        "avg": 1111.56,
+        "p50": 1022,
+        "p95": 3033,
+        "p99": 3033,
+        "max": 3032.99
+      },
+      "peak": 20,
+      "otherWalk": {
+        "n": 0
+      },
+      "otherTurn": {
+        "n": 0
+      },
+      "bytes": 1080846936,
+      "broadcast": {
+        "n": 34255,
+        "avg": 2.52,
+        "p50": 2,
+        "p95": 7,
+        "p99": 20,
+        "max": 629.62
+      },
+      "loopGap": {
+        "n": 5342,
+        "avg": 33.61,
+        "p50": 17,
+        "p95": 106,
+        "p99": 314,
+        "max": 1347.44
+      },
+      "recovery": {
+        "n": 0
+      },
+      "delivered": 663549,
+      "turns": 36098,
+      "observed": 35792,
+      "late": 248,
+      "unavailable": 0,
+      "cutoff": 58,
+      "reset": 0
+    },
+    {
+      "key": "during",
+      "nearWalk": {
+        "n": 2487349,
+        "avg": 141.83,
+        "p50": 106,
+        "p95": 334,
+        "p99": 894,
+        "max": 3607.16
+      },
+      "drive": {
+        "n": 1127105,
+        "avg": 111.79,
+        "p50": 82,
+        "p95": 270,
+        "p99": 751,
+        "max": 2671.21
+      },
+      "turn": {
+        "n": 247307,
+        "avg": 248.43,
+        "p50": 185,
+        "p95": 636,
+        "p99": 1065,
+        "max": 2564.79
+      },
+      "far": {
+        "n": 376479,
+        "avg": 597.95,
+        "p50": 226,
+        "p95": 1353,
+        "p99": 2509,
+        "max": 986302.91
+      },
+      "peak": 20,
+      "otherWalk": {
+        "n": 0
+      },
+      "otherTurn": {
+        "n": 0
+      },
+      "bytes": 5982135204,
+      "broadcast": {
+        "n": 232729,
+        "avg": 2.74,
+        "p50": 2,
+        "p95": 8,
+        "p99": 20,
+        "max": 1200.2
+      },
+      "loopGap": {
+        "n": 32452,
+        "avg": 38.83,
+        "p50": 19,
+        "p95": 118,
+        "p99": 337,
+        "max": 2380.4
+      },
+      "recovery": {
+        "n": 0
+      },
+      "delivered": 4507462,
+      "turns": 251634,
+      "observed": 247307,
+      "late": 4297,
+      "unavailable": 0,
+      "cutoff": 30,
+      "reset": 0
+    },
+    {
+      "key": "dispersion",
+      "nearWalk": {
+        "n": 305391,
+        "avg": 164.92,
+        "p50": 106,
+        "p95": 332,
+        "p99": 1769,
+        "max": 3285.44
+      },
+      "drive": {
+        "n": 138068,
+        "avg": 130.27,
+        "p50": 81,
+        "p95": 262,
+        "p99": 1558,
+        "max": 3029.01
+      },
+      "turn": {
+        "n": 31106,
+        "avg": 257.79,
+        "p50": 185,
+        "p95": 685,
+        "p99": 1335,
+        "max": 3494.25
+      },
+      "far": {
+        "n": 115561,
+        "avg": 402.51,
+        "p50": 205,
+        "p95": 1530,
+        "p99": 2810,
+        "max": 106782.17
+      },
+      "peak": 20,
+      "otherWalk": {
+        "n": 0
+      },
+      "otherTurn": {
+        "n": 0
+      },
+      "bytes": 651810896,
+      "broadcast": {
+        "n": 28130,
+        "avg": 3.28,
+        "p50": 2,
+        "p95": 8,
+        "p99": 18,
+        "max": 1838.06
+      },
+      "loopGap": {
+        "n": 3496,
+        "avg": 51.46,
+        "p50": 23,
+        "p95": 133,
+        "p99": 657,
+        "max": 2776.55
+      },
+      "recovery": {
+        "n": 0
+      },
+      "delivered": 542725,
+      "turns": 33036,
+      "observed": 31106,
+      "late": 1894,
+      "unavailable": 0,
+      "cutoff": 36,
+      "reset": 0
+    },
+    {
+      "key": "after",
+      "nearWalk": {
+        "n": 401735,
+        "avg": 125.3,
+        "p50": 105,
+        "p95": 263,
+        "p99": 514,
+        "max": 1738.57
+      },
+      "drive": {
+        "n": 180922,
+        "avg": 99.36,
+        "p50": 81,
+        "p95": 215,
+        "p99": 432,
+        "max": 1500.55
+      },
+      "turn": {
+        "n": 36151,
+        "avg": 219.56,
+        "p50": 182,
+        "p95": 482,
+        "p99": 794,
+        "max": 1664.59
+      },
+      "far": {
+        "n": 114810,
+        "avg": 378.53,
+        "p50": 228,
+        "p95": 951,
+        "p99": 1766,
+        "max": 132294.21
+      },
+      "peak": 20,
+      "otherWalk": {
+        "n": 0
+      },
+      "otherTurn": {
+        "n": 0
+      },
+      "bytes": 855108944,
+      "broadcast": {
+        "n": 36307,
+        "avg": 2.61,
+        "p50": 2,
+        "p95": 7,
+        "p99": 15,
+        "max": 544.35
+      },
+      "loopGap": {
+        "n": 4464,
+        "avg": 40.35,
+        "p50": 23,
+        "p95": 128,
+        "p99": 262,
+        "max": 1212.58
+      },
+      "recovery": {
+        "n": 0
+      },
+      "delivered": 703139,
+      "turns": 36244,
+      "observed": 36151,
+      "late": 61,
+      "unavailable": 0,
+      "cutoff": 32,
+      "reset": 0
+    }
+  ],
+  "commerce": {
+    "orders": [
+      {
+        "phase": "before",
+        "city": "local",
+        "latency": {
+          "n": 98,
+          "avg": 744.65,
+          "p50": 587,
+          "p95": 1842,
+          "p99": 2583,
+          "max": 2582.7
+        },
+        "query": {
+          "n": 98,
+          "avg": 164.28,
+          "p50": 89,
+          "p95": 515,
+          "p99": 802,
+          "max": 801.25
+        },
+        "sent": 98,
+        "accepted": 84,
+        "missingReplies": 14,
+        "recovered": 14,
+        "settled": 98,
+        "denied": 0,
+        "lookups": 101,
+        "lookupDenials": 0,
+        "httpErrors": 0,
+        "pending": 0
+      },
+      {
+        "phase": "before",
+        "city": "crossCity",
+        "latency": {
+          "n": 0
+        },
+        "query": {
+          "n": 0
+        },
+        "sent": 0,
+        "accepted": 0,
+        "missingReplies": 0,
+        "recovered": 0,
+        "settled": 0,
+        "denied": 0,
+        "lookups": 0,
+        "lookupDenials": 0,
+        "httpErrors": 0,
+        "pending": 0
+      },
+      {
+        "phase": "during",
+        "city": "local",
+        "latency": {
+          "n": 676,
+          "avg": 764.79,
+          "p50": 670,
+          "p95": 1800,
+          "p99": 2472,
+          "max": 3321.05
+        },
+        "query": {
+          "n": 676,
+          "avg": 195.9,
+          "p50": 126,
+          "p95": 556,
+          "p99": 771,
+          "max": 1051.68
+        },
+        "sent": 676,
+        "accepted": 580,
+        "missingReplies": 94,
+        "recovered": 96,
+        "settled": 676,
+        "denied": 0,
+        "lookups": 691,
+        "lookupDenials": 0,
+        "httpErrors": 0,
+        "pending": 0
+      },
+      {
+        "phase": "during",
+        "city": "crossCity",
+        "latency": {
+          "n": 0
+        },
+        "query": {
+          "n": 0
+        },
+        "sent": 0,
+        "accepted": 0,
+        "missingReplies": 0,
+        "recovered": 0,
+        "settled": 0,
+        "denied": 0,
+        "lookups": 0,
+        "lookupDenials": 0,
+        "httpErrors": 0,
+        "pending": 0
+      },
+      {
+        "phase": "dispersion",
+        "city": "local",
+        "latency": {
+          "n": 91,
+          "avg": 955.53,
+          "p50": 727,
+          "p95": 2428,
+          "p99": 3445,
+          "max": 3444.82
+        },
+        "query": {
+          "n": 91,
+          "avg": 191.36,
+          "p50": 137,
+          "p95": 492,
+          "p99": 1695,
+          "max": 1694.59
+        },
+        "sent": 91,
+        "accepted": 78,
+        "missingReplies": 13,
+        "recovered": 13,
+        "settled": 91,
+        "denied": 0,
+        "lookups": 97,
+        "lookupDenials": 0,
+        "httpErrors": 0,
+        "pending": 0
+      },
+      {
+        "phase": "dispersion",
+        "city": "crossCity",
+        "latency": {
+          "n": 0
+        },
+        "query": {
+          "n": 0
+        },
+        "sent": 0,
+        "accepted": 0,
+        "missingReplies": 0,
+        "recovered": 0,
+        "settled": 0,
+        "denied": 0,
+        "lookups": 0,
+        "lookupDenials": 0,
+        "httpErrors": 0,
+        "pending": 0
+      },
+      {
+        "phase": "after",
+        "city": "local",
+        "latency": {
+          "n": 99,
+          "avg": 661.52,
+          "p50": 586,
+          "p95": 1379,
+          "p99": 2225,
+          "max": 2224.64
+        },
+        "query": {
+          "n": 99,
+          "avg": 180.27,
+          "p50": 123,
+          "p95": 445,
+          "p99": 634,
+          "max": 633.45
+        },
+        "sent": 99,
+        "accepted": 85,
+        "missingReplies": 14,
+        "recovered": 14,
+        "settled": 99,
+        "denied": 0,
+        "lookups": 99,
+        "lookupDenials": 0,
+        "httpErrors": 0,
+        "pending": 0
+      },
+      {
+        "phase": "after",
+        "city": "crossCity",
+        "latency": {
+          "n": 0
+        },
+        "query": {
+          "n": 0
+        },
+        "sent": 0,
+        "accepted": 0,
+        "missingReplies": 0,
+        "recovered": 0,
+        "settled": 0,
+        "denied": 0,
+        "lookups": 0,
+        "lookupDenials": 0,
+        "httpErrors": 0,
+        "pending": 0
+      }
+    ],
+    "sent": 964,
+    "settled": 964,
+    "pending": 0,
+    "recovered": 137,
+    "suppressedSuccess": 135,
+    "httpErrors": 0,
+    "late": 2,
+    "duplicates": 16,
+    "misrouted": 0,
+    "authority": 964,
+    "amount": 14460,
+    "db": {
+      "statements": 13540,
+      "batches": 964,
+      "rowsReturned": 9040285,
+      "reads": 10622,
+      "writes": 9504
+    },
+    "peakQueries": 2
+  },
+  "audience": {
+    "rounds": 1676,
+    "transitions": 0,
+    "phase": {
+      "before": {
+        "checks": 169000,
+        "offline": 0,
+        "over": 0,
+        "under": 0,
+        "missingPartner": 0,
+        "outOfScope": 0,
+        "wrongIdentity": 0,
+        "overlaps": 0,
+        "markedOutside": 0,
+        "missingMarker": 0,
+        "markers": 0,
+        "persons": 3143386,
+        "aggregated": 14,
+        "maxVisible": 20,
+        "maxGap": 0
+      },
+      "during": {
+        "checks": 1176000,
+        "offline": 0,
+        "over": 0,
+        "under": 10388,
+        "missingPartner": 0,
+        "outOfScope": 0,
+        "wrongIdentity": 0,
+        "overlaps": 0,
+        "markedOutside": 0,
+        "missingMarker": 0,
+        "markers": 0,
+        "persons": 21195464,
+        "aggregated": 667748,
+        "maxVisible": 20,
+        "maxGap": 8
+      },
+      "dispersion": {
+        "checks": 154000,
+        "offline": 0,
+        "over": 0,
+        "under": 4694,
+        "missingPartner": 0,
+        "outOfScope": 0,
+        "wrongIdentity": 0,
+        "overlaps": 0,
+        "markedOutside": 0,
+        "missingMarker": 0,
+        "markers": 0,
+        "persons": 2620879,
+        "aggregated": 238827,
+        "maxVisible": 20,
+        "maxGap": 8
+      },
+      "after": {
+        "checks": 176000,
+        "offline": 0,
+        "over": 0,
+        "under": 6,
+        "missingPartner": 0,
+        "outOfScope": 0,
+        "wrongIdentity": 0,
+        "overlaps": 0,
+        "markedOutside": 0,
+        "missingMarker": 0,
+        "markers": 0,
+        "persons": 3095001,
+        "aggregated": 178593,
+        "maxVisible": 20,
+        "maxGap": 2
+      },
+      "final": {
+        "checks": 1000,
+        "offline": 0,
+        "over": 0,
+        "under": 0,
+        "missingPartner": 0,
+        "outOfScope": 0,
+        "wrongIdentity": 0,
+        "overlaps": 0,
+        "markedOutside": 0,
+        "missingMarker": 0,
+        "markers": 0,
+        "persons": 17552,
+        "aggregated": 1048,
+        "maxVisible": 20,
+        "maxGap": 0
+      }
+    }
+  },
+  "flags": [
+    "walking",
+    "remote-data",
+    "audience"
+  ]
+}
