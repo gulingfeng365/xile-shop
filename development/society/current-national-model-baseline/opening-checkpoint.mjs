@@ -42,6 +42,17 @@ async function validatePlan(p){
  const a=p.anchor;
  check(a?.length===4&&['national-initial-world.formal.v1','national-initial-world.formal.v2'].includes(a[0])&&a.slice(1).every(nat)&&a[2]>0&&a[3]>=a[1]&&p.elapsedGameMs===a[3]-a[1],'invalid-current-anchor');
  check(p.totals?.population===25000000&&p.totals?.modelOnly===24400000&&p.totals.initialized+p.totals.reserved===600000&&p.totals.initializedCandidate+p.totals.unresolvedInitialized===p.totals.initialized&&p.modelHouseholdCount===13227834,'model-plan-totals');
+ // #1629 supplies one read-only plan. Check every district before any
+ // prefix can be handed to a consumer, even on a partial or resumed read.
+ const t=p.totals;
+ check(p.scope?.activeTranches===1&&p.scope.complement===t.modelOnly&&p.scope.total===t.population&&
+  t.ownerPartitions===1322&&nat(t.unresolvedPartitions)&&t.unresolvedPartitions<=t.ownerPartitions&&
+  [t.initialized,t.reserved,t.initializedCandidate,t.unresolvedInitialized].every(nat),'model-owner-scope');
+ check(p.source?.projectionHash==='284e23a29802487885af6347a95f7be4fdce675bd94cfd39050e87c936602dd9'&&
+  ['allocationHash','rangePlanHash','districtRangesHash','sourceRoot'].every(k=>hash(p.source[k])),'model-plan-source');
+ check(Array.isArray(p.districts)&&p.districts.length===296&&p.districts.every(row=>Array.isArray(row)&&
+  row.length===5&&nat(row[2])&&row[2]>0&&row[2]<=row[1])&&
+  sum(p.districts.map(row=>row[2]))===p.modelHouseholdCount,'model-household-coverage');
  const ranges=geometry(),index=populationIndexInfo().districts;
  check(p.districts?.length===296&&p.totals.partitions===Array.from(ranges.values()).reduce((n,r)=>n+r.length,0),'model-plan-grid');
  check(index.every((d,i)=>p.districts[i][0]===d.district&&p.districts[i][1]===d.population&&p.districts[i][3]===ranges.get(d.district).length&&hash(p.districts[i][4])),'model-plan-district-mismatch');
@@ -158,7 +169,7 @@ async function recoverDistrictOpeningCheckpoint(row,planRow,priorEntry,bytes,{an
  check(h.kind==='national-current-model-opening-v1'&&h.source===row.digest&&h.sourceRoot===ROOT&&h.plannerHash===plannerHash&&
   h.district===row.district&&same(h.anchor,anchor)&&h.day===day&&h.minute===minute&&h.modelOnly===true&&
   h.actualAttendance===null&&h.actualWages===null&&h.actualAssets===null&&h.formalWrites===0&&h.executedEvents===0&&h.priorHistoryReplayed===false&&
-  h.population===row.population&&h.households===row.households&&h.assignedModelPosts===row.employed&&h.partitions===planRow[3]&&
+  h.population===row.population&&h.households===row.households&&h.households===planRow[2]&&h.assignedModelPosts===row.employed&&h.partitions===planRow[3]&&
   h.planDistrictProof===planRow[4]&&h.partitionPhaseDigest===priorEntry.phaseDigest&&hash(h.staticProof)&&
   sum(phaseNames.map(k=>h.phaseCounts?.[k]))===row.population&&phaseNames.every(k=>nat(h.phaseCounts[k]))&&
   ['openingModelCash','openingModelBusinessFunds','openingModelInventory'].every(k=>nat(h[k])),'opening-resume-mixed-control');
@@ -179,7 +190,13 @@ async function validateResume(resume,plan,day,minute,limit){
 // Caller supplies authenticated immutable original model input bytes. No writes here.
 // Optional sink receives verified isolated model blobs; never use formal store or production R2 here.
 export async function buildNationalCurrentModel({plan,catalogueBytes,loadSource,onCheckpoint,onPrefix,prefixEvery=32,limit=296,resumeManifest,loadPriorCheckpoint}){
- const {ranges,day,minute}=await validatePlan(plan),catalogue=await verifyCatalogue(catalogueBytes);
+ // A partial or resumed run must validate even the districts it will
+ // not open. Callers cannot replace the input while the digests settle.
+ plan=structuredClone(plan);
+ check(catalogueBytes instanceof Uint8Array,'opening-source-root');
+ const source=Uint8Array.from(catalogueBytes);
+ const {ranges,day,minute}=await validatePlan(plan),catalogue=await verifyCatalogue(source);
+ check(catalogue.rows.every((r,i)=>r.households===plan.districts[i][2]),'model-household-source');
  check(Number.isInteger(limit)&&limit>=1&&limit<=296&&typeof loadSource==='function'&&Number.isInteger(prefixEvery)&&prefixEvery>0&&prefixEvery<=296,'model-opening-limit');
  const prefix=await validateResume(resumeManifest,plan,day,minute,limit);
  if(prefix.length)check(typeof loadPriorCheckpoint==='function','opening-resume-checkpoint-loader');
