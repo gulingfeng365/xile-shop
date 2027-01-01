@@ -13388,13 +13388,58 @@ function installDestinationSearch(){
   selectFormalDestination(live.name,live.point)
  };
  let shownMatches=[],resultPointer=null,resultRelease=null;
+ // Keep measurement a separate action, never a second navigation target.
+ function attachMeasurement(item,entry){
+  if(typeof entry.measureBuilding!=='function'||indoorFinderReadOnly())return;
+  const row=document.createElement('div'),area=document.createElement('small');
+  const address=[entry.name,entry.detail].filter(Boolean).join('，');
+  const measure=button('查面积',async()=>{
+   if(measure.getAttribute('aria-disabled')==='true')return;
+   const job=serial,opened=finderOpenSerial,session=rebuilt?.session,scope=society?.visualReturnScope();
+   const retained=()=>job===serial&&opened===finderOpenSerial&&$('travel').open&&
+    list.contains(row)&&matched.some(q=>q.measureBuilding===entry.measureBuilding);
+   const ready=()=>session&&session===rebuilt?.session&&scope&&scope===society?.visualReturnScope()&&
+    reviewedMapIdentityReady()&&!society?.sessionRejected()&&!document.hidden&&!indoorFinderReadOnly();
+   if(!retained())return;
+   // A fresh intent must also retire any still-resolving route selection.
+   selectionSerial++;
+   if(count.textContent==='正在核对入口、街道和班次…')count.textContent='选择地点查看路线';
+   if(!ready()){area.textContent='地图正在同步，请稍后再查。';return}
+   measure.setAttribute('aria-disabled','true');
+   measure.textContent='核对中';
+   let detail='',interrupted=false;
+   const invalidate=()=>{interrupted=true};
+   document.addEventListener('visibilitychange',invalidate);
+   try{detail=await entry.measureBuilding()}catch{}
+   finally{document.removeEventListener('visibilitychange',invalidate)}
+   if(!retained())return;
+   if(detail&&!interrupted&&ready()){
+    area.textContent=detail;
+    measure.textContent='已核实';
+    measure.setAttribute('aria-label',address+' · '+detail);
+   }else{
+    area.textContent='暂时查不到面积，可重试或直接导航。';
+    measure.textContent='重试';
+    measure.setAttribute('aria-label','重试查面积，'+address);
+    measure.removeAttribute('aria-disabled');
+   }
+  });
+  row.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 6px;align-items:stretch';
+  measure.dataset.finderArea=entry.measured;
+  measure.setAttribute('aria-label','查面积，'+address);
+  measure.style.cssText='width:72px;min-height:44px;padding:4px;text-align:center;background:#e2ecdc;color:#164e43;font-size:14px';
+  area.style.cssText='grid-column:1/-1;color:#164e43;font-size:13px;margin:0;line-height:1.6';
+  area.setAttribute('role','status');
+  item.style.cssText='min-width:0;overflow-wrap:anywhere';
+  item.replaceWith(row);row.append(item,measure,area);
+ }
  function finishResultPress(){
   if(resultRelease!==null)clearTimeout(resultRelease);
   resultRelease=null;
   if(resultPointer===null&&$('travel').open)paintMatches()
  }
  list.addEventListener('pointerdown',e=>{
-  if(!e.isPrimary||e.button!==0||!e.target.closest?.('button[data-destination]'))return;
+  if(!e.isPrimary||e.button!==0||!e.target.closest?.('button[data-destination],button[data-finder-area]'))return;
   if(resultRelease!==null){clearTimeout(resultRelease);resultRelease=null}
   resultPointer=e.pointerId
  });
@@ -13413,7 +13458,7 @@ function installDestinationSearch(){
  function paintMatches(){
   // A refresh may rebuild catalogue objects without changing the visible rows.
   if(matched.length===shownMatches.length&&matched.every((v,i)=>{
-   const row=shownMatches[i];return v.key===row.key&&v.name===row.name&&v.detail===row.detail
+   const row=shownMatches[i];return v.key===row.key&&v.name===row.name&&v.detail===row.detail&&v.measureBuilding===row.measureBuilding
   }))return;
   const focused=list.contains(document.activeElement)?document.activeElement.dataset.destination:null;
   shownMatches=matched;
@@ -13427,6 +13472,7 @@ function installDestinationSearch(){
    }),about=document.createElement('small');
    item.dataset.destination=entry.key;about.textContent=entry.detail;item.append(about);list.append(item);
    if(indoorFinderReadOnly())item.setAttribute('aria-disabled','true');
+   else attachMeasurement(item,entry);
    if(entry.key===focused)restore=item
   }
   if(focused)(restore??input).focus({preventScroll:true})

@@ -917,7 +917,11 @@ export async function prepareRebuildGame(binding) {
     // Original street board requests are just an intent, never a legacy seat.
     publicTransport:(intent,complete,destination)=>link?link.openNative(intent,complete,destination):Promise.resolve(false),
     measuredKey,search:async term=>{
-      const rows=(await session.search(/^hall\/metro-\d+$/.test(term)?term.slice(5):term)).map(finderDoor);
+      const rows=(await session.search(/^hall\/metro-\d+$/.test(term)?term.slice(5):term)).map(row=>{
+        const entry=finderDoor(row);
+        const measure=access?.finderMeasure?.(row);
+        return measure?{...entry,measureBuilding:measure}:entry;
+      });
       const roads=inside()||!context?[]:streetFinder(world,term,context.point(),context.point);
       return rows.length&&roads.length?[rows[0],...roads,...rows.slice(1)].slice(0,12):[...rows,...roads];
     },

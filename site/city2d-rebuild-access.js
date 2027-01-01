@@ -122,6 +122,28 @@ export function createStreetAccess({session,population,context,navigate,actions=
   if(!await navigate(id))context.tell('当前无法核实完整步行路线。请先在「找地点」查看位置和换乘条件。');
  }
  let pendingArea=null,areaReads=0;
+ // Both search surfaces share the same limit, including timed-out reads.
+ // Returning a function keeps typing and listing free of district loads.
+ function finderMeasure(q){
+  if(!publicDoorReference(session,q))return;
+  let view;
+  try{view=session.map.view()}catch{return}
+  const pin=session.pin;
+  const valid=()=>view===session.map.view()&&sameRevision(pin,session.pin)&&publicDoorReference(session,q);
+  return async()=>{
+   if(!valid())return '';
+   const local=doorBuildingArea(session,q);
+   if(local)return local;
+   if(areaReads>=2||typeof session.destination!=='function')return '';
+   areaReads++;
+   let timer;
+   try{
+    const job=resolveDoorArea(session,q).finally(()=>{areaReads--});
+    const area=await Promise.race([job,new Promise(resolve=>{timer=setTimeout(()=>resolve(''),15000)})]);
+    return valid()?area:'';
+   }finally{clearTimeout(timer)}
+  };
+ }
  function withAreaLookup(rowEl,q){
   const wrap=el('div','xl-door-pair'),version=serial;
   const current=()=>panel.open&&serial===version&&body.contains(wrap);
@@ -340,5 +362,5 @@ export function createStreetAccess({session,population,context,navigate,actions=
   }
   sign.hidden=false;
  }
- return {refresh,open,visible:()=>panel.open,dispose(){if(panel.open)panel.close();sign.remove();panel.remove()}};
+ return {refresh,open,finderMeasure,visible:()=>panel.open,dispose(){if(panel.open)panel.close();sign.remove();panel.remove()}};
 }
