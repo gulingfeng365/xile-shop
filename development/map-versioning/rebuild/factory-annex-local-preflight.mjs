@@ -163,3 +163,57 @@ export async function inspectFactoryAnnexes({sourceRoot,parentRoot,supplementRoo
  check(fullSourceTargets===14596&&verifiedChildRows===296&&schoolCount===1822,'national original/child/school coverage differs');
  return {sourcePin:parent.pin,scope:'bounded original same-settlement dedicated factory loading geometry; no land or operating rights',radiusGridCells:6,fullSourceTargets,verifiedChildRows,schoolCount,airportCount:air.length,secondaryExitCount:allExits.length,priorInstitutionCount:613,stationReservations:stationReservations.length,freightReservations:freightReservations.length,districts,...safe};
 }
+
+const fiveStationReservationSHA='93313ec7d73ed1b0674f41f39663f13a1bb21bf9751b6084315d3d8c2af9e89b';
+const additionalRailCampusReservations=Object.freeze([{"district":"YD-BC-01-D01","q":[16776,7517,3,2]},{"district":"YD-CG-01-D01","q":[14357,3185,2,4]},{"district":"YD-HT-01-D01","q":[8035,1486,2,4]},{"district":"YD-XL-XLC-YX","q":[9336,11649,3,2]},{"district":"YD-XL-XLC-YX","q":[9335,11619,3,2]},{"district":"YD-XL-XLC-YX","q":[9338,11619,3,2]},{"district":"YD-XL-XLC-YX","q":[9341,11619,3,2]},{"district":"YD-XL2-01-D01","q":[7116,16033,3,2]},{"district":"YD-XL2-01-D01","q":[7121,15992,3,2]},{"district":"YD-XL2-01-D01","q":[7107,16036,3,2]},{"district":"YD-XL2-01-D01","q":[7119,16015,1,2]}]);
+const originalAffectedDistrict='YD-XL2-01-D01',oldAffectedSHA='0dd44d63dfbf085edd5b463301b1a551aca395b2fec6454405d196e3e15da6ee';
+/** Repair precisely one original candidate, preserving all 112 other choices. */
+export async function repairFactoryAnnexRailCampusConflict({sourceRoot,parentRoot,supplementRoot,schoolReport,jointReport,airportSourceText,previousDistrict}={}){
+ check(sha(JSON.stringify(previousDistrict))===oldAffectedSHA&&previousDistrict.district===originalAffectedDistrict,'exact prior original factory district evidence required');
+ const overlap=(a,b)=>a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];
+ const campus=additionalRailCampusReservations.filter(v=>v.district===originalAffectedDistrict);
+ const affected=previousDistrict.plans.filter(v=>v.annex&&campus.some(c=>overlap(c.q,v.annex.q)));
+ check(affected.length===1&&eq(affected[0].annex.q,[7107,16036,1,2]),'affected factory identity or scope differs');
+ const target=affected[0],id=originalAffectedDistrict;
+ for(const [p,h] of Object.entries(nativeSourcePins))check(sha(readFileSync(join(sourceRoot,p)))===h,'native original source differs '+p);
+ const parent=readArtifact(parentRoot,currentPin),m=parent.manifest,inv=readExact(join(supplementRoot,'draft-inventory.json'),invSHA),school=readExact(schoolReport,schoolSHA),joint=readExact(jointReport,jointSHA);
+ const air=await airportReserves(sourceRoot,airportSourceText),allExits=m.districts.flatMap(d=>actualExitGeometry(parent.district(d.id)));
+ check(allExits.length===779&&eq(inv.parentPin,parent.pin)&&eq(school.pin,parent.pin)&&eq(joint.pin,parent.pin),'signed source input differs');
+ const {base}=nationalIndex(),regions=readWorld(sourceRoot,'regions.json'),hydro=readWorld(sourceRoot,'hydrology.json'),transport=readWorld(sourceRoot,'transport-network.json');
+ check(m.sourceRevision===base.sourceRevision&&m.sourceManifestDigest===base.manifestDigest&&m.waterDigest===hash(hydro)&&m.transportDigest===hash(transport),'signed actual land source differs');
+ const footprints=Object.groupBy(readWorld(sourceRoot,'settlement-footprints.geojson').features,f=>f.properties.districtId),landCells=Object.groupBy(readWorld(sourceRoot,'land-cells.json'),r=>r[0]),constraints=siteConstraints(hydro,transport);
+ const replacements=new Map(joint.districts.flatMap(d=>d.selected.map(x=>[d.district+'/'+x.id,x.option.q]))),d=m.districts.find(v=>v.id===id),shard=parent.district(id),row=inv.rows.find(v=>v.district===id),schoolRow=school.districts.find(v=>v.district===id),admin=base.shards.find(v=>v.districtId===id),region=regions.find(v=>v.id===id);
+ check(row.originalDigest===d.digest&&schoolRow.sourceDigest===d.digest&&previousDistrict.sourceDigest===d.digest&&admin.digest===d.adminDigest&&replacements.size===111,'exact signed district proofs differ');
+ const child=row.unsignedCandidateDigest===d.digest?shard:readExact(join(supplementRoot,'changed-districts',id+'.json'),row.unsignedCandidateDigest);
+ const schoolQ=schoolRow.rows.filter(v=>v.candidate?.q).map(v=>replacements.get(id+'/school:'+v.sourceId)??v.candidate.q);
+ const land=landIndex({boundary:admin.payload.boundary,footprints:footprints[id],landCells:landCells[id],constraints,expansionKm2:region.constructionKm2.expansion}),occupied=new Set(),edges=new Map(),blocked=barrierGuard(shard);
+ for(const p of shard.places)for(const r of p.blocks){for(const c of cells(r))occupied.add(c);for(const e of boundaryEdges(r))edges.set(edgeKey(...e),{edge:e,sourceBlock:p.id+':'+r[7],source:'original signed block boundary'});}
+ for(const [k,e] of (shard.footways?.roads??[]).entries())edges.set(edgeKey(...e),{edge:e,source:'footways/roads/'+k});
+ for(const p of child.places)for(const r of p.blocks)for(const c of cells(r))occupied.add(c);
+ for(const q of schoolQ)for(const c of cells(q))occupied.add(c);
+ for(const v of [...stationReservations,...freightReservations,...campus].filter(v=>v.district===id))for(const c of cells(v.q))occupied.add(c);
+ const other=previousDistrict.plans.filter(v=>v!==target&&v.annex);check(other.length===112,'other original candidates differ');
+ for(const v of other)for(const c of cells(v.annex.q))occupied.add(c);
+ const p=shard.places.find(v=>v.id===target.settlementId),r=p?.blocks.find(v=>v[7]===target.originalSerial),l=readBlock(shard,p,r).lots.find(v=>v.id===target.factoryId),selection=land.shapes.get(p.id);
+ check(l?.spec.type==='manufacturing-workshop'&&eq(l.point,target.originalDoor)&&eq(r.slice(0,4),target.originalQ)&&selection,'actual original impacted factory identity differs');
+ let best=null,examined=0;
+ const options=[],[i,j,w0,h0]=r;
+ for(const [w,h] of [[1,2],[2,1],[2,2]])for(let y=j-6;y<=j+h0+6-h;y++)for(let x=i-6;x<=i+w0+6-w;x++){
+  if(x<=0||y<=0||x+w>=across-1||y+h>=deep-1)continue;
+  const q=[x,y,w,h];if(cells(q).some(c=>occupied.has(c)))continue;
+  const rect=streetRect(...q),ds=(rect[0]+rect[2]/2-l.point[0])**2+(rect[1]+rect[3]/2-l.point[1])**2;
+  const roads=boundaryEdges(q).flatMap(e=>{const road=edges.get(edgeKey(...e));return road?[road]:[]});if(!roads.length)continue;
+  options.push({q,ds,roads,rect});
+ }
+ options.sort((a,b)=>a.ds-b.ds||a.q[0]-b.q[0]||a.q[1]-b.q[1]||a.q[2]-b.q[2]||a.q[3]-b.q[3]);
+ for(const o of options){examined++;const {q,rect}=o;if(!land.eligible(selection,...q))continue;
+   if(air.some(v=>[v.planningEnvelope,v.footprint,v.plaza,v.street,v.portalShaft,v.sideParking,v.sideService].some(x=>overlaps(rect,x,.0001)))||allExits.some(e=>globalExitHit(e,rect)))continue;
+   const inner=[rect[0]+sideSetback,rect[1]+sideSetback,rect[2]-sideSetback*2,rect[3]-sideSetback*2];if(blocked.hit(inner))continue;
+   for(const road of o.roads){const geometry=apronGeometry(q,road.edge);if(geometry){best={q,geometry,road,straightLineM:Math.sqrt(o.ds)/metre};break;}}
+   if(best)break;
+ }
+ const next={...target,state:best?'dedicated-geometry-review':'rail-campus-priority-unresolved',annex:best};
+ const district={...previousDistrict,plans:previousDistrict.plans.map(v=>v===target?next:v)};
+ check(district.plans.every((v,i)=>v===next||eq(v,previousDistrict.plans[i])),'unrelated factory candidate changed');
+ return {district,priorDistrictSHA:oldAffectedSHA,revisedDistrictSHA:sha(JSON.stringify(district)),fiveStationReservationSHA,old:target,next,otherOriginalChoicesPreserved:112,examined,...safe};
+}
