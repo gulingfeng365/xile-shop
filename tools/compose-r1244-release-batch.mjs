@@ -93,8 +93,10 @@ function asset(module,name,expected){
  const key='"/'+name+'":"',i=module.indexOf(key);
  must(i>=0&&module.indexOf(key,i+key.length)<0,'missing or duplicate '+name);
  const start=i+key.length,end=module.indexOf('"',start),packed=module.slice(start,end);
- must(end>start&&/^H4sIA[A-Za-z0-9+/=]*$/.test(packed),'gzip '+name);
- must(sha(gunzipSync(Buffer.from(packed,'base64'),{maxOutputLength:2*1024*1024}).toString('utf8'))===expected,'decoded SHA '+name);
+ must(end>start&&packed.startsWith('H4sIA')&&packed.length%4===0&&/^[A-Za-z0-9+/]+={0,2}$/.test(packed),'gzip '+name);
+ const encoded=Buffer.from(packed,'base64');must(encoded.toString('base64')===packed,'noncanonical base64 '+name);
+ const decoded=gunzipSync(encoded,{maxOutputLength:2*1024*1024});
+ must(Buffer.from(decoded.toString('utf8'),'utf8').equals(decoded)&&createHash('sha256').update(decoded).digest('hex')===expected,'decoded UTF8 SHA '+name);
  return {start,end,packed};
 }
 function selectChanges(input,candidate,list){
@@ -111,6 +113,8 @@ function selectChanges(input,candidate,list){
 export function composeR1244ReleaseBatch(raw,{modern,statistics,legacy=null}={}){
  must(typeof modern==='function'&&typeof statistics==='function'&&(legacy===null||typeof legacy==='function'),'exact independent composer functions required');
  const originalParts=parts(raw);must(originalParts.size===71,'module manifest count');
+ const verifyPackedCounts=t=>{for(const {name}of modernAssets){const needle='"/'+name+'":"';must(t.split(needle).length-1===(name==='open-world.html'?1:2),'unexpected owner asset occurrence '+name)}};
+ verifyPackedCounts(raw);
  const input=Object.fromEntries(Object.entries(r1244BatchPins.modules).map(([name,pin])=>{
   const src=originalParts.get(name)?.body;must(typeof src==='string'&&sha(src)===pin,'original module pin '+name);return [name,src];
  }));
@@ -131,6 +135,7 @@ export function composeR1244ReleaseBatch(raw,{modern,statistics,legacy=null}={})
  const modules=new Map([...selected].map(([name,edits])=>[name,splice(input[name],edits)]));modules.set(stat,st.content);
  const candidate=splice(raw,[...modules].map(([name,value])=>({...originalParts.get(name),before:input[name],after:value})));
  const candidateParts=parts(candidate);must(candidateParts.size===originalParts.size,'module count changed');
+ verifyPackedCounts(candidate);
  for(const [name,p]of originalParts){const next=candidateParts.get(name);must(next&&next.body===(modules.get(name)??p.body),'unrelated part changed '+name)}
  const pin=sha(candidate);
  const rollback=proposal=>{must(typeof proposal==='string'&&sha(proposal)===pin,'candidate changed');const p=parts(proposal);const back=splice(proposal,[...modules].map(([name,value])=>({...p.get(name),before:value,after:input[name]})));must(back===raw,'exact multipart inverse');return back};
