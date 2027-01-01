@@ -1,0 +1,106 @@
+{
+  "status": "unsigned-source-static-review",
+  "currentParentManifest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+  "sourceCommit": "e4194d1a1cce74348ab7714f3530ad0f4bb5bebe",
+  "sourceBlob": "c869afb72f5058a8ee98f7b82f9be841407e2396",
+  "sourceSha256": "1d90700d9811de70b72b0cfcd12b25b5dc1c6cb3693be975558367bf24cd84ae",
+  "dependencyCheckout": "2ee823912e114c67c91294bf5dbee12d2ea968e2",
+  "node": "24.24.0",
+  "nodeCheckExit": 0,
+  "frame": "CITY_NATIONAL=1, 24u/m",
+  "noOp": [
+    {
+      "district": "YD-SY-05-D01",
+      "blocks": 472,
+      "lots": 3473,
+      "bays": 7672,
+      "signedParking": 7672
+    },
+    {
+      "district": "YD-XL-XLC-YX",
+      "blocks": 19149,
+      "lots": 149435,
+      "bays": 366778,
+      "signedParking": 366778
+    }
+  ],
+  "actualUnsignedGeometryCandidate": {
+    "district": "YD-BC-02-D05",
+    "placeId": "YD-BC-02/town/0015",
+    "blockIndex": 5,
+    "source": "Original landIndex preflight #2443 V3 real candidate, not legally approved",
+    "old": [
+      14480,
+      7414,
+      2,
+      3,
+      1,
+      [
+        61,
+        84,
+        69,
+        69
+      ],
+      [
+        97,
+        69
+      ],
+      19
+    ],
+    "new": [
+      14480,
+      7413,
+      2,
+      4,
+      1,
+      [
+        61,
+        84,
+        69,
+        69
+      ],
+      [
+        109,
+        69
+      ],
+      19
+    ],
+    "newSpecIndex": 109,
+    "candidateDigest": "1b0ea92f7d89aba54d8832d7f30e7c2c39eed3f4dbd9d924b80b7d6600ff358a",
+    "beforeBlockDigest": "1af1e8a7efd4d77b10296cd0245d11bcd529ef40b5fcdaa73474c025efe253f6",
+    "afterBlockDigest": "3a542d4e3b91a91ad3b0026314947d8bb835977c2893c023f0bbd3495fab6c94",
+    "counts": {
+      "blocks": 1089,
+      "lots": 7480,
+      "retainedBayOrdinals": 15378,
+      "changedBlocks": 1,
+      "changedPublicObjects": 38
+    },
+    "actualAffected": [
+      [
+        "metro",
+        "regional",
+        0
+      ],
+      [
+        "metro",
+        "regional",
+        6
+      ],
+      [
+        "metro",
+        "regional",
+        15
+      ]
+    ],
+    "wrongParentRejected": true,
+    "unboundChangedBlockRejected": true
+  },
+  "completeNationwideReferenceScan": false,
+  "officialLandTitleVerified": false,
+  "actualGameRuntime": false,
+  "signedMapWrites": 0,
+  "productionWrites": 0,
+  "authorizesWrite": false,
+  "mayActivate": false
+}
