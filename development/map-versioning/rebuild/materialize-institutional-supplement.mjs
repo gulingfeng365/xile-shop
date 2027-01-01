@@ -18,13 +18,13 @@ function maps(a,all){return a.lots.map((x,i)=>{const y=all[i];ck(y&&x.id===y.id&
 export function materializeInstitutionalSupplementDistrict({pin,parentManifestBytes,previousBytes,baseCandidateBytes,baseReview,additionalPlans}={}){
  const old=JSON.parse(previousBytes),draft=JSON.parse(baseCandidateBytes);
  ck(sha(previousBytes)===baseReview.previousDigest&&sha(baseCandidateBytes)===baseReview.candidateDigest&&baseReview.sourceOnly===true&&baseReview.authorizesWrite===false&&baseReview.mayActivate===false&&same(pin,baseReview.parentPin)&&old.district===baseReview.district,'wrong prior unsigned draft');
- const ps=new Map();for(const p of additionalPlans){ck(p.district===old.district&&!ps.has(p.blockKey)&&p.formalWriteAuthorized===false&&p.activationEligible===false&&p.constructionEligible===false&&p.actualLandRights===null&&p.actualTitleLeaseParkingRights===null,'invalid additional candidate scope');ps.set(p.blockKey,p);}
+ const ps=new Map();for(const p of additionalPlans){ck(p.district===old.district&&!ps.has(p.blockKey)&&p.formalWriteAuthorized===false&&p.activationEligible===false&&p.constructionEligible===false&&p.actualLandRights===null&&p.actualTitleLeaseParkingRights===null&&p.actualRoadAccess===null&&p.actualMigrationApproval===null&&p.actualOperatingCapacity===null&&p.sourceOnly===true&&p.mayActivate===false,'invalid additional candidate scope');ps.set(p.blockKey,p);}
  const applied=[],allPlanProofs=baseReview.changed.map(x=>({placeId:x.placeId,blockIndex:x.blockIndex,beforeBlockDigest:x.beforeBlockDigest,afterBlockDigests:[x.afterBlockDigest]}));
  for(const [i,p] of old.places.entries()){
   const q=draft.places[i];ck(q.id===p.id&&q.blocks.length===p.blocks.length,'prior same-block draft expected');const next=[];
   for(const [j,r] of p.blocks.entries()){
    const plan=ps.get(key(p,r)),priorCandidate=q.blocks[j];if(!plan){next.push(priorCandidate);continue;}
-   ck(same(priorCandidate,r)&&same(r.slice(0,5),plan.parentBlock)&&r[5].length===plan.parentRowSplit&&r[9]==null,'extra candidate overwrites selected original block or wrong parent');ps.delete(plan.blockKey);
+   ck(same(priorCandidate,r)&&same(r,plan.originalRawBlock)&&sha(Buffer.from(JSON.stringify(r)))===plan.originalRawBlockDigest&&same(r.slice(0,5),plan.parentBlock)&&r[5].length===plan.parentRowSplit&&r[9]==null,'extra candidate overwrites selected original block or wrong parent');ps.delete(plan.blockKey);
    const a=readBlock(old,p,r),codes=[...r[5],...r[6]],targets=new Map(plan.expanded.map(t=>[t.id,t]));
    ck(targets.size===plan.targets.length&&targets.size===plan.expanded.length&&new Set(plan.targets.map(x=>x.id)).size===targets.size&&plan.targets.every(x=>targets.get(x.id)?.type===x.type),'wrong exact target identity');
    for(const [k,lot] of a.lots.entries()){
@@ -35,9 +35,10 @@ export function materializeInstitutionalSupplementDistrict({pin,parentManifestBy
    ck(!targets.size,'unapplied target');
    // Require exact physical extents, axis, per-row counts and serial start
    // from independently reviewed raw records. Re-intern all local spec ids.
-   const shapes=plan.candidateRawBlocks??[[...plan.candidateBlock,Array(plan.candidateRowSplit),Array(codes.length-plan.candidateRowSplit),r[7],...r.slice(8)]];
+   const shapes=plan.candidateRawBlocks;
    ck(Array.isArray(shapes)&&[1,2].includes(shapes.length),'not one or two actual native parts');let cursor=0;
    const real=shapes.map(s=>{ck(Array.isArray(s)&&s.slice(0,5).every(Number.isSafeInteger)&&Array.isArray(s[5])&&Array.isArray(s[6])&&Number.isSafeInteger(s[7])&&s[9]==null,'bad native part');const l=s[5].length,h=s[6].length;ck(l+h>0&&cursor+l+h<=codes.length,'wrong part lot count');const rowA=codes.slice(cursor,cursor+l),rowB=codes.slice(cursor+l,cursor+l+h);cursor+=l+h;return [...s.slice(0,5),rowA,rowB,s[7],...r.slice(8)];});
+   const qx=Math.min(...real.map(s=>s[0])),qy=Math.min(...real.map(s=>s[1])),qw=Math.max(...real.map(s=>s[0]+s[2]))-qx,qh=Math.max(...real.map(s=>s[1]+s[3]))-qy;ck(same(plan.candidateUnion,[qx,qy,qw,qh])&&real.reduce((n,s)=>n+s[2]*s[3],0)===qw*qh,'wrong exact union of native parts');
    ck(cursor===codes.length,'original lots not exhausted');const actual=real.flatMap(s=>readBlock(draft,q,s).lots);
    ck(same(maps(a,actual),plan.prospectiveAddressAndParking),'actual old/new address/parking plan mismatch');
    const digests=real.map(s=>measuredExistingBlockDigest(draft,q,s));allPlanProofs.push({placeId:p.id,blockIndex:j,beforeBlockDigest:measuredExistingBlockDigest(old,p,r),afterBlockDigests:digests});
