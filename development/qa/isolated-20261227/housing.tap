@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: public catalogue alternatives and proposals do not become stock when combined with old flags
+ok 1 - public catalogue alternatives and proposals do not become stock when combined with old flags
+  ---
+  duration_ms: 210.064699
+  type: 'test'
+  ...
+# Subtest: unknown or occupied units cannot override the requirement for a verified vacant floor
+ok 2 - unknown or occupied units cannot override the requirement for a verified vacant floor
+  ---
+  duration_ms: 4.088978
+  type: 'test'
+  ...
+# Subtest: a family never splits across undersized units or consumes a quota already used
+ok 3 - a family never splits across undersized units or consumes a quota already used
+  ---
+  duration_ms: 16.773613
+  type: 'test'
+  ...
+# Subtest: discard the whole read-only plan if the household or previously selected floor changed while awaiting quotas
+ok 4 - discard the whole read-only plan if the household or previously selected floor changed while awaiting quotas
+  ---
+  duration_ms: 6.198108
+  type: 'test'
+  ...
+# Subtest: a missing household or floor key cannot claim a quota or a distinct unit
+ok 5 - a missing household or floor key cannot claim a quota or a distinct unit
+  ---
+  duration_ms: 2.176741
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 248.311209
