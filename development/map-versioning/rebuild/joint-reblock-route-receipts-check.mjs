@@ -3,8 +3,17 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {hash} from './artifact.mjs';
-import {reviewNationalReblockRoutes,reviewReblockRouteDistrict,verifyRouteJointProof,routeJointProof} from './joint-reblock-route-receipts.mjs';
+import {reviewNationalReblockRoutes,reviewReblockRouteDistrict,verifyRouteJointProof,verifyExactRouteInventory,routeJointProof,routeJointProofV3} from './joint-reblock-route-receipts.mjs';
 
+export function verifyExactRouteInventoryNegative(v2Raw,v3Raw){
+ for(const [raw,pin] of [[v2Raw,routeJointProof],[v3Raw,routeJointProofV3]]){
+  const inv=verifyExactRouteInventory(raw,pin);assert.equal(inv.rows.length,296);
+  const altered=structuredClone(inv);altered.rows[0].reviewDigest='0'.repeat(64);
+  assert.throws(()=>verifyExactRouteInventory(Buffer.from(JSON.stringify(altered)),pin),/exact unsigned route inventory bytes mismatch/);
+  assert.throws(()=>verifyExactRouteInventory(Buffer.concat([raw,Buffer.from(' ')]),pin),/exact unsigned route inventory bytes mismatch/);
+ }
+ return {tamperNegatives:4,sourceOnly:true};
+}
 export function verifyExactJointRouteSample({parentRoot,draftRoot,jointReportBytes,institutionReportBytes}){
  const ids=['YD-BC-01-D01','YD-BC-01-D02','YD-BC-02-D05'];
  const joint=verifyRouteJointProof(jointReportBytes);
