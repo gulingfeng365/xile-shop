@@ -1,0 +1,72 @@
+{
+  "sourceVersion": "7bcc5815-4478-41ef-80a9-fb19c149dedf",
+  "deployment": "46a249e3-99fb-456b-97f4-5ecf7c49d07c",
+  "actualPercent": 100,
+  "sourcePrHead": "88f22e6d7fbfc644fde7fc3061c96166d12ff0eb",
+  "sourceHelperBlob": "47eba899a959e1dee3d5c9adab4f0d75a2abb4b3",
+  "sourceComposerBlob": "5c34869a3ffbdfe03c495618200225e29ef3398e",
+  "proof": {
+    "original": "bfe1c8b48906de58c6fb66ba8af9b4d4e0bc6a7b6fe08406b57113b202609562",
+    "candidate": "1b75c9c4aac4fe103e178c971fc16df78c884af1aed123c9a848684eaabe0601",
+    "oldCodeUnits": 2156356,
+    "newCodeUnits": 2179086,
+    "exactInverse": true,
+    "edits": [
+      {
+        "start": 2148450,
+        "end": 2148474,
+        "beforeSha256": "9ba38b36b02206a27f1b4cf9c3ee2714aec14c9727c4baceb8257317f133cc50",
+        "afterSha256": "0a54d22023d131b5599f82011611a9e8c3c25e2544d438e25cf82fc7bdc4c64d"
+      },
+      {
+        "start": 2148555,
+        "end": 2148592,
+        "beforeSha256": "9352576672082864aad1ed82be5805d61ec2420601891e4d143a5b512cfb3840",
+        "afterSha256": "ba57a7c1cacc095d289198770415cb040af75046255622b0ecda45339c3ceccd"
+      },
+      {
+        "start": 2149967,
+        "end": 2150032,
+        "beforeSha256": "bd1201687fabc10565a9a88c3d2e6adf8bb51f1a8ea6ac3efab8f66ca0d7c8e9",
+        "afterSha256": "bf2787763fcae5642b6bacae010c5e06865f3df09e666092e6645a97b790cd3a"
+      }
+    ],
+    "helperSha": "9394de493fdeea98150e58412e9d7cc5d648d48dd20743a5636ee6fe1c999593"
+  },
+  "results": {
+    "original": {
+      "exit": 0,
+      "stderr": "",
+      "sha": "bfe1c8b48906de58c6fb66ba8af9b4d4e0bc6a7b6fe08406b57113b202609562",
+      "bytes": 2212509,
+      "utf16": 2156356
+    },
+    "helper": {
+      "exit": 0,
+      "stderr": "",
+      "sha": "9394de493fdeea98150e58412e9d7cc5d648d48dd20743a5636ee6fe1c999593",
+      "bytes": 22159,
+      "utf16": 22159
+    },
+    "composer": {
+      "exit": 0,
+      "stderr": "",
+      "sha": "0c281912db27a59bb3059cc6ef1c277ff3e4633ff2b4a69bd17296deb89ead2b",
+      "bytes": 3419,
+      "utf16": 3419
+    },
+    "candidate": {
+      "exit": 0,
+      "stderr": "",
+      "sha": "1b75c9c4aac4fe103e178c971fc16df78c884af1aed123c9a848684eaabe0601",
+      "bytes": 2235239,
+      "utf16": 2179086
+    }
+  },
+  "externalInverse": true,
+  "compressedRawBytes": 731949,
+  "compressedRawSha": "5c0f9b97add9761d2d50f1300d5e254942ca4f43f939569c8d49d9f24ade793a",
+  "method": "Official Cloudflare content/v2 actual owner gzip transfer; local Node decompression/hash + exact Git composer + Node --input-type=module --check for complete original/helper/composer/candidate and independent inverse; no game execution or deployment.",
+  "sourceOnly": true,
+  "officialQa": false
+}
