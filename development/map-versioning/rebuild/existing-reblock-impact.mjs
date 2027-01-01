@@ -6,9 +6,11 @@ import {national,metre} from '../../../site/city2d-grid.js';
 import {mapFormat,requirePin,requireId,verifySpec,bayId} from '../../../site/city2d-map-contract.js';
 import {openDistrict,readBlock} from '../../../site/city2d-rebuild-district.js';
 import {streetId} from '../../../site/city2d-rebuild-streets.js';
+import {streetX,streetY} from '../../../site/city2d-rebuild-block.js';
 import {housingFloor} from '../../../site/city2d-rebuild-housing.js';
 import {serviceFloor} from '../../../site/city2d-rebuild-services.js';
 import {floorClear} from '../../../site/city2d-rebuild-physics.js';
+import {measureServiceRoomAccess} from '../../../site/city2d-rebuild-floor.js';
 import {auditBlock,emptyStats} from './placement.mjs';
 import {housingDesign} from './housing-design.mjs';
 import {designService} from './services.mjs';
@@ -66,8 +68,9 @@ function preserveSpec(a,b,cache){
   for(let n=1;n<=b.levels;n++){
     const p=floor(b,n);
     if(n<=a.levels)check(same(keys(p),keys(floor(a,n))),'existing room/unit key lost');
-    const doorPoints=b.kind==='housing'?p.units.map(u=>u.entry):p.rooms.map(r=>r.point);
+    const doorPoints=b.kind==='housing'?p.units.map(u=>u.entry):p.rooms.flatMap(r=>[r.door,r.point]);
     check([n===1?p.entry:p.core,...doorPoints].every(v=>floorClear(b,p,v)),'candidate actual interior door or core obstructed');
+    if(b.kind==='service')check(measureServiceRoomAccess(b,n).every(r=>r.reachable),'candidate actual service room route obstructed');
   }
   cache.add(pair);
 }
@@ -107,7 +110,8 @@ function scanRecord(v,ids,streets,extents,depth=0){
     if(['rect','bounds','parcel','approach','sidewalk'].includes(k)&&extent(x)&&extents.some(e=>connects(e,x)))return true;
     if(['point','shaft','platform','start','end'].includes(k)&&point(x)&&extents.some(e=>connects(e,[...x,0,0])))return true;
     if(k==='edge'&&Array.isArray(x)&&x.length===3&&x.every(Number.isInteger)&&streets.has(streetId(...x)))return true;
-    if(['path','track','access','channel'].includes(k)&&Array.isArray(x)&&x.length&&x.every(point)){
+    if(k==='corner'&&Array.isArray(x)&&x.length===4&&x.every(Number.isInteger)&&extents.some(e=>connects(e,[streetX(x[0]),streetY(x[1]),0,0])))return true;
+    if(['path','track','returnTrack','via','access','channel','walk','points','polyline'].includes(k)&&Array.isArray(x)&&x.length&&x.every(point)){
       for(let i=1;i<x.length;i++){
         const a=x[i-1],b=x[i],r=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1])];
         if(extents.some(e=>connects(e,r)))return true;
@@ -128,9 +132,11 @@ function routeRefs(shard,ids,streets,extents){
         continue;
       }
       for(const [index,record] of rows.entries()){
-        const road=(section==='footways'&&group==='roads'&&Array.isArray(record)&&record.length===3&&record.every(Number.isInteger)&&
-          streets.has(streetId(...record)));
-        if(road||scanRecord(record,ids,streets,extents))out.push({section,group,index,digest:hash(record)});
+        const edgeGroup=(section==='footways'&&group==='roads')||(section==='metro'&&group==='links');
+        const road=(edgeGroup&&Array.isArray(record)&&record.length===3&&record.every(Number.isInteger)&&
+          (streets.has(streetId(...record))||extents.some(e=>{const [x,y,d]=record;if(![0,1].includes(d))return false;const a=[streetX(x),streetY(y)],b=[streetX(x+(d===0?1:0)),streetY(y+(d===1?1:0))];return connects(e,[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1])]);})));
+        const incompleteYard=section==='metro'&&group==='yards'&&extents.length>0;
+        if(road||incompleteYard||scanRecord(record,ids,streets,extents))out.push({section,group,index,digest:hash(record),...(incompleteYard?{reason:'native yard lattice requires original transit owner'}:{})});
       }
     }
   }
@@ -150,6 +156,10 @@ export function reviewExistingReblockDistrict({expectedParentPin,parentManifestB
   check(obj&&obj.bytes===Buffer.byteLength(previousBytes)&&obj.digest===sha(Buffer.from(previousBytes)),'parent district not signed by supplied pin');
   check(old.district===next.district&&old.city===next.city&&old.state===next.state&&same(old.format,next.format),'different district or coordinate scope');
   openDistrict(old);openDistrict(next);
+  check(same({...old,specs:null,legacy:null,places:null},{...next,specs:null,legacy:null,places:null}),
+    'unrelated top-level or route records changed; original network owner must create separate verified amendments');
+  check(next.specs.length>=old.specs.length&&old.specs.every((s,i)=>same(s,next.specs[i])),
+    'existing design catalogue indices changed');
   check(Array.isArray(plans),'explicit block proposals required');
   const expected=new Map();for(const p of plans){
     check(p&&typeof p.placeId==='string'&&Number.isInteger(p.blockIndex)&&p.blockIndex>=0&&
