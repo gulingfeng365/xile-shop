@@ -1,6 +1,7 @@
 // Private source-only R1249 regional dynamic input. No route, DDL, mutation,
 // lease issuance or historic coverage claim. All coordinates remain inside
 // the original server composition. A positive veto is NOT a collision receipt.
+import {originalParkedStatements,originalParkedCandidates,verifyOriginalParked} from './regional-registered-parked-observation-r1255.mjs';
 export const regionalActualTrafficAuthority=Symbol('original private traffic adapter');
 const N=(x,min=0)=>Number.isSafeInteger(x)&&x>=min;
 const H=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x);
@@ -90,7 +91,7 @@ function registeredRow(r,s,t,parkingRuntime,signedMap){
  return {row:r,pose:m.pose,bounds:envelope(m.pose,m.pose,Math.ceil(Math.hypot(dim[0],dim[1])))};
 }
 export function createActualTrafficObservation({readOriginalScope,readSignedOriginalMap,parkingRuntime,verifyFamilyCabin=null,wall=Date.now},authority){
- if(authority!==regionalActualTrafficAuthority||typeof readOriginalScope!=='function'||typeof readSignedOriginalMap!=='function'||!['parkingMotionKey','registeredParkingMotion','verifiedParkingResume','nativePositionGeometry'].every(k=>typeof parkingRuntime?.[k]==='function'))throw Error('original private owner required');
+ if(authority!==regionalActualTrafficAuthority||typeof readOriginalScope!=='function'||typeof readSignedOriginalMap!=='function'||!['parkingMotionKey','registeredParkingMotion','verifiedParkingResume','nativePositionGeometry','legalRegisteredPark'].every(k=>typeof parkingRuntime?.[k]==='function'))throw Error('original private owner required');
  const tokens=new WeakMap;
  async function capture(env,{observerUid,rect},a){
   if(a!==authority||!K(observerUid)||!rectOK(rect)||!env?.XILE_DB?.batch)return null;
@@ -101,28 +102,39 @@ export function createActualTrafficObservation({readOriginalScope,readSignedOrig
    const [x0,y0,x1,y1]=rect,from=t-age,near=[x0-1024,x1+1024,y0-1024,y1+1024,from,t];
    const sample=async()=>{const q=await db.batch([db.prepare(trafficReadSQL.world),db.prepare(trafficReadSQL.ordinary).bind(...near),
     db.prepare(trafficReadSQL.registered).bind(...near),db.prepare(trafficReadSQL.family).bind(s0.epochId,s0.epochAt,x0,x1,y0,y1),
-    db.prepare(trafficReadSQL.lease).bind(s0.epochId,s0.epochAt,x1,x0,y1,y0)]);
-    if(q.length!==5||q.some(x=>!Array.isArray(x.results))||q[0].results.length!==1||q[4].results.length!==1)return null;
+    db.prepare(trafficReadSQL.lease).bind(s0.epochId,s0.epochAt,x1,x0,y1,y0),...originalParkedStatements(db,s0,rect)]);
+    if(q.length!==7||q.some(x=>x.success!==true||!Array.isArray(x.results))||q[0].results.length!==1||q[4].results.length!==1)return null;
     return q.map(x=>x.results);};
    const f=await sample();
    if(!f||!same(f[0][0],s0,['epochId','epochAt','worldVersion','worldMs'])||!bounded(f[1])||!bounded(f[2])||!bounded(f[3]))return null;
    // Only the original private signed map owner may supply map geometry for
    // actual registered heads; no browser-supplied geometry or legacy fallback.
-   const map=f[2].length&&f[2].length<=112?await readSignedOriginalMap(env,s0,f[2].map(r=>({x:r.x,y:r.y}))):null;
-   const mapOK=map?.pin===s0.geometryPin&&H(map.releaseDigest)&&map.world?.at&&typeof map.check==='function'&&await map.check();
+   const parked=originalParkedCandidates(f[5],f[6],s0);
+   const registeredFocus=f[2].map(r=>({x:r.x,y:r.y})),parkedFocus=parked.rows.map(r=>({x:r.pose.x,y:r.pose.y}));
+   const allFocus=[...registeredFocus,...parkedFocus];
+   const readFocus=points=>points.length&&points.length<=112?readSignedOriginalMap(env,s0,points):null;
+   const together=allFocus.length<=112;
+   const map=await readFocus(together?allFocus:registeredFocus);
+   const parkedMap=together?map:await readFocus(parkedFocus);
+   const verifyMap=async q=>q?.pin===s0.geometryPin&&H(q.releaseDigest)&&q.world?.at&&typeof q.check==='function'&&await q.check();
+   const mapOK=await verifyMap(map),parkedMapOK=parkedMap===map?mapOK:await verifyMap(parkedMap);
+   // Separate focus reads must be on one original signed release.
+   const parkedSameRelease=parkedMapOK&&(!mapOK||map.releaseDigest===parkedMap.releaseDigest);
    const registered=mapOK?f[2].map(r=>registeredRow(r,s0,t,parkingRuntime,map.world)).filter(Boolean):[];
+   const parkedVerified=parkedSameRelease?parked.rows.map(r=>verifyOriginalParked(r,s0,parkingRuntime,parkedMap.world)).filter(Boolean):[];
    const familyRows=f[3].map(r=>familyRow(r,s0,t)).filter(Boolean),verifiedFamily=[];
    if(typeof verifyFamilyCabin==='function')for(const q of familyRows){
     const v=await verifyFamilyCabin(env,q,s0);
     if(v?.verified===true&&v.vehicleKey===q.row.vehicle_id&&v.sequence===q.row.seq&&eqPose(v.pose,q.pose))verifiedFamily.push(q);
    }
    const after=await sample(),end=await readOriginalScope(env,observerUid);
-   if(env.XILE_DB!==db||!same(s0,end,privateScopeKeys)||!eq(f,after)||wall()<t||wall()-t>=age||mapOK&&!await map.check())return null;
+   if(env.XILE_DB!==db||!same(s0,end,privateScopeKeys)||!eq(f,after)||wall()<t||wall()-t>=age||mapOK&&!await map.check()||parkedSameRelease&&parkedMap!==map&&!await parkedMap.check()||wall()-t>=age)return null;
    // Return only opaque token + counts. Even an empty source is incomplete.
-   const token=Object.freeze({});tokens.set(token,{db,observerUid,s0,rect,t,f,registered,verifiedFamily,familyRows,map:mapOK?map:null,sourceDigest:await sha(f)});
+   const token=Object.freeze({});tokens.set(token,{db,observerUid,s0,rect,t,f,registered,verifiedFamily,familyRows,parkedVerified,map:mapOK?map:null,parkedMap:parkedSameRelease?parkedMap:null,sourceDigest:await sha(f)});
    return Object.freeze({token,ordinaryStreetHints:f[1].length,registeredVerifiedCurrent:registered.length,
     familyPersistedCandidates:familyRows.length,familyOwnerVerifiedCurrent:verifiedFamily.length,activeRegionLeaseObserved:f[4][0].active,
-    coverage:Object.freeze({'formal-motion':'unknown','ordinary-street':'hints-only','private-commercial-moving':'positive-current-subset','public-transit':'unknown','registered-parked':'unknown','closures-signals':'unknown'}),
+    registeredParkedVerifiedCurrent:parkedVerified.length,parkedReadStatus:parked.saturated?'capped-unknown':!parked.rows.length?'no-confirmable-rows-unknown':parkedSameRelease?'positive-current-subset':'signed-map-unavailable',
+    coverage:Object.freeze({'formal-motion':'unknown','ordinary-street':'hints-only','private-commercial-moving':'positive-current-subset','public-transit':'unknown','registered-parked':parkedVerified.length?'positive-current-subset':'unknown','closures-signals':'unknown'}),
     complete:false,committable:false,rightsAuthority:false,writes:0});
   }catch{return null;}
  }
@@ -137,12 +149,15 @@ export function createActualTrafficObservation({readOriginalScope,readSignedOrig
   try{
    const p=await db.batch([db.prepare(trafficReadSQL.world),db.prepare(trafficReadSQL.ordinary).bind(...near),
     db.prepare(trafficReadSQL.registered).bind(...near),db.prepare(trafficReadSQL.family).bind(q.s0.epochId,q.s0.epochAt,x0,x1,y0,y1),
-    db.prepare(trafficReadSQL.lease).bind(q.s0.epochId,q.s0.epochAt,x1,x0,y1,y0)]);
-   if(!eq(q.f,p.map(x=>x.results))||wall()-q.t>=age||!same(q.s0,await readOriginalScope(env,observerUid),privateScopeKeys)||q.map&&!await q.map.check()||wall()-q.t>=age)return null;
+    db.prepare(trafficReadSQL.lease).bind(q.s0.epochId,q.s0.epochAt,x1,x0,y1,y0),...originalParkedStatements(db,q.s0,rect)]);
+   if(p.length!==7||p.some(x=>x.success!==true)||!eq(q.f,p.map(x=>x.results))||wall()-q.t>=age||!same(q.s0,await readOriginalScope(env,observerUid),privateScopeKeys)||q.map&&!await q.map.check()||q.parkedMap&&q.parkedMap!==q.map&&!await q.parkedMap.check()||wall()-q.t>=age)return null;
    const otherOrdinary=q.f[1].some(r=>r.actor!==observerUid&&hit(rect,envelope(r,r,1024)));
    const otherRegistered=q.registered.some(r=>r.row.actor!==observerUid&&hit(rect,r.bounds));
    const otherFamily=q.familyRows.some(r=>r.row.driver!==observerUid&&hit(rect,r.bounds));
-   return Object.freeze({positiveOccupancyVeto:otherOrdinary||otherRegistered||otherFamily,activeRegionLeaseObserved:q.f[4][0].active>0,
+   // A parked original title remains physical even when its owner is the
+   // observer; a driving recovery must not silently ignore that conflict.
+   const observedParked=q.parkedVerified.some(r=>hit(rect,r.bounds));
+   return Object.freeze({positiveOccupancyVeto:otherOrdinary||otherRegistered||otherFamily||observedParked,activeRegionLeaseObserved:q.f[4][0].active>0,
     noPositiveVetoDoesNotMeanClear:true,complete:false,committable:false,writes:0});
   }catch{return null;}
  }
