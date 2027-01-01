@@ -262,7 +262,7 @@ function memberSQL(flags) {
 // without a walk is not motion. A person can take many steps. Count the
 // person only once per observation window, even after a later hold.
 const onCommute = `EXISTS(SELECT 1 FROM world63_npc_bakery_commute_intents i
- JOIN world63_npc_bakery_commute_trips t USING(trip_id)
+ JOIN world63_npc_bakery_commute_trips t ON i.trip_id=t.trip_id
  JOIN world63_npc_wage_reservations w ON w.reservation_id=t.reservation_id
  WHERE i.request_id=r.request_id AND i.kind='walk' AND i.expected_seq=r.expected_seq
  AND (i.world_ms,i.real_ms,i.world_version,i.x0,i.y0,i.x,i.y,i.source_receipt)=
@@ -373,17 +373,22 @@ async function eventBatch(db,flags,bind) {
         return false;
       }
     };
-    const baseFlags={...flags,housing:false,shift:false,commute:false};
-    if(flags.members){
-      flags.members=await usable(memberSQL(baseFlags));
-      if(flags.members)for(const part of ['housing','shift']){
-        if(flags[part])flags[part]=await usable(memberSQL({...baseFlags,[part]:true}));
-      }
-    }
-    if(flags.motion){
-      flags.motion=await usable(motionSQL(baseFlags));
-      if(flags.motion && flags.commute)flags.commute=await usable(motionSQL(flags));
-    }
+    // Start with neither extension, even if both tables exist. Probe the two
+    // ledgers independently. Only the final batch may supply report values.
+    const baseFlags={...flags,housing:false,shift:false,commute:false,transport:false};
+    const inspect=async (ledger,sql,extensions)=>{
+      if(!flags[ledger])return {};
+      if(!await usable(sql(baseFlags)))return {[ledger]:false};
+      const enabled=extensions.filter(key=>flags[key]);
+      const checks=await Promise.all(enabled.map(async key=>
+        [key,await usable(sql({...baseFlags,[key]:true}))]));
+      return Object.fromEntries(checks);
+    };
+    const [members,motion]=await Promise.all([
+      inspect('members',memberSQL,['housing','shift']),
+      inspect('motion',motionSQL,['commute','transport'])
+    ]);
+    Object.assign(flags,members,motion);
     return run();
   }
 }
