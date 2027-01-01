@@ -799,7 +799,9 @@ export function createSocietyAutomaticRefreshTick({readInputs,sync,clearSyncAfte
  return ()=>{
   const {data,busy,overviewAuthRejected,overviewRecovery,...options}=readInputs();
   if(busy||overviewAuthRejected||overviewRecovery&&options.hidden)return; // preserve a pending read recovery until foreground
-  const action=automaticSocietyRefresh(data,options);
+  // An unconfirmed active shift cannot send a pulse until its original
+  // overview is verified again. Preserve the existing cadence and auth stop.
+  const action=overviewRecovery&&data?.me?.work?'read':automaticSocietyRefresh(data,options);
   if(options.syncAfterError)clearSyncAfterError();
   if(action==='pulse')return sync({type:'pulse'});
   if(action==='read')return sync()
@@ -851,6 +853,56 @@ function mountOriginalDealerReadiness({data,city,card,el,button,visitDelivery,re
  return Object.freeze({view,canPay(price){return dealerTransactionReadiness(data,city,price).ready}});
 }
 
+// #1333. This tab stores the original operation and request ID, never a credential or a result.
+function createFormalManufacturingRecovery({storage,digest,uuid}){
+ const validScope=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
+ const validID=s=>typeof s==='string'&&/^[a-zA-Z0-9:_-]{1,160}$/.test(s);
+ const validRequest=s=>typeof s==='string'&&/^[-a-zA-Z0-9]{8,64}$/.test(s);
+ const validIndex=v=>Number.isSafeInteger(v)&&v>=0;
+ const ops=new Set(['manufacturing-batch','manufacturing-inspect','manufacturing-release','manufacturing-freight-cancel','manufacturing-freight-offer','manufacturing-ship']);
+ function command(raw){
+  if(!raw||!ops.has(raw.op)||raw.type!==(raw.op==='manufacturing-ship'?'deliver':'duty'))return null;
+  const exact=raw.op==='manufacturing-batch'?{type:raw.type,op:raw.op}:raw.op==='manufacturing-ship'?{type:raw.type,firm:raw.firm,op:raw.op,lotId:raw.lotId}:raw.op==='manufacturing-freight-offer'?{type:raw.type,op:raw.op,lotId:raw.lotId,buyerFirm:raw.buyerFirm}:{type:raw.type,op:raw.op,lotId:raw.lotId};
+  if('lotId'in exact&&!validID(exact.lotId)&&!validIndex(exact.lotId)||'firm'in exact&&!validIndex(exact.firm)||'buyerFirm'in exact&&!validIndex(exact.buyerFirm))return null;
+  return JSON.stringify(raw)===JSON.stringify(exact)?exact:null;
+ }
+ const validContext=c=>validScope(c?.scope)&&typeof c.cid==='string'&&c.cid.length>0&&validIndex(c.generation)&&c.generation>0&&validIndex(c.firm)&&validIndex(c.role);
+ const key=c=>'xile:formal-mfg-recovery:v2:'+c.scope+':'+c.firm+':'+c.role;
+ const hash=(c,id,cmd)=>digest(JSON.stringify([c.scope,c.cid,c.generation,c.firm,c.role,id,cmd]));
+ let busy=false,armed=null,epoch=0;
+ function read(c){
+  if(!validContext(c))return {state:'unverified'};
+  try{const raw=storage().getItem(key(c));if(raw===null)return {state:'empty'};
+   const r=JSON.parse(raw);if(!validScope(r?.identity)||!validRequest(r?.request)||!command(r?.command))return {state:'invalid'};
+   return {state:'pending',record:r,raw};
+  }catch{return {state:'unavailable'}}
+ }
+ const same=(a,b)=>a?.raw&&a.raw===b?.raw;
+ function drop(c,r){try{if(same(r,read(c))){storage().removeItem(key(c));return read(c).state==='empty'}}catch{}return false}
+ const revoke=()=>{epoch++;armed=null};
+ async function begin(c,raw,current){
+  if(busy||!current()||!command(raw)||read(c).state!=='empty')return null;
+  busy=true;try{const request=uuid(),identity=await hash(c,request,raw);if(!validScope(identity)||!current()||read(c).state!=='empty')return null;
+   if(!validRequest(request))return null;
+   const record={identity,request,command:command(raw)},bytes=JSON.stringify(record);
+   storage().setItem(key(c),bytes);const row=read(c);if(row.raw!==bytes)return null;
+   if(!current()){drop(c,row);return null}
+   armed=null;return {c,row,request,command:record.command,fresh:true}
+  }catch{return null}finally{busy=false}
+ }
+ async function arm(c,current){
+  armed=null;if(busy||!current())return false;const row=read(c);if(row.state!=='pending')return false;
+  busy=true;try{if(await hash(c,row.record.request,row.record.command)!==row.record.identity||!current()||!same(row,read(c)))return false;
+   armed={row,c};return true
+  }catch{return false}finally{busy=false}
+ }
+ function ready(c,row=read(c)){return !!armed&&validContext(c)&&armed.c.scope===c.scope&&armed.c.cid===c.cid&&armed.c.generation===c.generation&&armed.c.firm===c.firm&&armed.c.role===c.role&&armed.c.snapshot===c.snapshot&&armed.c.scene===c.scene&&armed.c.traffic===c.traffic&&same(armed.row,row)}
+ function retry(c,current){const row=read(c);if(busy||!current()||!ready(c,row))return null;armed=null;return {c,row,request:row.record.request,command:row.record.command,fresh:false}}
+ function resolve(t,outcome){if(!t||!['confirmed','rejected'].includes(outcome))return false;armed=null;return drop(t.c,t.row)}
+ return {command,read,begin,arm,ready,retry,resolve,revoke,busy:()=>busy,
+  epoch:()=>epoch,verifiedCommand:c=>{const row=read(c);return ready(c,row)?row.record.command:null},
+  matches:t=>same(t.row,read(t.c)),unsent:t=>t?.fresh&&drop(t.c,t.row)};
+}
 function responseFormat(response){
  const mime=response?.headers?.get?.('content-type')?.split(';')[0].trim().toLowerCase()??'';
  return mime==='application/json'||mime.endsWith('+json')?'JSON':mime==='text/html'?'HTML':
@@ -2400,6 +2452,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   window.addEventListener('xile-npc-communication-scope',clearAppointmentProgress);
  }
  function resetPersonalView(){
+  manufacturingRecovery.revoke();
   if(world63OwnerPlay)clearAppointmentProgress();
   openingShopOffer=null;
   if(world63OwnerPlay){drafting=null;draftingScope=null}
@@ -2606,7 +2659,88 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  return {timing,remainingText,terms,pulseDelay};
 })(readPublicClock,shiftMs);
  const careerTiming=elapsed=>careerShiftDisplay.timing(data,elapsed,{official:world63OwnerPlay||world63ReadOnly,accepted:enterpriseClockAccepted});
+ let manufacturingInFlight=false;
+ function recoverManufacturingOverview(){
+  overviewRecovery=true;
+  rejectQueuedOverviewRoles(null,true);
+  manufacturingRecovery.revoke();
+  if(!overviewAuthRejected)syncAfterError=true;
+ }
+ const manufacturingRecovery=createFormalManufacturingRecovery({
+  storage:()=>sessionStorage,uuid:()=>crypto.randomUUID(),
+  digest:async raw=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))),
+   b=>b.toString(16).padStart(2,'0')).join('')
+ });
+ const manufacturingRefusals=new Set([
+  '需现有正式操作岗位、实际到岗及保留量余量','需独立正式质检岗位、实际到岗及足够托管工资',
+  '需实际到岗的质检员或厂长及已检批次','需实际到岗、已检保留量及现有跨城供货合同原权限',
+  '实际来源、产量或保留库存发生变化，未完成本次交易',
+  '只有实际到岗且通过独立质检的批次可交货'
+ ]);
+ dialog.addEventListener('close',manufacturingRecovery.revoke);
+ const manufacturingContext=()=>({...volunteerScope(),firm:data?.me?.firm,role:data?.me?.role,snapshot:data});
+ const manufacturingRole=c=>volunteerCurrent(c)&&tab===3&&data?.me?.firm===c.firm&&data.me.role===c.role&&
+  data.firms?.[c.firm]?.sector===7&&!world63ReadOnly&&data.preview===false;
+ const manufacturingView=(c,root)=>manufacturingRole(c)&&c.snapshot===data&&root.isConnected&&body.contains(root)&&
+  !sceneWakePending&&!sceneAsleep&&!visualReturnPending&&mapScopeReadState==='confirmed';
+ const manufacturingCurrent=(c,root)=>manufacturingView(c,root)&&!busy&&!pending&&!commandQueue.length&&
+  !overviewAuthRejected&&!overviewRecovery&&!data.paused&&!syncAfterError&&!strideNeedsRead&&sceneClock.ready();
+ function manufacturingButton(root,label,c,eligible,act){
+  const control=button(root,label,async()=>{
+   if(!ready())return;
+   control.disabled=true;
+   try{await act()}finally{if(control.isConnected)update()}
+  },true);
+  const ready=()=>control.isConnected&&manufacturingCurrent(c,root)&&!manufacturingRecovery.busy()&&eligible();
+  const update=()=>{control.disabled=!ready()};
+  receiptReads.push(update);update();
+  return control;
+ }
+ async function manufacturingSubmit(c,root,command){
+  c.anchor=root;
+  const current=()=>manufacturingCurrent(c,root);
+  const ticket=command?await manufacturingRecovery.begin(c,command,current):manufacturingRecovery.retry(c,current);
+  if(!ticket){
+   if(manufacturingView(c,root))notice.textContent='未提交。请先核对当前角色与本页的制造记录。';
+   return;
+  }
+  if(!current()){manufacturingRecovery.unsent(ticket);return}
+  await sync(ticket.command,undefined,ticket);
+  if(manufacturingView(c,root)){const y=body.scrollTop;render();body.scrollTop=y}
+ }
+ function manufacturingControls(root){
+  const c=manufacturingContext(),state=manufacturingRecovery.read(c).state;
+  if(state==='empty')return;
+  if(state!=='pending'){el(root,'p','无法读取本页的制造记录，已暂停提交批次操作。');return}
+  el(root,'p','上次制造操作未确认。请先核对批次、库存和交货记录。');
+  manufacturingButton(root,'核对最新记录',c,()=>true,async()=>{
+   manufacturingRecovery.revoke();
+   const epoch=manufacturingRecovery.epoch();
+   const result=await sync(),next=manufacturingContext();
+   const verified=()=>epoch===manufacturingRecovery.epoch()&&!!result?.me&&!busy&&!pending&&commandQueue.length===0&&manufacturingRole(c)&&
+    data===result&&data===next.snapshot&&lastVerifiedOverview?.snapshot===result&&
+    lastVerifiedOverview.scope===c.scope&&cityShopRoleCurrent(next)&&!sceneAsleep&&!sceneWakePending;
+   if(!await manufacturingRecovery.arm(next,verified)){
+    if(manufacturingRole(c))notice.textContent='未能核对原记录。未重发制造操作。';
+    return;
+   }
+   if(verified()){const y=body.scrollTop;render();body.scrollTop=y}
+  });
+  const command=manufacturingRecovery.verifiedCommand(c);
+  if(!command)return;
+  const opName={'manufacturing-batch':'加工批次','manufacturing-inspect':'质检','manufacturing-release':'转入普通库存',
+   'manufacturing-freight-cancel':'撤销跨城指定','manufacturing-freight-offer':'指定跨城合同','manufacturing-ship':'交货'};
+  const buyer=command.firm??command.buyerFirm;
+  el(root,'p',opName[command.op]+(command.lotId!=null?' · '+command.lotId:'')+
+   (buyer!=null?' · '+(data.firms[buyer]?.name??'单位 '+buyer):'')+'。若上次未成交，重试将提交这笔操作。');
+  manufacturingButton(root,'用原编号重试',c,()=>manufacturingRecovery.ready(c),()=>manufacturingSubmit(c,root,null));
+ }
  const action=(root,label,type,args={},disabled=false)=>{
+  if(world63OwnerPlay&&type&&(type==='duty'||type==='deliver')&&typeof args?.op==='string'&&args.op.startsWith('manufacturing-')){
+   const c=manufacturingContext(),cmd=manufacturingRecovery.command({type,...args});
+   return manufacturingButton(root,label,c,()=>!disabled&&!!cmd&&!!data.me.work&&manufacturingRecovery.read(c).state==='empty',
+    ()=>manufacturingSubmit(c,root,cmd));
+  }
   if(world63OwnerPlay&&tab===6&&type==='tutor'){
    const snapshot=data,ticket=volunteerScope(),selectedCity=city;
    const project=snapshot?.projects?.find(p=>p.id===args.project&&p.city===selectedCity&&p.kind==='library');
@@ -4194,6 +4328,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      },careerPayPhase!=='ready'||!careerPayViewCurrent(ticket)||!valid());
      return control;
     };
+    if(formalCareerPay&&employer.sector===7)manufacturingControls(box);
     if(!work){
      if(formalCareerPay){el(box,'small',originalCareerStartAvailability(data).note);careerExitAction(box,'接班','start')}
      else action(box,'接班','start');
@@ -4359,7 +4494,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(roster)roster.hidden=!visible;
  }
  let verifiedCaseSnapshot=null;
- async function sync(command,flight){
+ async function sync(command,flight,manufacturing){
+  if(manufacturing&&(!manufacturingCurrent(manufacturing.c,manufacturing.c.anchor)||
+    command!==manufacturing.command||!manufacturingRecovery.matches(manufacturing)))return;
   if(world63ReadOnly&&command)return societyCommandFailure(command,'全国地图目前只读，未提交操作。',true);
   const releaseReason=world63OwnerPlay&&registeredVehicleReleaseReason(data,command,localReleaseBlocked);
   if(releaseReason){notice.textContent=releaseReason;return societyCommandFailure(command,releaseReason,true)}
@@ -4371,7 +4508,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(busy&&command&&command.type!=='pulse'&&command.type!=='stride'){
    // Preserve the original queued command itself, but do not let an old
    // overview's queued click cross a later authenticated role boundary.
-   const overviewRole=world63OwnerPlay&&activeOverviewRead?{overviewRole:mapScopeReadState==='confirmed'?societyOverviewRoleKey(visualReturnScope,data):null}:{};
+   const overviewRole=world63OwnerPlay&&(activeOverviewRead||manufacturingInFlight)?{overviewRole:mapScopeReadState==='confirmed'?societyOverviewRoleKey(visualReturnScope,data):null}:{};
    return new Promise(resolve=>{commandQueue.push({command,resolve,...overviewRole})});
   }
   if(busy)return;
@@ -4409,7 +4546,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    for(const update of receiptReads)update();
    const payload=command&&JSON.stringify(command),heartbeat=['pulse','stride'].includes(command?.type);
    // An ambiguous financial response must survive unrelated heartbeats.
-   const requestBody=()=>JSON.stringify({...command,request:command.type==='stride'?command.request??crypto.randomUUID():flight?.id??highwayBeginRequestId(command)??crypto.randomUUID()});
+   const requestBody=()=>JSON.stringify({...command,request:command.type==='stride'?command.request??crypto.randomUUID():manufacturing?.request??flight?.id??highwayBeginRequestId(command)??crypto.randomUUID()});
    const newShift=command?.type==='start'&&!pending&&!flight&&world63OwnerPlay&&!world63ReadOnly;
    if(command&&!heartbeat&&payload!==pending?.key)pending={key:payload,body:requestBody()};
    const readCity=city,readCrew=overviewCrew();
@@ -4417,6 +4554,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const requestAt=performance.now(),requestEpoch=trafficFocusEpoch,requestScope=document.hidden?null:visualReturnScope;
    const readStillCurrent=()=>!overviewRead||activeOverviewRead===overviewRead&&readContextCurrent();
    const requireCurrentRead=()=>{if(!readStillCurrent())throw Object.assign(new Error('较早共享状态读取已失效。'),{name:'SocietyOverviewSuperseded'})};
+   if(manufacturing)manufacturingInFlight=true;
    if(command)volunteerPending.sent(command);
    const response=overviewRead?overviewRead.wait(()=>fetch(url,{headers:{'X-Xile-Map-Mode':'national-63'},signal:overviewRead.signal})):
     fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{headers:{'X-Xile-Map-Mode':'national-63'}});
@@ -4444,6 +4582,24 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(overviewRead&&res.status===401)issuedReadIdentity=captureReadIdentity();
    const result=overviewRead?await overviewRead.wait(()=>readSocietyResponse(res,false)):await readSocietyResponse(res,Boolean(command));
    requireCurrentRead();responseDecoded=true;
+   if(manufacturing){
+    const c=manufacturing.c;
+    const current=manufacturingView(c,c.anchor);
+    const original=!res.redirected&&responseFormat(res)==='JSON';
+    const sameRole=result.me?.cid===c.cid&&roleGeneration(result)===c.generation&&
+     result.me?.firm===c.firm&&result.me?.role===c.role&&(!result.visualReturnScope||result.visualReturnScope===c.scope);
+    const confirmed=original&&res.status===200&&sameRole&&!result.error&&result.preview===false&&typeof result.replay==='boolean';
+    if(current&&confirmed)
+     manufacturingRecovery.resolve(manufacturing,'confirmed');
+    else if(current&&original&&res.status===409&&Object.keys(result).length===1&&manufacturingRefusals.has(result.error))
+     manufacturingRecovery.resolve(manufacturing,'rejected');
+    if(!current||res.ok&&!confirmed){
+     recoverManufacturingOverview();return;
+    }
+    if(!res.ok){
+     recoverManufacturingOverview();
+    }
+   }
    if(qa5Overview){qa5Overview.decoded=true;qa5Overview.stage='decoded';qa5OverviewFields(qa5Overview,result);qa5OverviewEmit(document,qa5Overview)}
    if(overviewRead){overviewRead.finish();if(activeOverviewRead===overviewRead)activeOverviewRead=null;}
    if(!command){
@@ -4586,6 +4742,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(clinic)clinic.accepted=command?effortClockAccepted:lastVerifiedOverview?.snapshot===result;
   return result
   }catch(e){
+   if(manufacturing){
+    recoverManufacturingOverview();
+    if(!manufacturingView(manufacturing.c,manufacturing.c.anchor))return;
+   }
    if(overviewRead&&!responseDecoded&&(e?.name==='SocietyOverviewSuperseded'||!readContextCurrent())){
     overviewStale=true;if(world63OwnerPlay)overviewRecovery=true;
     if(!document.hidden&&!sceneAsleep&&!overviewAuthRejected)syncAfterError=true;
@@ -4636,6 +4796,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     qa5Overview.scopeRead=['initial','confirmed','transient','rejected','unavailable'].includes(mapScopeReadState)?mapScopeReadState:'unknown';
     qa5OverviewEmit(document,qa5Overview,true);
    }
+   if(manufacturing)manufacturingInFlight=false;
+   // A manufacturing write is recovered only via the tab record. Never offer
+   // its body to the ordinary single-slot queue or clear a different write.
+   if(manufacturing&&pending?.body===JSON.stringify({...command,request:manufacturing.request}))pending=null;
    busy=false;
    clinicFlight=null;clinic?.release?.(clinic.accepted===true);
    updateIndustryControls?.();
