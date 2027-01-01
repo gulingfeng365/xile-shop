@@ -103,7 +103,7 @@ export function materializeInstitutionalDistrict({pin,parentManifestBytes,previo
  const candidateBytes=encode(draft);
  const review=reviewExistingReblockDistrict({expectedParentPin:pin,parentManifestBytes,previousBytes,candidateBytes,plans:reblockPlans});
  ck(review.counts.changedBlocks===selected.length&&review.mayActivate===false&&review.authorizesWrite===false,'reblock review incomplete');
- return {candidateBytes,review,selected:selected.map(x=>({blockKey:x.plan.blockKey,targets:x.plan.targets,originalSignedDependencyLocators:x.plan.signedDependencies.localSignedRefs})),withheld,unresolved};
+ return {candidateBytes,review,selected:selected.map(x=>({blockKey:x.plan.blockKey,targets:x.plan.targets,originalSignedDependencyLocators:x.plan.signedDependencies.localSignedRefs,jointSelectedDependencyLocators:x.plan.jointSelectedDependencyLocators??null})),withheld,unresolved};
 }
 // External bytes are independently pinned and formally unsigned. The output
 // folder must be new and outside the signed parent. We write only changed
@@ -118,6 +118,10 @@ export function materializeInstitutionalWorkingDraft({parentRoot,expectedParentP
  scope(lands,pin,'institution');scope(schools,pin,'school');
  const joint=jointReportBytes===null?null:pinnedJson(jointReportBytes,expectedJointReportSha,'joint resolution');
  ck(!joint||joint.scope==='joint-site-geometry-resolution-source-v1'&&same(joint.pin,pin)&&same(joint.originalProofDigests,{institution:expectedLandReportSha,school:expectedSchoolReportSha})&&joint.formalWriteAuthorized===false&&joint.mayActivate===false&&joint.actualLandRights===null&&joint.actualPlacement===null&&joint.actualRoadAccess===null&&joint.actualMigrationApproval===null,'wrong independently pinned joint proof');
+ if(joint?.nationalSecondaryExitCount!=null){
+  const adm=schools.administrativeEvidence;
+  ck(joint.nationalSecondaryExitCount===779&&schools.districts.every(d=>Number.isSafeInteger(d.secondaryExitCount)&&d.secondaryExitCount>=0)&&schools.districts.reduce((n,d)=>n+d.secondaryExitCount,0)===779&&adm?.districtAdminDigestsVerified===296&&adm.sourceManifestDigest===manifest.sourceManifestDigest&&adm.sourceRevision===manifest.sourceRevision&&adm.sourceGeometryVersion===manifest.sourceGeometryVersion,'joint secondary/administrative coverage incomplete');
+ }
  const jointBy=new Map((joint?.districts??[]).map(d=>[d.district,d]));ck(!joint||jointBy.size===joint.districts.length,'duplicate joint district');
 
  const landBy=new Map(lands.districts.map(d=>[d.district,d])),schoolBy=new Map(schools.districts.map(d=>[d.district,d]));
@@ -147,8 +151,8 @@ export function materializeInstitutionalWorkingDraft({parentRoot,expectedParentP
  }
  ck(counts.districts===296&&(!joint||counts.jointResolvedNodes===joint.affected&&counts.withheldInstitutions===0&&[...jointBy.keys()].every(k=>landBy.has(k))),'incomplete source draft');
  const inventory={kind:'unsigned-institutional-working-draft-not-a-map',sourceOnly:true,signedMap:false,authorizesWrite:false,mayActivate:false,parentPin:pin,
-   landPreflightSha:expectedLandReportSha,schoolPreflightSha:expectedSchoolReportSha,jointPreflightSha:expectedJointReportSha,geometryRef,landRef,landBlobs,reblockImpactSource:'0b71c1ac7f6112a7ea78b70da236d0c3c51c6f4d',counts,rows,
-   unresolved:['cross-purpose alternate sites including airports, housing and industry; this only withheld conflicts against school candidates',
+   landPreflightSha:expectedLandReportSha,schoolPreflightSha:expectedSchoolReportSha,jointPreflightSha:expectedJointReportSha,schoolGeometryGitRef:schools.geometryGitRef??null,schoolAdministrativeEvidence:schools.administrativeEvidence??null,verifiedJointSecondaryExitCount:joint?.nationalSecondaryExitCount??null,geometryRef,landRef,landBlobs,reblockImpactSource:'0b71c1ac7f6112a7ea78b70da236d0c3c51c6f4d',counts,rows,
+   unresolved:[joint?'school candidate collisions resolved only for pinned geometry; airports, housing, industry and actual campus placement still outstanding':'cross-purpose alternate sites including airports, housing and industry; this only withheld conflicts against school candidates',
      'original complete route/road/station/land and actual legal rights; permanent addresses/parking and private save migration',
      'original regional allocation ledger re-review, full signed child and actual official acceptance']};
  writeFileSync(join(out,'draft-inventory.json'),encode(inventory),{flag:'wx',mode:0o600});
