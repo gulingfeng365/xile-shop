@@ -36,6 +36,7 @@ for(const [id,type,grade,floors,mainGross,envelope,outdoor] of [
   close(c.campus.mainFootprintM2,1034.3333333333333);close(c.campus.geometricEnvelopeM2,envelope);
   close(c.campus.proposedOutdoorM2,outdoor);close(c.support.metrics.grossM2,3286);
   assert.equal(c.support.designDiningSeats,284);
+  assert.equal(c.support.levels[0].designDiningAisleReachCount,71);
   assert.equal(c.support.levels[0].plan.fixtures.filter(f=>f.kind==='dining-chair').length,284);
   for(const f of c.support.levels){
    const metrics=measureFloor(c.support.spec,f.plan);
@@ -45,6 +46,7 @@ for(const [id,type,grade,floors,mainGross,envelope,outdoor] of [
    assert.ok(f.referenceProofs.every(r=>r.measuredM2>=r.referenceMinimumM2));
   }
   assert.equal(c.sports.academicSeatsAdded,0);
+  assert.equal(c.sports.designTrainingPlaces,40);assert.equal(c.sports.actualSportsAdmissions,null);
   assert.equal(c.sports.gyms.length,2);assert.ok(c.sports.gyms.every(r=>r.areaM2>=288));
   assert.equal(c.outdoor.field.surface.actualPublicAccess,null);
   assert.ok(c.outdoor.field.surface.playingSurface.areaM2>0);
