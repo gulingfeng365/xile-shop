@@ -13892,7 +13892,7 @@ if(rebuilt)rebuilt.bind({
  restoreUI:()=>{destinations();refresh();pad()}
 });
 destinations();resize();refresh();
-if(!rebuilt?.inside())tell('点地点步行，走近门口互动。');
+if(!rebuilt?.inside())tell('点图步行 靠近互动');
 queueMainFrame();
 
 
