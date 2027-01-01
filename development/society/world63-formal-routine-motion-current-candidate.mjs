@@ -158,10 +158,18 @@ const readProofSQL=`SELECT committed_motion.*,h.seq head_seq,g.approval_receipt 
   AND committed_motion.x=h.x AND committed_motion.y=h.y AND committed_motion.topology_hash=h.topology_hash
   AND committed_motion.real_ms=h.real_ms AND committed_motion.world_ms=h.world_ms AND committed_motion.world_version=h.world_version
  JOIN world63_formal_routine_step_intent_v1 k ON k.request_id=committed_motion.request_id
+ JOIN world63_formal_motion_receipts prior ON prior.request_id=k.prior_motion_receipt
+  AND prior.epoch_id=h.epoch_id AND prior.epoch_at=h.epoch_at
+  AND prior.subject_kind=h.subject_kind AND prior.subject_key=h.subject_key
+  AND prior.cid=h.cid AND prior.generation=h.generation AND prior.topology_hash=h.topology_hash
+  AND prior.expected_seq+1=committed_motion.expected_seq
+  AND prior.x=committed_motion.x0 AND prior.y=committed_motion.y0
+  AND prior.world_ms<=committed_motion.world_ms AND prior.world_version<=committed_motion.world_version
  JOIN world63_formal_routine_motion_grant_v1 g ON g.grant_id=k.grant_id
  JOIN society_world w ON w.singleton=1
  WHERE h.epoch_id=? AND h.epoch_at=? AND h.subject_kind='generated-npc' AND h.subject_key=? AND h.cid=? AND h.generation=?
  AND h.topology_hash=? AND g.grant_id=? AND (g.epoch_id,g.epoch_at,g.ordinal,g.cid,g.generation,g.topology_hash)=(h.epoch_id,h.epoch_at,CAST(h.subject_key AS INTEGER),h.cid,h.generation,h.topology_hash)
+ AND committed_motion.request_id=committed_motion.payload_hash
  AND committed_motion.source_receipt='routine:'||committed_motion.request_id AND committed_motion.kind IN ('walk','hold')
  AND k.approval_receipt=g.approval_receipt AND k.motion_approval=g.approval_receipt
  AND (k.state_id,k.activity_receipt,k.issued_real_ms,k.expires_real_ms,k.start_world_ms,k.end_world_ms)=

@@ -134,7 +134,8 @@ export function createCurrentMotionGrantOwner({deploymentApproval,readVerifiedDa
     h.topologyHash!==s.topologyHash||h.seq!==r.head_seq||h.lastRequest!==r.request_id||!xy(h.position,[r.x,r.y]))return null;
    if(!await verified(env,s))return null;
    const latest=await readCurrentRoutineReceiptFence(db,{...proofScope,realMs:now()},currentRoutineReceiptReadAuthority);
-   if(!latest||!eq(latest,r,['grant_approval','grant_id','map_receipt','clearance_receipt','tick_hash','request_id','head_seq','payload_hash','cid','generation','x','y','real_ms','world_ms','world_version']))return null;
+   const checkedAt=now();
+   if(!latest||!N(checkedAt,r.real_ms)||checkedAt-r.real_ms>2000||checkedAt>=s.expiresRealMs||!eq(latest,r,['grant_approval','grant_id','map_receipt','clearance_receipt','tick_hash','request_id','head_seq','payload_hash','cid','generation','x','y','real_ms','world_ms','world_version']))return null;
    // A compact identity can have a motion receipt without a life-state overlay.
    // Movement does not attest health or grant collision / injury authority.
    const lifeState=a.current?.lifeState??null;
