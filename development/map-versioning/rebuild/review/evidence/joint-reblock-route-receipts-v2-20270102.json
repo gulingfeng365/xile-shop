@@ -1,0 +1,141 @@
+{
+  "scope": "actual public signed map route receipt static review only",
+  "source": "5837f52270a9b29ebb4b2989eead5346b1ceef8e",
+  "sourceSha256": "c5f611da5c9fc55defd14eb8a2aed07a70fa78eca71b1341108ef622bb6125ae",
+  "parentPin": {
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "jointRawSha256": "d0cc9ae0a0df2d2047de4eeb1f0208aeb7422ea2f74bb6b5b12e70db9aa04c1c",
+  "institutionRawSha256": "9ce4db5282026fce427c63f9ea045f9377c4b21479226d102d31b9ed8289bc97",
+  "execution": {
+    "node": "24.24.0",
+    "mode": "pure actual source geometry read, no game runtime",
+    "exit": 0,
+    "elapsedMs": 212860,
+    "changedDistricts": 287,
+    "allParentDistrictReferencesScanned": 296,
+    "fullReviewDigest": "5f992c161ca5c1fe177db41d8ae28fde552214ff1274098e8414f5ab95b4944b",
+    "completeRawRetained": false
+  },
+  "counts": {
+    "changedIds": 17625,
+    "crossReferences": 0,
+    "sourceContacts": 29,
+    "busBounds": 0,
+    "routeReceipts": 37696,
+    "narrowVerified": 31084,
+    "unverified": 6612,
+    "parkingGeometryRecords": 14290,
+    "prospectiveAmendments": 0
+  },
+  "types": {
+    "door-approach": {
+      "total": 3037,
+      "verified": 3037,
+      "unverified": 0
+    },
+    "block-ring-street": {
+      "total": 10678,
+      "verified": 9667,
+      "unverified": 1011
+    },
+    "regional-metro": {
+      "total": 940,
+      "verified": 940,
+      "unverified": 0
+    },
+    "city-metro-home": {
+      "total": 162,
+      "verified": 157,
+      "unverified": 5
+    },
+    "shopping-route": {
+      "total": 382,
+      "verified": 382,
+      "unverified": 0
+    },
+    "shopping-door": {
+      "total": 16840,
+      "verified": 16750,
+      "unverified": 90
+    },
+    "rail-line": {
+      "total": 68,
+      "verified": 0,
+      "unverified": 68
+    },
+    "rail-yard": {
+      "total": 5350,
+      "verified": 0,
+      "unverified": 5350
+    },
+    "footway-bridge": {
+      "total": 130,
+      "verified": 130,
+      "unverified": 0
+    },
+    "pedestrian-passage": {
+      "total": 23,
+      "verified": 0,
+      "unverified": 23
+    },
+    "shopping-walk": {
+      "total": 57,
+      "verified": 0,
+      "unverified": 57
+    },
+    "settlement-walk-pair": {
+      "total": 20,
+      "verified": 20,
+      "unverified": 0
+    },
+    "settlement-transfer": {
+      "total": 7,
+      "verified": 0,
+      "unverified": 7
+    },
+    "regional-walk": {
+      "total": 1,
+      "verified": 1,
+      "unverified": 0
+    },
+    "protected-terminal": {
+      "total": 1,
+      "verified": 0,
+      "unverified": 1
+    }
+  },
+  "railGallery": {
+    "passed": 287,
+    "blocked": 0,
+    "notRequired": 0
+  },
+  "sample": {
+    "districts": [
+      "YD-BC-01-D01",
+      "YD-BC-01-D02",
+      "YD-BC-02-D05"
+    ],
+    "routeReceipts": 520,
+    "narrowVerified": 432,
+    "unverified": 88,
+    "digest": "858761f53df8693b2545e6df42bd2dfdfbf4dba513964e4b8cf3187a1c5728e5",
+    "staticRegressionChecks": 5,
+    "exit": 0
+  },
+  "limits": [
+    "unverified built segments are not assumed removed",
+    "current retained/native route and bus operation unverified",
+    "all 29 original source contacts require owner review",
+    "rail gallery clearance does not certify yard/track operation",
+    "crossReferences zero is only known signed reference field scan",
+    "no school building materialized",
+    "private owner/position/parking rights unverified"
+  ],
+  "actualRouteOwnerProof": null,
+  "actualLiveService": null,
+  "formalWriteAuthorized": false,
+  "activationEligible": false,
+  "completeNationwideRouteProof": false
+}
