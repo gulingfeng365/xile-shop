@@ -1,7 +1,7 @@
 // Exact joint original D1 receipt / formal map head / single release gate transaction.
 // This module is a source candidate; no actual caller, credential, grant,
 // native mount, schema migration, public API or official execution.
-import {originalMapReleaseAtomicAuthority,openOriginalMapReleaseTransactionContext,closeOriginalMapReleaseTransactionContext} from './world63-original-map-release-atomic-contract.mjs';
+import {originalMapReleaseAtomicAuthority,originalMapReleaseQueueRevocationReady,openOriginalMapReleaseTransactionContext,closeOriginalMapReleaseTransactionContext} from './world63-original-map-release-atomic-contract.mjs';
 import {isOriginalAtomicMapOwner} from './world63-original-formal-map-authority-r1254.mjs';
 import {isOriginalAtomicGateOwner,finalVerifyOriginalAtomicGateConsumption} from './world63-original-official-release-coordinator.mjs';
 const canon=x=>x&&typeof x==='object'?(Array.isArray(x)?x.map(canon):Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])]))):x;
@@ -15,10 +15,10 @@ const worldExists="EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND vers
 // No synthetic receipt is inserted, no second financial ledger or settlement.
 export const originalAtomicMapBatchAssertSuffix=" THEN 1 ELSE json('invalid original map-release atomic assertion') END AS ok";
 export function createOriginalMapReleaseAtomicOwner({db,mapOwner,gateOwner},a){
- if(a!==originalMapReleaseAtomicAuthority||!db?.batch||!db?.prepare||!isOriginalAtomicMapOwner(mapOwner)||!isOriginalAtomicGateOwner(gateOwner))return null;
+ if(!originalMapReleaseQueueRevocationReady()||a!==originalMapReleaseAtomicAuthority||!db?.batch||!db?.prepare||!isOriginalAtomicMapOwner(mapOwner)||!isOriginalAtomicGateOwner(gateOwner))return null;
  const originalDb=db;
  async function commit({env,request,mapOwnerCapsule,gateCapsule},auth){
-  if(auth!==a||env?.XILE_DB!==originalDb||!request||!mapOwnerCapsule||!gateCapsule)return null;
+  if(!originalMapReleaseQueueRevocationReady()||auth!==a||env?.XILE_DB!==originalDb||!request||!mapOwnerCapsule||!gateCapsule)return null;
   const transaction=openOriginalMapReleaseTransactionContext({db:originalDb,request,mapOwner,gateOwner,mapOwnerCapsule,gateCapsule},a);
   if(!transaction)return null;
   let consumedGate,consumedMap;
@@ -51,13 +51,19 @@ export function createOriginalMapReleaseAtomicOwner({db,mapOwner,gateOwner},a){
    if(!eq(old,next)||next.now!==h.worldMs)return null; // No clock, finances, entity or collateral change.
    const insert=r.sql.replace(marker,' AND '+g.gateSQL+marker);
    const insertBinds=[...r.bind.slice(0,-2),...g.gateBinds,...r.bind.slice(-2)];
+   const gateExpiresRealMs=g.gateBinds.at(-1);
+   if(!N(gateExpiresRealMs)||Date.now()>=gateExpiresRealMs)return null;
    const exactPost=[receiptExists,worldExists,g.finalExistsSQL].join(' AND ');
+   // Both native approvals remain current through the final in-transaction
+   // server-time assertion. Subsequent readback deliberately does not apply
+   // expiry to a prior committed receipt.
+   const exactCommitPost=exactPost+" AND CAST(unixepoch('subsec')*1000 AS INTEGER)<? AND CAST(unixepoch('subsec')*1000 AS INTEGER)<?";
    const postBinds=[s.stationUid,p.requestId,r.bind[2],version,h.worldMs,version,w.bind[1],...g.finalExistsBinds];
    // Atomic order: original guarded zero-delta receipt -> original new head ->
    // gate finalization to idle -> assertion. On any error, D1 rolls back all statements.
    // Final assertion proves gate update did not silently affect 0 rows.
-   const statements=[originalDb.prepare(insert).bind(...insertBinds),originalDb.prepare(w.sql).bind(...w.bind),originalDb.prepare(g.endSQL).bind(...g.endBinds),originalDb.prepare('SELECT CASE WHEN '+exactPost+originalAtomicMapBatchAssertSuffix).bind(...postBinds)];
-   if(env.XILE_DB!==originalDb||Date.now()>=s.expiresRealMs)return null;
+   const statements=[originalDb.prepare(insert).bind(...insertBinds),originalDb.prepare(w.sql).bind(...w.bind),originalDb.prepare(g.endSQL).bind(...g.endBinds),originalDb.prepare('SELECT CASE WHEN '+exactCommitPost+originalAtomicMapBatchAssertSuffix).bind(...postBinds,s.expiresRealMs,gateExpiresRealMs)];
+   if(!originalMapReleaseQueueRevocationReady()||env.XILE_DB!==originalDb||Date.now()>=s.expiresRealMs||Date.now()>=gateExpiresRealMs)return null;
    let ambiguous=false,reported=false;
    try{const got=await originalDb.batch(statements);reported=Array.isArray(got)&&got.length===4&&got.slice(0,3).every(x=>x.success===true&&x.meta?.changes===1)&&got[3].success===true&&got[3].results?.[0]?.ok===1}
    catch{ambiguous=true}
