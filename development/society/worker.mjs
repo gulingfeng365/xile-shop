@@ -15,7 +15,7 @@ import {homeMarketView} from './home-market.mjs';
 import {keepOfficialPayEvidence} from './world63-official-pay-evidence.mjs';
 import {continuationBlocked,continuationBlockedMessage,world63LifePolicy} from './world63-life-policy.mjs';
 import {beginWorld63LifeCommit,finishWorld63LifeCommit} from './world63-life-growth-admission.mjs';
-import {existingWorld63,validWorld63} from './world63-boundary.mjs';
+import {existingWorld63,validWorld63,xlGearEntry,xlGearSession,xlGearTake} from './world63-boundary.mjs';
 import {readOfficialInventory} from '../../site/xile-owned-inventory.mjs';
 import {admittedWorldClock,trafficClockProjection} from './world-clock-contract.mjs';
 import {rotateIsolatedRelayIfNeeded} from '../freedom/shark/event-archive.mjs';
@@ -56,8 +56,7 @@ export async function sample(env){
 }
 // Request-local elapsed time only. The Worker clock advances across I/O.
 // Aggregate retries without publishing any command, actor or state data.
-function xlGearTiming(){
- let start=performance.now();
+function xlGearTiming(start=performance.now()){
  const totals=new Map();
  return {
   mark(stage){
@@ -65,14 +64,14 @@ function xlGearTiming(){
    totals.set(stage,(totals.get(stage)??0)+Math.max(0,end-start));
    start=end;
   },
-  get active(){return totals.has('state')},
+  get active(){return totals.has('state')||totals.has('reuse')},
   header(){
    return Array.from(totals,([stage,ms])=>'gear-'+stage+';dur='+Math.round(ms)).join(', ');
   }
  };
 }
 
-export async function processWorld(env,user=null,command=null,focus,policeFeed=false,gearTimer=null){
+export async function processWorld(env,user=null,command=null,focus,policeFeed=false,gearTimer=null,initialRow=null){
  const lifeRule=env[existingWorld63]===true?world63LifePolicy:null;
  const cultureEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_CULTURE==='isolated';
  const homeMarketEnabled=env[existingWorld63]===true||env.SOCIETY==='sandbox'&&env.SOCIETY_HOME_MARKET==='isolated'&&!env[existingWorld63];
@@ -85,7 +84,8 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
  const manufacturingPresence=matchingManufacturingEntry(env[formalManufacturingPresenceEntry],user,command,env[existingWorld63]===true)??await captureManufacturingPresence(query,user,command,env[existingWorld63]===true);
  for(let attempt=0;attempt<5;attempt++){
   let row;
-  try{row=await readState(db)}catch(cause){throw new Error('state',{cause})}
+  // A conflicting attempt can mutate its row. Always retry from storage.
+  try{row=attempt===0&&initialRow?initialRow:await readState(db)}catch(cause){throw new Error('state',{cause})}
   // For an already authenticated armory command, the idempotency lookup
   // and the clock are independent. Read after this attempt's world state,
   // never reuse either across a CAS retry. Position checks still run later.
@@ -93,7 +93,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   const directGear=env[existingWorld63]===true&&user&&command?.type==='armory'&&
    ['issue','equip','stow','unequip','reload','fire'].includes(command.op)&&
    typeof command.request==='string'&&admitted;
-  if(directGear)gearTimer?.mark('state');
+  if(directGear)gearTimer?.mark(row===initialRow?'reuse':'state');
   // The farm projection needs only the immutable initialization receipt
   // and this attempt's admitted player. Settle it before advancing the
   // world. A missing scope stays missing, and retries re-read everything.
@@ -204,7 +204,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
     if(newMetro){metroBinding=railwayRoleBinding(metroActor,scope);if(!metroBinding)
      throw new RuleError('当前角色身份或正式世界尚未核实，请重新同步后检票。')}
    }
-   if(receipt){if(row.version<receipt.version)continue;replay=true}
+   if(receipt){if(row.version<receipt.version){gearTimer?.mark('retry');continue}replay=true}
    else{
     if(env.SOCIETY==='sandbox'&&env.SOCIETY_WORLD_EVENTS==='isolated'&&env.SOCIETY_WORLD_EVENT_ARCHIVE==='auto-isolated'){
      const rotation=await rotateIsolatedRelayIfNeeded(env,s.worldEventRelay);
@@ -486,9 +486,12 @@ export default {
    if(!['GET','POST'].includes(req.method))return reply({},405);
    const cookie=env.SOCIETY==='sandbox'?'trial_id':'__Host-xile_session';
    const token=req.headers.get('cookie')?.split(/; */).find(c=>c.startsWith(cookie+'='))?.slice(cookie.length+1);
-   const session=token&&await env.XILE_DB.prepare('SELECT user_id FROM sessions WHERE token_hash=? AND expires_at>?')
+   const entry=env[existingWorld63]===true?env[xlGearEntry]:null;
+   const timer=entry?xlGearTiming(entry.start):null;
+   timer?.mark('admission');
+   const session=token&&await env.XILE_DB.prepare(entry?xlGearSession:'SELECT user_id FROM sessions WHERE token_hash=? AND expires_at>?')
     .bind(await hash(token),new Date().toISOString()).first();
-   if(!session)return reply({error:'请登录官网账号'},401);
+   if(!session||entry&&entry.user!==session.user_id)return reply({error:'请登录官网账号'},401);
    if(backpack){
     try {
      const inventory=await readOfficialInventory(env.XILE_DB,session.user_id);
@@ -548,8 +551,10 @@ export default {
     return reply(await processWorld(env,session.user_id,null,undefined,true));
    const focus=url.searchParams.get('crew')?.split(',').slice(0,2).map(Number);
    const gearTimer=env[existingWorld63]===true&&req.method==='POST'&&a?.type==='armory'&&
-    ['issue','equip','stow','unequip','reload','fire'].includes(a.op)&&typeof a.request==='string'?xlGearTiming():null;
-   const response=reply(await processWorld(env,session.user_id,a,focus,false,gearTimer));
+    ['issue','equip','stow','unequip','reload','fire'].includes(a.op)&&typeof a.request==='string'?(timer??xlGearTiming()):null;
+   timer?.mark('session');
+   const initialRow=gearTimer?xlGearTake(entry,session,a):null;
+   const response=reply(await processWorld(env,session.user_id,a,focus,false,gearTimer,initialRow));
    if(gearTimer?.active){
     gearTimer.mark('result');
     response.headers.append('Server-Timing',gearTimer.header());

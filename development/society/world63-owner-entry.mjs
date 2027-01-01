@@ -19,7 +19,7 @@ import {readWorld63EquipmentScope} from './world63-visual-return.mjs';
 import {readWorld63OwnerCollection} from './world63-owner-cosmetic.mjs';
 import {ownerAk47Display} from './world63-owner-ak47-display.mjs';
 import {readOfficialInventory} from '../../site/xile-owned-inventory.mjs';
-import {existingWorld63,validWorld63} from './world63-boundary.mjs';
+import {existingWorld63,validWorld63,xlGearEntry,xlGearHandoff} from './world63-boundary.mjs';
 import {world63Nutrition} from './world63-nutrition.mjs';
 
 const api='/api/world/world63/society', presence=api+'/presence',backpack=api+'/official-backpack',homeBuild='/api/world/world63/home-build';
@@ -28,16 +28,17 @@ const reply=(error,status,extra)=>Response.json({error},{status,headers:{...head
 const missing=()=>reply('未开放。',404);
 const unavailable=()=>reply('正式共享世界暂不可用。',503);
 
-async function requireInitialized(env,user){
+async function requireInitialized(env,user,entry){
  const authority=await readAuthority(env,user);
  if(!authority.ok){
   if(authority.code==='world-not-initialized')return reply('全国世界尚未建立，未写入数据。',409);
   return unavailable()
  }
  if(authority.clock.paused)return reply('世界时钟已暂停。',409);
- const {state,version}=await readState(env.XILE_DB);
+ const row=await readState(env.XILE_DB),{state,version}=row;
  if(version!==authority.world.version||state?.now!==authority.world.processedMs||!validWorld63(state))return unavailable();
  if(!Object.hasOwn(state.people??{},user))return reply('新角色尚未建立，未写入数据。',409);
+ if(entry)entry.row=row;
 }
 
 async function requirePresenceInitialized(env,user){
@@ -156,11 +157,13 @@ export function world63OwnerEntry(files){
     if(typeof user!=='string')return user;
     const manufacturingCommand=isApi?await request.clone().json().catch(()=>null):null;
     const manufacturingPresence=await captureManufacturingPresence((sql,...args)=>env.XILE_DB.prepare(sql).bind(...args),user,manufacturingCommand,true);
-    const unavailableWrite=isPresence?await requirePresenceInitialized(env,user):await requireInitialized(env,user);
+    const gearEntry=xlGearHandoff(user,manufacturingCommand);
+    const unavailableWrite=isPresence?await requirePresenceInitialized(env,user):await requireInitialized(env,user,gearEntry);
     if(unavailableWrite)return unavailableWrite;
     // Transform path only, retain original Origin, Cookie, body and method.
     url.pathname=isPresence?'/api/world/society/presence':'/api/world/society';
     return worker.fetch(new Request(url,request),{
+     [xlGearEntry]:gearEntry,
      SOCIETY:'enabled',XILE_DB:env.XILE_DB,WORLD_CLOCK:env.WORLD_CLOCK,
      WORLD63_DUAL_PHASE:env.WORLD63_DUAL_PHASE,
      WORLD63_HIGHWAY_TOLL:env.WORLD63_HIGHWAY_TOLL,
