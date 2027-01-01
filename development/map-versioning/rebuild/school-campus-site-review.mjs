@@ -10,7 +10,7 @@ import {clip} from '../../../site/city2d-rebuild-physics.js';
 import {readArtifact} from './artifact.mjs';
 import {surface} from './land.mjs';
 import {nationalIndex} from './build.mjs';
-import {schoolCandidatesInView} from './school-campus-native-candidate.mjs';
+import {schoolCampusCandidate,schoolCandidatesInView} from './school-campus-native-candidate.mjs';
 
 export const expectedSchoolSourcePin=Object.freeze({world:'YD',major:1,minor:0,frame:'XL-KM-SE-1',unitsPerMetre:24,
  revision:'xl-map-02-05f56dbbb7a3b6f9ac5af2f9',manifestDigest:'306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27'});
@@ -83,6 +83,13 @@ export function inspectSchoolCampusGeometry(view,candidate,districtSurface){
  if(!retained||retained.district!==candidate.source.district||
   retained.rect.some((n,i)=>n!==candidate.source.footprint[i])||
   retained.point.some((n,i)=>n!==candidate.source.point[i]))throw Error('actual school source binding changed');
+ // Binding the old door is insufficient: regenerate the complete canonical
+ // geometry from the actual frozen signed lot, not caller-provided shapes,
+ // routes or capacities. Keep the canonical result for the rest of review.
+ const canonical=schoolCampusCandidate(retained);
+ if(!canonical||JSON.stringify(canonical)!==JSON.stringify(candidate))
+  throw Error('exact native school candidate differs from signed lot');
+ candidate=canonical;
  const blocks=view.around(candidate.campus.worldEnvelopeProposal);
  const solids=[],roads=[],pedestrian=[],approaches=[],bays=[],station=[];
  for(const b of blocks){
