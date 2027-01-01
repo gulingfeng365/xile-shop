@@ -1,0 +1,17 @@
+✔ C38 covers all cities and districts, exact archived households replace the earlier settlement estimate (1102.901978ms)
+ℹ {"historicalHouseholds":13227834,"sourcePeople":25000000,"earlierEstimate":9985763,"change":3242071,"officialWrites":0,"cities":63,"districts":296,"fixtureStock":504,"fixtureEligibleListings":1857}
+✔ native paid sales, rent and consumption change the anonymous outlook only through committed supply (1458.79473ms)
+ℹ {"stock":[8,2,0],"price":[18,24],"occupied":[2,3],"minimumRent":[54,56],"fixturePurchases":156,"fixtureRent":54,"transferred":210,"actualEligibleHouseholds":null}
+✔ the original production shift opens a local bakery with a second price and shared city demand (1292.98235ms)
+ℹ {"city":0,"open":2,"prices":[21,33],"stock":8,"after":7,"paid":33}
+✔ unavailable shops, depleted bargains and branch counts never increase the city stock (218.465595ms)
+✔ revocations, partial scope, stale versions and replaced district counts fail closed (311.653071ms)
+✔ optional composition keeps the current housing response usable and discards a stale quote or revocation (400.009446ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4804.78941

@@ -1,0 +1,21 @@
+✔ caller milestones require actual monotonic timestamps, and never project actor or coordinates (31.726031ms)
+✔ private field assignment validates identity number, city, exact point and all applicable timestamps (2.378234ms)
+✔ explicit private dispatch and stage actions use only call number, never infer arrival or auto-navigate (564.04192ms)
+✔ scope replacement and paused state reject detached old field buttons and navigation (6.011658ms)
+✔ optional navigation does not change older consumers; no assignment hides private field controls (3.334331ms)
+✔ map accepts only real scoped game call types and checked server receipts (0.542423ms)
+✔ true scoped 1.5x Worker and map phone UI: read does not submit, explicit call creates one private receipt (412.698254ms)
+✔ old feed, dispatch, unresolved return and recent receipt remain separate (0.907034ms)
+✔ malformed optional records never produce a proof or hide valid older actions (1.227399ms)
+✔ all 63 desk names and five original police titles match the map and employer (10.510284ms)
+✔ opening, refresh, pausing and actor replacement never submit, navigate or retain a stale receipt (4.926661ms)
+✔ only the phone and its two cache references change in the pinned client graph (299.079934ms)
+ℹ {"worker":"94878553f52a1ad497dd031e79dd048c08bf492dd8f50f69615fb76905a1bd01","pocket":"744de7514b4f927cbc903002ed255fb8a615b8b70ec8e41393663bd7d00b9ac3","city":"fd367aabb98f28757817081d0414a80718eb6d6e4cb7275e1ef5e2c436e2bd9f","page":"698b345a7c7b4d61b321f678198f0f2fc46511f16774b9a97efd40e7de1b9c04","unchanged":197}
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1700.537398

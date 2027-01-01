@@ -1,0 +1,13 @@
+secure actual parking {"directHeartbeatRejected":true,"rawFootRejected":true,"actualReceipt":true,"immediateResume":{"x":7895417,"y":8349728,"angle":0},"parked":{"x":7895425,"y":8349728,"angle":0},"door":[7895425,8349693],"reboard":{"x":7895425,"y":8349728,"angle":0},"originalIdentity":true,"unchangedBalance":true,"privateProof":true,"footSeq":1}
+✔ real signed source Worker: direct heartbeat cannot authorize pickup; real formal foot receipt, one-use permit, immediate resume, actual park/foot/head and reboard (5017.616783ms)
+✔ recovered ordinary vehicle invalidates the old anchor and does not revive a malformed or wrong-identity receipt (90.594511ms)
+✔ authenticated formal Worker + SQLite: one local officer takes a call through actual presence checkpoints and completes it privately (4309.212454ms)
+✔ formal police call numbers cover surveyed urban infill, not unassigned countryside (2.656866ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9437.112535

@@ -1,0 +1,16 @@
+✔ the existing workplace map resolves all 63 actual police lobbies (121.77047ms)
+✔ resolved call to signed lobby return with persistence, one private receipt, CAS and no payment (7331.869864ms)
+ℹ {"privacyOnly":"0b7eea5025ae882b237ecd8d8c13711c5b90189068c0e5f852825e6ba712198f","retained":true}
+ℹ {"artifact":"94878553f52a1ad497dd031e79dd048c08bf492dd8f50f69615fb76905a1bd01","stage":"returned","streetSamples":35,"observedMetres":16.9,"zeroDelta":true,"persisted":true}
+✔ jumping, waiting, forged fields, vehicles, other floors and another shift never create a return (8637.701911ms)
+✔ the actual 390px player detour around the bus sign is valid but missing movement time is not (4.52412ms)
+✔ R594 rounded metal edge keeps a valid street return, never grants a door or crosses the obstacle (2.099307ms)
+✔ an old account can return after the caller makes another report, never backfill an old closure (3755.11389ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 20612.755848
