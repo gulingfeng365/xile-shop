@@ -102,15 +102,73 @@ test('same alias owner or vehicle transition invalidates cosmetic detail cadence
  const walked=a.project(viewer,rows,2).get('q');assert.equal(walked.vehicle,false);assert.equal(walked.x,foot.x);
 });
 
-test('synchronous original owner update invalidates shared sweep before next observer',()=>{
- const v=member('v',{x:2000,y:3000}),r=isolated(v,regionalView({bounds:testMap,visible,priority,publicStreet:undefined}));
- const all=[r.join(v)];
- for(let n=0;n<100;n++)all.push(r.join(member('s'+n,{x:2100+n,y:3010})));
- const first=all[0],next=all[1],target=all[2];
- const captured=first.wire.send;let changed=false;
- first.wire.send=data=>{captured(data);if(!changed){changed=true;assert.ok(r.region.confirm(target,{...target.actor,version:target.actor.version+1,x:target.actor.x+40}));}};
- // Make the first observer's delta nonempty and fresh; the mutation may
- // occur through the synchronous wire callback during the old batch.
- r.advance(800);assert.ok(r.region.confirm(next,{...next.actor,version:next.actor.version+1,x:next.actor.x+3}));
- r.region.broadcast();assert.ok(changed);assert.equal(next.views.get(target.actor.alias)?.x,target.actor.x);
+// PublicFloor must be active here, not Plaza's live detail reads.
+// All actors are within its common 200 m audience; the target alone owns
+// its old 10 m density cell and crosses into another while sending.
+function denseSweep(){
+ const v=member('dense-v',{x:2000,y:3000});
+ const opts=regionalView({bounds:testMap,publicStreet:{admit:p=>p.allowed===true,contacts:()=>[]},maxDetail:0});
+ const prepare=opts.project.prepare;
+ let prepares=0;
+ opts.project.prepare=members=>{
+  const batch=prepare(members);prepares++;
+  assert.equal(batch.public,true,'must exercise shared public density');
+  return batch;
+ };
+ const r=isolated(v,opts),first=r.join(v),next=r.join(member('dense-next',{x:2010,y:3000}));
+ const target=r.join(member('dense-target',{x:2390,y:3000}));
+ for(let n=0;n<190;n++)r.join(member('dense-'+n,{x:2020,y:3010}));
+ return {r,first,next,target,prepares:()=>prepares};
+}
+function onFirstSend(first,update){
+ const captured=first.wire.send;
+ let changed=false;
+ first.wire.send=data=>{
+  captured(data);
+  if(!changed){changed=true;update()}
+ };
+ return ()=>changed;
+}
+function checkMoved(next){
+ assert.equal(countVisible(next.views),192);
+ assert.equal(next.views.has('rt-density.9.12'),false,'old cell must not retain the target');
+ assert.equal(next.views.get('rt-density.10.12')?.count,1,'new cell must count the target once');
+ assert.equal(next.views.get('rt-density.8.12')?.count,191);
+}
+test('synchronous owner update crossing a public density cell rebuilds shared geometry once',()=>{
+ const {r,first,next,target,prepares}=denseSweep();
+ let confirmed=false;
+ const changed=onFirstSend(first,()=>{
+  confirmed=r.region.confirm(target,{...target.actor,version:target.actor.version+1,x:2410});
+ });
+ r.region.broadcast();
+ assert.ok(changed()&&confirmed);
+ checkMoved(next);
+ assert.equal(prepares(),2,'only rebuild on actual projection mutation');
+});
+test('same-size replacement during a public density sweep removes the old occupant and counts only the successor',()=>{
+ const {r,first,next,target,prepares}=denseSweep();
+ const oldSize=r.region.members.size;
+ let successor;
+ const changed=onFirstSend(first,()=>{
+  successor=r.join({...target.actor,owner:2,life:2,handle:'dense-new-lease',x:2410});
+ });
+ r.region.broadcast();
+ assert.ok(changed()&&target.closed&&successor?.ready);
+ assert.equal(r.region.members.size,oldSize);
+ assert.equal(r.region.members.get(target.actor.alias),successor);
+ checkMoved(next);
+ assert.equal(prepares(),2);
+});
+test('direct owner pose hook invalidates public density without a grant replacement',()=>{
+ const {r,first,next,target,prepares}=denseSweep();
+ const changed=onFirstSend(first,()=>{
+  target.actor={...target.actor,x:2410,vx:1,vy:0};
+  target.invalidateProjection();
+ });
+ r.region.broadcast();
+ assert.ok(changed());
+ checkMoved(next);
+ assert.equal(next.views.get('rt-density.10.12').vx,1);
+ assert.equal(prepares(),2);
 });
