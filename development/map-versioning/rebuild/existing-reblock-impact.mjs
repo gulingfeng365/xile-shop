@@ -177,6 +177,7 @@ export function reviewExistingReblockDistrict({expectedParentPin,parentManifestB
       if(same(before,after)){check(!proposal,'proposal made no actual geometry change');bays+=a.lots.reduce((n,l)=>n+l.bays.length,0);continue;}
       check(proposal&&proposal.beforeBlockDigest===hash(before)&&proposal.afterBlockDigest===hash(after),'unbound changed block geometry '+p.id+' '+i);
       expected.delete(key);
+      changedIds.add(requireId(p.id)); // settlement-level route and shopping links also depend on a reflow
       check(!protectedBlock(a)&&!protectedBlock(b)&&same(a.stations??[],b.stations??[]),'terminal/station frontage needs original transit owner');
       auditBlock(b,emptyStats());
       const as=streetRing(a),bs=streetRing(b);
