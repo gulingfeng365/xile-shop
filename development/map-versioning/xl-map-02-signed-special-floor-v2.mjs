@@ -46,7 +46,7 @@ const metrics=m=>exact(m,publicMetricKeys)&&publicMetricKeys.every(k=>m[k]===nul
   num(m.grossM2)&&m.grossM2>0&&num(m.exteriorM2)&&num(m.voidM2)&&near(m.grossM2+m.voidM2,m.exteriorM2)&&
   ['usableM2','freeM2','walkableM2'].every(k=>m[k]===null||m[k]<=m.grossM2+1e-6)&&
   (m.walkableM2===null||m.walkableM2===0||m.freeM2!==null&&m.walkableM2<=m.freeM2+1e-6);
-const metricNear=(a,b)=>publicMetricKeys.every(k=>a[k]===null?b[k]===null:b[k]!==null&&near(a[k],b[k]));
+const metricNear=(a,b)=>publicMetricKeys.every(k=>a[k]===null?b[k]===null:b[k]!==null&&(a[k]===0)===(b[k]===0)&&near(a[k],b[k]));
 
 // Existing v1 signed polygon topology validator remains the ONLY arithmetic
 // area source. The following exact rational boundary relation adds only set
@@ -70,10 +70,12 @@ const decimalInWorld=d=>{
   const a=d.key<0n?-d.key:d.key,limit=1000000000n;
   return d.scale<0?a*10n**BigInt(-d.scale)<=limit:a<=limit*10n**BigInt(d.scale);
 };
-function decimalParts(g){
+function decimalParts(g,take){
   if(g.type==='Rectangle'){
     // Original JSON x,y,width,height are independently exact decimals.
     // Never derive the rectangle endpoint with floating x+w (0.1+0.2).
+    if(!Array.isArray(g.coordinates)||g.coordinates.length!==4||!g.coordinates.every(Number.isFinite))throw Error('invalid exact rectangle');
+    take(5);
     const [x,y,w,h]=g.coordinates.map(decimal);
     if(w.key<=0n||h.key<=0n)throw Error('degenerate exact clearance edge');
     const right=addDecimal(x,w),bottom=addDecimal(y,h);
@@ -81,13 +83,23 @@ function decimalParts(g){
     return [[[[x,y],[right,y],[right,bottom],[x,bottom],[x,y]]]];
   }
   const parts=g.type==='Polygon'?[g.coordinates]:g.coordinates;
-  return parts.map(p=>p.map(ring=>ring.map(p=>p.map(decimal))));
+  if(!Array.isArray(parts)||parts.length<1||parts.length>128)throw Error('bounded clearance geometry');
+  return parts.map(p=>{
+    if(!Array.isArray(p)||p.length<1||p.length>256)throw Error('bounded clearance geometry');
+    return p.map(ring=>{
+      if(!Array.isArray(ring)||ring.length<4||ring.length>1024)throw Error('bounded clearance geometry');
+      // Reject cumulative work before allocating converted vertices, also
+      // for inspectSpecialFloorArithmetic without a signed byte envelope.
+      take(ring.length);
+      return ring.map(pt=>{if(!point(pt))throw Error('invalid exact geometry point');return pt.map(decimal)});
+    });
+  });
 }
 function exactShapes(a,b){
-  const raw=b===undefined?[decimalParts(a)]:[decimalParts(a),decimalParts(b)];
   let maxScale=0,vertices=0;
+  const take=n=>{vertices+=n;if(vertices>1024)throw Error('bounded clearance geometry')};
+  const raw=b===undefined?[decimalParts(a,take)]:[decimalParts(a,take),decimalParts(b,take)];
   for(const set of raw)for(const p of set)for(const ring of p)for(const pt of ring){
-    if(++vertices>1024)throw Error('bounded clearance geometry');
     for(const d of pt){if(!decimalInWorld(d))throw Error('unsupported world coordinate');maxScale=Math.max(maxScale,d.scale)}
   }
   const scaled=raw.map(p=>p.map(r=>r.map(ring=>ring.map(pt=>pt.map(d=>d.key*10n**BigInt(maxScale-d.scale))))));
