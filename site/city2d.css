@@ -1423,6 +1423,44 @@ body[data-world63-owner-play] .world:not(.eye-level):not(.onHighway):not(.flying
  }
 }
 
+/* Keep the four original header targets and their 44px hit areas. */
+@media(max-width:316px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) > header{gap:4px}
+ body[data-world63-owner-play] header .brand svg{display:none}
+}
+/* Leave a shared gutter between the sign and all current readings.
+   A long injury legend can borrow width from its bar, never its digits. */
+@media (pointer:coarse) and (orientation:portrait) and (max-width:430px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-map-scene=street]:not(:fullscreen,[data-stick-expanded],.eye-level,.riding,.onHighway,.flying):has(> #xlStreetSign:not([hidden])){
+  --sign-space:clamp(44px,calc(100% - 220px),130px)
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-map-scene=street]:not(:fullscreen,[data-stick-expanded],.eye-level,.riding,.onHighway,.flying):has(> #xlStreetSign:not([hidden])) > #xlStreetSign{
+  max-width:var(--sign-space)
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-map-scene=street]:not(:fullscreen,[data-stick-expanded],.eye-level,.riding,.onHighway,.flying):has(> #xlStreetSign:not([hidden])):not([data-view-tools-open]) > #world63Condition:not([hidden]){
+  max-width:calc(100% - 78px - var(--sign-space))
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-map-scene=street]:not(:fullscreen,[data-stick-expanded],.eye-level,.riding,.onHighway,.flying):has(> #xlStreetSign:not([hidden])) > #world63Condition label > meter{min-width:14px}
+}
+@media (pointer:coarse) and (orientation:portrait) and (max-width:317px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-map-scene=street]:not(:fullscreen,[data-stick-expanded],.eye-level,.riding,.onHighway,.flying):has(> #xlStreetSign:not([hidden])) > #xlStreetSign .xl-compass{display:none}
+}
+/* In the ordinary street overlay the route row starts 20px after stamina.
+   Keep the meter alongside the caption, without shifting a button mid-tap. */
+@media (pointer:coarse) and (orientation:portrait) and (max-width:680px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-map-scene=street]:not(:fullscreen,.eye-level,.riding,.onHighway,.flying,[data-view-tools-open],[data-stick-expanded]):has(> #xlMapChoices:not([hidden])):not(:has(#surrender:not([hidden]),> #bearing:not([hidden]),> #task:not([hidden]),> #walkingWith:not([hidden]),> #game[data-car=true],> #game[data-passenger])) > #breath:not([hidden]){
+  display:flex;align-items:center;gap:5px;padding-block:2px;line-height:13px;
+  width:max-content;white-space:nowrap;--street-stamina-size:48px
+ }
+ body[data-world63-owner-play] .world[data-map-scene=street]:has(> #xlMapChoices:not([hidden])) > #breath:not([hidden]) meter{
+  width:var(--street-stamina-size,100%);flex:none
+ }
+ /* Reserve the third row even as stamina recovers. */
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-map-scene=street]:not(:fullscreen,.eye-level,.riding,.onHighway,.flying,[data-stick-expanded]):not(:has(#surrender:not([hidden]),> #bearing:not([hidden]),> #task:not([hidden]),> #walkingWith:not([hidden]),> #game[data-car=true],> #game[data-passenger])):has(> #world63Condition:not([hidden]) > label:not([hidden]) ~ label:not([hidden]) ~ label:not([hidden])) > #xlMapChoices{
+  top:107px
+ }
+}
+
 /* Ordinary portrait touch HUD: keep the location/route, job, vitals and
    stamina in a compact non-overlapping stack. The old fixed offsets had
    conflicting specificity when a task and a route were both active. */
