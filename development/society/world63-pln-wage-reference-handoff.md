@@ -13,3 +13,8 @@
 新规则：main PROJECT_RULES blob eef15cc034af2339df57c130cf24271ff58a8d35 / integration blob 57c5f736ad5b0f5f72d0baa2e4d4d08719daf482，2027-01-02 04:18。禁止将旧薪资、旧五档或其他旧固定参数用于新增、升级、推荐、校准默认；正式旧支付及合同依法继续原账，不追溯改账。四层分别输出模型参考、已批准新报价、未更新旧合同、实际实付（后三项该模块始终未知）。同步校准工资、物价、生产率、租金、交通与消费预算，经原实际资金、雇主与合同批准，不按单一倍率动资产。
 
 本候选不改正式工资、价格、资产、旧存档、权限，不新增结算调用。正式校准须专项授权原账本负责人，真实资金和报价未核时不启用。
+
+## 私有查询双重绑定（独审修订）
+工厂同时要求既有服务器 `readCurrentSignedDistrictMapping(ownerContext, frozenQuery)` 和 `authorizeExistingOwner(ownerContext, frozenQuery, frozenMapping)` 两个合法原 owner 回调。缺任一个时工厂返回 null；每次查前冻结完整 cityId/districtId/sector/roleKey。映射提供者自身必须核验原私有授权与实际现代签图、唯一现役区到历史区的可信对应，返回 kind=`current-signed-district-reference-crosswalk`、verified/current=true、精确现役市区、明确历史市区、现役 mapRevision 和 mappingRevision。不得接受浏览器提供的版本、映射、授权或简单把旧ID当现役。结果逐字段复制冻结后比较；原授权回调最后同域复验全部 query、mapping、现役签图及当前授权，拒绝、缺项、抛错或修订变化即 null。只有该可信映射明确对应的历史区才允许读取匿名规划参考；假设现役区与历史区ID相同亦不例外。当前没有授权 provider/caller，保持未接线、不可上线。此改动不触及算术、角色、原正式数据或权限。
+
+本次 exact Node --check 已恢复使用，原始改动模块语法通过；不启动任何游戏环境。
