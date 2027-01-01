@@ -435,3 +435,7 @@ node --test --test-isolation=none test/{paid-rent,tenure,paid-report,housing-qua
 按 [复算环境](REPLAY.md) 启用 CITY_NATIONAL=1，在两份基线的仓库根运行 `node --test --test-concurrency=1 development/xl5/macro/test/*.test.mjs`。47 个文件，R849 144/144 用时 133.739 秒，R850 144/144 用时 133.211 秒。失败、取消、跳过、待办各 0。Chromium 1280、390、320 像素各发 9 次请求，各次额外写入和横向溢出均为 0。提交前对 R849 全量差异 222 项均为本目录普通新增文件，未删除、改名或修改其他路径。PR 仍为 Draft，未合并或上线。
 
 本轮独立隔离验收完成。正式世界的产品净税、真实工资义务和银行入账、签约租住、全部消费价格与官网负载均未据此验收。#1433 的 02fcec96 与 #1440 的 1cda3eee 仍有原组负责的资金和用工依赖。唯一下一步由原统计入口负责人按 [接线约定](INTEGRATION.md) 提供同代次可重读的授权月结，随后在联合临时副本核对来源、修订、撤回和关闭回退。在此之前保持 xl5_macro_enabled 关闭。
+
+## 追加离线复算材料
+
+按站长要求补传 [季度模拟数据库、地区快照、情景和测试记录](evidence/offline-replay/README.md)。仅归档，无新增验收或正式入口改动。
