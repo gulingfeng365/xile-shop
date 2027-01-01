@@ -2654,11 +2654,21 @@ body[data-world63-owner-play] main:has(> .world[data-map-scene=floor] #xlMapCont
   }
   & > #thumb #quick{order:-1;width:44px;height:44px;font-size:12px;line-height:14px}
   & > #wallet:not([hidden]){top:8px;bottom:auto}
+  /* Keep the forward aiming line clear of both cannon controls. */
+  &:has(> :is(#combatReload,#combatAutoTarget):not([hidden])){
+   & > #pin{max-width:136px}
+   & > #wallet:not([hidden]){
+    left:150px;right:auto;transform:none;max-width:calc(100% - 412px);box-sizing:border-box
+   }
+   & > #streetActions:not([hidden],[data-public-transit-boarding]){
+    top:40px;left:150px;right:auto;align-items:flex-start
+   }
+  }
   & > :is(#combatReload,#combatAutoTarget):not([hidden]){
-   bottom:56px!important;right:8px;width:92px;min-height:44px;
+   top:8px;bottom:auto!important;right:66px;width:92px;min-height:44px;
    box-sizing:border-box;padding:2px 4px;font-size:13px;line-height:16px;overflow-wrap:anywhere
   }
-  & > #combatReload:not([hidden]){right:106px}
+  & > #combatReload:not([hidden]){right:164px}
   & > #thumb :is(#run,#jump){width:44px;height:44px;line-height:15px;font-size:12px}
  }
  /* Only suppress redundant exits while the real footer exit is enabled. */
