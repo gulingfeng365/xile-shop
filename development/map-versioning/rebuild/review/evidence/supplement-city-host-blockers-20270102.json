@@ -1,0 +1,902 @@
+{
+  "sourceOnly": true,
+  "signedMap": false,
+  "mayActivate": false,
+  "authorizesWrite": false,
+  "actualMigrationApproval": null,
+  "actualStationOperatingService": null,
+  "sourceInventory": "834864ccffb141da3cb89f34d35af7344c136ee78ebfda15b6d802124377e94e",
+  "rows": [
+    {
+      "district": "YD-BC-01-D01",
+      "station": "xlu-yd-bc-01-main-0001-s6",
+      "host": "xlb-yd-bc-01-main-0001-lt",
+      "home": "xlb-yd-bc-01-main-0001-qt",
+      "reason": [
+        "exact-original-gate-frontage-unverified"
+      ],
+      "oldHostPoint": [
+        14093998.5,
+        5415368
+      ],
+      "newHostPoint": [
+        14093504,
+        5453528
+      ],
+      "oldHomePoint": [
+        14093669,
+        5415752
+      ],
+      "newHomePoint": [
+        14093669,
+        5415752
+      ],
+      "hostBlock": {
+        "key": "YD-BC-01/main/0001:780:16777,7519",
+        "parts": [
+          [
+            16776,
+            7571,
+            4,
+            3,
+            0
+          ]
+        ],
+        "originalBlock": [
+          16777,
+          7519,
+          3,
+          2,
+          0
+        ],
+        "split": 1
+      },
+      "homeBlock": null,
+      "oldWalkM": 64.14583333333333,
+      "gates": [
+        {
+          "line": "xlu-yd-bc-01-main-0001-l2",
+          "gate": "xlu-yd-bc-01-main-0001-l2-s4",
+          "oldValid": true,
+          "newValid": false,
+          "oldPlatform": [
+            14094024.5,
+            5415560
+          ],
+          "newPlatform": [
+            14093530,
+            5415560
+          ]
+        }
+      ]
+    },
+    {
+      "district": "YD-CG-01-D01",
+      "station": "xlu-yd-cg-01-main-0001-s14",
+      "host": "xlb-yd-cg-01-main-0001-495",
+      "home": "xlb-yd-cg-01-main-0001-4kv",
+      "reason": [
+        "exact-original-gate-frontage-unverified"
+      ],
+      "oldHostPoint": [
+        12057588,
+        2312523
+      ],
+      "newHostPoint": [
+        12082773,
+        2365448
+      ],
+      "oldHomePoint": [
+        12057972,
+        2312898
+      ],
+      "newHomePoint": [
+        12057972,
+        2312898
+      ],
+      "hostBlock": {
+        "key": "YD-CG-01/main/0001:5509:14352,3210",
+        "parts": [
+          [
+            14382,
+            3282,
+            4,
+            3,
+            0
+          ]
+        ],
+        "originalBlock": [
+          14352,
+          3210,
+          2,
+          3,
+          1
+        ],
+        "split": 1
+      },
+      "homeBlock": null,
+      "oldWalkM": 92.20833333333333,
+      "gates": [
+        {
+          "line": "xlu-yd-cg-01-main-0001-l2",
+          "gate": "xlu-yd-cg-01-main-0001-l2-s5",
+          "oldValid": true,
+          "newValid": false,
+          "oldPlatform": [
+            12056997,
+            2313800
+          ],
+          "newPlatform": [
+            12082799,
+            2313800
+          ]
+        }
+      ]
+    },
+    {
+      "district": "YD-FY-01-D01",
+      "station": "xlu-yd-fy-01-main-0001-s2",
+      "host": "xlb-yd-fy-01-main-0001-du",
+      "home": "xlb-yd-fy-01-main-0001-51",
+      "reason": [
+        "exact-original-gate-frontage-unverified",
+        "exact-original-gate-frontage-unverified"
+      ],
+      "oldHostPoint": [
+        10150198.5,
+        12777208
+      ],
+      "newHostPoint": [
+        10153064,
+        12734008
+      ],
+      "oldHomePoint": [
+        10149924,
+        12779032
+      ],
+      "newHomePoint": [
+        10149924,
+        12779032
+      ],
+      "hostBlock": {
+        "key": "YD-FY-01/main/0001:493:12082,17744",
+        "parts": [
+          [
+            12085,
+            17683,
+            4,
+            3,
+            0
+          ]
+        ],
+        "originalBlock": [
+          12082,
+          17744,
+          3,
+          2,
+          0
+        ],
+        "split": 1
+      },
+      "homeBlock": null,
+      "oldWalkM": 126.4375,
+      "gates": [
+        {
+          "line": "xlu-yd-fy-01-main-0001-l1",
+          "gate": "xlu-yd-fy-01-main-0001-l1-s5",
+          "oldValid": true,
+          "newValid": false,
+          "oldPlatform": [
+            10150224.5,
+            12774520
+          ],
+          "newPlatform": [
+            10153090,
+            12774520
+          ]
+        },
+        {
+          "line": "xlu-yd-fy-01-main-0001-l4",
+          "gate": "xlu-yd-fy-01-main-0001-l4-s4",
+          "oldValid": true,
+          "newValid": false,
+          "oldPlatform": [
+            10146780,
+            12776737
+          ],
+          "newPlatform": [
+            10146780,
+            12733153
+          ]
+        }
+      ]
+    },
+    {
+      "district": "YD-FY-01-D01",
+      "station": "xlu-yd-fy-01-main-0001-s9",
+      "host": "xlb-yd-fy-01-main-0001-3ps",
+      "home": "xlb-yd-fy-01-main-0001-2pc",
+      "reason": [
+        "exact-original-gate-frontage-unverified"
+      ],
+      "oldHostPoint": [
+        10190507,
+        12800632
+      ],
+      "newHostPoint": [
+        10221540,
+        12793432
+      ],
+      "oldHomePoint": [
+        10187654,
+        12800632
+      ],
+      "newHomePoint": [
+        10187654,
+        12800632
+      ],
+      "hostBlock": {
+        "key": "YD-FY-01/main/0001:4816:12130,17778",
+        "parts": [
+          [
+            12166,
+            17768,
+            4,
+            3,
+            0
+          ]
+        ],
+        "originalBlock": [
+          12130,
+          17778,
+          3,
+          2,
+          0
+        ],
+        "split": 1
+      },
+      "homeBlock": null,
+      "oldWalkM": 121.875,
+      "gates": [
+        {
+          "line": "xlu-yd-fy-01-main-0001-l5",
+          "gate": "xlu-yd-fy-01-main-0001-l5-s4",
+          "oldValid": true,
+          "newValid": false,
+          "oldPlatform": [
+            10189620,
+            12801223
+          ],
+          "newPlatform": [
+            10189620,
+            12794503
+          ]
+        }
+      ]
+    },
+    {
+      "district": "YD-FY-01-D01",
+      "station": "xlu-yd-fy-01-main-0001-s25",
+      "host": "xlb-yd-fy-01-main-0001-3o0",
+      "home": "xlb-yd-fy-01-main-0001-3hc",
+      "reason": [
+        "exact-original-gate-frontage-unverified"
+      ],
+      "oldHostPoint": [
+        10187987,
+        12820792
+      ],
+      "newHostPoint": [
+        10219020,
+        12827992
+      ],
+      "oldHomePoint": [
+        10187652.5,
+        12820408
+      ],
+      "newHomePoint": [
+        10187652.5,
+        12820408
+      ],
+      "hostBlock": {
+        "key": "YD-FY-01/main/0001:4752:12127,17806",
+        "parts": [
+          [
+            12163,
+            17816,
+            4,
+            3,
+            0
+          ]
+        ],
+        "originalBlock": [
+          12127,
+          17806,
+          3,
+          2,
+          0
+        ],
+        "split": 1
+      },
+      "homeBlock": null,
+      "oldWalkM": 62.979166666666664,
+      "gates": [
+        {
+          "line": "xlu-yd-fy-01-main-0001-l5",
+          "gate": "xlu-yd-fy-01-main-0001-l5-s5",
+          "oldValid": true,
+          "newValid": false,
+          "oldPlatform": [
+            10189620,
+            12821383
+          ],
+          "newPlatform": [
+            10189620,
+            12829063
+          ]
+        }
+      ]
+    },
+    {
+      "district": "YD-HT-01-D01",
+      "station": "xlu-yd-ht-01-main-0001-s10",
+      "host": "xlb-yd-ht-01-main-0001-3vg",
+      "home": "xlb-yd-ht-01-main-0001-4ig",
+      "reason": [
+        "exact-original-gate-frontage-unverified"
+      ],
+      "oldHostPoint": [
+        6743292,
+        1055403
+      ],
+      "newHostPoint": [
+        6716013,
+        1000712
+      ],
+      "oldHomePoint": [
+        6741228,
+        1055070.5
+      ],
+      "newHomePoint": [
+        6741228,
+        1055070.5
+      ],
+      "hostBlock": {
+        "key": "YD-HT-01/main/0001:5020:8027,1464",
+        "parts": [
+          [
+            7993,
+            1389,
+            4,
+            3,
+            0
+          ]
+        ],
+        "originalBlock": [
+          8027,
+          1464,
+          2,
+          3,
+          1
+        ],
+        "split": 1
+      },
+      "homeBlock": null,
+      "oldWalkM": 132.72916666666666,
+      "gates": [
+        {
+          "line": "xlu-yd-ht-01-main-0001-l1",
+          "gate": "xlu-yd-ht-01-main-0001-l1-s3",
+          "oldValid": true,
+          "newValid": false,
+          "oldPlatform": [
+            6743883,
+            1054520
+          ],
+          "newPlatform": [
+            6715987,
+            1054520
+          ]
+        }
+      ]
+    },
+    {
+      "district": "YD-XL-XLC-YX",
+      "station": "xlu-yd-xl-xlc-main-0001-s5",
+      "host": "xlb-yd-xl-xlc-main-0001-lo",
+      "home": "xlb-yd-xl-xlc-main-0001-lp",
+      "reason": [
+        "exact-original-gate-frontage-unverified",
+        "exact-original-gate-frontage-unverified"
+      ],
+      "oldHostPoint": [
+        7885692,
+        8321303
+      ],
+      "newHostPoint": [
+        7855589,
+        8210072
+      ],
+      "oldHomePoint": [
+        7886988,
+        8320672
+      ],
+      "newHomePoint": [
+        7854412,
+        8211848
+      ],
+      "hostBlock": {
+        "key": "YD-XL-XLC/main/0001:779:9387,11555",
+        "parts": [
+          [
+            9349,
+            11402,
+            4,
+            3,
+            0
+          ]
+        ],
+        "originalBlock": [
+          9387,
+          11555,
+          2,
+          3,
+          1
+        ],
+        "split": 1
+      },
+      "homeBlock": {
+        "key": "YD-XL-XLC/main/0001:779:9387,11555",
+        "parts": [
+          [
+            9349,
+            11402,
+            4,
+            3,
+            0
+          ]
+        ],
+        "originalBlock": [
+          9387,
+          11555,
+          2,
+          3,
+          1
+        ],
+        "split": 1
+      },
+      "oldWalkM": 125.95833333333333,
+      "gates": [
+        {
+          "line": "xlu-yd-xl-xlc-main-0001-l2",
+          "gate": "xlu-yd-xl-xlc-main-0001-l2-s7",
+          "oldValid": true,
+          "newValid": false,
+          "oldPlatform": [
+            7886163,
+            8324360
+          ],
+          "newPlatform": [
+            7855563,
+            8324360
+          ]
+        },
+        {
+          "line": "xlu-yd-xl-xlc-main-0001-l6",
+          "gate": "xlu-yd-xl-xlc-main-0001-l6-s7",
+          "oldValid": true,
+          "newValid": false,
+          "oldPlatform": [
+            7885500,
+            8321329
+          ],
+          "newPlatform": [
+            7885500,
+            8210927
+          ]
+        }
+      ]
+    },
+    {
+      "district": "YD-XL-XLC-YX",
+      "station": "xlu-yd-xl-xlc-main-0001-s8",
+      "host": "xlb-yd-xl-xlc-main-0001-w0",
+      "home": "xlb-yd-xl-xlc-main-0001-10n",
+      "reason": [
+        "exact-original-gate-frontage-unverified",
+        "exact-original-gate-frontage-unverified"
+      ],
+      "oldHostPoint": [
+        7886988,
+        8381623
+      ],
+      "newHostPoint": [
+        7867440,
+        8491768
+      ],
+      "oldHomePoint": [
+        7883628,
+        8381998.5
+      ],
+      "newHomePoint": [
+        7883628,
+        8381998.5
+      ],
+      "hostBlock": {
+        "key": "YD-XL-XLC/main/0001:1148:9387,11639",
+        "parts": [
+          [
+            9364,
+            11791,
+            3,
+            3,
+            0
+          ]
+        ],
+        "originalBlock": [
+          9387,
+          11639,
+          2,
+          3,
+          1
+        ],
+        "split": 1
+      },
+      "homeBlock": null,
+      "oldWalkM": 189.10416666666666,
+      "gates": [
+        {
+          "line": "xlu-yd-xl-xlc-main-0001-l3",
+          "gate": "xlu-yd-xl-xlc-main-0001-l3-s8",
+          "oldValid": true,
+          "newValid": false,
+          "oldPlatform": [
+            7886517,
+            8380360
+          ],
+          "newPlatform": [
+            7867466,
+            8380360
+          ]
+        },
+        {
+          "line": "xlu-yd-xl-xlc-main-0001-l6",
+          "gate": "xlu-yd-xl-xlc-main-0001-l6-s9",
+          "oldValid": true,
+          "newValid": false,
+          "oldPlatform": [
+            7885500,
+            8381597
+          ],
+          "newPlatform": [
+            7885500,
+            8490913
+          ]
+        }
+      ]
+    },
+    {
+      "district": "YD-XL-XLC-YX",
+      "station": "xlu-yd-xl-xlc-main-0001-s20",
+      "host": "xlb-yd-xl-xlc-main-0001-7u1",
+      "home": "xlb-yd-xl-xlc-main-0001-8td",
+      "reason": [
+        "exact-original-gate-frontage-unverified"
+      ],
+      "oldHostPoint": [
+        7886988,
+        8290683
+      ],
+      "newHostPoint": [
+        7877733,
+        8207528
+      ],
+      "oldHomePoint": [
+        7886988,
+        8288190.5
+      ],
+      "newHomePoint": [
+        7886988,
+        8288190.5
+      ],
+      "hostBlock": {
+        "key": "YD-XL-XLC/main/0001:10150:9387,11513",
+        "parts": [
+          [
+            9376,
+            11396,
+            4,
+            3,
+            0
+          ]
+        ],
+        "originalBlock": [
+          9387,
+          11513,
+          2,
+          3,
+          1
+        ],
+        "split": 1
+      },
+      "homeBlock": null,
+      "oldWalkM": 106.85416666666667,
+      "gates": [
+        {
+          "line": "xlu-yd-xl-xlc-main-0001-l6",
+          "gate": "xlu-yd-xl-xlc-main-0001-l6-s5",
+          "oldValid": true,
+          "newValid": false,
+          "oldPlatform": [
+            7885500,
+            8290657
+          ],
+          "newPlatform": [
+            7885500,
+            8206457
+          ]
+        }
+      ]
+    },
+    {
+      "district": "YD-XL-XLC-YX",
+      "station": "xlu-yd-xl-xlc-main-0001-s46",
+      "host": "xlb-yd-xl-xlc-main-0001-x3",
+      "home": "xlb-yd-xl-xlc-main-0001-ri",
+      "reason": [
+        "exact-original-gate-frontage-unverified"
+      ],
+      "oldHostPoint": [
+        7902108,
+        8381257
+      ],
+      "newHostPoint": [
+        7917091,
+        8492488
+      ],
+      "oldHomePoint": [
+        7902492,
+        8379808
+      ],
+      "newHomePoint": [
+        7902492,
+        8379808
+      ],
+      "hostBlock": {
+        "key": "YD-XL-XLC/main/0001:1188:9405,11639",
+        "parts": [
+          [
+            9423,
+            11792,
+            4,
+            3,
+            0
+          ]
+        ],
+        "originalBlock": [
+          9405,
+          11639,
+          2,
+          3,
+          1
+        ],
+        "split": 1
+      },
+      "homeBlock": null,
+      "oldWalkM": 76.375,
+      "gates": [
+        {
+          "line": "xlu-yd-xl-xlc-main-0001-l3",
+          "gate": "xlu-yd-xl-xlc-main-0001-l3-s9",
+          "oldValid": true,
+          "newValid": false,
+          "oldPlatform": [
+            7901637,
+            8380360
+          ],
+          "newPlatform": [
+            7917117,
+            8380360
+          ]
+        }
+      ]
+    },
+    {
+      "district": "YD-XL-XLC-YX",
+      "station": "xlu-yd-xl-xlc-main-0001-s58",
+      "host": "xlb-yd-xl-xlc-main-0001-84p",
+      "home": "xlb-yd-xl-xlc-main-0001-8t0",
+      "reason": [
+        "exact-original-gate-frontage-unverified"
+      ],
+      "oldHostPoint": [
+        7843308,
+        8381243
+      ],
+      "newHostPoint": [
+        7771053,
+        8427688
+      ],
+      "oldHomePoint": [
+        7841628,
+        8381275.5
+      ],
+      "newHomePoint": [
+        7841628,
+        8381275.5
+      ],
+      "hostBlock": {
+        "key": "YD-XL-XLC/main/0001:10533:9335,11639",
+        "parts": [
+          [
+            9249,
+            11702,
+            4,
+            3,
+            0
+          ]
+        ],
+        "originalBlock": [
+          9335,
+          11639,
+          2,
+          3,
+          1
+        ],
+        "split": 1
+      },
+      "homeBlock": null,
+      "oldWalkM": 134.9375,
+      "gates": [
+        {
+          "line": "xlu-yd-xl-xlc-main-0001-l3",
+          "gate": "xlu-yd-xl-xlc-main-0001-l3-s5",
+          "oldValid": true,
+          "newValid": false,
+          "oldPlatform": [
+            7842717,
+            8380360
+          ],
+          "newPlatform": [
+            7771079,
+            8380360
+          ]
+        }
+      ]
+    },
+    {
+      "district": "YD-XL2-01-D01",
+      "station": "xlu-yd-xl2-01-main-0001-s7",
+      "host": "xlb-yd-xl2-01-main-0001-1gz",
+      "home": "xlb-yd-xl2-01-main-0001-1ub",
+      "reason": [
+        "exact-original-gate-frontage-unverified"
+      ],
+      "oldHostPoint": [
+        5973852,
+        11529801
+      ],
+      "newHostPoint": [
+        5937732,
+        11514520
+      ],
+      "oldHomePoint": [
+        5973468,
+        11530180
+      ],
+      "newHomePoint": [
+        5973468,
+        11530180
+      ],
+      "hostBlock": {
+        "key": "YD-XL2-01/main/0001:1907:7111,16012",
+        "parts": [
+          [
+            7068,
+            15990,
+            3,
+            4,
+            1
+          ]
+        ],
+        "originalBlock": [
+          7111,
+          16012,
+          2,
+          3,
+          1
+        ],
+        "split": 1
+      },
+      "homeBlock": null,
+      "oldWalkM": 92.20833333333333,
+      "gates": [
+        {
+          "line": "xlu-yd-xl2-01-main-0001-l3",
+          "gate": "xlu-yd-xl2-01-main-0001-l3-s3",
+          "oldValid": true,
+          "newValid": false,
+          "oldPlatform": [
+            5977020,
+            11529827
+          ],
+          "newPlatform": [
+            5977020,
+            11514546
+          ]
+        }
+      ]
+    },
+    {
+      "district": "YD-YL-01-D01",
+      "station": "xlu-yd-yl-01-main-0001-s27",
+      "host": "xlb-yd-yl-01-main-0001-4hh",
+      "home": "xlb-yd-yl-01-main-0001-51s",
+      "reason": [
+        "exact-original-gate-frontage-unverified"
+      ],
+      "oldHostPoint": [
+        8649111,
+        4857368
+      ],
+      "newHostPoint": [
+        8641705,
+        4831112
+      ],
+      "oldHomePoint": [
+        8648776,
+        4855928
+      ],
+      "newHomePoint": [
+        8648776,
+        4855928
+      ],
+      "hostBlock": {
+        "key": "YD-YL-01/main/0001:5807:10295,6744",
+        "parts": [
+          [
+            10284,
+            6709,
+            1,
+            3,
+            1
+          ],
+          [
+            10285,
+            6709,
+            4,
+            3,
+            0
+          ]
+        ],
+        "originalBlock": [
+          10295,
+          6744,
+          3,
+          2,
+          0
+        ],
+        "split": 2
+      },
+      "homeBlock": null,
+      "oldWalkM": 110.29166666666667,
+      "gates": [
+        {
+          "line": "xlu-yd-yl-01-main-0001-l4",
+          "gate": "xlu-yd-yl-01-main-0001-l4-s2",
+          "oldValid": true,
+          "newValid": false,
+          "oldPlatform": [
+            8650740,
+            4856777
+          ],
+          "newPlatform": [
+            8650740,
+            4832183
+          ]
+        }
+      ]
+    }
+  ],
+  "digest": "0d4a0d16096caa1d67f5930e3dd0ac6a01daf86337b44b9c574f9dff482f44cd"
+}
