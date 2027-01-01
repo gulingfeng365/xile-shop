@@ -1,0 +1,158 @@
+{
+  "native": "PASS 2026-12-29 isolated original signed C38 synthetic owner+exact packed scene/map",
+  "day": {
+    "checked": [
+      12,
+      24
+    ],
+    "plans": [
+      8,
+      20
+    ],
+    "originalVisible": [
+      1,
+      6
+    ],
+    "newAnonymousVisible": 4,
+    "routeBudgetTruncated": false,
+    "wallMs": [
+      1158,
+      1216
+    ],
+    "sqlRoundTrips": [
+      6,
+      6
+    ]
+  },
+  "night": {
+    "checked": [
+      12,
+      24
+    ],
+    "plans": [
+      8,
+      20
+    ],
+    "originalVisible": [
+      3,
+      5
+    ],
+    "newAnonymousVisible": 5,
+    "routeBudgetTruncated": false,
+    "wallMs": [
+      280,
+      252
+    ],
+    "sqlRoundTrips": [
+      6,
+      6
+    ]
+  },
+  "authEndpoint": {
+    "http": [
+      200,
+      200
+    ],
+    "wallMs": [
+      592,
+      965
+    ],
+    "roundTrips": [
+      10,
+      10
+    ],
+    "wrongRoleFallbackOriginal": true,
+    "anonymousRendered": 4
+  },
+  "renderer": {
+    "positionsCompared": 320,
+    "frameSamples": 96000,
+    "dayMs": [
+      407,
+      50
+    ],
+    "nightMs": [
+      288,
+      49
+    ]
+  },
+  "overlay": "PASS 2/2 including 7 malformed/wrong scope cases",
+  "productionWrites": 0,
+  "officialBrowser": false,
+  "sealedPhysicalCorrespondence": "unknown",
+  "release": {
+    "pins": {
+      "active": [
+        {
+          "version_id": "4f8df30f-a09f-40af-906e-bcf2abd33ccd",
+          "percentage": 100
+        }
+      ],
+      "main": "c23c7f8c40e8e79158377ed941f8070302addf9222893df9853d2e04e6f12890",
+      "modules": 58,
+      "bindings": 84,
+      "scene": "ffe6f9765828f7090b7cbbe890af758e189f6557fe13e617f84ae77bc7b053e7",
+      "append": "2486bbb8933ce312313adafb2d7bcfc4b6c0b1305c3403f19dbe588ad926eb6c",
+      "assets": 271,
+      "assetHashes": [
+        [
+          "/city2d.js",
+          "d80cb2441c9f59f6aec2f8e87ce80280d4506c7d2ee58fc1856a0106ee67e69f"
+        ],
+        [
+          "/open-world.html",
+          "799b89b211cdb4859e28bcfb3ce8e7048594d90692155e0cb3b08a4aa3b2c179"
+        ],
+        [
+          "/city2d-formal-local-scene-overlay.js",
+          "3533ca10832e0ca38d5c99af3f1f986ef92fdbf0cf6b1984c56bce711d6b0044"
+        ],
+        [
+          "/city2d-formal-local-scene-render.js",
+          "d754859447f53992930b96cb53c69117e6f69ecc9212b7de163b656b2e818a4f"
+        ]
+      ]
+    },
+    "dryPack": {
+      "active": [
+        {
+          "version_id": "4f8df30f-a09f-40af-906e-bcf2abd33ccd",
+          "percentage": 100
+        }
+      ],
+      "oldMain": "c23c7f8c40e8e79158377ed941f8070302addf9222893df9853d2e04e6f12890",
+      "newMain": "34ca159b5e6a443538a6357142cfed5c7d6578ff01db0f9604f3cceca75ea53e",
+      "oldScene": "ffe6f9765828f7090b7cbbe890af758e189f6557fe13e617f84ae77bc7b053e7",
+      "newScene": "81b5e2266f1565049e275fdc41b0c36f768801e06cb2734bf8c7b8f9176fb1d1",
+      "projector": "1e0d1630d1cf6cf222a7bfe7c551a35cb51d9adff18703c98b02c5945282c972",
+      "modules": 59,
+      "bindings": 84,
+      "existingBindingUnchanged": true,
+      "changedModuleCount": 2,
+      "unchangedModuleCount": 56,
+      "assets": 271,
+      "unchangedAssetCount": 267,
+      "newAssets": [
+        [
+          "/city2d.js",
+          "c4d2795552c3a266fbd1e65683406eb7e10fd7dfbed4a0b1f1ee508361245ddc"
+        ],
+        [
+          "/open-world.html",
+          "e8ea046c57654cc44c24230a57db32cddafe18a8265853c86cf0d0c4f29332e0"
+        ],
+        [
+          "/city2d-formal-local-scene-overlay.js",
+          "1dde961ae0895e37e826799214790fcf5e73f57ec15b6a2a19f10f214726e307"
+        ],
+        [
+          "/city2d-formal-local-scene-render.js",
+          "15c0dbd803cfc891ca5e89cc8c2f21ba23225dc0dd7319c960a990b5ff9558b9"
+        ]
+      ],
+      "qaBindingsOnlyWhenApproved": 3,
+      "defaultOff": true,
+      "productionWrites": 0
+    }
+  }
+}
