@@ -546,7 +546,7 @@ export async function prepareRebuildGame(binding) {
     const [service]=counter.actions();
     if(service)out.push(service);
     out.push({id:'camera',label:first?'回到俯视':'第一人称'});
-    const label=n?.locked?'住户门 · 需授权':n?.label;
+    const label=n?.kind==='exit'?null:n?.locked?'住户门 · 需授权':n?.label;
     set(readout,session.lot().name+'　'+pose.level+' / '+pose.spec.levels+' 层'+(label?'　'+label:'')+
       (session.movementBackpressure()?'　正在核对实际位置，原路线已保留。':''));
     const main=n?.kind==='exit'?out[0]:n?.kind==='stairs'?out.find(a=>a.id.startsWith('level-')):service?.id==='counter-open'?service:null;
