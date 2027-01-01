@@ -2,6 +2,7 @@
 // transaction. Split the full ordinal space into approved and complementary
 // windows. Each person contributes once to the index, at most once to the
 // approved population, and at most once per time window.
+import {transportMetrics} from './world63-statistics-transport.mjs';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
 import {checkedWindows,readStatisticsEventGroups,sameStatisticsHead,sumStatisticsEvents}
   from './world63-statistics-events.mjs';
@@ -70,6 +71,14 @@ export async function readOfflineEventMatrix(db,head,scope) {
         if (row.limited || travelledHour>row.travelled || commutedHour>row.commuted || commutedHour>travelledHour)
           throw Error('出行统计无法核对。');
         const hour={...day,period:'hour',travelled:travelledHour,commuted:commutedHour};
+        if(Object.hasOwn(day,'walked')){
+          for(const k of transportMetrics){
+            hour[k]=day[k+'Hour']??null;
+            if(hour[k]>day[k])throw Error('交通方式统计无法核对。');
+            delete day[k+'Hour'];
+            delete hour[k+'Hour'];
+          }
+        }
         total+=day.covered;
         add(result.index.day,area,day);
         add(result.index.hour,area,hour);

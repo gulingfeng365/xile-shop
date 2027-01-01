@@ -42,7 +42,7 @@ const ddl = [
     .map(name => read('./world63-pop-' + name + '-candidate.sql'))
 ].join('\n');
 
-function adapter(sqlite, queries) {
+export function adapter(sqlite, queries=[]) {
   return {
     prepare(sql) {
       const statement = sqlite.prepare(sql);
@@ -219,5 +219,6 @@ export function createCohortFixture({
   if (includeTables < 4) sqlite.exec('DROP TABLE world63_pop_activity_tick_v1');
   if (includeTables < 3) sqlite.exec('DROP TABLE world63_pop_initial_simulation_partition_v1');
   if (includeTables < 2) sqlite.exec('DROP TABLE world63_pop_initial_simulation_approval_v1; DROP TABLE world63_pop_simulation_admission_v1');
-  return {db:adapter(sqlite, queries), sqlite, queries, lanes, scope:{...scope,worldMs,worldVersion}};
+  return {db:adapter(sqlite, queries), sqlite, queries, lanes,
+    appendTick:i=>seedTick(insert,states[i],issued+2,end),scope:{...scope,worldMs,worldVersion}};
 }

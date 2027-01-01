@@ -20,7 +20,17 @@ import {world63OwnerEntry} from './world63-owner-entry.mjs';
 import {authorizeWorld63} from './world63-auth-entry.mjs';
 import {readClock} from './worker.mjs';
 import {buildStatisticsModule} from '../../tools/compose-world63-statistics-main.mjs';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {adapter} from './world63-statistics-cohort-fixture.mjs';
+import {captureStatistics} from './world63-statistics-history-owner.mjs';
+import {transportDDL} from './world63-statistics-transport-owner.mjs';
 const {env,sqlite}=await statisticsWebFixture({partitions:1322});
+sqlite.exec(transportDDL.join(';'));
+const history=new DatabaseSync(':memory:');
+history.exec(readFileSync('world63-statistics-history-candidate.sql','utf8'));
+Object.assign(env,{WORLD63_STATISTICS_ARCHIVE:'enabled-v1',XILE_STATISTICS_DB:adapter(history)});
+await captureStatistics(env);
 sqlite.exec('PRAGMA query_only=ON');
 let future;
 async function changedWorld(){
@@ -47,6 +57,7 @@ for await(const line of createInterface({input:process.stdin,crlfDelay:Infinity}
 }
 sqlite.close();
 future?.sqlite.close();
+history.close();
 """
 
 
@@ -121,6 +132,15 @@ def run():
             expect(page.locator('tbody tr')).to_have_count(12)
             expect(page.locator('#stamp')).to_contain_text('结算滞后')
             check_width(page)
+            expect(page.locator('.modes dt')).to_have_text(['步行', '汽车', '公交', '电车'])
+            expect(page.locator('.trends output')).to_contain_text('在岗人数 1 人')
+            page.locator('[data-focus=trend-year]').click()
+            page.locator('[data-focus=trend-indicator]').select_option('travelled')
+            expect(page.locator('.trends output')).to_contain_text('近 24 小时出行 3 人')
+            expect(page.locator('.trends circle')).to_have_count(1)
+            page.set_viewport_size({'width': 320, 'height': 844})
+            check_width(page)
+            page.set_viewport_size({'width': 1440, 'height': 980})
             screenshot(page, 'desktop')
             expect(page.locator('tr').filter(has_text='北辰州').locator('td').last).to_have_text('2')
             # A point-in-time count is part of the same response. In this
@@ -257,7 +277,9 @@ def run():
             page.locator('#trail').get_by_text('全国', exact=True).click()
             expect(page.locator('tbody tr')).to_have_count(12)
             page.get_by_text('民生与经济', exact=True).click()
-            expect(page.locator('.financial')).to_have_count(8)
+            expect(page.locator('.financial')).to_have_count(12)
+            expect(page.locator('.observed-economy .financial')).to_have_count(4)
+            expect(page.locator('.observed-economy')).to_contain_text('住宅实查空置率')
             expect(page.locator('#content')).to_contain_text('50%')
             check_width(page)
             page.set_viewport_size({'width': 1280, 'height': 900})
@@ -308,7 +330,7 @@ def run():
                 page.locator('select').first.select_option('YD-BC')
                 expect(page.locator('h1')).to_have_text('北辰州')
                 page.get_by_text('民生与经济', exact=True).click()
-                expect(page.locator('.financial')).to_have_count(8)
+                expect(page.locator('.financial')).to_have_count(12)
                 expect(page.locator('.hist')).to_have_count(1)
                 check_width(page)
                 assert before == len(requests)

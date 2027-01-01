@@ -6,6 +6,7 @@ export function createStatisticsCounter(selection) {
   const {area,population,period}=selection;
   const regional=['housed','onDuty','commuted','travelled','commuting','moving'];
   const all=[...regional,'materialized','excluded','recordedHomes','appointed','checkedIn'];
+  const modes=['walked','car','bus','tram','commuteWalk','commuteCar','commuteBus','commuteTram'];
   const limits=new Set(),byArea=new Map();
   const integer=n=>Number.isSafeInteger(n)&&n>=0;
   const size=c=>population==='scheduled'?c.admitted:c.modelPopulation;
@@ -46,6 +47,15 @@ export function createStatisticsCounter(selection) {
     for(const v of row.limited??[]){
       check(v==='shifts' && row.onDuty===null);
       limits.add(v);
+    }
+    if(next===1 && Object.hasOwn(row,'walked'))all.push(...modes);
+    check(all.includes('walked')===Object.hasOwn(row,'walked'));
+    if(Object.hasOwn(row,'walked')){
+      for(let i=0;i<4;i++){
+        const travellers=row[modes[i]],workers=row[modes[i+4]];
+        check(travellers===null || integer(row.travelled)&&travellers<=row.travelled);
+        check(workers===null || integer(row.commuted)&&workers<=row.commuted&&integer(travellers)&&workers<=travellers);
+      }
     }
     events=sum(events,row,all);
     let subtotal=null;

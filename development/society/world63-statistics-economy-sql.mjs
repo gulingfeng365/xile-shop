@@ -14,7 +14,7 @@ const coordinates=`s(epochId,epochAt,worldVersion,worldMs,tick) AS (VALUES(?,?,?
 const scope='WITH '+coordinates;
 
 export const tablesSQL=`SELECT name FROM sqlite_master WHERE type IN ('table','index') AND name IN
- ('world63_residential_unit_registration_v1','world63_residential_family_assignment_v1',
+ ('world63_statistics_housing_survey_v1','world63_residential_unit_registration_v1','world63_residential_family_assignment_v1',
  'society_entities','users','society_pop_members','society_pop_registry_meta',
  'society_pop_authority_proofs','society_pop_events','society_pop_legacy_identity','society_pop_source_cid_idx',
  'world63_formal_job_choice_receipts','society_bank_history',
@@ -40,7 +40,7 @@ export const headSQL=`WITH e AS (
 // index, even when the people / legacy NPC catalogue exceeds the page limit.
 // Keep the proof groups balanced. Workerd D1 enforces an expression
 // depth of 100, lower than the default SQLite build used by Node.
-const currentAdult=`(m.epoch_id=s.epochId AND m.epoch_at=s.epochAt AND m.source_kind='generated-npc'
+export const currentGenerated=`(m.epoch_id=s.epochId AND m.epoch_at=s.epochAt AND m.source_kind='generated-npc'
  AND m.generation=1 AND m.source_revision=0 AND m.source_key=m.population_ref
  AND m.population_ref='${populationIndexVersion}:'||m.epoch_id||':'||m.epoch_at||':'||printf('%08d',m.ordinal)
  AND length(m.cid)=72 AND m.cid GLOB 'npc-cid-*' AND substr(m.cid,9) NOT GLOB '*[^a-f0-9]*'
@@ -54,12 +54,14 @@ const currentAdult=`(m.epoch_id=s.epochId AND m.epoch_at=s.epochAt AND m.source_
   AND ad.ordinal=m.ordinal AND ad.cid=m.cid AND ad.generation=m.generation AND ad.expected_revision=0
   AND ad.kind='admit' AND ad.authority_domain='formal-generated-admission' AND ad.world_version<=m.world_version
   AND ad.payload_hash=m.registration_hash AND ad.consumed_request='admit:'||m.registration_request)
- AND json_extract(m.current_json,'$.lifeState')='active' AND json_type(m.current_json,'$.age')='integer'
- AND json_extract(m.current_json,'$.age') BETWEEN 18 AND 130 AND EXISTS(
+ AND EXISTS(
  SELECT 1 FROM society_pop_events t WHERE t.epoch_id=m.epoch_id AND t.epoch_at=m.epoch_at
  AND t.request_id=m.last_request AND t.cid=m.cid AND t.ordinal=m.ordinal AND t.generation=m.generation
  AND t.world_version=m.world_version AND t.world_ms=m.last_world_ms AND t.revision=m.revision
  AND t.next_state_hash=m.state_hash AND t.next_state_json=m.current_json)`;
+
+export const currentAdult=currentGenerated+` AND json_extract(m.current_json,'$.lifeState')='active'
+ AND json_type(m.current_json,'$.age')='integer' AND json_extract(m.current_json,'$.age') BETWEEN 18 AND 130`;
 
 // Pick the last job change *before* checking evidence. A leave or invalid
 // reappointment must never expose a matching older appointment. Group the

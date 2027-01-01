@@ -8,7 +8,7 @@ import { populationIndexInfo } from './world63-pop-generated-index.mjs';
 import { previousWindows, makeNationalQualificationRanges } from './world63-pop-national-600k-ranges.mjs';
 import { makeNationalInitializationRanges } from './world63-pop-initial-simulation-control.mjs';
 import { createCohortFixture } from './world63-statistics-cohort-fixture.mjs';
-import { createNationalCohortRollup, readStatisticsCohort } from './world63-statistics-cohort.mjs';
+import { createIncrementalNationalStatistics, createNationalCohortRollup, readStatisticsCohort } from './world63-statistics-cohort.mjs';
 
 const {districts}=populationIndexInfo();
 const existing=makeNationalInitializationRanges(previousWindows,makeNationalQualificationRanges());
@@ -208,9 +208,35 @@ test('full 25M compact ledger over 296 districts, using guarded in-memory SQLite
   assert.equal(standard.scope.windows.length,319);
   assert.equal(changes(),before);
   assert.ok(queries.every(sql=>/^(SELECT|WITH)\b/.test(sql) && !/society_pop_members\b/.test(sql)));
+  const refresh=createIncrementalNationalStatistics(db,windows);
+  const first=await refresh();
+  assert.deepEqual(first.summary,s);
+  const time=performance.now(),warm=await refresh();
+  assert.equal(warm.reusedPartitions,partitionCount);
+  assert.deepEqual(warm.summary,s);
+  t.diagnostic(JSON.stringify({warmMs:Math.round(performance.now()-time),reused:warm.reusedPartitions}));
   const sqliteBytes=sqlite.prepare('SELECT page_size*page_count n FROM pragma_page_size(),pragma_page_count()').get().n;
   t.diagnostic(JSON.stringify({synthetic:true,node:process.version,districts:districts.length,
     approvedRanges:windows.length,partitions:partitionCount,pages,pageLimit,active:s.active,defaultActive:standard.summary.active,
     seedMs:Math.round(seeded-start),checkMs:Math.round(readStart-seeded),rollupMs:Math.round(complete-readStart),
     totalMs:Math.round(performance.now()-start),sqliteBytes,peakRssKiB:process.resourceUsage().maxRSS}));
+});
+
+test('25M incremental reader checks the new lane and rebuilds on revocation',async t=>{
+  const {db,sqlite,queries,appendTick}=createCohortFixture({windows,partitions:3,ticks:2});
+  t.after(()=>sqlite.close());
+  const refresh=createIncrementalNationalStatistics(db,windows);
+  const initial=await refresh();
+  assert.equal(initial.verifiedPartitions,partitionCount);
+  const warm=await refresh();
+  assert.equal(warm.verifiedPartitions,0);
+  assert.deepEqual(warm.summary,initial.summary);
+  appendTick(2);
+  const changed=await refresh();
+  assert.equal(changed.verifiedPartitions,1);
+  assert.deepEqual(changed.summary,(await readAll(db,queries)).summary);
+  sqlite.exec("INSERT INTO world63_pop_activity_revocation_v1 VALUES('fixture-activity','revocation',1)");
+  const revoked=await refresh();
+  assert.equal(revoked.verifiedPartitions,partitionCount);
+  assert.deepEqual(revoked.summary,(await readAll(db,queries)).summary);
 });
