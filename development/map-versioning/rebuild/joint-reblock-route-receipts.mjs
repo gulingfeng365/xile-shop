@@ -26,6 +26,7 @@ import {reviewExistingReblockDistrict} from './existing-reblock-impact.mjs';
 
 export const routeParentPin=Object.freeze({...mapFormat,revision:'xl-map-02-05f56dbbb7a3b6f9ac5af2f9',manifestDigest:'306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27'});
 export const routeJointProof=Object.freeze({rawBytes:12123676,rawSha256:'d0cc9ae0a0df2d2047de4eeb1f0208aeb7422ea2f74bb6b5b12e70db9aa04c1c',institutionSha:'9ce4db5282026fce427c63f9ea045f9377c4b21479226d102d31b9ed8289bc97',schoolSha:'d162d0345f7f4d789c6c8325ae8bc1049c80b98eb67b00fb25dd48068de66c82'});
+export const routeJointProofV3=Object.freeze({rawBytes:12541571,rawSha256:'b83ccc17674e84569350aa2127875e5e1f8db0faa0ea613dcf0a7e0e885bb035',institutionSha:routeJointProof.institutionSha,schoolSha:'bdff4923a9834629a2082cf6b00be4ccff8e206ff56baa6fd630227026021b75',secondaryExits:779});
 const check=(ok,m)=>{if(!ok)throw Error(m)},sha=b=>createHash('sha256').update(b).digest('hex');
 const point=x=>Array.isArray(x)&&x.length===2&&x.every(Number.isFinite);
 const rect=x=>Array.isArray(x)&&x.length===4&&x.every(Number.isFinite)&&x[2]>=0&&x[3]>=0;
@@ -40,8 +41,8 @@ const strictPin=p=>same(requirePin(p),routeParentPin);
 const accountBoundary=Object.freeze({sourceOnly:true,signedMap:false,authorizesWrite:false,mayActivate:false,actualRouteOwnerProof:null,actualLandRights:null,actualPrivatePositionOrParkingRights:null,actualLiveService:null});
 export function verifyRouteJointProof(raw){
  if(raw==null)return null;
- const b=Buffer.from(raw);check(b.length===routeJointProof.rawBytes&&sha(b)===routeJointProof.rawSha256,'unverified joint geometry report');
- const j=JSON.parse(b.toString('utf8'));check(strictPin(j.pin)&&j.scope==='joint-site-geometry-resolution-source-v1'&&j.originalProofDigests?.institution===routeJointProof.institutionSha&&j.originalProofDigests?.school===routeJointProof.schoolSha&&j.formalWriteAuthorized===false&&j.mayActivate===false,'wrong joint geometry report');return j;
+ const b=Buffer.from(raw),digest=sha(b),pin=[routeJointProof,routeJointProofV3].find(x=>b.length===x.rawBytes&&digest===x.rawSha256);check(pin,'unverified joint geometry report');
+ const j=JSON.parse(b.toString('utf8'));check(strictPin(j.pin)&&j.scope==='joint-site-geometry-resolution-source-v1'&&j.originalProofDigests?.institution===pin.institutionSha&&j.originalProofDigests?.school===pin.schoolSha&&j.formalWriteAuthorized===false&&j.mayActivate===false&&(pin!==routeJointProofV3||j.nationalSecondaryExitCount===pin.secondaryExits),'wrong joint geometry report');return j;
 }
 
 function exactInstitutionPlans(raw,joint){
@@ -53,7 +54,8 @@ function exactInstitutionPlans(raw,joint){
   for(const n of d.nodes)if(n.kind==='institution'){
    const v=d.selected.filter(x=>x.id===n.id);
    check(v.length===1&&!overrides.has(n.sourceKey)&&Array.isArray(v[0].option?.proof?.rawBlock),'joint institution selection missing');
-   overrides.set(n.sourceKey,{district:d.district,record:v[0].option.proof.rawBlock});
+   const proof=v[0].option.proof;
+   overrides.set(n.sourceKey,{district:d.district,record:proof.rawBlock,locators:proof.localSignedDependencyLocators??[]});
   }
  }
  const byDistrict=new Map();let count=0;
@@ -64,20 +66,30 @@ function exactInstitutionPlans(raw,joint){
    const q=overrides.get(p.blockKey);
    if(q)check(q.district===d.district,'joint candidate district differs');
    const candidate=q?q.record.slice(0,5):p.candidateBlock;
-   list.push({key:p.blockKey,placeId:p.settlementId,parent:p.parentBlock,candidate,split:q?q.record[5].length:p.candidateRowSplit,expanded:p.expanded});count++;
+   list.push({key:p.blockKey,placeId:p.settlementId,parent:p.parentBlock,candidate,split:q?q.record[5].length:p.candidateRowSplit,expanded:p.expanded,jointLocators:q?.locators??[]});count++;
   }
   byDistrict.set(d.district,list);
  }
  check(count===464&&overrides.size===53&&byDistrict.size===296,'unexpected institution/joint inventory counts');
  return byDistrict;
 }
-function verifySelectedInstitutionBlocks(old,next,impact,plans){
+function verifySelectedInstitutionBlocks(old,next,impact,plans,wrapper=null){
  check(plans.length===impact.changed.length,'candidate omits or adds selected institutional blocks');
  for(const p of plans){
   const a=old.places.find(q=>q.id===p.placeId),b=next.places.find(q=>q.id===p.placeId);
   check(a&&b,'original selected place missing');
   const ix=a.blocks.findIndex(q=>same(q.slice(0,5),p.parent)&&p.key===a.id+':'+q[7]+':'+q[0]+','+q[1]);
   check(ix>=0&&impact.changed.some(q=>q.placeId===p.placeId&&q.blockIndex===ix)&&same(b.blocks[ix].slice(0,5),p.candidate)&&b.blocks[ix][5].length===p.split,'candidate not exact selected original/joint block');
+  if(wrapper){
+   const selected=wrapper.selected?.filter(v=>v.blockKey===p.key);check(selected?.length===1&&same(selected[0].jointSelectedDependencyLocators??[],p.jointLocators),'joint selected source locator mismatch');
+   for(const locator of p.jointLocators){
+    check(typeof locator==='string','invalid signed locator');const [section,g,index0]=locator.split('/'),group=section==='passages'?'records':g,index=section==='passages'?g:index0;
+    const ref=impact.routeImpact.beforeRefs.find(r=>r.section===section&&r.group===group&&(r.index===null||String(r.index)===index));
+    check(ref,'joint selected route locator not covered by measured actual impact '+locator);
+    const raw=section==='passages'?old.passages:old[section]?.[group],value=ref.index===null?raw:raw?.[ref.index];
+    check(value!==undefined&&hash(value)===ref.digest,'original signed dependency digest differs '+locator);
+   }
+  }
   const native=readBlock(next,b,b.blocks[ix]);
   for(const e of p.expanded??[])check(same(native.lots.find(l=>l.id===e.id)?.spec,e.measuredSpec),'selected institution spec changed');
  }
@@ -335,8 +347,8 @@ export function reviewNationalReblockRoutes({parentRoot,draftRoot,jointReportByt
  const artifact=readArtifact(parentRoot,routeParentPin),parent=readFileSync(join(parentRoot,'manifest.json')),manifest=artifact.manifest;
  const inv=JSON.parse(readFileSync(join(draftRoot,'draft-inventory.json')));
  check(inv.sourceOnly===true&&inv.signedMap===false&&inv.mayActivate===false&&inv.authorizesWrite===false&&strictPin(inv.parentPin)&&Array.isArray(inv.rows)&&inv.rows.length===296&&new Set(inv.rows.map(x=>x.district)).size===296,'wrong draft inventory');
- const joint=verifyRouteJointProof(jointReportBytes),jointField=inv.jointPreflightSha;
- check(joint&&jointField===routeJointProof.rawSha256&&inv.landPreflightSha===routeJointProof.institutionSha&&inv.schoolPreflightSha===routeJointProof.schoolSha&&inv.reblockImpactSource==='0b71c1ac7f6112a7ea78b70da236d0c3c51c6f4d','joint draft report or original impact differs');
+ const joint=verifyRouteJointProof(jointReportBytes),jointField=inv.jointPreflightSha,pin=[routeJointProof,routeJointProofV3].find(x=>x.rawSha256===jointField);
+ check(joint&&pin&&sha(jointReportBytes)===jointField&&inv.landPreflightSha===pin.institutionSha&&inv.schoolPreflightSha===pin.schoolSha&&inv.reblockImpactSource==='0b71c1ac7f6112a7ea78b70da236d0c3c51c6f4d'&&(pin!==routeJointProofV3||inv.verifiedJointSecondaryExitCount===pin.secondaryExits),'joint draft report or original impact differs');
  const institutions=exactInstitutionPlans(institutionReportBytes,joint);
  const selected=districtIds??inv.rows.map(x=>x.district),selectedSet=new Set(selected);
  check(Array.isArray(selected)&&selected.length>0&&selectedSet.size===selected.length&&selected.every(id=>manifest.districts.some(x=>x.id===id)),'unverified district selection');
@@ -353,7 +365,7 @@ export function reviewNationalReblockRoutes({parentRoot,draftRoot,jointReportByt
   check(ref&&sha(old)===ref.digest&&row.originalDigest===ref.digest&&sha(next)===row.unsignedCandidateDigest&&sha(report)===row.reviewDigest,'unverified draft bytes '+row.district);
   const review=JSON.parse(report),impact=review.review;
   check(impact&&impact.district===row.district,'missing exact reblock impact '+row.district);
-  const a=JSON.parse(old),b=JSON.parse(next);verifySelectedInstitutionBlocks(a,b,impact,institutions.get(row.district)??[]);
+  const a=JSON.parse(old),b=JSON.parse(next);verifySelectedInstitutionBlocks(a,b,impact,institutions.get(row.district)??[],pin===routeJointProofV3?review:null);
   const s=blocksImpacted(a,b,impact);for(const x of s.extents)extents.push({district:row.district,rect:x});for(const id of [...s.ids,...s.places]){check(!changedIds.has(id)||changedIds.get(id)===row.district,'duplicate permanent ID across changed shards');changedIds.set(id,row.district);}
   changedDistricts.add(row.district);
   const result=reviewReblockRouteDistrict({parentManifestBytes:parent,previousBytes:old,candidateBytes:next,impact,boundary:bounds.get(row.district),water,expectedJointProof:jointField});
@@ -439,4 +451,41 @@ export function reviewNationalReblockRoutes({parentRoot,draftRoot,jointReportByt
  return {...accountBoundary,parentPin:routeParentPin,draftKind:inv.kind,verifiedJointSource:jointField,jointReportSupplied:!!joint,selectedDistricts:selected.length,changedDistricts:changedDistricts.size,allParentDistrictReferencesScanned:296,
   counts:{changedIds:changedIds.size,crossReferences:crossReferences.length,sourceContacts:sourceContacts.length,busBounds:busBounds.length,routeReceipts:districts.reduce((n,d)=>n+d.counts.selectedRouteReceipts,0),narrowVerified:districts.reduce((n,d)=>n+d.counts.verifiedNarrowReceipts,0),unverified:districts.reduce((n,d)=>n+d.counts.unverified,0)},
   districts,crossReferences,sourceContacts,busBounds,...(!retainDistrictReceipts?{receiptMode:'per-district-sha-summary'}:{}),completeNationwideRouteProof:false};
+}
+
+// V2 actually completed the full original source route computation.
+// V3 added school second-exit proofs and exact selected local locators;
+// this separate verifier proves whether the materialized institution bytes
+// and #2449 route-impact inputs are IDENTICAL, then binds the 79 additional
+// V3 local references to their actual old signed records. It never calls
+// route computation again or claims that the school design is materialized.
+export function verifyV3RouteReceiptInheritance({parentRoot,v2DraftRoot,v3DraftRoot,v2JointBytes,v3JointBytes,institutionReportBytes}={}){
+ const oldJoint=verifyRouteJointProof(v2JointBytes),newJoint=verifyRouteJointProof(v3JointBytes);
+ check(sha(v2JointBytes)===routeJointProof.rawSha256&&sha(v3JointBytes)===routeJointProofV3.rawSha256,'exact V2/V3 proof required');
+ const before=exactInstitutionPlans(institutionReportBytes,oldJoint),after=exactInstitutionPlans(institutionReportBytes,newJoint),parent=readArtifact(parentRoot,routeParentPin);
+ const inv2=JSON.parse(readFileSync(join(v2DraftRoot,'draft-inventory.json'))),inv3=JSON.parse(readFileSync(join(v3DraftRoot,'draft-inventory.json')));
+ function inventory(x,p){
+  check(x.sourceOnly===true&&x.signedMap===false&&x.authorizesWrite===false&&x.mayActivate===false&&strictPin(x.parentPin)&&x.jointPreflightSha===p.rawSha256&&x.schoolPreflightSha===p.schoolSha&&x.landPreflightSha===p.institutionSha&&x.reblockImpactSource==='0b71c1ac7f6112a7ea78b70da236d0c3c51c6f4d'&&Array.isArray(x.rows)&&x.rows.length===296&&new Set(x.rows.map(q=>q.district)).size===296,'invalid inheritance inventory');
+ }
+ inventory(inv2,routeJointProof);inventory(inv3,routeJointProofV3);
+ check(inv3.verifiedJointSecondaryExitCount===routeJointProofV3.secondaryExits,'school secondary source proof absent');
+ const results=[];let localLocators=0,changed=0;
+ for(const row of inv2.rows){
+  const next=inv3.rows.find(x=>x.district===row.district),ref=parent.manifest.districts.find(x=>x.id===row.district);
+  check(next&&ref&&row.originalDigest===ref.digest&&next.originalDigest===ref.digest&&row.unsignedCandidateDigest===next.unsignedCandidateDigest,'actual candidate changed; must reroute '+row.district);
+  const oldPlans=before.get(row.district),newPlans=after.get(row.district);
+  check(same(oldPlans.map(({jointLocators,...q})=>q),newPlans.map(({jointLocators,...q})=>q)),'joint selected institutional geometry changed');
+  if(row.unsignedCandidateDigest===row.originalDigest){check(!newPlans.length,'missing selected block');continue}
+  changed++;
+  const a=readFileSync(join(v2DraftRoot,'changed-districts',row.district+'.json')),b=readFileSync(join(v3DraftRoot,'changed-districts',row.district+'.json')),ar=readFileSync(join(v2DraftRoot,'reviews',row.district+'.json')),br=readFileSync(join(v3DraftRoot,'reviews',row.district+'.json'));
+  check(a.equals(b)&&sha(a)===row.unsignedCandidateDigest&&sha(ar)===row.reviewDigest&&sha(br)===next.reviewDigest,'exact inheritance draft bytes mismatch');
+  const x=JSON.parse(ar),y=JSON.parse(br);
+  check(same(x.review,y.review),'measured original route impact changed');
+  const prev=parent.district(row.district),candidate=JSON.parse(b);
+  verifySelectedInstitutionBlocks(prev,candidate,y.review,newPlans,y);
+  const n=newPlans.reduce((k,p)=>k+p.jointLocators.length,0);localLocators+=n;
+  results.push({district:row.district,candidateDigest:row.unsignedCandidateDigest,impactDigest:hash(y.review),newLocalLocators:n,priorRouteInputUnchanged:true});
+ }
+ check(changed===287&&localLocators===79,'unexpected exact V3 locator count');
+ return {...accountBoundary,parentPin:routeParentPin,formerJoint:routeJointProof.rawSha256,currentJoint:routeJointProofV3.rawSha256,baselineV2ActualRouteReceiptDigest:'5f992c161ca5c1fe177db41d8ae28fde552214ff1274098e8414f5ab95b4944b',verifiedCandidateDistricts:296,identicalChangedBytes:changed,identicalMeasuredImpact:changed,verifiedJointLocalLocators:localLocators,schoolSecondaryExitSourceCount:routeJointProofV3.secondaryExits,schoolMaterialized:false,requiresRouteRecomputation:false,completeNationwideRouteProof:false,results};
 }
