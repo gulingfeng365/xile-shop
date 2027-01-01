@@ -9,63 +9,80 @@ export const commercialPropertyReadAuthority=Symbol('original commercial propert
 const id=v=>typeof v==='string'&&v.trim()===v&&v.length>0&&v.length<=160;
 const offerId=v=>id(v)&&/^[A-Za-z0-9_.:/-]+$/.test(v);
 const ref=v=>typeof v==='string'&&v.trim()===v&&v.length>0&&v.length<=256;
+const opaque=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{32,128}$/.test(v);
+const cursorToken=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{64,2048}$/.test(v);
 const digest=v=>typeof v==='string'&&/^[0-9a-f]{64}$/.test(v);
 const nat=v=>Number.isSafeInteger(v)&&v>=0;
 const positive=v=>nat(v)&&v>0;
 const finitePoint=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
 const deny=reason=>({ok:false,reason,rows:[],complete:false,verifiedVacantCount:null,minimum:null,writes:0,authorizesLease:false});
-const HEADER="SELECT version worldVersion,json_extract(body,'$.now') worldMs FROM society_world WHERE singleton=1 AND json_extract(body,'$.format')=2";
+// The real official initial-national-world receipt identifies the current
+// formal epoch; the society_world body itself does not contain this field.
+const HEADER=`SELECT w.version worldVersion,json_extract(w.body,'$.now') worldMs,w.body worldBody,epoch.request_id epoch,epoch.world_ms epochAt
+ FROM society_world w CROSS JOIN (SELECT request_id,world_ms FROM society_receipts
+ WHERE actor='' AND command='initial-national-world' AND delta=0
+ AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2))
+ ORDER BY version DESC LIMIT 1) epoch WHERE w.singleton=1 AND json_extract(w.body,'$.format')=2`;
+const sha256=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),b=>b.toString(16).padStart(2,'0')).join('');
 // One bounded district page; query does not touch original private balances,
 // employees, receipts or tenant identifiers. Holder and title fields are
 // internal evidence only. An existing active lease blocks the row even if
 // its contractual numeric end has elapsed; only its original owner releases.
 const PAGE=`WITH h AS (${HEADER}), page AS (
- SELECT o.offer_id offerId,o.revision offerRevision,o.approval_ref approvalRef,
+ SELECT o.offer_id offerId,o.revision offerRevision,o.public_offer_id publicOfferId,o.public_offer_revision publicOfferRevision,o.approval_ref approvalRef,
    o.approval_digest approvalDigest,o.rent,o.deposit,o.currency,o.period_ms periodMs,
    o.starts_elapsed_ms startsAt,o.ends_elapsed_ms endsAt,
-   u.unit_id unitId,u.right_id rightId,u.land_id landId,u.building_id buildingId,
+   u.unit_id unitId,u.public_unit_id publicUnitId,u.right_id rightId,u.land_id landId,u.building_id buildingId,
    u.district,u.map_revision mapRevision,u.map_manifest_digest mapManifestDigest,
    u.subdivision,u.usable_milli_m2 usableMilliM2,u.occupancy,u.occupancy_revision occupancyRevision,
    u.vacancy_source_ref vacancySourceRef,u.vacancy_source_digest vacancySourceDigest,
+   r.legal_namespace legalNamespace,r.legal_building_id legalBuildingId,r.registered_epoch registeredEpoch,r.registered_epoch_at registeredEpochAt,
+   r.attested_epoch attestedEpoch,r.attested_epoch_at attestedEpochAt,r.continuity_ref continuityRef,r.continuity_digest continuityDigest,
    r.holder_kind holderKind,r.holder_id holderId,r.source_ref sourceRef,
    r.source_digest sourceDigest,r.source_revision sourceRevision,r.can_let canLet,
    r.starts_elapsed_ms rightStartsAt,r.ends_elapsed_ms rightEndsAt,
    EXISTS(SELECT 1 FROM world63_commercial_lease_v1 l
-     WHERE l.unit_id=u.unit_id AND l.state='active') hasActiveLease,
-   EXISTS(SELECT 1 FROM world63_commercial_unit_v1 v WHERE v.building_id=u.building_id AND v.state='active' AND v.unit_id<>u.unit_id) hasConflictingUnit
+     JOIN world63_commercial_unit_v1 historical ON historical.unit_id=l.unit_id
+     WHERE l.state='active' AND (historical.legal_building_id=u.legal_building_id OR historical.building_id=u.building_id)) hasActiveLease,
+   EXISTS(SELECT 1 FROM world63_commercial_unit_v1 v WHERE (v.legal_building_id=u.legal_building_id OR v.building_id=u.building_id) AND v.state='active' AND v.unit_id<>u.unit_id) hasConflictingUnit,
+   EXISTS(SELECT 1 FROM world63_commercial_right_v1 other WHERE (other.legal_building_id=r.legal_building_id OR other.building_id=r.building_id) AND other.state='active' AND other.right_id<>r.right_id) hasConflictingRight
  FROM world63_commercial_offer_v1 o INDEXED BY world63_commercial_offer_page_v1
  JOIN world63_commercial_unit_v1 u ON u.unit_id=o.unit_id AND u.right_id=o.right_id AND u.district=o.district
  JOIN world63_commercial_right_v1 r ON r.right_id=u.right_id AND r.land_id=u.land_id
-  AND r.building_id=u.building_id AND r.district=u.district
+  AND r.building_id=u.building_id AND r.district=u.district AND r.legal_namespace=u.legal_namespace AND r.legal_building_id=u.legal_building_id
  WHERE o.district=?1 AND o.offer_id>?2 AND o.state='active' AND u.state='active' AND r.state='active'
  ORDER BY o.offer_id LIMIT 129
 )
-SELECT h.worldVersion,h.worldMs,
+SELECT h.worldVersion,h.worldMs,h.worldBody,h.epoch,h.epochAt,
  (SELECT json_group_array(json_object(
- 'offerId',offerId,'offerRevision',offerRevision,'approvalRef',approvalRef,'approvalDigest',approvalDigest,
+ 'offerId',offerId,'offerRevision',offerRevision,'publicOfferId',publicOfferId,'publicOfferRevision',publicOfferRevision,'approvalRef',approvalRef,'approvalDigest',approvalDigest,
  'rent',rent,'deposit',deposit,'currency',currency,'periodMs',periodMs,'startsAt',startsAt,'endsAt',endsAt,
- 'unitId',unitId,'rightId',rightId,'landId',landId,'buildingId',buildingId,'district',district,
+ 'unitId',unitId,'publicUnitId',publicUnitId,'rightId',rightId,'landId',landId,'buildingId',buildingId,'district',district,
  'mapRevision',mapRevision,'mapManifestDigest',mapManifestDigest,'subdivision',subdivision,'usableMilliM2',usableMilliM2,
  'occupancy',occupancy,'occupancyRevision',occupancyRevision,'vacancySourceRef',vacancySourceRef,
- 'vacancySourceDigest',vacancySourceDigest,'holderKind',holderKind,'holderId',holderId,
+ 'vacancySourceDigest',vacancySourceDigest,'legalNamespace',legalNamespace,'legalBuildingId',legalBuildingId,'registeredEpoch',registeredEpoch,'registeredEpochAt',registeredEpochAt,'attestedEpoch',attestedEpoch,'attestedEpochAt',attestedEpochAt,'continuityRef',continuityRef,'continuityDigest',continuityDigest,'holderKind',holderKind,'holderId',holderId,
  'sourceRef',sourceRef,'sourceDigest',sourceDigest,'sourceRevision',sourceRevision,'canLet',canLet,
- 'rightStartsAt',rightStartsAt,'rightEndsAt',rightEndsAt,'hasActiveLease',hasActiveLease,'hasConflictingUnit',hasConflictingUnit)) FROM page) offers
+ 'rightStartsAt',rightStartsAt,'rightEndsAt',rightEndsAt,'hasActiveLease',hasActiveLease,'hasConflictingUnit',hasConflictingUnit,'hasConflictingRight',hasConflictingRight)) FROM page) offers
 FROM h`;
 const evidenceKeys=Object.freeze([
- 'offerId','offerRevision','approvalRef','approvalDigest','rent','deposit','currency','periodMs','startsAt','endsAt',
- 'unitId','rightId','landId','buildingId','district','mapRevision','mapManifestDigest','subdivision','usableMilliM2',
- 'occupancy','occupancyRevision','vacancySourceRef','vacancySourceDigest','holderKind','holderId',
+ 'offerId','offerRevision','publicOfferId','publicOfferRevision','approvalRef','approvalDigest','rent','deposit','currency','periodMs','startsAt','endsAt',
+ 'unitId','publicUnitId','rightId','landId','buildingId','district','mapRevision','mapManifestDigest','subdivision','usableMilliM2',
+ 'occupancy','occupancyRevision','vacancySourceRef','vacancySourceDigest','legalNamespace','legalBuildingId','registeredEpoch','registeredEpochAt','attestedEpoch','attestedEpochAt','continuityRef','continuityDigest','holderKind','holderId',
  'sourceRef','sourceDigest','sourceRevision','rightStartsAt','rightEndsAt'
 ]);
-const sameScope=(a,b)=>a&&b&&a.district===b.district&&a.worldVersion===b.worldVersion&&
- a.worldMs===b.worldMs&&a.elapsedMs===b.elapsedMs&&sameRevision(a.pin,b.pin);
-const sameHead=(r,s)=>r?.worldVersion===s.worldVersion&&r?.worldMs===s.worldMs;
-const currentRow=(r,s)=>r&&r.district===s.district&&r.mapRevision===s.pin.revision&&
- r.mapManifestDigest===s.pin.manifestDigest&&r.subdivision==='whole-building'&&positive(r.usableMilliM2)&&
- offerId(r.offerId)&&[r.offerRevision,r.unitId,r.rightId,r.landId,r.buildingId,r.occupancyRevision,r.holderId,r.sourceRevision].every(id)&&
+const scopeKeys=Object.freeze(['district','worldVersion','worldMs','elapsedMs','epoch','epochAt','elapsedAuthorityAnchor','worldBodyDigest','viewerScope']);
+const sameScope=(a,b)=>a&&b&&scopeKeys.every(k=>a[k]===b[k])&&sameRevision(a.pin,b.pin);
+const validScope=s=>s&&id(s.district)&&positive(s.worldVersion)&&nat(s.worldMs)&&nat(s.elapsedMs)&&id(s.epoch)&&nat(s.epochAt)&&digest(s.elapsedAuthorityAnchor)&&digest(s.worldBodyDigest)&&digest(s.viewerScope);
+const sameHead=async(r,s)=>r?.worldVersion===s.worldVersion&&r?.worldMs===s.worldMs&&r?.epoch===s.epoch&&r?.epochAt===s.epochAt&&typeof r.worldBody==='string'&&await sha256(r.worldBody)===s.worldBodyDigest;
+const sourceHeadKeys=Object.freeze(['namespace','revision','sequence','headDigest']);
+const validSourceHead=h=>h&&id(h.namespace)&&digest(h.revision)&&positive(h.sequence)&&digest(h.headDigest);
+const sameSourceHead=(a,b)=>validSourceHead(a)&&sourceHeadKeys.every(k=>a[k]===b[k]);
+const currentRow=(r,s,source)=>r&&r.district===s.district&&r.mapRevision===s.pin.revision&&
+ r.mapManifestDigest===s.pin.manifestDigest&&r.legalNamespace===source.namespace&&id(r.legalBuildingId)&&id(r.registeredEpoch)&&nat(r.registeredEpochAt)&&r.attestedEpoch===s.epoch&&r.attestedEpochAt===s.epochAt&&ref(r.continuityRef)&&digest(r.continuityDigest)&&r.subdivision==='whole-building'&&positive(r.usableMilliM2)&&
+ offerId(r.offerId)&&[r.publicOfferId,r.publicOfferRevision,r.publicUnitId].every(opaque)&&[r.offerRevision,r.unitId,r.rightId,r.landId,r.buildingId,r.occupancyRevision,r.holderId,r.sourceRevision].every(id)&&
  [r.approvalRef,r.vacancySourceRef,r.sourceRef].every(ref)&&
  [r.approvalDigest,r.vacancySourceDigest,r.sourceDigest].every(digest)&&
- ['person','legal-entity','public-body'].includes(r.holderKind)&&r.canLet===1&&r.occupancy==='vacant'&&r.hasActiveLease===0&&r.hasConflictingUnit===0&&
+ ['person','legal-entity','public-body'].includes(r.holderKind)&&r.canLet===1&&r.occupancy==='vacant'&&r.hasActiveLease===0&&r.hasConflictingUnit===0&&r.hasConflictingRight===0&&
  r.currency==='联邦币'&&nat(r.rent)&&nat(r.deposit)&&positive(r.periodMs)&&nat(r.startsAt)&&
  r.startsAt<=s.elapsedMs&&positive(r.endsAt)&&s.elapsedMs<r.endsAt&&
  nat(r.rightStartsAt)&&r.rightStartsAt<=s.elapsedMs&&
@@ -76,7 +93,10 @@ const currentRow=(r,s)=>r&&r.district===s.district&&r.mapRevision===s.pin.revisi
 // a world address, entity or request-provided echo is insufficient. Requests
 // carry ONLY stable IDs, never self-supplied owner/quote/rights assertions.
 const matchesEvidence=(r,e)=>e&&e.canLet===true&&e.occupancy==='vacant'&&
- e.rightState==='active'&&e.unitState==='active'&&e.offerState==='active'&&e.leaseConflict===false&&evidenceKeys.every(k=>Object.hasOwn(e,k)&&e[k]===r[k]);
+ e.rightState==='active'&&e.unitState==='active'&&e.offerState==='active'&&e.leaseConflict===false&&e.allHistoricalLeaseConflict===false&&e.noConflictingTitle===true&&e.authoritativeStableMapping===true&&e.epochContinuityVerified===true&&
+ e.publicationApproved===true&&[e.publicOfferId,e.publicOfferRevision,e.publicUnitId].every(opaque)&&
+ [e.publicOfferId,e.publicOfferRevision,e.publicUnitId].every(p=>![r.offerId,r.offerRevision,r.unitId,r.rightId,r.landId,r.legalBuildingId,r.holderId,r.sourceRevision].includes(p))&&
+ evidenceKeys.every(k=>Object.hasOwn(e,k)&&e[k]===r[k]);
 function uniqueBy(rows,key){
  const result=new Map(),duplicates=new Set();
  for(const r of rows){
@@ -98,25 +118,30 @@ function spaceFor(lot,r){
 // INTEGRATION CONTRACT (private trusted host only):
 // readScope() comes from the original committed world+elapsed owner; no
 // display-calendar settlement or wall clock. mapOwner.view() is the original
-// verified immutable signed reader. sourceOwner is the future real property
-// registrar (readHead + readEvidence + currentRevision, no caller-created echo).
-// currentRevision() is its trusted current source revision, not a cached
-// caller value. Future registry transitions must also advance the original
+// verified immutable signed reader. sourceOwner is the future real property registrar (readHead, readEvidence,
+// currentHead, resolveCursor, sealCursor; no caller-created echo). Its head
+// namespace is immutable, revisions/sequence/head digest never reused, and
+// cross-epoch or map identity continuity is original legal evidence only.
+// readScope includes the original committed clock epoch/epochAt and authority
+// anchor and original raw world body SHA256, plus authorized viewer scope.
+// No caller-derived digest, display date, fabricated epoch, or cached head.
+// Cursor methods must be stateless cryptographic read capabilities (zero
+// persistent writes). The public IDs must be independently approved and
+// non-identifying; never reuse internal source/right/unit/offer IDs. Future registry transitions must also advance the original
 // world version CAS atomically without compulsory financial settlement.
 // The #1702/#2405 original readCurrentCommercialSites is called directly
 // using its private server module authority; no caller-supplied site owner.
 // No such combined formal authority is mounted today. All missing inputs
 // fail closed. These callbacks are server capabilities, not HTTP request data.
 export async function readCommercialPropertyPage(db,{scope,readScope,mapOwner,sourceOwner,cursor=null}={},authority){
- if(authority!==commercialPropertyReadAuthority||!db?.prepare||!scope||!id(scope.district)||
-    !positive(scope.worldVersion)||!nat(scope.worldMs)||!nat(scope.elapsedMs)||
+ if(authority!==commercialPropertyReadAuthority||!db?.prepare||!validScope(scope)||
     typeof readScope!=='function'||!Object.isFrozen(mapOwner)||typeof mapOwner?.view!=='function'||
-    !Object.isFrozen(sourceOwner)||typeof sourceOwner?.readHead!=='function'||typeof sourceOwner?.readEvidence!=='function'||typeof sourceOwner?.currentRevision!=='function'||
-    cursor!==null&&!offerId(cursor))
+    !Object.isFrozen(sourceOwner)||typeof sourceOwner?.readHead!=='function'||typeof sourceOwner?.readEvidence!=='function'||typeof sourceOwner?.currentHead!=='function'||typeof sourceOwner?.resolveCursor!=='function'||typeof sourceOwner?.sealCursor!=='function'||
+    cursor!==null&&!cursorToken(cursor))
    return deny('commercial-property-authority-unavailable');
  try{
    const p=requirePin(scope.pin),pin=Object.freeze({world:p.world,major:p.major,minor:p.minor,frame:p.frame,unitsPerMetre:p.unitsPerMetre,revision:p.revision,manifestDigest:p.manifestDigest}),snapshot=Object.freeze({district:scope.district,
-     worldVersion:scope.worldVersion,worldMs:scope.worldMs,elapsedMs:scope.elapsedMs,pin});
+     ...Object.fromEntries(scopeKeys.map(k=>[k,scope[k]])),pin});
    const mapView=mapOwner.view();
    if(!mapView||!Object.isFrozen(mapView)||!Object.isFrozen(mapView.pin)||!Object.isFrozen(mapView.manifest)||
       typeof mapView.locate!=='function'||typeof mapView.districtFor!=='function'||
@@ -124,33 +149,42 @@ export async function readCommercialPropertyPage(db,{scope,readScope,mapOwner,so
    const current=()=>sameScope(scope,snapshot)&&sameScope(readScope(),snapshot)&&mapOwner.view()===mapView;
    if(!current())return deny('head-changed');
    const srcHead=await sourceOwner.readHead(snapshot);
-   if(!srcHead||!id(srcHead.revision)||!sameScope(srcHead.scope,snapshot)||!current())return deny('title-source-unverified');
+   if(!validSourceHead(srcHead)||!sameScope(srcHead.scope,snapshot)||!current())return deny('title-source-unverified');
    // Freeze the scalar revision; do not accept a mutated head object later.
-   const revision=srcHead.revision;
-   const stillCurrent=()=>current()&&sourceOwner.currentRevision()===revision;
+   const source=Object.freeze(Object.fromEntries(sourceHeadKeys.map(k=>[k,srcHead[k]])));
+   const stillCurrent=()=>current()&&sameSourceHead(sourceOwner.currentHead(),source);
    if(!stillCurrent())return deny('title-source-changed');
-   const h=await db.prepare(PAGE).bind(snapshot.district,cursor??'').first();
-   if(!sameHead(h,snapshot)||!stillCurrent())return deny('head-changed');
+   let after='';
+   if(cursor!==null){
+     const resolved=await sourceOwner.resolveCursor(cursor,snapshot,source);
+     if(!stillCurrent()||!resolved||!sameSourceHead(resolved.source,source)||!sameScope(resolved.scope,snapshot)||!offerId(resolved.after)||resolved.after===cursor)return deny('cursor-unverified');
+     after=resolved.after;
+   }
+   const h=await db.prepare(PAGE).bind(snapshot.district,after).first();
+   if(!stillCurrent()||!await sameHead(h,snapshot)||!stillCurrent())return deny('head-changed');
    const raw=JSON.parse(h.offers);
    if(!Array.isArray(raw)||raw.length>129||raw.some(r=>!offerId(r?.offerId))||
-      raw.some((r,i)=>i>0&&r.offerId<=raw[i-1].offerId)||cursor!==null&&raw.some(r=>r.offerId<=cursor))
+      raw.some((r,i)=>i>0&&r.offerId<=raw[i-1].offerId)||after!==''&&raw.some(r=>r.offerId<=after))
      return deny('unverified-property-page');
-   const page=raw.slice(0,128),nextCursor=raw.length>128?page.at(-1).offerId:null;
-   const byUnit=uniqueBy(page,'unitId'),byBuilding=uniqueBy(page,'buildingId');
-   const eligible=page.filter(r=>byUnit.get(r?.unitId)===r&&byBuilding.get(r?.buildingId)===r&&currentRow(r,snapshot));
+   const page=raw.slice(0,128);
+   const byUnit=uniqueBy(page,'unitId'),byBuilding=uniqueBy(page,'buildingId'),byLegalBuilding=uniqueBy(page,'legalBuildingId');
+   const eligible=page.filter(r=>byUnit.get(r?.unitId)===r&&byBuilding.get(r?.buildingId)===r&&byLegalBuilding.get(r?.legalBuildingId)===r&&currentRow(r,snapshot,source));
    // The registrar is a trusted server-side, exact snapshot reader. It gets
    // only references; its legal evidence must be independently established.
    const requested=Object.freeze(eligible.map(r=>Object.freeze({rightId:r.rightId,unitId:r.unitId,offerId:r.offerId,
      occupancyRevision:r.occupancyRevision})));
    let evidence=new Map();
    if(requested.length){
-     const proof=await sourceOwner.readEvidence(requested,snapshot,revision);
-     if(!proof||proof.revision!==revision||!sameScope(proof.scope,snapshot)||!stillCurrent()||
+     const proof=await sourceOwner.readEvidence(requested,snapshot,source);
+     if(!proof||!sameSourceHead(proof.source,source)||!sameScope(proof.scope,snapshot)||!stillCurrent()||
         !Array.isArray(proof.rows)||proof.rows.length>requested.length)return deny('title-source-unverified');
-     evidence=uniqueBy(proof.rows,'offerId');
+     // Copy scalar legal evidence before any subsequent await; a mutable
+     // registrar result cannot change approval or public IDs mid-page.
+     evidence=uniqueBy(proof.rows.map(e=>Object.freeze({...e})),'offerId');
    }
    const attested=eligible.filter(r=>matchesEvidence(r,evidence.get(r.offerId)));
    const doors=Object.freeze([...new Set(attested.map(r=>r.buildingId))]);
+   const publicByOffer=uniqueBy(attested.map(r=>evidence.get(r.offerId)),'publicOfferId'),publicByUnit=uniqueBy(attested.map(r=>evidence.get(r.offerId)),'publicUnitId');
    let registration=new Map();
    if(doors.length){
      const sites=await readCurrentCommercialSites(db,{scope:snapshot,doors,readPin:()=>readScope().pin,mapOwner},commercialSiteReadAuthority);
@@ -168,10 +202,12 @@ export async function readCommercialPropertyPage(db,{scope,readScope,mapOwner,so
      if(registration.get(r.buildingId)?.registration!=='no-verified-operator'||mapView.districtFor(r.buildingId)!==snapshot.district)continue;
      const lot=await mapView.locate(r.buildingId,pin);
      if(!stillCurrent())return deny('head-changed');
+     const e=evidence.get(r.offerId);
+     if(publicByOffer.get(e.publicOfferId)!==e||publicByUnit.get(e.publicUnitId)!==e)continue;
      const s=spaceFor(lot,r);
      if(!s)continue;
      locations.set(r.buildingId,s);
-     listings.push({id:r.offerId,revision:r.offerRevision,unitId:r.unitId,buildingId:r.buildingId,district:r.district,
+     listings.push({id:e.publicOfferId,revision:e.publicOfferRevision,unitId:e.publicUnitId,buildingId:r.buildingId,district:r.district,
        rightId:r.rightId,canLet:true,use:'commercial',occupancy:'vacant',existingOperator:null,tenant:null,
        currency:r.currency,rent:r.rent,deposit:r.deposit,periodMs:r.periodMs,startsAt:r.startsAt,endsAt:r.endsAt,
        letM2:r.usableMilliM2/1000});
@@ -179,10 +215,20 @@ export async function readCommercialPropertyPage(db,{scope,readScope,mapOwner,so
    // Use the existing #1678 sanitizer; no source refs, owner identities,
    // tenant keys, legal ledger references or source proofs in the public page.
    const rows=directory({district:snapshot.district,listings,locate:(d,b)=>d===snapshot.district?locations.get(b):null,now:snapshot.elapsedMs});
+   let nextCursor=null;
+   if(raw.length>128){
+     // Only the future original resolver may seal a private internal cursor.
+     // It must issue a stateless authenticated-encrypted opaque token scoped
+     // to this EXACT viewer, legal head and world/map/clock snapshot.
+     // No plaintext/base64 raw key or persistent resolver writes.
+     const sealed=await sourceOwner.sealCursor(page.at(-1).offerId,snapshot,source);
+     if(!stillCurrent()||!sealed||!sameSourceHead(sealed.source,source)||!sameScope(sealed.scope,snapshot)||!cursorToken(sealed.token)||raw.some(r=>[r.offerId,r.unitId,r.rightId,r.holderId,r.sourceRevision].includes(sealed.token)))return deny('cursor-unverified');
+     nextCursor=sealed.token;
+   }
    const lastSource=await sourceOwner.readHead(snapshot);
-   if(lastSource?.revision!==revision||!sameScope(lastSource.scope,snapshot)||!stillCurrent())return deny('head-changed');
+   if(!sameSourceHead(lastSource,source)||!sameScope(lastSource.scope,snapshot)||!stillCurrent())return deny('head-changed');
    const lastHead=await db.prepare(HEADER).first();
-   if(!sameHead(lastHead,snapshot)||!stillCurrent())return deny('head-changed');
+   if(!stillCurrent()||!await sameHead(lastHead,snapshot)||!stillCurrent())return deny('head-changed');
    return {ok:true,source:'verified-commercial-offer-read-v1',district:snapshot.district,mapRevision:pin.revision,
      worldVersion:snapshot.worldVersion,elapsedMs:snapshot.elapsedMs,rows,cursor:nextCursor,fromStart:cursor===null,
      // There is no approved completeness census. Do not call even a
