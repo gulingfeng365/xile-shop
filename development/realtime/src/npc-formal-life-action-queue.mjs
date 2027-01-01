@@ -67,7 +67,7 @@ export function createNpcLifeActionQueue({readApprovedPartition,verifyApprovedPa
     if(!dueOK(row,s,c,at,nextCursor??after))return stop('grant-due-row-unverified');
     considered++;
     const fresh=await readCurrentContext(env,s);if(!contextOK(fresh,s,now())||!same(fresh,c,['worldVersion','worldMs','topologyHash'])||fresh.clock.clockRevision!==c.clock.clockRevision||!scopeOK(s,now())||await verifyApprovedPartition(env,s)!==true)return stop('partition-clock-or-approval-changed');
-    const identity=await readVerifiedIdentity(env,{...Object.fromEntries(pins.map(k=>[k,s[k]])),originDistrict:s.originDistrict,ordinal:row.ordinal,receiptId:s.receiptId,stateId:s.stateId});
+    const identity=await readVerifiedIdentity(env,{...Object.fromEntries(pins.map(k=>[k,s[k]])),originDistrict:s.originDistrict,ordinal:row.ordinal,receiptId:s.receiptId,stateId:s.stateId,worldVersion:fresh.worldVersion});
     if(!identityOK(identity,row,s)){blocked++;nextCursor=row.ordinal;continue}
     // Original model tick and owner map determine the current legal plan.
     // #1316 optional preference never supplies location/rights or overrides it.
