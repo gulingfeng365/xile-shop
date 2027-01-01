@@ -1,0 +1,150 @@
+{
+  "format": "c38-housing-scale-evidence-v1",
+  "formalMapGit": "954341b000844ee16ca7612964ce3db551a20740",
+  "mapSourcePins": [
+    {
+      "path": "site/city2d-roam.js",
+      "remote": "451214e7c988d63df0da287b0e412dded63a6a01",
+      "local": "451214e7c988d63df0da287b0e412dded63a6a01",
+      "same": true
+    },
+    {
+      "path": "site/city2d-streets.js",
+      "remote": "f7222e9dc066a4ea31e4bc68768e893c54faea92",
+      "local": "f7222e9dc066a4ea31e4bc68768e893c54faea92",
+      "same": true
+    },
+    {
+      "path": "site/city2d-grid.js",
+      "remote": "cddbf6363768f7f649f90759a3458a46eca63b5e",
+      "local": "cddbf6363768f7f649f90759a3458a46eca63b5e",
+      "same": true
+    },
+    {
+      "path": "site/city2d-region.js",
+      "remote": "01a972e9577893e708ff5980604200fb1a001f8d",
+      "local": "01a972e9577893e708ff5980604200fb1a001f8d",
+      "same": true
+    },
+    {
+      "path": "site/city2d-geometry.js",
+      "remote": "f93b1acc01942e3d5b038213647ff54de6ef352e",
+      "local": "f93b1acc01942e3d5b038213647ff54de6ef352e",
+      "same": true
+    },
+    {
+      "path": "site/city2d-residential-units.js",
+      "remote": "e334d1260c092095c260c7334f4e8a74803f1309",
+      "local": "e334d1260c092095c260c7334f4e8a74803f1309",
+      "same": true
+    },
+    {
+      "path": "site/city2d-atlas.js",
+      "remote": "22e777f9cb802a73595d1f2ca40186d78556c194",
+      "local": "22e777f9cb802a73595d1f2ca40186d78556c194",
+      "same": true
+    },
+    {
+      "path": "site/city2d-district-infill.js",
+      "remote": "b94615ea6e5edcac4a48a0e5cd36f7f204f1e1cf",
+      "local": "b94615ea6e5edcac4a48a0e5cd36f7f204f1e1cf",
+      "same": true
+    },
+    {
+      "path": "development/society/home-market.mjs",
+      "remote": "277a71f7679333108783d2177739d190da878792",
+      "local": "277a71f7679333108783d2177739d190da878792",
+      "same": true
+    }
+  ],
+  "evidence": [
+    {
+      "name": "c38-historical-eligible-housing.json",
+      "rawBytes": 429100,
+      "compressedBytes": 43508,
+      "rawSha256": "c3c55fb914870b20445bd41330947842284da22d69fc43c30a0d588ce53aa05b",
+      "gzipSha256": "156ddca6f804fe369cd8859d0a8736993a8b3a8b5d7f1755caae247bae68b3f0"
+    },
+    {
+      "name": "c38-actual-housing-stock-map.json",
+      "rawBytes": 975092,
+      "compressedBytes": 41922,
+      "rawSha256": "c7cecbede7af029190b247f62350d4802f11a34a528f98fb2a0a9d58830ec85a",
+      "gzipSha256": "9cac32a94c8d29058c05991a8d90085a576917b714abea75aac614727071f03a"
+    },
+    {
+      "name": "c38-formal-housing-market-stock.json",
+      "rawBytes": 11918,
+      "compressedBytes": 757,
+      "rawSha256": "716728aeb2383f3b35b10e5d4a9f7196052ddde1e47d9ba79d03307d352232b9",
+      "gzipSha256": "3deb2c0d42c2fc18e8de7dabd5a28af215415b4b49fc13cb1298cfe66840a317"
+    },
+    {
+      "name": "c38-scaled-housing-plan.json",
+      "rawBytes": 1061135,
+      "compressedBytes": 58689,
+      "rawSha256": "c19616490de7a12cdbb8ff5b7950e221d9da12874697cf451d98365603f4c04b",
+      "gzipSha256": "63b218423b719aee837b74b1cc8c22848269d7bd510c95d6d47dc52412c3a878"
+    },
+    {
+      "name": "c38-housing-scale-600k-proof.json",
+      "rawBytes": 399,
+      "compressedBytes": 292,
+      "rawSha256": "b625b7a4cadbb972fcbd407ec397e1257243b6bbf39ed4039f16361c631d1e94",
+      "gzipSha256": "3a2683f88e1f913082a7c025be0b8d2b23423add85ab8df966fffe5222e312fb"
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "r535-housing-next-sites.json",
+      "pr": 703,
+      "head": "371070311a2b7af7f7d78b5bc580c9b780fedc22",
+      "path": "development/society/c38-housing-supply-evidence/r535-housing-next-sites.json.gz.b64",
+      "sha256": "75c37f99df19929c4dd2694ea53475d446ae1fa168b83054d6f0a0d3ff9a4b0a"
+    },
+    {
+      "name": "c38-urban-superblock-proof.json",
+      "pr": 703,
+      "head": "371070311a2b7af7f7d78b5bc580c9b780fedc22",
+      "path": "development/society/c38-housing-supply-evidence/c38-urban-superblock-proof.json.gz.b64",
+      "sha256": "79f4b43d30a4af46f68a99592761e5d22c4a34304289b0291edabdbb67a37034"
+    },
+    {
+      "name": "c38-district-design-service-load.json",
+      "pr": 703,
+      "head": "371070311a2b7af7f7d78b5bc580c9b780fedc22",
+      "path": "development/society/c38-housing-supply-evidence/c38-district-design-service-load.json.gz.b64",
+      "sha256": "23d580b7c13626b2bf2902bfb8f03c33e01658a2581ce1eb698246ba8b6fb848"
+    },
+    {
+      "name": "c38-road-preserved-housing-proof.json",
+      "pr": 705,
+      "head": "4c5acd602d8ded90bff969d52a432f10107619cf",
+      "path": "development/society/world63-road-preserved-housing-proof-R538.json",
+      "sha256": "7b78ee0e0d8a2c35e96a85fcbb9822f49a3f0b4f6f593d2fa824306d4188f47c"
+    }
+  ],
+  "test": {
+    "actualHistoricalSourceScan": 25000000,
+    "sourceProjectionSamples": 3207,
+    "archiveAggregateMatches": 19176433,
+    "admitted600kMatches": true,
+    "wholeSourceRangeSplitCount": 0,
+    "actualMapListingsTested": 1890,
+    "actualMapListedDoorsAndRooms": 1890,
+    "physicalCatalogueRoomCapacity": 30544,
+    "formalReadSnapshot": {
+      "version": 3591,
+      "tick": 125323,
+      "catalogue": 1890,
+      "offered": 1889,
+      "activeHoldingRows": 1,
+      "privateRowsReturned": 0,
+      "writes": 0
+    },
+    "planningTests": 2,
+    "allPassed": true,
+    "actualProductionChanges": 0
+  },
+  "whyPlanningOnly": "No household location, ownership, tenancy, eligibility to buy, or current admission inferred; historical aggregate is not formal active population; 600k approved scope remains separate."
+}
