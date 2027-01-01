@@ -58,6 +58,24 @@ export function createSelectedCompactSceneActivityReader({loadC38,createState,st
  OR EXISTS(SELECT 1 FROM society_entities e WHERE e.kind IN ('people','npcs') AND json_type(e.body,'$.cid')='text' AND json_extract(e.body,'$.cid')=w.cid)
  OR EXISTS(SELECT 1 FROM society_pop_legacy_identity l WHERE l.cid=w.cid)
  OR EXISTS(SELECT 1 FROM world63_c38_alias_index a WHERE (a.formal_cid=w.cid OR a.formal_ordinal=w.ordinal) AND (a.formal_cid<>w.cid OR a.formal_ordinal<>w.ordinal OR a.generation<>1 OR a.manifest_id<>?4))`;
+ // Original R1244 initializer Z0 selection; exact range only. A generated
+ // member registration or life-event revision can change these rows without
+ // changing the current world frame. Recompute its ORIGINAL ordered digest
+ // in the final receipt/revocation/collision batch, not from stale ticket p.
+ const overlaySQL=`SELECT cm.ordinal,cm.cid,cm.generation,cm.revision,cm.state_hash,cm.source_kind
+ FROM society_pop_members cm JOIN world63_pop_compact_identity_review_v1 r ON r.receipt_id=? AND cm.epoch_id=r.epoch_id AND cm.epoch_at=r.epoch_at AND cm.ordinal BETWEEN r.first_ordinal AND r.last_ordinal ORDER BY cm.ordinal`;
+ async function overlayOK(rows,p){
+  if(!Array.isArray(rows)||rows.length>p.count)return false;
+  const ordered=[];
+  for(const r of rows){
+   if(!N(r?.ordinal,p.firstOrdinal)||r.ordinal>p.lastOrdinal||ordered.length&&r.ordinal<=ordered[ordered.length-1][0]||
+      !cid(r.cid)||r.generation!==1||!N(r.revision,1)||!H(r.state_hash)||r.source_kind!=='generated-npc')return false;
+   ordered.push([r.ordinal,r.cid,r.generation,r.revision,r.state_hash]);
+  }
+  const bytes=new TextEncoder().encode(JSON.stringify(['formal-initial-simulation-overlay-v1',p.receiptId,ordered]));
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+  return digest===p.currentOverlayDigest;
+ }
  const approvalFields=['activityApprovalId','initializationApprovalId','approvalReceipt','policyId',...pins,'originDistrict','firstOrdinal','lastOrdinal','startWorldMs','endWorldMs','issuedRealMs','expiresRealMs'];
  const approvalStmt=(db,p,h)=>db.prepare(currentApprovalSQL).bind(p.stateId,p.receiptId,h.tickHash,h.sequence,p.stateHash,p.currentOverlayDigest,h.throughWorldMs,p.worldVersion,p.processedWorldMs,p.originDistrict,p.firstOrdinal,p.lastOrdinal);
  async function approvalOK(rows,p,h){
@@ -146,15 +164,18 @@ export function createSelectedCompactSceneActivityReader({loadC38,createState,st
    // current scope is revoked. Current proof is read again before the same
    // final exact identity/overlay/official frame fence.
    const checked=ps.filter(({p,h})=>!currentHeadOK(h,p,q)||currentHeadOK(current.get(p.stateId),p,q)&&sameCurrent(h,current.get(p.stateId)));
-   if(!within(deadline)||!checked.length)return out;
+   if(!within(deadline)||!checked.length||checked.length>4)return out;
    const checks=[];
    const binds=({p,h})=>[p.receiptId,p.stateId,p.stateHash,p.sourceDigest,h.tickHash,h.sequence,q.epochId,q.epochAt,p.manifestId,p.originDistrict,q.worldVersion,q.processedWorldMs];
    const rows=await db.batch([db.prepare(collisionSQL).bind(JSON.stringify(cs.map(c=>[c.ordinal,c.cid])),q.epochId,q.epochAt,cs[0].p.manifestId),
-    ...checked.flatMap(c=>{const isCurrent=currentHeadOK(c.h,c.p,q),stmts=[db.prepare(isCurrent?currentFinalSQL:legacyFinalSQL).bind(...binds(c))];if(!isCurrent)stmts.push(approvalStmt(db,c.p,c.h));checks.push({c,isCurrent});return stmts})]);
-   if(!within(deadline)||rows?.length!==1+checks.reduce((n,x)=>n+(x.isCurrent?1:2),0)||!Array.isArray(rows[0]?.results))return out;
+    ...checked.flatMap(c=>{const isCurrent=currentHeadOK(c.h,c.p,q),stmts=[db.prepare(isCurrent?currentFinalSQL:legacyFinalSQL).bind(...binds(c)),db.prepare(overlaySQL).bind(c.p.receiptId)];if(!isCurrent)stmts.push(approvalStmt(db,c.p,c.h));checks.push({c,isCurrent});return stmts})]);
+   if(!within(deadline)||env.XILE_DB!==db||rows?.length!==1+checks.reduce((n,x)=>n+(x.isCurrent?2:3),0)||!Array.isArray(rows[0]?.results))return out;
    const denied=new Set(rows[0].results.map(x=>x.ordinal)),verified=new Set();let offset=1;
-   for(const {c,isCurrent} of checks){const {p,h}=c,f=rows[offset++]?.results,a=isCurrent?true:await approvalOK(rows[offset++]?.results,p,h);if(f?.length===1&&f[0].ok===1&&a)verified.add(p.stateId)}
-   if(!within(deadline))return out;
+   for(const {c,isCurrent} of checks){
+    const {p,h}=c,f=rows[offset++]?.results,o=rows[offset++]?.results,a=isCurrent?true:await approvalOK(rows[offset++]?.results,p,h);
+    if(f?.length===1&&f[0].ok===1&&a&&await overlayOK(o,p))verified.add(p.stateId);
+   }
+   if(!within(deadline)||env.XILE_DB!==db)return out;
    for(const c of cs)if(!denied.has(c.ordinal)&&verified.has(c.p.stateId))out.set(c.ordinal,c.activity);
    return out;
   }catch{return out}
