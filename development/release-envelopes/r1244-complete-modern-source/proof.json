@@ -1,0 +1,72 @@
+{
+  "activeParent": "R1244",
+  "officialVersion": "127ab292-267d-41a2-9dad-19140f3ecfc3",
+  "sourceInput": "All 71 current official Cloudflare modules downloaded in 12 read-only groups; original individual UTF8/SHA pins and original MIME headers reverified; canonical multipart boundary reconstructed locally",
+  "node": "v24.24.0",
+  "actualFullComposition": {
+    "original": "c3ad7f1b4cdba578ee405b19a84c1e534daadd77e0dc726ad1be811ecb1af17f",
+    "candidate": "6d56801f19cd7260de98075cb9a7a325dfad60edcce9d1d111d3a5ad0f100a98",
+    "parts": 71,
+    "unchanged": 67,
+    "originalBytes": 36832151,
+    "candidateBytes": 36842031,
+    "sourceOnly": true,
+    "actualGameQa": false,
+    "exactInverse": true
+  },
+  "exactCallbackFullWrapper": {
+    "sourceOnly": true,
+    "officialQa": false,
+    "releaseAuthorized": false,
+    "parts": 71,
+    "unchanged": 67,
+    "changedModules": [
+      "worker.js",
+      "world63-map296-entry.mjs",
+      "world63-statistics-runtime.mjs",
+      "world63-map296-runtime.mjs"
+    ],
+    "candidateModules": {
+      "worker.js": "b8c8801bcace89bee8c5ea1eb0d5f56861cd3e85edec88a35aefc9b9ce25b97f",
+      "world63-map296-entry.mjs": "f48e90d64d898927a56792f3eb9cbcddac342ec4261a5c84042b813e018cd655",
+      "world63-statistics-runtime.mjs": "f757cdd4fa8f1bf9f36e1d4b18596c32b9b3ca5d4ab9b08d70560f808736e85e",
+      "world63-map296-runtime.mjs": "bfe1c8b48906de58c6fb66ba8af9b4d4e0bc6a7b6fe08406b57113b202609562"
+    },
+    "exactInverse": true
+  },
+  "assetAndModuleCandidate": [
+    {
+      "game": "7d875f6d0fa7b73690a2eae3e055aade49cefc55dc1e7f1edbcb4a0eeea1cf5b",
+      "gameGzip": "b82385554bebce554775ee3b3290de707a5ff834df8af0fef6e176e5511f78b5",
+      "entry": "f48e90d64d898927a56792f3eb9cbcddac342ec4261a5c84042b813e018cd655",
+      "entryBytes": 2860521,
+      "retailHandoff": "1ce1aaf6b62745f41779a31353923690345ee277e79a59fa56691a22f1285756",
+      "eight": "32a295d32c5470961192c9074f02d32995149c2cd6a94dc9131c3c024ffc0c21",
+      "worker": "b8c8801bcace89bee8c5ea1eb0d5f56861cd3e85edec88a35aefc9b9ce25b97f"
+    },
+    {
+      "name": "worker.js",
+      "sha": "b8c8801bcace89bee8c5ea1eb0d5f56861cd3e85edec88a35aefc9b9ce25b97f",
+      "bytes": 5823206
+    },
+    {
+      "name": "world63-map296-entry.mjs",
+      "sha": "f48e90d64d898927a56792f3eb9cbcddac342ec4261a5c84042b813e018cd655",
+      "bytes": 2860521
+    },
+    {
+      "name": "world63-statistics-runtime.mjs",
+      "sha": "f757cdd4fa8f1bf9f36e1d4b18596c32b9b3ca5d4ab9b08d70560f808736e85e",
+      "bytes": 550003
+    },
+    {
+      "name": "world63-map296-runtime.mjs",
+      "sha": "bfe1c8b48906de58c6fb66ba8af9b4d4e0bc6a7b6fe08406b57113b202609562",
+      "bytes": 2212509
+    }
+  ],
+  "syntaxChecks": "Node --check exact 4 candidate modules, all exit 0; independent 7 original/candidate/gzip pins also confirmed",
+  "dataWrites": 0,
+  "deploy": false,
+  "gameplayQa": false
+}
