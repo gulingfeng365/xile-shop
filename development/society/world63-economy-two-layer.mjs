@@ -1,5 +1,6 @@
 // Two independent economic cohorts. No accounts, city inventories, assets or
 // permissions are written by this read model. Amounts retain source units.
+import {publishedMonth} from './world63-national-life-income.mjs';
 const nat=v=>Number.isSafeInteger(v)&&v>=0;
 const hash=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 const add=(a,b)=>{const x=a+b;if(!nat(x))throw Error('unsafe model aggregate');return x};
@@ -11,11 +12,11 @@ const fields=[...dailyPoints,...modelDailyFlows];
 const all=(list,fn)=>list.reduce((n,r)=>add(n,fn(r)),0);
 const pick=(r,keys)=>Object.fromEntries(keys.map(k=>[k,r[k]]));
 function geography(territories){
- if(!Array.isArray(territories)||territories.length!==372)return null;
+ if(!Array.isArray(territories)||territories.length!==372||territories.some(t=>!t||typeof t.id!=='string'||!t.id))return null;
  const reg=new Map(territories.map(t=>[t.id,t])),cities=territories.filter(r=>r.tier==='city');
  if(reg.size!==372||cities.length!==63||territories.filter(r=>r.tier==='district').length!==296||
  territories.filter(r=>r.tier==='state').length!==12||territories.filter(r=>r.tier==='federal').length!==1)return null;
- for(const t of territories){const p={district:'city',city:'state',state:'federal'}[t.tier];if(p&&reg.get(t.parentId)?.tier!==p)return null;}
+ for(const t of territories){const p={district:'city',city:'state',state:'federal'}[t.tier];if(p&&reg.get(t.parentId)?.tier!==p||t.tier==='federal'&&t.parentId!=null)return null;}
  return {reg,cities,federal:territories.find(r=>r.tier==='federal').id};
 }
 const scopeKeys=['epochId','epochAt','worldVersion','worldMs'];
@@ -46,6 +47,9 @@ function nationalClose(frame){
  const c=frame?.nationalClose;
  const keys=['openingCash','cash','openingBusiness','businessCash','productionTax','residentReturn','inventory','sent','received','freightPaid','freightEarned'];
  if(!c||!keys.every(k=>nat(c[k]))||c.productionTax!==c.residentReturn||
+ // Original national closure proves this redistribution balances overall.
+ // Do not erase these fields or silently accept non-reconciled transfers.
+ frame.totals.contributions!==add(frame.totals.pensions,frame.totals.incomeSupport)||
  c.sent!==c.received||c.freightPaid!==c.freightEarned||c.freightPaid!==8*c.sent||
  add(c.openingCash,c.openingBusiness)!==add(c.cash,c.businessCash)||
  add(add(c.openingCash,frame.totals.earned),c.residentReturn)!==add(c.cash,frame.totals.spent)||
@@ -92,21 +96,31 @@ export function buildTwoLayerEconomy(head,{territories,formal,model,macro=null,r
  let modelRegions=null,close=null;
  try{if(sameFrame(head,model)){modelRegions=modelRows(model,territories,geo);if(modelRegions)close=nationalClose(model);if(!close)modelRegions=null}}catch{}
  const real=formal?.schema==='xl5-regional-observed-ledger-v1'&&formal.readOnly===true&&
- formal.visibility==='owner'&&scopeKeys.every(k=>formal[k]===head[k])&&Array.isArray(formal.regions)&&formal.regions.length===372&&
- new Set(formal.regions.map(x=>x.id)).size===372&&formal.regions.every(x=>geo.reg.get(x.id)?.tier===x.tier&&Array.isArray(x.observations))?formal:null;
+ formal.visibility==='owner'&&formal.formalMonthSettled===false&&scopeKeys.every(k=>formal[k]===head[k])&&
+ Array.isArray(formal.regions)&&formal.regions.length===372&&formal.regions.every(x=>x&&
+ geo.reg.get(x.id)?.tier===x.tier&&geo.reg.get(x.id)?.parentId===x.parentId&&Array.isArray(x.observations))&&
+ new Set(formal.regions.map(x=>x.id)).size===372?formal:null;
+ // #1480 observes recorded bookkeeping timestamps; even older source
+ // names calling it "elapsed" do not prove a separate cumulative clock.
+ const formalPeriodBasis=real&&['recorded-world-ms-30-day-window','elapsed-30-game-day-window'].includes(real.basis)?
+  'recorded-world-ms-30-day-window':null;
  const selectedModel=modelRegions?.find(x=>x.id===area)??null,selectedActual=real?.regions.find(x=>x.id===area)??null;
  return {schema:'xl5-two-layer-economy-v1',readOnly:true,visibility:'owner',area,...pick(head,scopeKeys),
   model:{available:!!selectedModel,source:'national-settled-model-v1',formal:false,modelOnly:true,unit:'legacy-model-unit',
    root:modelRegions?model.root:null,seal:modelRegions?model.seal:null,day:modelRegions?model.day:null,
-   through:modelRegions?model.through:null,lagGameMs:modelRegions?head.worldMs-model.through:null,
-   selected:selectedModel,nationalClose:area===geo.federal&&modelRegions?close:null,
-   lastCompletedIncomeMonth:area===geo.federal&&modelRegions?model.lastMonth??null:null,
+   through:modelRegions?model.through:null,lagGameMs:null,
+   recordedWorldClockLagMs:modelRegions?head.worldMs-model.through:null,
+   selected:selectedModel,nationalClose:modelRegions?close:null,
+   // All 372 regions already belong to this owner-only view. Keep national
+   // statistics available when a selector starts in a city or district.
+   lastCompletedIncomeMonth:modelRegions?publishedMonth(model.lastMonth,model.day,model.totals):null,
    regions:modelRegions??null,actualAssignment:false},
   formal:{available:!!selectedActual,source:'xl5-regional-observed-ledger-v1',unit:'cent-view-v1',
-   selected:selectedActual,regions:real?.regions??null,period:real?.period??null,formalMonthSettled:real?.formalMonthSettled===true},
+   selected:selectedActual,regions:real?.regions??null,period:real?.period??null,
+   periodBasis:formalPeriodBasis,elapsedClockVerified:false,formalMonthSettled:false},
   forecast:forecastLayer(macro,area),rentReference:rentReference(rent,area,geo),
   crossCohortTotal:null,formalGdpCents:null,calendarMonth:null,
-  note:'模型经营、发薪、消费是同一隔离模型账；正式回执单列。不加总两种余额、不将模型户籍或收入变成正式产权。'};
+  note:'模型经营、工资、消费是同一匿名模型账；正式回执单列。不加总两种余额、不将模型户籍或收入变成正式产权。'};
 }
 // For explicitly loaded and already verified archive frames, aggregate
 // exactly one closed model month. Point-in-time population/jobs are the
@@ -116,15 +130,17 @@ export function sumDistinctModelDays(frames,territories){
  if(!geo||!Array.isArray(frames)||frames.length!==30)return null;
  try{
   const first=frames[0],last=frames[29],seals=new Set();
-  if(!nat(last.day)||last.day%30!==0||first.day!==last.day-29||!last.lastMonth||last.lastMonth.day!==last.day)return null;
+  if(!nat(last.day)||last.day%30!==0||first.day!==last.day-29||!publishedMonth(last.lastMonth,last.day,last.totals))return null;
   const district=new Map(territories.map(r=>[r.id,Object.fromEntries(modelDailyFlows.map(k=>[k,0]))]));
   let income=0,closing=null;
   for(let i=0;i<30;i++){
    const r=frames[i],rows=modelRows(r,territories,geo),close=nationalClose(r);
    if(!rows||!close||r.root!==first.root||r.epochId!==first.epochId||r.epochAt!==first.epochAt||
     r.day!==first.day+i||r.through!==first.through+i*86400000||seals.has(r.seal)||
-    i>0&&r.previousSeal!==frames[i-1].seal)return null;
-   seals.add(r.seal);income=add(income,add(r.totals.earned,close.residentReturn));
+    i>0&&(r.previousSeal!==frames[i-1].seal||r.worldVersion<frames[i-1].worldVersion))return null;
+   seals.add(r.seal);
+   const gross=add(add(r.totals.earned,close.residentReturn),add(r.totals.pensions,r.totals.incomeSupport));
+   income=add(income,gross-r.totals.contributions);
    for(const x of rows){const d=district.get(x.id);for(const k of modelDailyFlows)d[k]=add(d[k],x[k]);}
    closing=rows;
   }
