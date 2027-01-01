@@ -339,9 +339,22 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
         changed=true;
       }
     }else if(action==='pose'){
+      // Original and conditional requests contend for exactly the same
+      // journey version. Only an ordinary, unchanged street pose can win.
+      // Leave all geometry, permission and speed checks with pose.move.
+      let moveBody=body;
+      if(body&&Object.hasOwn(body,'resumeFrom')){
+        const p=body.resumeFrom;
+        if(!ordinaryMove||!localLife||!context.ordinaryFootCandidate||tick.paused!==false||
+           body.acceptPrefix!==true||ground.scene!=='street'||body.seq!==ground.seq||
+           !sameRecord(ground,prior.ground.pose)||!Array.isArray(p)||p.length!==3||
+           p[0]!==ground.point[0]||p[1]!==ground.point[1]||p[2]!==ground.motionMs)
+          return reply(409,{ok:false,reason:'street-step-changed'});
+        moveBody={...body};delete moveBody.resumeFrom;
+      }
       const move=body&&away?{ok:false,reason:'journey-active',pose:ground}:
         body?.action==='handoff'?await resumeNative():
-        body?await pose.move(scope,body):{ok:true,pose:ground};
+        body?await pose.move(scope,moveBody):{ok:true,pose:ground};
       check(move.pose);
       ground=move.pose;
       const lot=ground.scene==='indoor'?await view.locate(ground.door,pin):null;
@@ -356,6 +369,8 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
       }
       if(!body){
         result.ordinaryLocalLife=localLife;
+        if(ordinaryPosition&&!changed&&ground.scene==='street'&&localLife)
+          result.streetContinuation=1;
         if(owner.canCheckPark&&!away&&!heldMetro){
           const v=await owner.readArrival(ground);
           if(v?.verified===true)result.parkArrivalPending=true;
