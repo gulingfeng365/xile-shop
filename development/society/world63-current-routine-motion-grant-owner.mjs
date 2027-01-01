@@ -4,7 +4,9 @@
 import {readUnifiedGeneratedAdmission,unifiedGeneratedAdmissionAuthority} from './world63-pop-unified-generated-admission.mjs';
 import {readFormalScenePosition,formalMotionEncounterAuthority} from './world63-formal-motion-encounter.mjs';
 import {formalRoutineBehaviorAuthority} from './world63-formal-routine-behavior.mjs';
+import {currentRoutineReceiptReadAuthority,readCurrentRoutineReceiptFence} from './world63-formal-routine-motion-current-candidate.mjs';
 export const currentMotionGrantAuthority=Symbol('current routine motion grant owner');
+export const currentMotionCommittedReadAuthority=Symbol('private committed routine motion proof read');
 export const CURRENT_MOTION_GRANT_MODE='formal-current-routine-motion-grant-v1';
 const fields=['mode','grantId','databaseHash','approvalReceipt','operatorUid','operatorCid','operatorGeneration','epochId','epochAt','ordinal','cid','generation','topologyHash','receiptId','stateId','scopeId','scopeDigest','initialMotionReceipt','initialMotionSeq','initialX','initialY','targetVenue','mapReceipt','startWorldMs','endWorldMs','issuedRealMs','expiresRealMs'];
 const S=x=>typeof x==='string'&&/^[A-Za-z0-9:_./-]{1,200}$/.test(x),H=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x),C=x=>typeof x==='string'&&/^npc-cid-[a-f0-9]{64}$/.test(x),N=(x,m=0)=>Number.isSafeInteger(x)&&x>=m;
@@ -123,5 +125,44 @@ export function createCurrentMotionGrantOwner({deploymentApproval,readVerifiedDa
    return {verified:true,approvalReceipt:row.approval_receipt,grantId:s.grantId,epochId:s.epochId,epochAt:s.epochAt,ordinal:s.ordinal,cid:s.cid,generation:s.generation,topologyHash:s.topologyHash,receiptId:s.receiptId,stateId:s.stateId,startWorldMs:s.startWorldMs,endWorldMs:s.endWorldMs,issuedRealMs:s.issuedRealMs,expiresRealMs:s.expiresRealMs,currentScopeId:s.scopeId,currentScopeDigest:s.scopeDigest,currentMotionApprovalReceipt:row.current_approval};
   }catch{return null}
  }
- return Object.freeze({issue,readApprovedGrant});
+ // Separate, private source bridge: a durable grant alone never creates a
+ // visible actor. Reverify the exact last committed motion against the
+ // original signed approval/admission/identity/tick/revocation owner.
+ // No geometry or room/venue authorization is issued by this function;
+ // a public-view owner must separately verify current public space.
+ async function readCommittedMotion(env,grantId,scope,authority){
+  if(authority!==currentMotionCommittedReadAuthority||!env?.XILE_DB?.prepare||!S(grantId)||
+    !strict(scope,['epochId','epochAt','worldVersion','worldMs','topologyHash']))return null;
+  try{
+   const db=env.XILE_DB,s=structuredClone(await getApprovedPackage(env,grantId));
+   if(s?.grantId!==grantId||!eq(s,scope,['epochId','epochAt','topologyHash'])||!await verified(env,s))return null;
+   const row=await one(db,grantSQL,grantId);if(!matchesRow(row,s))return null;
+   const c=await readMotionContext(env,s.operatorUid);
+   if(!c||!eq(c,s,['epochId','epochAt','topologyHash'])||c.uid!==s.operatorUid||c.actorCid!==s.operatorCid||c.actorGeneration!==s.operatorGeneration||
+    c.clockRunning!==true||c.worldVersion!==scope.worldVersion||c.processedMs!==scope.worldMs||!N(c.worldMs,c.processedMs)||c.worldMs-c.processedMs>300000)return null;
+   const a=await compactIdentity(db,s,c.worldVersion);
+   if(!a)return null;
+   const proofScope={...scope,ordinal:s.ordinal,cid:s.cid,generation:s.generation,grantId};
+   const r=await readCurrentRoutineReceiptFence(db,{...proofScope,realMs:now()},currentRoutineReceiptReadAuthority);
+   if(!r||r.grant_id!==grantId||r.grant_approval!==s.packageDigest||r.map_receipt!==s.mapReceipt||!clearance(r.clearance_receipt)||!H(r.tick_hash)||!H(r.payload_hash))return null;
+   const h=await position(db,c,'generated-npc',String(s.ordinal),formalMotionEncounterAuthority);
+   if(h?.formalPresence!==true||h.positionAuthority!=='formal-motion-owner'||h.cid!==s.cid||h.generation!==s.generation||
+    h.topologyHash!==s.topologyHash||h.seq!==r.head_seq||h.lastRequest!==r.request_id||!xy(h.position,[r.x,r.y]))return null;
+   if(!await verified(env,s))return null;
+   const latest=await readCurrentRoutineReceiptFence(db,{...proofScope,realMs:now()},currentRoutineReceiptReadAuthority);
+   const checkedAt=now();
+   if(!latest||!N(checkedAt,r.real_ms)||checkedAt-r.real_ms>2000||checkedAt>=s.expiresRealMs||!eq(latest,r,['grant_approval','grant_id','map_receipt','clearance_receipt','tick_hash','request_id','head_seq','payload_hash','cid','generation','x','y','real_ms','world_ms','world_version']))return null;
+   // A compact identity can have a motion receipt without a life-state overlay.
+   // Movement does not attest health or grant collision / injury authority.
+   const lifeState=a.current?.lifeState??null;
+   if(lifeState!==null&&!['active','injured','recovering','incapacitated'].includes(lifeState))return null;
+   // Bounded original owner values only; no private target or operator in the
+   // result. These are PRIVATE inputs, not a browser DTO or public location.
+   const receipt=Object.fromEntries(['epoch_id','epoch_at','subject_kind','subject_key','cid','generation','request_id','expected_seq','kind','world_version','world_ms','real_ms','topology_hash','x0','y0','x','y','source_receipt','payload_hash'].map(k=>[k,r[k]]));
+   const head={...Object.fromEntries(['epoch_id','epoch_at','subject_kind','subject_key','cid','generation','world_version','world_ms','real_ms','topology_hash','x','y'].map(k=>[k,r[k]])),seq:r.head_seq,last_request:r.request_id};
+   return {source:'private-current-formal-motion-proof-v1',actualMotionReceiptVerified:true,publicPresenceAuthority:false,roomAuthority:false,writes:0,head,receipt,
+    identity:{verified:true,source:'approved-compact-actual-motion',actualMotionGrant:true,lifeState,epochId:s.epochId,epochAt:s.epochAt,cid:s.cid,generation:s.generation}};
+  }catch{return null}
+ }
+ return Object.freeze({issue,readApprovedGrant,readCommittedMotion});
 }
