@@ -14690,7 +14690,18 @@ const armory=armoryUI({
   // Invert the same ground transform as aimPoint, excluding camera shake.
   const [left,top]=cam.point(0,0);
   const [dx,dy]=rotate(u-left,v-top,cam.a);
-  return [cam.scale*dx,cam.scale*cam.pitch*dy]
+  const px=cam.scale*dx,py=cam.scale*cam.pitch*dy;
+  // Walking or zoom can take a pinned world target outside the frame.
+  // Keep both the drawing and the next drag on the projected aim ray.
+  const near=15,right=size.w-near,bottom=size.h-near;
+  if(px>=near&&px<=right&&py>=near&&py<=bottom)return [px,py];
+  const [rx,ry]=rotate(x-left,y-top,cam.a);
+  const ax=cam.scale*rx,ay=cam.scale*cam.pitch*ry;
+  if(ax<near||ax>right||ay<near||ay>bottom)return [px,py];
+  const tx=px<near?(near-ax)/(px-ax):px>right?(right-ax)/(px-ax):1;
+  const ty=py<near?(near-ay)/(py-ay):py>bottom?(bottom-ay)/(py-ay):1;
+  const t=Math.min(tx,ty);
+  return [ax+t*(px-ax),ay+t*(py-ay)]
  },
  combatViewport:()=>cam?{left:cam.left,right:cam.right,top:cam.top,bottom:cam.bottom}:null,
  combatTargets:()=>{

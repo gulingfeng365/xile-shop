@@ -248,10 +248,14 @@ export function bindTapAim(surface,{scope,aim,reticle,auto,fire,start,stop,ready
  const active=g=>valid(g.key)&&canPress()&&surface.hasPointerCapture(g.id);
  // Once armed the finger operates a trigger anywhere on the canvas.
  // Start a drag from the existing sight, never from the trigger contact.
+ const clamp=(v,max)=>Math.max(15,Math.min(max-15,v));
  function track(e,g){
   const b=surface.getBoundingClientRect();
   if(!(e.clientX>=b.left&&e.clientX<b.right&&e.clientY>=b.top&&e.clientY<b.bottom))return false;
-  if(!g.canFire)return aim(e);
+  // Match drawReticle's 15px inset. An initial press at the edge must
+  // select the visible crosshair centre, just like a subsequent sweep.
+  const place=(x,y)=>aim({clientX:b.left+clamp(x,b.width),clientY:b.top+clamp(y,b.height)});
+  if(!g.canFire)return place(e.clientX-b.left,e.clientY-b.top);
   // Movement and trigger timing are independent. Never wait for the
   // long-press timer to catch up with a moving finger.
   const dx=e.clientX-g.x,dy=e.clientY-g.y;
@@ -262,11 +266,7 @@ export function bindTapAim(surface,{scope,aim,reticle,auto,fire,start,stop,ready
   const origin=reticle();
   if(!origin||!origin.every(Number.isFinite))return false;
   g.dragging=true;g.x=e.clientX;g.y=e.clientY;
-  const clamp=(v,max)=>Math.min(max-15,Math.max(15,v));
-  return aim({
-   clientX:b.left+clamp(clamp(origin[0],b.width)+dx,b.width),
-   clientY:b.top+clamp(clamp(origin[1],b.height)+dy,b.height)
-  });
+  return place(clamp(origin[0],b.width)+dx,clamp(origin[1],b.height)+dy);
  }
  const on=(target,name,fn)=>target.addEventListener(name,fn,{signal});
  on(surface,'pointerdown',e=>{
