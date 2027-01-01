@@ -1,0 +1,62 @@
+{
+  "desktop": {
+    "viewport": {
+      "width": 960,
+      "height": 640
+    },
+    "chromium": "141.0.7390.0",
+    "rawEntry": true,
+    "fullscreen": true,
+    "assets": [
+      "xile-mart.glb",
+      "ginkgo-walker.glb",
+      "xile-sedan.glb",
+      "tea.glb",
+      "soda.glb",
+      "unsweetened-oolong.glb",
+      "noodles.glb"
+    ],
+    "heldAndReturned": [
+      "tea",
+      "soda",
+      "unsweetened-oolong",
+      "noodles"
+    ],
+    "moveWhileHolding": [
+      "1.300",
+      "1.359"
+    ],
+    "exit": true,
+    "errors": []
+  },
+  "touch": {
+    "viewport": {
+      "width": 390,
+      "height": 760
+    },
+    "chromium": "141.0.7390.0",
+    "rawEntry": true,
+    "fullscreen": true,
+    "assets": [
+      "xile-mart.glb",
+      "ginkgo-walker.glb",
+      "xile-sedan.glb",
+      "tea.glb",
+      "soda.glb",
+      "unsweetened-oolong.glb",
+      "noodles.glb"
+    ],
+    "heldAndReturned": [
+      "tea",
+      "soda",
+      "unsweetened-oolong",
+      "noodles"
+    ],
+    "moveWhileHolding": [
+      "1.300",
+      "1.869"
+    ],
+    "exit": true,
+    "errors": []
+  }
+}

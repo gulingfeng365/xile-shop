@@ -1,5 +1,6 @@
+import {lots,obstacles} from './lots.js?v=south1';
   const NEAR = .09, EYE = 1.64, ENTER = 3.1, SPEED = 3.55;
-  const world = {left:-33,right:33,south:-15,north:45,arenaEdge:15};
+  const world = {left:-33,right:33,south:-75,north:45,arenaEdge:15};
   const crossStreets=[-9,11.4,21.5,31,41];
   const avenues=[-19,19];
   const places = [
@@ -21,11 +22,21 @@
     {name:'街坊友谊赛场', tag:'OUTDOOR GAME / OPT-IN', url:'/duel?venue=street', x:26,z:35.5,w:8.65,d:5.90,h:3.2, wall:'#caccb4',side:'#919e76',roof:'#435a43',color:'#456547',light:'#e2dfa2',kind:'court'},
     {name:'市民社区大厅', tag:'COMMUNITY DESK', url:'/account#desk', x:13.15,z:36.2,w:5.95,d:5.60,h:5.0, wall:'#dce5dd',side:'#9ea99a',roof:'#55736f',color:'#3d6b64',light:'#e1eee3',kind:'bank'},
   ];
+  const placeIds=['xile-mart','youdan-bank','literary-archive','civic-centre','post-office','telecom-hall','neighbour-square','my-home','federal-market','north-market','starlight-range','reading-room','federal-assembly','help-desk','federal-services','friendship-arena','community-hall'];
+  places.forEach((place,index)=>{place.id=placeIds[index]||`street-place-${index+1}`;});
+  const mesh = [], ground = [], colliders = [], pavementDetails = [], groundShade = [];
+  // Residential lots share the same place contract as the original street.
+  // Their procedural facades are drawn by south.js, while routing and doors
+  // still receive stable identifiers from this source of truth.
+  for(const lot of lots){
+    places.push({id:lot.id,name:lot.name,tag:'银杏南路住宅',url:`/residence/${lot.id}`,x:lot.x,z:lot.z,w:lot.w,d:lot.d,h:Math.max(3.8,lot.floors*2.7),wall:'#d7d1c0',side:'#9d9a88',roof:'#4a5c50',color:'#476958',light:'#e8d59a',kind:'home',front:lot.front,doorX:lot.doorX,south:true,lotId:lot.id,residence:lot});
+    // lots.js registers the building footprint together with street furniture.
+  }
+  for(const obstacle of obstacles)colliders.push({...obstacle});
   const home = {x:0,z:1.3,a:0,pitch:0};
   const camera = {...home};
   const keys = new Set(), holds = new Map();
   const actions = new Map([['w','forward'],['arrowup','forward'],['s','back'],['arrowdown','back'],['a','left'],['d','right'],['arrowleft','turnLeft'],['arrowright','turnRight'],['q','turnLeft']]);
-  const mesh = [], ground = [], colliders = [], pavementDetails = [], groundShade = [];
   const p = (x,y,z) => ({x,y,z});
   const add = (target, vertices, fill, extra={}) => { target.push({vertices, fill, ...extra}); };
   const rect = (x0,z0,x1,z1,color,y=0,target=ground) => add(target,[p(x0,y,z0),p(x0,y,z1),p(x1,y,z1),p(x1,y,z0)],color,{x:(x0+x1)/2,z:(z0+z1)/2});
@@ -331,6 +342,7 @@
     mesh.push({sprite:'lamplight',x,y:2.73,z});
   }
   function bench(x,z) {
+    blockedBox(x,z,1.28,.37);
     box(x,z,1.28,.37,.36,.13,'#ad7758','#7e6047','#c99b6b');
     box(x,z,1.28,.065,.43,.35,'#98634c','#775641','#d4a372');
     for (const dx of [-.46,.46]) box(x+dx,z,.09,.21,0,.37,'#556557','#3b5146','#709079');
@@ -385,11 +397,12 @@
   }
   function arenaMarker(x, overRoad=false){
     const z=world.arenaEdge;
-    const label={x,front:z-.075,w:3.2,name:'北区 · 越线即入场',tag:'CROSS TO JOIN',signY:2.39,light:'#e8cc91'};
+    const label={x,front:z-.075,w:3.2,name:'北区 · 自愿对练',tag:'NORTH DISTRICT',signY:2.39,light:'#e8cc91'};
     const board=[p(x-1.52,2.04,z-.075),p(x+1.52,2.04,z-.075),p(x+1.52,2.73,z-.075),p(x-1.52,2.73,z-.075)];
     add(mesh,board,'#73582e',{normal:[0,0,-1],regionSign:label});
     add(mesh,[p(x+1.52,2.04,z+.07),p(x-1.52,2.04,z+.07),p(x-1.52,2.73,z+.07),p(x+1.52,2.73,z+.07)],'#4f6f60',{normal:[0,0,1],regionSign:{...label,front:z+.07,name:'南区 · 公共街道',tag:'PUBLIC STREET',light:'#dbe9c8'}});
     if(overRoad)box(x,z,4.92,.13,2.72,.09,'#776950','#6e5a39','#a68f66');
+    for(const s of [-1,1])blockedBox(x+s*(overRoad?2.45:1.23),z,.10,.12);
     for(const s of [-1,1])box(x+s*(overRoad?2.45:1.23),z,.10,.12,0,2.78,'#776950','#6e5a39','#a68f66');
   }
   function shopCanopy(x,z,w,y,dark,light){
@@ -565,6 +578,7 @@
   function streetBlade(post,z,name,tag,color='#31584c',overhang=false){
     // Yinxing intersection: retain both curb posts, cantilever the boards
     // above the traffic lane and keep the sightline clear of the lamp/crown.
+    blockedBox(post,z,.08,.08);
     const shift=overhang?-Math.sign(post)*1.21:0;
     const x=post+shift,y=overhang?3.52:2.86,front=z-.07,w=overhang?2.48:2.68;
     box(post,z,.074,.078,0,overhang?y+.28:2.83,'#4e6252','#385247','#62875d');
@@ -629,7 +643,7 @@
     {x0:-15.9,z0:-14.8,x1:-3.75,z1:-10.85,fill:'#9aab77'},
     {x0:3.75,z0:-14.8,x1:16,z1:-10.85,fill:'#a5b283'},
   ];
-  rect(-72,-72,72,80,'#9bab86');
+  rect(-90,-145,90,110,'#9bab86');
   rect(world.left,world.arenaEdge,world.right,world.north,'#a7ae77',.004);
   rect(-15,-6,15,31,'#a5b492',.004);
   rect(-15,world.arenaEdge,15,31,'#a5ae7a',.005);
@@ -652,7 +666,9 @@
   // Connect the new grid around both ends of the original square, leaving old storefronts in place.
   pedestrianWay(-4.57,24.2,-3.71,31.45);
   pedestrianWay(3.71,24.2,4.57,31.45);
-  districtStreet(-2.17,-14.8,2.17,-10.8,true);
+  asphalt(-2.42,-14.8,2.42,-11,'#788382',.017,true);
+  for(const z of [-14,-12.2])rect(-.031,z,.031,z+.65,'#dbe0c3',.028);
+  for(const x of [-4.14,2.42])rect(x,-14.8,x+1.72,-10.8,'#d3cdbc',.012);
   districtStreet(-2.17,31.1,2.17,33.0,true);
   for(const side of [-1,1]){
     const a=side*31.4;
@@ -666,12 +682,13 @@
       }
     }
   }
-  // The opt-in district occupies exactly the northern half. The boundary is visual only.
+  // Retain the original arena boundary when expanding residential land south.
   for(let x=world.left;x<world.right;x+=.78){
     rect(x,world.arenaEdge-.055,Math.min(world.right,x+.48),world.arenaEdge+.055,'#e7c174',.054);
   }
   for(const x of [-19,0,19])arenaMarker(x,true);
   for(const x of [-31.4,-10.4,10.45,31.4]){
+    blockedBox(x,world.arenaEdge,.11,.11);
     box(x,world.arenaEdge,.11,.11,0,1.04,'#806f52','#665a45','#baa87b');
     box(x,world.arenaEdge,.28,.24,.95,.15,'#eda757','#b7874d','#fae3ad');
   }
@@ -701,7 +718,7 @@
     tree(x,z,h,Math.round(x*79+z*11));blockedBox(x,z,.24,.27);
   }
   for(const [x,z] of [[-27.65,24.35],[-24.4,29.22],[27.65,24.38],[24.4,29.23],[-7.5,-11.56],[7.5,-11.56],[13.2,29.7],[-13.2,29.7]]){
-    bench(x,z);blockedBox(x,z,1.28,.32);
+    bench(x,z);
   }
   for(const x of [-20.94,-17.06,17.06,20.94]){
     for(const z of [-12,-5.3,2.5,8,15,23.2,30,38.5])lamp(x,z);
@@ -768,13 +785,17 @@
     [-42,33.7,6.8,8.6,'sage',[[18,1,1],[3.2,.73,.75,.04]],'terrace'],
     [38.8,16.5,6.1,7.1,'slate',[[16.5,1,1],[4.0,.75,.68]],'mast'],
     [43,29.2,7.5,8.2,'blue',[[19.7,1,1],[4.5,.71,.72]],'terrace'],
-    [-12.6,-22.6,6.7,6.1,'sage',[[13,1,1],[3.6,.73,.75]],'plant'],
-    [-4.9,-27.2,6.5,7.4,'brick',[[16.7,1,1],[3.8,.73,.71]],'terrace'],
-    [5.1,-24.6,6.2,6.0,'blue',[[15.6,1,1],[4.2,.63,.66]],'mast'],
-    [14.1,-24.0,6.9,6.5,'stone',[[12.5,1,1],[3.1,.74,.71]],'terrace'],
+    [-12.6,-88.6,6.7,6.1,'sage',[[13,1,1],[3.6,.73,.75]],'plant'],
+    [-4.9,-93.2,6.5,7.4,'brick',[[16.7,1,1],[3.8,.73,.71]],'terrace'],
+    [5.1,-90.6,6.2,6.0,'blue',[[15.6,1,1],[4.2,.63,.66]],'mast'],
+    [14.1,-90.0,6.9,6.5,'stone',[[12.5,1,1],[3.1,.74,.71]],'terrace'],
   ];
-  exteriorSkyline.forEach(([x,z,w,d,key,levels,crown],i)=>towerOver(x,z,w,d,0,key,levels,crown,i*19+390));
-  for(const b of places){
+  exteriorSkyline.forEach(([x,z,w,d,key,levels,crown],i)=>{
+    // The former south horizon is now inside the residential district.
+    if(x+w/2>world.left&&x-w/2<world.right&&z+d/2>world.south&&z-d/2<world.north)return;
+    towerOver(x,z,w,d,0,key,levels,crown,i*19+390);
+  });
+  for(const b of places.filter(b=>!b.south)){
     const mark=mesh.length;
     b.kind==='court'?buildCourt(b):buildOffice(b);
     if(b.url==='/shop#shop')for(let i=mark;i<mesh.length;i++)mesh[i].pilotAsset='mart';

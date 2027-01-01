@@ -1,0 +1,57 @@
+{
+  "glb_sha256": "91be1239c93c8f51a471eb92ffdadc5176cdc0aed7f89462df780e09c6c369d6",
+  "bytes": 2284828,
+  "buildings": {
+    "Post": {
+      "openings": 5,
+      "boxes": 299,
+      "triangles": 8611,
+      "minDepthMm": 49.0,
+      "returnDepthMm": [
+        49.0,
+        192.0
+      ]
+    },
+    "Archive": {
+      "openings": 5,
+      "boxes": 340,
+      "triangles": 8886,
+      "minDepthMm": 49.0,
+      "returnDepthMm": [
+        49.0,
+        192.0
+      ]
+    },
+    "Telecom": {
+      "openings": 5,
+      "boxes": 251,
+      "triangles": 6835,
+      "minDepthMm": 49.0,
+      "returnDepthMm": [
+        49.0,
+        192.0
+      ]
+    },
+    "Civic": {
+      "openings": 5,
+      "boxes": 271,
+      "triangles": 6690,
+      "minDepthMm": 49.0,
+      "returnDepthMm": [
+        49.0,
+        84.75
+      ]
+    }
+  },
+  "civicClearance": {
+    "minWorldX": 4.46525,
+    "glassWorldX": 4.501,
+    "treeCenterX": 4.3,
+    "assumedRadiusMm": 151,
+    "clearanceLowerBoundMm": 14.25
+  },
+  "rootTransforms": "identity",
+  "overlappingBoxes": 0,
+  "neighboringBuildingOverlaps": 0,
+  "baseCanvasOffsetMm": 47
+}

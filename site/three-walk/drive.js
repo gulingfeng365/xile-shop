@@ -12,12 +12,12 @@ function clearance(q,x,z){
  const du=Math.abs(dx*c-dz*s)-W,dv=Math.abs(dx*s+dz*c)-L;
  return Math.hypot(Math.max(0,du),Math.max(0,dv))+Math.min(0,Math.max(du,dv));
 }
-function obstruction(q,people,colliders){
+function obstruction(q,people,colliders,bounds){
  const s=Math.sin(q.a),c=Math.cos(q.a);
  const X=W*Math.abs(c)+L*Math.abs(s),Z=W*Math.abs(s)+L*Math.abs(c);
  // Kerbs stop the car body, not just the centre. The two ramps are for pedestrians.
- if(Math.abs(q.x)+X>2.422)return 'curb';
- if(q.z-Z< -4.30||q.z+Z>14.25)return 'end';
+ if(q.x-X<bounds.left||q.x+X>bounds.right)return 'curb';
+ if(q.z-Z<bounds.south||q.z+Z>bounds.north)return 'end';
  for(const p of people)if(clearance(q,p.x,p.z)<.50)return 'yield';
  for(const b of colliders){
    const w=(b.x1-b.x0)/2,h=(b.z1-b.z0)/2;
@@ -28,7 +28,7 @@ function obstruction(q,people,colliders){
  }
  return '';
 }
-export function createDrive({parking={x:1.43,z:6.95},colliders=[]}={}){
+export function createDrive({parking={x:1.43,z:6.95},colliders=[],bounds={left:-33,right:33,south:-75,north:45}}={}){
  const spawn={x:parking.x,z:parking.z,a:PI,speed:0,steer:0,braking:false,roll:0};
  const car={...spawn};
  let driving=false,block='',hood=false;
@@ -76,7 +76,7 @@ export function createDrive({parking={x:1.43,z:6.95},colliders=[]}={}){
      const yaw=clamp(travel*Math.tan(car.steer)/(HALF*2),-1.14*delta,1.14*delta);
      const rear=local(car,0,-HALF),mid=car.a+yaw*.5,b=car.a+yaw;
      const q={x:rear.x+Math.sin(mid)*travel+HALF*Math.sin(b),z:rear.z+Math.cos(mid)*travel+HALF*Math.cos(b),a:b};
-     block=obstruction(q,people,colliders);
+     block=obstruction(q,people,colliders,bounds);
      if(block){car.speed=0;car.braking=true;break;}
      Object.assign(car,q,{speed,roll:(car.roll-travel/TYRE)%(2*PI)});
    }

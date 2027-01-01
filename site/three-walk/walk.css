@@ -17,3 +17,58 @@
 #exp-phone-dialog::backdrop{background:#142b268c}
 #exp-phone-dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 12px}
 #exp-phone-frame{border:0;width:100%;height:100%;background:#122923}
+#weather-open{pointer-events:auto;flex-shrink:0}
+#weather-panel{width:min(31rem,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;touch-action:pan-y;border:none;border-radius:18px;background:#204b40;padding:12px}
+#weather-panel::backdrop{background:#0a221e9c}
+#weather-panel form{display:flex;justify-content:end;margin-bottom:10px}
+#weather-panel #exp-weather-mount{pointer-events:auto}
+#exp-weather-mount .exp-weather{margin:0;padding:.42rem .58rem;grid-template-columns:minmax(0,1fr) auto;gap:.25rem .55rem;background:rgba(10,33,31,.82);border-color:#ffffff3b;border-radius:13px;box-shadow:0 4px 18px #102c2966}
+#exp-weather-mount .exp-weather-readout strong{font-size:.78rem}
+#exp-weather-mount .exp-weather-readout small,#exp-weather-mount .exp-weather-note{font-size:.68rem}
+#exp-weather-mount .exp-weather-settings{gap:.1rem .4rem}
+#exp-weather-mount .exp-weather-mode,#exp-weather-mount .exp-weather-fx{font-size:.7rem;min-height:32px}
+#exp-weather-mount .exp-weather select{min-height:32px;padding:.2rem .3rem;font-size:.72rem}
+#exp-weather-mount .exp-weather-fx input{inline-size:.95rem;block-size:.95rem}
+#exp-weather-mount .exp-weather-note{display:none}
+@media(max-width:540px){#exp-weather-mount .exp-weather{grid-template-columns:minmax(0,1fr)}#exp-weather-mount .exp-weather-settings{justify-content:flex-start}}
+#interior-view{position:fixed;inset:0;z-index:12;overflow:hidden;isolation:isolate;touch-action:none;user-select:none;background:#1b2d2b;color:#fff;font-size:14px;--top:max(14px,env(safe-area-inset-top));--bottom:max(20px,env(safe-area-inset-bottom));--left:max(16px,env(safe-area-inset-left));--right:max(16px,env(safe-area-inset-right))}
+#interior-world,#interior-hud{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#interior-hud{pointer-events:none}
+#interior-top{position:absolute;top:var(--top);left:var(--left);right:var(--right);display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:2}
+#interior-top span,#interior-hint,#interior-talk{color:#fff;background:rgba(10,33,31,.82);box-shadow:inset 0 0 0 1px #ffffff3b;border-radius:22px}
+#interior-top span,#interior-hint{padding:9px 14px}
+#interior-exit,#interior-talk{pointer-events:auto;min-height:44px;font-size:13px}
+#interior-talk{position:absolute;right:var(--right);top:calc(var(--top) + 62px);z-index:2}
+#interior-hint{position:absolute;left:50%;bottom:calc(var(--bottom) + 28px);transform:translateX(-50%);max-width:calc(100% - 32px);text-align:center;white-space:nowrap;font-size:12px}
+#interior-stick{position:absolute;left:var(--left);bottom:var(--bottom);width:clamp(112px,32vw,141px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#18322f66;border:2px solid #fff9;touch-action:none;pointer-events:auto}
+#interior-stick-thumb{width:38%;aspect-ratio:1;border-radius:50%;background:#fffdf6d4;box-shadow:0 1px 10px #102c2966;pointer-events:none}
+@media(max-width:540px){#interior-hint{white-space:normal;width:calc(100% - 32px);padding:8px 10px}#interior-top span{font-size:12px;padding:8px 10px}}
+
+.npc-interaction-hud{position:absolute;z-index:5;left:50%;bottom:calc(var(--bottom) + 8px);transform:translateX(-50%);width:min(31rem,calc(100% - 2rem));padding:.75rem .85rem;color:#173f34;background:rgba(255,253,247,.96);border:1px solid #8fac91;border-radius:1rem;box-shadow:0 8px 30px #0d2a2480;pointer-events:auto;user-select:text}
+.npc-interaction-hud header{display:flex;justify-content:space-between;gap:.7rem;align-items:flex-start}.npc-interaction-hud h2{margin:0;font-size:1rem}.npc-hud-kicker{margin:0;color:#5b7660;font-size:.7rem;font-weight:750}.npc-interaction-hud header button{min-height:32px;width:32px;padding:0;background:#ecf3e8;color:#173f34}.npc-hud-reply{margin:.45rem 0;padding:.45rem .55rem;min-height:2.2rem;background:#eff6eb;border-radius:.55rem;font-size:.86rem}.npc-hud-stats{display:flex;flex-wrap:wrap;gap:.3rem;font-size:.72rem;color:#40604b}.npc-hud-stats span{padding:.22rem .4rem;background:#f2f5ec;border-radius:.4rem}.npc-hud-quest{display:flex;justify-content:space-between;gap:.5rem;align-items:center;margin:.45rem 0;padding:.35rem .45rem;background:#fbf1dc;border-radius:.45rem;font-size:.73rem}.npc-hud-quest button,.npc-hud-prompts button,.npc-interaction-hud form button{min-height:32px;padding:.25rem .5rem;border-radius:.45rem;font-size:.72rem;background:#254f3d;color:#fff}.npc-hud-prompts{display:flex;flex-wrap:wrap;gap:.3rem;margin:.35rem 0}.npc-hud-prompts button{background:#f4f7ee;color:#254f3d;border:1px solid #9caf98}.npc-interaction-hud form{display:flex;gap:.35rem}.npc-interaction-hud input{min-width:0;flex:1;border:1px solid #b8c7b2;border-radius:.45rem;padding:.4rem;font:inherit;font-size:.8rem}@media(max-width:540px){.npc-interaction-hud{bottom:calc(var(--bottom) + 6px);width:calc(100% - 1rem)}}
+
+#exp-view[data-interior="true"] #npc-interaction-hud{z-index:20;max-height:75svh;overflow:auto}
+@media(max-width:640px){
+ #interior-hint{left:auto;right:var(--right);bottom:var(--bottom);width:calc(100% - 158px);white-space:normal;transform:none}
+}
+
+#interior-service{position:absolute;pointer-events:auto;top:calc(var(--top) + 62px);left:var(--left);max-width:calc(100% - 180px);padding:10px 14px;border-radius:22px;color:white;background:#165746;font-size:13px;min-height:44px}
+#interior-title{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#interior-exit{flex-shrink:0}
+@media(max-width:540px){#top #weather-open{padding-inline:10px;font-size:12px}}
+#walk-cover{width:100%;aspect-ratio:1.76;display:block;object-fit:cover;border-radius:17px;margin-bottom:18px}
+#walk-start{display:flex;gap:5px;flex-wrap:wrap;margin:-5px 0 18px}
+#walk-start a{display:inline-flex;min-height:43px;flex:1;align-items:center;justify-content:center;white-space:nowrap;color:#244d42;background:#dbe5d8;border-radius:9px;padding:6px 8px;font-size:14px}
+#walk-start a[aria-current],#walk-start a:hover{color:white;background:#23543e}
+@media(max-width:382px){#walk-start a{font-size:12px;padding:5px}}
+
+#exp-view[data-interior="true"] :is(#pad-actions,#pad-tools,#pad-hint){display:none}
+#exp-view[data-building] #npc-interaction-hud{z-index:20;max-height:70svh;overflow:auto}
+#weather-panel #house-contact{min-height:44px;width:100%;margin-bottom:12px}
+#exp-view #walk-destinations #walk-legacy{width:100%;min-height:44px;margin-bottom:12px;background:#215944;color:white}
+#walk-legacy-status:not(:empty){display:block;color:#713715;margin-bottom:8px}
+#exp-view[data-pad=three] #top #world-date{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+@media(max-width:400px),(max-height:480px){
+ #exp-view[data-pad=three] #top #weather-open{font-size:12px;min-height:44px;padding-inline:8px}
+ #exp-view[data-pad=three] #top #exit{font-size:12px;padding-inline:8px}
+}

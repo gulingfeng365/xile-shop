@@ -24,8 +24,8 @@
  base.addEventListener('pointerdown',event=>{
   if(pointer!==null||(event.pointerType==='mouse'&&event.button!==0))return;
   event.preventDefault();event.stopPropagation();
+  try{base.setPointerCapture(event.pointerId)}catch{stop(null);return}
   pointer=event.pointerId;state.active=true;base.dataset.engaged='yes';
-  try{base.setPointerCapture(pointer);}catch{}
   apply(event.clientX,event.clientY);
  });
  base.addEventListener('pointermove',event=>{

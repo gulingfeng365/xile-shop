@@ -1,0 +1,62 @@
+{
+  "blender": "4.3.2",
+  "vertices": 20486,
+  "normalized_weight_max_error": 4.470348358154297e-08,
+  "joints": 37,
+  "Idle": {
+    "samples": 193,
+    "min_z_m": -6.43241946818307e-07,
+    "max_z_m": 1.8067255020141602,
+    "max_abs_bottom_mm": 0.000643241946818307,
+    "sleeve_check": {
+      "left shoulder": {
+        "triangles": 202,
+        "minAreaRatio": 0.380847692489624,
+        "minNormalDot": 0.9038700461387634
+      },
+      "left elbow": {
+        "triangles": 206,
+        "minAreaRatio": 0.7619538903236389,
+        "minNormalDot": 0.7861507534980774
+      },
+      "right shoulder": {
+        "triangles": 200,
+        "minAreaRatio": 0.35981518030166626,
+        "minNormalDot": 0.8468053340911865
+      },
+      "right elbow": {
+        "triangles": 206,
+        "minAreaRatio": 0.7786067724227905,
+        "minNormalDot": 0.7911881804466248
+      }
+    }
+  },
+  "Walk": {
+    "samples": 97,
+    "min_z_m": -1.166635001936811e-07,
+    "max_z_m": 1.7874128818511963,
+    "max_abs_bottom_mm": 0.0001166635001936811,
+    "sleeve_check": {
+      "left shoulder": {
+        "triangles": 202,
+        "minAreaRatio": 0.4154857397079468,
+        "minNormalDot": 0.7408217787742615
+      },
+      "left elbow": {
+        "triangles": 206,
+        "minAreaRatio": 0.7619560360908508,
+        "minNormalDot": 0.7797382473945618
+      },
+      "right shoulder": {
+        "triangles": 200,
+        "minAreaRatio": 0.41454508900642395,
+        "minNormalDot": 0.7396268844604492
+      },
+      "right elbow": {
+        "triangles": 206,
+        "minAreaRatio": 0.7786074876785278,
+        "minNormalDot": 0.785798192024231
+      }
+    }
+  }
+}

@@ -1,6 +1,9 @@
 (() => {
   'use strict';
-  const gearNames=Object.freeze({'range-glow-launcher':'流光靶场发射器','range-starbridge-c1':'星桥 C1 靶场手枪','range-windwatch-s2':'巡风 S2 靶场手枪','range-grayridge-r1':'灰岭 R1 步枪'});
+  // Store, inventory and arcade all use the same visual catalog.
+  const gearNames=Object.freeze(Object.fromEntries((window.XileRangeProps||[])
+    .filter(p=>p.section==='range'&&/^range-[a-z0-9-]+$/.test(p.id))
+    .map(p=>[p.id,p.name])));
   const isGear=id=>Object.prototype.hasOwnProperty.call(gearNames,id);
   const roundId='game-practice-round';
   const mayAnimate=()=>!(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -70,20 +73,84 @@
     const d=await res.json();
     return [...new Set((Array.isArray(d.inventory)?d.inventory:[]).filter(x=>isGear(x?.id)&&Number(x?.quantity)>0).map(x=>x.id))];
   }
-  window.XilePracticeRounds=Object.freeze({isGear,gearNames,roundId,makeStock,ownedGear,mayAnimate,glow});
+  // The same selected item appears both in the arcade and in the duel lobby.
+  // Keep the catalog artwork if the browser cannot start a WebGL renderer.
+  async function gearPortrait(selector){
+    const id=selector.value;
+    if(!isGear(id))return null;
+    let portrait;
+    try{
+      const {sportPortrait}=await import('/three-walk/sport-view.js?v=pad1');
+      if(!selector.isConnected||selector.value!==id)return null;
+      portrait=sportPortrait(id,'arcade');
+    }catch{
+      if(!selector.isConnected||selector.value!==id)return null;
+      portrait=document.createElement('img');
+      portrait.alt='';
+      portrait.src='/item-art/'+id+'.svg?v=pad1';
+      portrait.style.objectFit='contain';
+      portrait.style.aspectRatio='512 / 224';
+    }
+    portrait.dataset.sku=id;
+    portrait.setAttribute('aria-hidden','true');
+    return portrait;
+  }
+  window.XilePracticeRounds=Object.freeze({isGear,gearNames,roundId,makeStock,ownedGear,mayAnimate,glow,gearPortrait});
 })();
 (() => {
   'use strict';
   const get = (id) => document.getElementById('range-' + id);
   const game = get('game'), arena = get('arena'), board = get('cells'), effects = get('effects');
   if(!game)return;
+  const quick=window.self!==window.top&&new URLSearchParams(location.search).get('quick')==='1';
+  if(quick)document.body.classList.add('range-quick');
+  const fire=get('fire'),prev=get('prev'),next=get('next');
   const device = get('device'), reset = get('reset'), replay = get('replay'), finish = get('finish');
   const waveText = get('wave'), scoreText = get('score'), streakText = get('streak'), accText = get('accuracy');
   const status = get('status'), endScore = get('finish-score');
   const reduce = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : {matches:false};
   const gear=get('equipment'), gearWrap=get('equipment-wrap'), practice=get('stock'), warmGlow=get('warm-glow');
+  function fireEffect(gearId='',useRound=false){
+    if(!arena||!effects||!device)return;
+    const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const ar=arena.getBoundingClientRect(),dr=device.getBoundingClientRect();
+    const x=dr.left+dr.width*.66-ar.left,y=dr.top+dr.height*.18-ar.top;
+    const add=(className,left=x,top=y)=>{const node=document.createElement('span');node.className=className;node.style.left=left+'px';node.style.top=top+'px';node.dataset.gear=gearId||'free';effects.append(node);return node;};
+    const flash=add('range-muzzle-flash');
+    const smoke=add('range-muzzle-smoke',x-2,y-7);
+    const casing=useRound?add('range-shell-casing',x+dr.width*.16,y+dr.height*.14):null;
+    const recoil=typeof device.animate==='function'&&!reduced?device.animate([
+      {transform:'translateX(-50%) translateY(0)'},{transform:'translateX(-50%) translateY(3px)',offset:.24},{transform:'translateX(-50%) translateY(0)'}
+    ],{duration:125,easing:'cubic-bezier(.2,.8,.3,1)'}):null;
+    const remove=node=>{node?.remove();};
+    if(typeof flash.animate!=='function'||reduced){
+      flash.style.opacity='.86';smoke.style.opacity='.34';if(casing)casing.style.opacity='.8';
+      setTimeout(()=>[flash,smoke,casing].forEach(remove),170);return;
+    }
+    const fx=flash.animate([
+      {opacity:0,transform:'translate(-50%,-50%) scale(.16) rotate(-14deg)'},
+      {opacity:1,transform:'translate(-50%,-50%) scale(1.08) rotate(8deg)',offset:.22},
+      {opacity:0,transform:'translate(-50%,-50%) scale(1.7) rotate(28deg)'}
+    ],{duration:155,easing:'cubic-bezier(.2,.7,.3,1)'});
+    const sm=smoke.animate([
+      {opacity:.64,transform:'translate(-50%,-50%) scale(.25)'},
+      {opacity:.25,transform:'translate(-36%,-92%) scale(.92)',offset:.48},
+      {opacity:0,transform:'translate(15%,-150%) scale(1.42)'}
+    ],{duration:430,easing:'ease-out'});
+    fx.onfinish=fx.oncancel=()=>remove(flash);sm.onfinish=sm.oncancel=()=>remove(smoke);
+    if(casing){
+      const direction=gearId==='range-grayridge-r1'?1:-1;
+      const shell=casing.animate([
+        {opacity:0,transform:'translate(-50%,-50%) rotate(15deg) scale(.7)'},
+        {opacity:1,transform:`translate(calc(-50% + ${direction*3}px),calc(-50% + 3px)) rotate(${direction*38}deg) scale(1)`,offset:.18},
+        {opacity:1,transform:`translate(calc(-50% + ${direction*26}px),calc(-50% + 26px)) rotate(${direction*188}deg)`,offset:.74},
+        {opacity:0,transform:`translate(calc(-50% + ${direction*32}px),calc(-50% + 34px)) rotate(${direction*245}deg) scale(.86)`}
+      ],{duration:650,easing:'cubic-bezier(.18,.72,.32,1)'});
+      shell.onfinish=shell.oncancel=()=>remove(casing);
+    }
+  }
   const round=window.XilePracticeRounds;
-  const paid=()=>round.isGear(gear.value);
+  const paid=()=>!quick&&round.isGear(gear.value);
   const stock=round.makeStock(paintStock);
   const patterns = [[0,4,8],[1,3,7],[2,4,6],[0,5,7]];
   const kinds = [['circle','圆形'],['diamond','菱形'],['hex','六边形']];
@@ -103,6 +170,7 @@
       if (!done) focusAt(index, false);
     });
     e.addEventListener('click', () => launch(index));
+    e.addEventListener('keydown',event=>{if(event.repeat&&['Enter',' '].includes(event.key))event.preventDefault()});
     board.append(e);
     return e;
   });
@@ -115,6 +183,21 @@
     if(guard)guard.disabled=pending;
     render();
   }
+  // Keep the existing pedestal and free mode fully usable without WebGL.
+  let painted=null;
+  function paintGear(){
+    const id=gear.value;
+    arena.dataset.equipped=id;
+    if(painted===id)return;
+    painted=id;
+    arena.querySelector('.range-portrait')?.remove();
+    if(!round.isGear(id))return;
+    round.gearPortrait(gear).then(portrait=>{
+      if(!portrait||gear.value!==id||arena.querySelector('.range-portrait'))return;
+      portrait.className='range-portrait';
+      arena.append(portrait);
+    });
+  }
   async function loadGear(){
     if(pending||unconfirmed||typeof fetch!=='function')return;
     try{
@@ -123,7 +206,7 @@
       for(const opt of [...gear.options].slice(1))opt.remove();
       for(const id of owned){const opt=document.createElement('option');opt.value=id;opt.textContent=round.gearNames[id];gear.append(opt);}
       gear.value=owned.includes(last)?last:'';gearWrap.hidden=!owned.length;
-      arena.dataset.equipped=gear.value;paintStock();
+      paintGear();paintStock();
     }catch{}
   }
   function focusAt(index, focus = true) {
@@ -144,6 +227,9 @@
       button.setAttribute('aria-label', '第' + word[Math.floor(i / 3)] + '行第' + word[i % 3] + '列，' + (target ? target[1] + '靶' : '空位'));
       button.setAttribute('aria-disabled', String(done||pending||(paid()&&!stock.canAttempt())));
     });
+    prev.disabled=next.disabled=done||pending;
+    fire.setAttribute('aria-label',paid()?'发射 · 使用 1 发训练弹':'发射免费光球');
+    fire.setAttribute('aria-disabled',String(done||pending||(paid()&&!stock.canAttempt())));
     focusAt(position, false);
   }
   function fly(to, useRound, onArrival) {
@@ -198,6 +284,7 @@
       if(!out.ok){pending=false;delete button.dataset.pending;paintStock();say(out.error);return;}
       round.glow(warmGlow);
     }
+    fireEffect(gearId,useRound);
     fly(button,useRound,(x,y) => {
       delete button.dataset.pending;
       attempts++;
@@ -262,12 +349,19 @@
     event.preventDefault();
     focusAt(next);
   });
+  prev.addEventListener('click',()=>focusAt((position+8)%9,false));
+  next.addEventListener('click',()=>focusAt((position+1)%9,false));
+  fire.addEventListener('click',()=>launch(position));
+  fire.addEventListener('keydown',e=>{if(e.repeat&&['Enter',' '].includes(e.key))e.preventDefault();});
   guard?.addEventListener('change',()=>start(false));
-  gear.addEventListener('change',()=>{arena.dataset.equipped=gear.value;if(unconfirmed&&unconfirmed.gearId!==gear.value){unconfirmed=null;stock.abandon();}paintStock();});
+  gear.addEventListener('change',()=>{paintGear();if(unconfirmed&&unconfirmed.gearId!==gear.value){unconfirmed=null;stock.abandon();}paintStock();});
   reset.addEventListener('click',() => start(true));
   replay.addEventListener('click',() => start(true));
   start(false);
-  paintStock();stock.watch();loadGear();
-  addEventListener('pageshow',event=>{if(event.persisted)loadGear();});
+  paintStock();
+  if(!quick){
+    stock.watch();loadGear();
+    addEventListener('pageshow',event=>{if(event.persisted)loadGear();});
+  }
   game.hidden = false;
 })();

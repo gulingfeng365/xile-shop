@@ -81,8 +81,12 @@ function skyDome(scene){
 // Drained asphalt reflects the sky in compressed wheel tracks. Work in metres,
 // not screen pixels. Only the existing longitudinal roadway is treated.
 function roadGrain(asphalt){
- if(!asphalt?.map)return;
+ if(!asphalt?.map)return ()=>{};
+ let wet=0,wetUniform=null;
  asphalt.onBeforeCompile=shader=>{
+   shader.uniforms.xileWet={value:wet};
+   wetUniform=shader.uniforms.xileWet;
+   shader.fragmentShader='uniform float xileWet;\n'+shader.fragmentShader;
    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
      #include <map_fragment>
      vec2 street=vMapUv*2.85;
@@ -92,14 +96,15 @@ function roadGrain(asphalt){
      float streetTone=texture2D(map,vMapUv.yx*vec2(.43,.31)+vec2(.13,.71)).r;
      float grit=texture2D(map,vMapUv*4.1).r;
      float base=clamp(.78+streetTone*1.2+grit*.29,.65,1.08);
-     diffuseColor.rgb*=base*(1.-.15*rut-.28*shoulders);
+     diffuseColor.rgb*=base*(1.-.15*rut-.28*shoulders)*(1.-.10*xileWet);
      diffuseColor.rgb+=shoulders*vec3(.009,.005,.002);
    `).replace('#include <roughnessmap_fragment>',`
      #include <roughnessmap_fragment>
-     roughnessFactor = clamp(.76-.17*rut-.27*streetTone+grit*.43,.42,.93);
+     roughnessFactor = mix(clamp(.76-.17*rut-.27*streetTone+grit*.43,.42,.93),.25,xileWet);
    `);
  };
  asphalt.customProgramCacheKey=()=> 'xile-road-grain-01';
+ return amount=>{wet=Math.max(0,Math.min(1,amount));if(wetUniform)wetUniform.value=wet;};
 }
 
 // Reusable tapered pavilion lantern; dimensions use the legacy centreline, so
@@ -168,7 +173,7 @@ export function illuminate(renderer,scene,mesh,materials,mart) {
  const sky=skyDome(scene),environment=probe();scene.environment=environment;
  renderer.toneMapping=T.ACESFilmicToneMapping;
  const lamps=lanterns(scene,mesh);
- roadGrain(materials.get('asphalt'));
+ const setRoadWet=roadGrain(materials.get('asphalt'));
  const sun=new T.DirectionalLight(0xffefd2,3.3);
  const ambient=new T.HemisphereLight(0xb6d8ff,0xecc497,1.1);
  sun.target.position.set(0,0,-7);scene.add(sun,sun.target,ambient);
@@ -183,8 +188,15 @@ export function illuminate(renderer,scene,mesh,materials,mart) {
      mart.model.add(light);inside.push(light);
    }
  }
- let last=-1;
+ let last=-1,lastHours=12,weatherId='clear';
+ const weatherProfiles={
+   clear:{sun:1,cloud:1,fog:1,ambient:1,exposure:1,wet:0},
+   cloud:{sun:.72,cloud:.80,fog:1.22,ambient:.94,exposure:.98,wet:.02},
+   rain:{sun:.45,cloud:.58,fog:1.62,ambient:.84,exposure:.91,wet:.72}
+ };
  function apply(hours){
+   lastHours=hours;
+   const weather=weatherProfiles[weatherId]||weatherProfiles.clear;
    const angle=(hours-6)*Math.PI/12,alt=Math.sin(angle);
    const day=ramp(-.12,.43,alt),sunVisible=ramp(-.035,.19,alt);
    const evening=(1-ramp(.015,.47,alt))*ramp(-.21,-.025,alt);
@@ -193,20 +205,21 @@ export function illuminate(renderer,scene,mesh,materials,mart) {
    sun.position.copy(sun.target.position).addScaledVector(dir,36);
    sun.shadow.needsUpdate=true;
    sun.color.copy(color(0xffa459,0xffefcf,ramp(.0,.78,alt)));
-   sun.intensity=(1.95+1.47*day)*sunVisible;
+   sun.intensity=(1.95+1.47*day)*sunVisible*weather.sun;
    ambient.color.copy(color(0x839edd,0xb2d4ff,day));
    ambient.groundColor.copy(color(0x696a98,0xffd6a8,day));
-   ambient.intensity=.55+.52*day;
+   ambient.intensity=(.55+.52*day)*weather.ambient;
    scene.environmentIntensity=.09+.39*day;
-   renderer.toneMappingExposure=1.00+.22*dark;
+   renderer.toneMappingExposure=(1.00+.22*dark)*weather.exposure;
    const tone=(night,noon,sunset)=>color(night,noon,day).lerp(new T.Color(sunset),evening);
    sky.zenith.value.copy(tone(0x0b1532,0x296aab,0x345986));
    sky.haze.value.copy(tone(0x4d6078,0xdfeaf0,0xffb170));
-   sky.cloud.value.copy(tone(0x354460,0xfffcf4,0xffcfaa));
+   sky.cloud.value.copy(tone(0x354460,0xfffcf4,0xffcfaa)).lerp(new T.Color(0x66788a),1-weather.cloud);
    sky.sunGlow.value.copy(color(0xffb25a,0xffefd3,day)).multiplyScalar(sunVisible);
    sky.night.value=dark;
    scene.fog.color.copy(tone(0x344661,0xc3d4dd,0xd5a794));
-   scene.fog.density=.017+.004*dark;
+   scene.fog.density=(.017+.004*dark)*weather.fog;
+   setRoadWet(weather.wet);
    lamps.at(dark);
    for(const l of inside)l.intensity=3.6+3.85*dark;
    for(const [kind,strength] of [['lens',1.4],['bay',1.31],['lit',.74],['office',.44]]){
@@ -221,5 +234,10 @@ export function illuminate(renderer,scene,mesh,materials,mart) {
    if(bucket===last)return false;
    last=bucket;apply(bucket/12);return true;
  }
- return {sun,worldLight,dispose(){lamps.dispose();environment.dispose();sun.shadow.dispose();}};
+ function setWeather(value){
+   const id=typeof value==='string'?value:(value?.id||value?.weather||value?.style?.id);
+   if(!weatherProfiles[id]||id===weatherId)return false;
+   weatherId=id;apply(lastHours);return true;
+ }
+ return {sun,worldLight,setWeather,weather:()=>weatherId,dispose(){lamps.dispose();environment.dispose();sun.shadow.dispose();}};
 }

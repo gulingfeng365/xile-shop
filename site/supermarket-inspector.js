@@ -45,6 +45,15 @@
       [[0,3,2,1],[4,5,6,7],[0,4,7,3],[5,1,2,6],[3,7,6,2],[0,1,5,4]].forEach((q,i)=>face(q.map(j=>p[j]),i===4?mix(c,ivory,.17):c));
       return p;
     }
+    // Small separate parts keep range props readable as manufactured objects.
+    // Finish tags feed the studio highlight pass without external textures.
+    function hardware(x,y,z,w,h,d,c,roll=0,finish='metal') {
+      const start=faces.length;box(x,y,z,w,h,d,c,roll);
+      for(let i=start;i<faces.length;i++)faces[i].tag='finish:'+finish;
+    }
+    function seam(x,y,z,w,h,d,c,roll=0) {
+      hardware(x,y,z,w,h,d,c,roll,'rubber');
+    }
     // Each slice is [height, x radius, z radius, color for the next strip, x offset, z offset].
     function lathe(rows,c,center=v(0,0,0),roll=0,N=24,exp=1,scallop=0,caps=true) {
       const rings=rows.map(row=>Array.from({length:N},(_,i)=>{
@@ -183,6 +192,14 @@
           badge([[-.319,-.037],[-.09,-.053],[-.04,-.025],[-.285,-.009]],.205,'b8aa7d');
           badge([[-.34,.237],[.83,.239],[.94,.281],[-.35,.291]],.189,'a1ada0');
           badge([[.96,.239],[1.087,.238],[1.15,.274],[1.04,.276]],.189,'576861');
+          hardware(1.57,.225,0,.42,.105,.14,rgb('202a2d'));
+          hardware(1.78,.228,0,.11,.15,.25,rgb('11191d'));
+          hardware(.22,.455,0,.98,.055,.16,rgb('20272b'));
+          for(let i=0;i<5;i++)hardware(-.26+i*.22,.488,0,.11,.032,.20,rgb('60706b'));
+          hardware(-.42,-.235,0,.36,.39,.31,rgb('2f3936'),-.08,'rubber');
+          hardware(.02,-.06,0,.20,.28,.24,rgb('202a2b'),-.08);
+          for(let i=0;i<7;i++)seam(-.84+i*.11,-.02,-.255,.045,.06,.018,rgb('a6ac9d'));
+          seam(.66,.105,.205,.42,.026,.018,rgb('bec4b3'));
         }else if(compact){
           block([[-.82,-.22],[.29,-.16],[.83,.055],[.79,.21],[-.84,.22]],.36,.049,'374a5f');
           block([[.05,-.20],[.32,-.18],[.42,-.23],[.06,-.29]],.18,.026,'73879a');
@@ -195,6 +212,12 @@
           badge([[-.744,.262],[.52,.228],[.726,.280],[.607,.382],[-.637,.392]],.253,'375778');
           badge([[-.676,.290],[.458,.265],[.53,.294],[.472,.310],[-.625,.338]],.256,'8ebccc');
           badge([[-.78,.364],[-.656,.349],[-.617,.375],[-.736,.397]],.256,'d6e1d3');
+          hardware(.58,.235,0,.78,.115,.30,rgb('1b2835'));
+          hardware(1.02,.22,0,.28,.105,.22,rgb('111920'));
+          hardware(1.18,.30,0,.075,.14,.11,rgb('9ca69f'));
+          hardware(.26,-.24,0,.16,.16,.19,rgb('1c2935'));
+          hardware(-.57,-.31,0,.34,.055,.20,rgb('aab2ac'),-.05,'rubber');
+          for(let i=0;i<5;i++)seam(-.73+i*.12,-.11,-.264,.045,.06,.018,rgb('d0d1c6'));
         }else{
           block([[-.84,-.195],[.39,-.13],[.91,.055],[.91,.21],[-.90,.22]],.36,.058,'8b7864');
           block([[-.24,-.206],[.13,-.29],[.36,-.25],[.47,-.16],[.36,-.16],[.10,-.216]],.22,.038,'6a6151');
@@ -206,6 +229,12 @@
           badge([[-.80,.265],[.784,.230],[.998,.274],[.889,.376],[-.65,.394]],.243,'3e474e');
           badge([[-.686,.256],[.759,.218],[.855,.246],[.751,.270],[-.697,.306]],.247,'aa9273');
           badge([[-.663,.354],[-.497,.354],[-.427,.390],[-.586,.410]],.247,'838b80');
+          hardware(.62,.23,0,.90,.12,.32,rgb('222c31'));
+          hardware(1.12,.215,0,.30,.10,.22,rgb('141b1e'));
+          hardware(1.29,.29,0,.075,.14,.11,rgb('a28b6f'));
+          hardware(.28,-.25,0,.18,.17,.20,rgb('1e2425'));
+          hardware(-.55,-.32,0,.40,.06,.21,rgb('45382f'),-.05,'rubber');
+          for(let i=0;i<5;i++)seam(-.78+i*.13,-.14,-.266,.05,.06,.018,rgb('b78f70'));
         }
       }
     }else if(art==='apple'){
@@ -528,9 +557,21 @@
     })[product.id]:null;
     const startX=heldPose?.yaw??(opts.held?-.57:sealed?rangeView[0]:view[0]),startY=heldPose?.pitch??(opts.held?.30:sealed?rangeView[1]:view[1]);
     let yaw=startX,pitch=startY,scale=1,rotation=false,closed=false,frame=0,prev=0,resize=null;
-    let art=null;
+    let art=null,studio=null,portrait=null;
+    // Keep the original canvas and input handlers. A slow load, a closed
+    // dialog or unsupported WebGL must never break the existing 2D preview.
+    if(sealed){
+      canvas.dataset.surface='illustration';
+      import('/three-walk/sport-view.js?v=pad1').then(module=>{
+        if(closed||!stage.contains(canvas))return;
+        if(opts.held&&opts.world)studio=module.createHandView(product.id,opts.world,drawSoon);
+        else if(opts.held)portrait=module.sportPortrait(product.id,'legacy');
+        else studio=module.createSportView(product.id);
+        drawSoon();
+      }).catch(()=>{ /* Existing canvas illustration remains active. */ });
+    }
     // Allow only the current application's artwork or an inline image, never a third-party fetch.
-    if(textureURL&&!sealed)try{
+    if(textureURL&&(!sealed||!faces.length))try{
       const u=new URL(textureURL,doc.baseURI);
       if((u.origin===win.location.origin&&/^https?:$/.test(u.protocol))||
         /^data:image\/(?:svg\+xml|png|webp|jpeg)[;,]/i.test(String(textureURL))||
@@ -597,7 +638,9 @@
       ceramic:{stops:[1.10,1.04,.99,.93],warm:[3,2,-1],grain:9},
       lacquer:{stops:[1.15,1.08,.97,.90],warm:[4,1,-2],grain:17},
       aqua:{stops:[1.14,1.06,.97,.86],warm:[-2,2,3],grain:10},
-      enamel:{stops:[1.08,1.035,.98,.94],warm:[0,1,1],grain:5}
+      enamel:{stops:[1.08,1.035,.98,.94],warm:[0,1,1],grain:5},
+      metal:{stops:[1.20,1.10,.96,.78],warm:[6,7,8],grain:4},
+      rubber:{stops:[.94,.90,.84,.76],warm:[-2,-1,0],grain:22}
     }:null;
     const studioGrain=studioFinish?new Map():null;
     function finishPattern(name,kind){
@@ -686,13 +729,35 @@
         prev=time;
       }
       const w=canvas.clientWidth||stage.clientWidth||320,h=canvas.clientHeight||270;
-      const dpr=Math.min(2,win.devicePixelRatio||1);
+      // The small hand canvas is scaled by the parent SVG.
+      const dpr=sealed&&opts.held?2:Math.min(2,win.devicePixelRatio||1);
       if(canvas.width!==Math.round(w*dpr))canvas.width=Math.round(w*dpr);
       if(canvas.height!==Math.round(h*dpr))canvas.height=Math.round(h*dpr);
       ctx.setTransform(dpr,0,0,dpr,0,0);
+      if(studio||portrait){
+        try{
+          if(portrait){
+            ctx.clearRect(0,0,w,h);
+            ctx.drawImage(portrait,0,0,w,h);
+          }else studio.draw(ctx,w,h,yaw,pitch,scale);
+          canvas.dataset.surface='three';
+          if(rotation)drawSoon();
+          return;
+        }catch{
+          studio?.destroy();studio=portrait=null;
+          canvas.dataset.surface='illustration';
+        }
+      }
       const bg=ctx.createLinearGradient(0,0,w,h);
       bg.addColorStop(0,sealed?'#f3f6f4':'#f9f7ee');bg.addColorStop(.62,sealed?'#e1e9eb':'#eae8dc');bg.addColorStop(1,sealed?'#d0dbde':'#d9ded4');
       if(opts.held)ctx.clearRect(0,0,w,h);else{ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);}
+      if(sealed&&!faces.length&&art?.naturalWidth){
+        const factor=Math.min(w*.95/art.naturalWidth,h*.89/art.naturalHeight)*scale;
+        const aw=art.naturalWidth*factor,ah=art.naturalHeight*factor;
+        ctx.drawImage(art,(w-aw)/2,(h-ah)/2,aw,ah);
+        canvas.dataset.surface='catalog';
+        return;
+      }
       const bakeryFit=bakery?(product.id==='butter-croissants'?.862:product.id==='portuguese-egg-tarts'?.894:.956):1;
       const fit=heldPose?.fit||(!opts.held&&product.id==='range-grayridge-r1'?.875:bakeryFit);
       let s=Math.min(w*(sealed?.339:.367),h*(sealed?.364:.359))*scale*fit;
@@ -822,12 +887,13 @@
     return {destroy(){
       if(closed)return;
       closed=true;rotation=false;
+      studio?.destroy();studio=portrait=null;
       if(frame)win.cancelAnimationFrame(frame);
       resize?.disconnect();win.removeEventListener('resize',drawSoon);
       for(const [t,f,o] of listeners)canvas.removeEventListener(t,f,o);
       if(art){art.onload=null;art.onerror=null;}
       pointers.clear();canvas.remove();
-    },step,zoom,reset,spin};
+    },step,zoom,reset,spin,motion:opts.world?()=>studio?.motion?.():null};
   }
-  window.XileMarketInspect=Object.freeze({mount});
+  window.XileMarketInspect=Object.freeze({mount,build});
 })();

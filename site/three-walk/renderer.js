@@ -1,9 +1,11 @@
 // Silver Ginkgo walking study. Coordinates are V29 x,y,-z.
 import * as T from './vendor/three.module.min.js';
-import {illuminate} from './daylight.js';
-import {mesh,ground,curbSkirts,pavementDetails,groundShade,EYE,noise,home} from './geometry.js?v=m40';
-import {draw as drawBay} from "./bays.js?v=m40";
-export function createScene(canvas,atlas,mart=null){
+import {illuminate} from './daylight.js?v=m47-room1';
+import {mesh,ground,curbSkirts,pavementDetails,groundShade,EYE,noise,home} from './geometry.js?v=m47-south';
+import {draw as drawBay} from "./bays.js?v=m47-south";
+import {addSouth} from './south.js?v=m47-south';
+import {mountVehicleFleet} from './vehicle-fleet.js?v=m47';
+export function createScene(canvas,atlas,mart=null,stream=false){
 const renderer=new T.WebGLRenderer({canvas,antialias:innerWidth>=680,powerPreference:'default'});
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(70,1,.12,145);
@@ -15,7 +17,8 @@ function sheet(w,h,fn){
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;
 }
 const materials=new Map();
-const parts=new Map();
+const parts=new Map(),storefront=new Map();
+let batch=parts;
 function material(kind){
  const common={vertexColors:true,side:T.DoubleSide,roughness:.79,metalness:.03};
  const i=['asphalt','limestone','pavement','brick'].indexOf(kind);
@@ -42,8 +45,8 @@ function colorAlpha(fill){
 }
 function poly(vs,fill,kind='solid',uvs){
  const [color,a]=colorAlpha(fill);if(a<1)kind='shade';
- if(!parts.has(kind))parts.set(kind,{position:[],uv:[],color:[]});
- const buf=parts.get(kind);
+ if(!batch.has(kind))batch.set(kind,{position:[],uv:[],color:[]});
+ const buf=batch.get(kind);
  for(let i=2;i<vs.length;i++)for(const j of [0,i-1,i]){
    const {x,y,z}=vs[j];buf.position.push(x,y,-z);
    const uv=uvs?.[j]||[x/2.85,z/2.85];buf.uv.push(...uv);
@@ -55,13 +58,13 @@ const labels=[],bays=[];
 const atlasFaces=mesh.concat(curbSkirts).filter(f=>!f.sprite);
 const labelCount=atlasFaces.filter(f=>{
  const l=f.sign||f.regionSign||f.smallSign;
- return l&&!(f.normal?.[2]>0||Math.abs(l.x)>13);
+ return l&&!(f.normal?.[2]>0);
 }).length;
 const bayCount=atlasFaces.reduce((count,f)=>count+(f.panels?.bays?.length||0),0);
 const labelRows=4*Math.ceil((labelCount+1)/4);
 const bayRows=2*Math.ceil((Math.ceil(bayCount/8)+1)/2);
 function sign(b,n){
- if(n[2]>0||Math.abs(b.x)>13) return;
+ if(n[2]>0) return;
  const width=(b.signW||b.w)*.87,h=.56;
  const x=b.x-width*.5,y=b.signY-h*.5,z=b.front-.046;
  const i=labels.length;labels.push(b);
@@ -120,7 +123,12 @@ for(const f of ground){
 }
 for(const f of pavementDetails)poly(f.vertices,f.fill,'ground');
 for(const f of groundShade)poly(f.vertices.map(v=>pt(v.x,Math.max(.049,v.y),v.z)),f.fill);
-for(const f of mesh.concat(curbSkirts))if(!f.sprite&&(!mart||f.pilotAsset!=='mart'))face(f);
+// Isolate the low-resolution storefront so it can stay usable until its GLB is ready.
+for(const f of mesh.concat(curbSkirts)){
+ if(f.sprite||mart&&f.pilotAsset==='mart')continue;
+ batch=stream&&f.pilotAsset==='mart'?storefront:parts;
+ face(f);
+}
 if(mart)scene.add(mart.model);
 const bayMap=sheet(2048,bayRows*256,c=>{
  bays.forEach((bay,i)=>{
@@ -135,11 +143,14 @@ const letters=sheet(768,labelRows*96,(c,w,h)=>{
   c.fillText(b.name,0,61,715/ratio);c.font='bold 21px sans-serif';c.fillText(b.tag,0,87,685/ratio);c.restore();
  });
 });
-for(const [kind,piece] of parts){
+const placeholder=new T.Group();
+if(storefront.size)scene.add(placeholder);
+for(const collection of [parts,storefront])for(const [kind,piece] of collection){
  const g=new T.BufferGeometry();
  for(const id of ['position','color','uv'])g.setAttribute(id,new T.Float32BufferAttribute(piece[id],id==='uv'?2:(kind==='shade'&&id==='color'?4:3)));
  g.computeVertexNormals();g.computeBoundingSphere();
- const obj=new T.Mesh(g,material(kind));obj.castShadow=['solid','brick','limestone'].includes(kind);materials.set(kind,obj.material);obj.receiveShadow=kind!=='ink'&&kind!=='shade';scene.add(obj);
+ const obj=new T.Mesh(g,materials.get(kind)||material(kind));obj.castShadow=['solid','brick','limestone'].includes(kind);materials.set(kind,obj.material);obj.receiveShadow=kind!=='ink'&&kind!=='shade';
+ (collection===parts?scene:placeholder).add(obj);
 }
 // Replace each V28 billboard with a seeded crown volume and clusters of cut-out leaves.
 let seed=61;const rand=()=>noise(++seed);
@@ -148,8 +159,9 @@ const foliage=sheet(96,96,(c,w,h)=>{
  for(let i=0;i<65;i++){const a=rand()*6.283,d=Math.sqrt(rand())*36;c.beginPath();c.ellipse(48+d*Math.cos(a),48+d*Math.sin(a),3+rand()*3,6+rand()*3,a,0,6.284);c.fill();}
 });
 const leaves=new T.MeshStandardMaterial({map:foliage,side:T.DoubleSide,alphaTest:.51,roughness:.92});
-const transforms=[],colors=[],cores=[],coreColor=[];
+const transforms=[],colors=[],cores=[],coreColor=[],ranges=[];
 for(const t of mesh.filter(f=>f.sprite==='tree')){
+ ranges.push({x:t.x,z:t.z,core:cores.length,leaf:transforms.length});
  const close=Math.abs(t.x)<6&&t.z>=0&&t.z<25;
  const blade=close&&t.z>9&&t.z<9.5;
  for(let j=0;j<(close?22:8);++j){
@@ -167,12 +179,41 @@ for(const t of mesh.filter(f=>f.sprite==='tree')){
 }
 function forest(geom,mat,poses,colors,shadow){
  const o=new T.InstancedMesh(geom,mat,poses.length);poses.forEach((m,i)=>{o.setMatrixAt(i,m);o.setColorAt(i,colors[i])});
- o.receiveShadow=true;o.castShadow=shadow;scene.add(o);
+ o.receiveShadow=true;o.castShadow=shadow;scene.add(o);return o;
 }
-forest(new T.IcosahedronGeometry(.76,0),new T.MeshStandardMaterial({roughness:.99}),cores,coreColor,true);
-forest(new T.PlaneGeometry(),leaves,transforms,colors,true);
-const lighting=illuminate(renderer,scene,mesh,materials,mart);
-const {sun,worldLight}=lighting;
+const crownCores=forest(new T.IcosahedronGeometry(.76,0),new T.MeshStandardMaterial({roughness:.99}),cores,coreColor,true);
+const crownLeaves=forest(new T.PlaneGeometry(),leaves,transforms,colors,true);
+const shopLights=new T.Group();
+const lighting=illuminate(renderer,scene,mesh,materials,mart||(stream?{model:shopLights}:null));
+const {sun,setWeather}=lighting;
+const updateSouth=addSouth(scene,materials);
+let interior=null;
+const vehicleFleet=mountVehicleFleet(scene);
+let fleetNight=-1;
+const fleetTimer=setInterval(()=>{if(!interior)frame()},80);
+const onWeather=event=>{
+ const detail=event.detail;
+ if(setWeather(detail?.style||detail?.weather||detail)){syncLight();frame()}
+};
+window.addEventListener('xile:weather',onWeather);
+const initialWeather=window.XileExploreWeather?.state?.();
+if(initialWeather)setWeather(initialWeather.style||initialWeather.weather);
+function syncLight(){
+ const night=(materials.get('lens')?.emissiveIntensity||0)/1.4;
+ updateSouth(night);
+ if(Math.abs(night-fleetNight)>.015){vehicleFleet.setNight(night);fleetNight=night;}
+ interior?.setNight?.(night);
+}
+function worldLight(ms){
+ if(!lighting.worldLight(ms))return false;
+ syncLight();return true;
+}
+function showInterior(next){
+ interior=next;
+ project(canvas.clientWidth||innerWidth,canvas.clientHeight||innerHeight);
+ syncLight();
+}
+syncLight();
 let sedan=null;
 function installParkedCar(model,binding){
  sedan=binding;
@@ -183,9 +224,31 @@ let walker=null,inspectMode=0;
 const mountWalker=person=>{walker=person;scene.add(walker.root);sun.shadow.needsUpdate=true;};
 const inspectWalker=mode=>{inspectMode=mode;};
 const walkerMoved=()=>{sun.shadow.needsUpdate=true;};
+let eyeOffset=0,magnification=1;
+function setView(height,zoom){
+ eyeOffset=height;
+ if(zoom===magnification)return;
+ magnification=zoom;
+ project(canvas.clientWidth||innerWidth,canvas.clientHeight||innerHeight);
+}
 function frame(cameraPose=pose){
+ if(disposed||document.hidden||document.fullscreenElement?.dataset.interior==='true'||
+    !document.fullscreenElement?.contains(canvas))return;
  Object.assign(pose,cameraPose);
- camera.position.set(pose.x,EYE,-pose.z);camera.rotation.set(pose.pitch,-pose.a,0,'YXZ');
+ camera.position.set(pose.x,EYE+eyeOffset,-pose.z);camera.rotation.set(pose.pitch,-pose.a,0,'YXZ');
+ if(interior){
+   renderer.render(interior.scene,camera);
+   return;
+ }
+ updateSouth.setVisibleAround(pose.z);
+ vehicleFleet.update(performance.now());
+ // Recenter the outdoor shadow frustum in steps without changing sun direction.
+ const target=sun.target.position;
+ if(Math.max(Math.abs(pose.x-target.x),Math.abs(-pose.z-target.z))>6){
+   const dx=Math.round(pose.x/6)*6-target.x,dz=-Math.round(pose.z/6)*6-target.z;
+   sun.position.x+=dx;sun.position.z+=dz;target.x+=dx;target.z+=dz;
+   sun.shadow.needsUpdate=true;
+ }
  if(inspectMode)walker?.inspect(camera,inspectMode);
  else sedan?.camera(camera,pose);
  renderer.render(scene,camera);
@@ -195,15 +258,58 @@ function resize(width=innerWidth,height=innerHeight){
  // and bound only extreme backing-store allocation, not frame rate.
  const ratio=Math.min(2,devicePixelRatio||1,Math.sqrt(2304000/(width*height)));
  renderer.setPixelRatio(ratio);renderer.setSize(width,height,false);
- const f=Math.min(width*.87,height*1.32);
- camera.aspect=width/height;camera.fov=T.MathUtils.radToDeg(2*Math.atan(height/(2*f)));camera.updateProjectionMatrix();
- camera.projectionMatrix.elements[9]=-.04;camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();frame();
+ project(width,height);
+ frame();
 }
-let disposed=false;
+function project(width,height){
+ const f=magnification*Math.min(width*.87,height*(interior?.85:1.08));
+ camera.aspect=width/height;camera.fov=T.MathUtils.radToDeg(2*Math.atan(height/(2*f)));camera.updateProjectionMatrix();
+ camera.projectionMatrix.elements[9]=-.04;camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+}
+let disposed=false,stopDistrict,started=false;
+function redraw(){
+ sun.shadow.needsUpdate=true;
+ if(!interior&&!disposed)frame();
+}
+function streamDistrict(){
+ if(started||disposed||!document.fullscreenElement?.contains(canvas)||!(stream||mart))return;
+ started=true;
+ if(!mart)import('./asset-mart.js?v=m47-south').then(async ({loadMart})=>{
+   if(disposed||!document.fullscreenElement?.contains(canvas))return;
+   const asset=await loadMart();
+   if(disposed||!document.fullscreenElement?.contains(canvas)){
+     const resources=new Set();
+     asset.model.traverse(o=>{
+       if(!o.isMesh)return;
+       resources.add(o.geometry);
+       for(const m of [o.material].flat()){
+         resources.add(m);
+         for(const t of Object.values(m))if(t?.isTexture)resources.add(t);
+       }
+     });
+     for(const r of resources){if(r.isTexture)r.image?.close?.();r.dispose()}
+     return;
+   }
+   asset.model.add(shopLights);scene.add(asset.model);
+   placeholder.removeFromParent();
+   for(const part of placeholder.children)part.geometry.dispose();
+   placeholder.clear();
+   canvas.dataset.martAsset='blender-glb';
+   canvas.dataset.martMeshes=String(asset.meshes);
+   redraw();
+ }).catch(err=>console.warn('Keeping the base storefront',err));
+ import('./district-assets.js?v=m47-room1').then(({mountDistrict})=>{
+   if(!disposed&&document.fullscreenElement?.contains(canvas))stopDistrict=mountDistrict({scene,canvas,ranges,cores:crownCores,leaves:crownLeaves,redraw});
+ }).catch(err=>console.warn('Keeping the base street',err));
+}
+if(mart)streamDistrict();
 function dispose(){
  walker?.dispose();walker=null;inspectMode=0;
  if(disposed)return;
- disposed=true;
+ disposed=true;stopDistrict?.();
+ clearInterval(fleetTimer);
+ window.removeEventListener('xile:weather',onWeather);
+ vehicleFleet.dispose();
  const textures=new Set();
  scene.traverse(item=>{
    if(!item.isMesh)return;
@@ -214,8 +320,8 @@ function dispose(){
    }
    if(item.isInstancedMesh)item.dispose();
  });
- textures.forEach(t=>t.dispose());lighting.dispose();
+ textures.forEach(t=>{t.image?.close?.();t.dispose()});lighting.dispose();
  renderer.dispose();renderer.forceContextLoss();
 }
-return {mountWalker,inspectWalker,walkerMoved,frame,resize,dispose,pose,worldLight,installParkedCar};
+return {streamDistrict,showInterior,mountWalker,inspectWalker,walkerMoved,setView,frame,resize,dispose,pose,worldLight,installParkedCar};
 }
