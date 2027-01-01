@@ -1,9 +1,11 @@
 // Read the version and its entities in one SQLite snapshot. CAS is enforced by
 // society_guard in the same batch as the bank postings and changed entities.
 const arrays=['firms','npcs','cases','projects'];
-export async function readState(db){
+export async function readState(db,gearSchema){
+ // Only the admitted armory request has an explicit 0/1 schema answer.
+ // Other callers and every CAS retry keep the independent schema read.
  // Optional additive schema; no table means the original world behavior.
- const typed=await db.prepare("SELECT 1 ok FROM sqlite_master WHERE type='table' AND name='society_npc_economic_principals'").first();
+ const typed=gearSchema===0||gearSchema===1?{ok:gearSchema}:await db.prepare("SELECT 1 ok FROM sqlite_master WHERE type='table' AND name='society_npc_economic_principals'").first();
  const suffix=typed?.ok===1?` UNION ALL SELECT actor_revision,actor_json,'__formal_npc_housing',principal_key FROM society_npc_economic_principals WHERE json_type(actor_json,'$.homeTitle')='object' OR (json_type(actor_json,'$.lease')='object' AND json_extract(actor_json,'$.lease.until')>(SELECT json_extract(body,'$.tick') FROM society_world WHERE singleton=1))`:'';
  const {results}=await db.prepare(`SELECT version,body,'' AS kind,'' AS entity_id
    FROM society_world UNION ALL SELECT revision,body,kind,entity_id FROM society_entities${suffix}`).all();

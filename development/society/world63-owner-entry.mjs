@@ -9,7 +9,7 @@ import {readPresenceAuthority} from './world63-presence-authority.mjs';
 import {authorizeWorld63,world63AuthEntry,ownerAk47DisplayPath} from './world63-auth-entry.mjs';
 import {legacyNpcRegistrationPath,world63LegacyNpcRegistration} from './world63-pop-formal-legacy-registry.mjs';
 import {generatedAdmissionOwnerPath,world63GeneratedAdmissionOwner} from './world63-pop-formal-generated-owner.mjs';
-import {readAuthority} from './authority-read.mjs';
+import {readAuthority,readGearAuthority} from './authority-read.mjs';
 import {formalEncounterPath,createFormalEncounterGateway} from './world63-formal-motion-encounter-gateway.mjs';
 import {formalMotionContextAuthority,readFormalMotionContext,listInitialSceneCandidates,readInitialSceneCandidate} from './world63-pop-formal-local-scene-feed.mjs';
 import {readPersonalJournal} from './personal-journal.mjs';
@@ -28,14 +28,18 @@ const reply=(error,status,extra)=>Response.json({error},{status,headers:{...head
 const missing=()=>reply('未开放。',404);
 const unavailable=()=>reply('正式共享世界暂不可用。',503);
 
-async function requireInitialized(env,user,entry){
- const authority=await readAuthority(env,user);
+async function requireInitialized(env,user,entry,fresh=false){
+ const authority=entry&&!fresh?await readGearAuthority(env,user,entry):await readAuthority(env,user);
  if(!authority.ok){
   if(authority.code==='world-not-initialized')return reply('全国世界尚未建立，未写入数据。',409);
   return unavailable()
  }
  if(authority.clock.paused)return reply('世界时钟已暂停。',409);
- const row=await readState(env.XILE_DB),{state,version}=row;
+ const row=await readState(env.XILE_DB,fresh?undefined:entry?.typed),{state,version}=row;
+ // The earlier head can be overtaken while the clock is pending.
+ // Fall back to the original read order once, before dispatching anything.
+ if(entry&&!fresh&&Number.isSafeInteger(version)&&version>authority.world.version)
+  return requireInitialized(env,user,entry,true);
  if(version!==authority.world.version||state?.now!==authority.world.processedMs||!validWorld63(state))return unavailable();
  if(!Object.hasOwn(state.people??{},user))return reply('新角色尚未建立，未写入数据。',409);
  if(entry)entry.row=row;
