@@ -83,6 +83,14 @@ export async function createReviewedMapAssets({bundle,bundleDigest,origin,readAc
           return attr+'="'+links[0]+'"';
         });
       check(seen.size===3);
+      if(origin==='https://xn--fjqs1p.shop'){
+        const start='<script type="module" src="'+browser+'city2d.js?';
+        if(text.split(start).length===2){
+          const recovery='<script defer src="'+browser+'city2d-entry-recovery.js?v=1"></script>';
+          text=text.replace(start,recovery+start)
+            .replace('id="world63LoadingText" role="status">正在同步你的位置和世界时间。','id="world63LoadingText" role="status">正在下载街区地图。');
+        }
+      }
       const config=json({mode:'approved',pin,reviewedManifestDigest:pin.manifestDigest});
       const body=text.replace('</head>','<script id="nationalMapBinding" type="application/json">'+config+'</script></head>');
       h.set('Content-Security-Policy',policy(h.get('Content-Security-Policy'),origin+prefix));
