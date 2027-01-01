@@ -84,10 +84,22 @@ export async function prepareRebuildGame(binding) {
   const retailModels=createRetailModelVisitors(session,{enabled:binding.mode==='approved',mode:()=>population.snapshot().mode});
   if(binding.mode==='approved')population.watch(info=>{if(info.mode!=='live-v1'){retailModels.clear();first?.clearRetailModels?.();}});
   const gatePreview=createGatePreview();
-  function walkers(tile,person,frame,scale) {
+  function walkers(tile,person,frame,scale,driver=null) {
     // A fresh sealed sample stops NEW local trips, not people already on
     // screen. Historical/off and ineligible scenes must still hide immediately.
-    const allow=population.ambient();
+    // Driving retires the on-foot packet. Do not resume it or request
+    // another one. Only the original signed ground's door trips can run.
+    if(driver!==null){
+      const view=driver&&session.map.view();
+      if(!driver||binding.mode!=='approved'||!driver.scope||driver.scope!==session.scope||
+         document.hidden||inside()||session.locked()||
+         population.snapshot().mode!=='live-v1'||!view?.pin||!session.pin||!world.pin()||
+         !sameRevision(view.pin,session.pin)||!sameRevision(world.pin(),session.pin)||
+         !view.districtAt(driver.x,driver.y)){
+        sampler?.suspend();return [];
+      }
+    }
+    const allow=population.ambient()||driver!==null&&population.snapshot().suspended;
     const s=allow?null:population.snapshot();
     const admission=allow?'start':s.mode==='live-v1'?(s.suspended?'suspend':s.plans>0?'drain':'off'):'off';
     if(admission==='off'&&!sampler)return [];

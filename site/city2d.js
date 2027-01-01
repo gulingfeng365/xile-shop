@@ -229,7 +229,7 @@ async function loadMapModule(note){
  };
  try{
   if(note)note.textContent='正在加载全国地图。';
-  try{return await loadWithinLimit(import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1'))}
+  try{return await loadWithinLimit(import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-driver-art-v1'))}
   catch(error){
    // A failed module URL can stay failed in this document's module map.
    // Only retry a download failure on this exact version, never evaluation.
@@ -248,7 +248,7 @@ async function loadMapModule(note){
     checkDeadline();
    }
    if(note)note.textContent='正在重新下载全国地图。';
-   return await loadWithinLimit(import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1&retry=1'))
+   return await loadWithinLimit(import('./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-driver-art-v1&retry=1'))
   }
  }catch(error){
   if(expired)throw error;
@@ -2334,6 +2334,33 @@ function showStreetImpact(body,person,pushed,speed,now,prior){
 // Painted rebuild walkers have no combat identity. A near car only changes
 // the drawing pose. Never add them to contacts, scene targets or snapshots.
 const ambientDodges=new Map();
+// Keep art samples apart from roadWalkers, the signed roster and health.
+// Test only accepted driver translations against the last drawn, dodged
+// feet. A blocked probe, spawn, turn in place or near miss has no impulse.
+let paintedFeet=new Map(),lastPaintedFeet=null;
+function sweepArtwork(nx,ny,angle,speed,frameAt){
+ if(!Number.isFinite(frameAt)||!lastPaintedFeet||!paintedFeet.size||speed<=28||!driverScene?.scope||
+    document.hidden||society?.sessionRejected?.()||driverScene.world!==world||
+    driverScene.room!==roomKey()||driverScene.scope!==society?.visualReturnScope?.()||
+    driverScene.revision!==world.busGroundRevision?.())return;
+ const now=performance.now(),from=driverBody(x,y,angle),to=driverBody(nx,ny,angle);
+ for(const [key,sample] of paintedFeet){
+  const old=lastPaintedFeet.get(key);
+  if(!old||!sample||sample.at>=frameAt||now-sample.at>250||ambientDodges.get(key)?.swept)continue;
+  const foot=sample.foot;
+  if(!roadVehicleContact([foot],from,to)||stationaryRoadOverlap(from,foot))continue;
+  const pace=driverClosingSpeed(from,to,foot,old.foot,sample.at-old.at,speed);
+  if(!pace||!ambientDodges.has(key)&&ambientDodges.size>=24)continue;
+  // Roll toward the nearer flank while carrying part of the actual
+  // forward or reverse motion. Start at the offset seen before contact.
+  const side=(foot.y-y)*from.c-(foot.x-x)*from.s;
+  const sign=side<0?-1:1,d=Math.hypot(nx-x,ny-y);
+  const carry=Math.min(26,7+pace*.08),out=Math.max(6,from.halfWidth+11-Math.abs(side));
+  ambientDodges.set(key,{swept:true,at:frameAt,dx:foot.x-sample.x,dy:foot.y-sample.y,
+   x:(nx-x)/d*carry-sign*from.s*out,y:(ny-y)/d*carry+sign*from.c*out,
+   strength:Math.min(1,.34+pace/200)});
+ }
+}
 let driverSlowUntil=0;
 // A contact has one impulse. Only the accepted free step gets a brief
 // coast at the remaining speed. Brake lamps must not apply a second brake.
@@ -2344,7 +2371,7 @@ function pedestrianRecoil(contact,t){
  return Math.sin(rise*Math.PI/2)*fall*fall*(3-2*fall)
 }
 function ambientStep(p,vehicle,t){
- if(!vehicle||p.activitySource!=='rebuild-ambient-model-v1'||!p.modelOnly||p.formalPresence!==false)return null;
+ if(!vehicle||!isLocalStreetArtworkModel(p))return null;
  let cue=ambientDodges.get(p.id);
  if(!cue&&throttle>28&&ambientDodges.size<24){
   const dx=p.x-vehicle.x,dy=p.y-vehicle.y;
@@ -2356,11 +2383,17 @@ function ambientStep(p,vehicle,t){
   ambientDodges.set(p.id,cue)
  }
  if(!cue)return null;
- const age=t-cue.at;if(age<0||age>=880)return null;
- const f=Math.min(1,age/210,(880-age)/360),wave=f*f*(3-2*f);
+ const age=Math.max(0,t-cue.at);
+ if(age>=880)return null;
+ const ease=f=>f*f*(3-2*f);
+ const rise=ease(Math.min(1,age/(cue.swept?115:210))),fall=ease(Math.min(1,(880-age)/360));
+ const wave=cue.swept?cue.strength*fall:rise*fall;
+ const dx=cue.swept?(cue.dx+rise*cue.x)*fall:17*wave*cue.x;
+ const dy=cue.swept?(cue.dy+rise*cue.y)*fall:17*wave*cue.y;
+ const steps=Math.ceil(Math.hypot(dx,dy));
  let u=p.x,v=p.y;
- for(let i=1;i<=Math.ceil(17*wave);i++){
-  const r=Math.min(i,17*wave),a=p.x+r*cue.x,b=p.y+r*cue.y;
+ for(let i=1;i<=steps;i++){
+  const a=p.x+dx*i/steps,b=p.y+dy*i/steps;
   if(!walkable(a,b,0)||pedestrianRoadPlace(world.at(a,b),a,b)==='road'||
      roadBodies.some(q=>q.level==='surface'&&vehiclePersonOverlap(q,{x:a,y:b},6)))break;
   u=a;v=b
@@ -2369,7 +2402,7 @@ function ambientStep(p,vehicle,t){
 }
 let driverSamples=new Map(),previousDriverSamples=null,driverScene=null;
 function resetDriverSamples(){
- driverSlowUntil=0;ambientDodges.clear();driverSamples=new Map();previousDriverSamples=driverScene=null
+ driverSlowUntil=0;ambientDodges.clear();paintedFeet.clear();lastPaintedFeet=null;driverSamples=new Map();previousDriverSamples=driverScene=null
 }
 function driverHit(body,step,speed,now){
  const sample=driverSamples.get(body.id),prior=previousDriverSamples?.get(body.id);
@@ -2914,7 +2947,7 @@ function streetInstruction(node,events,motion){
  if(!Number.isFinite(motion)||!Number.isFinite(calendar))return {mode:'等待同步',lights:[0,0]};
  return instruction(node,calendar,dutyOrders,events,motion)
 }
-function update(dt){
+function update(dt,frameAt){
   // A new frame without lawful street control is not a held brake input.
   streetControlBrake=false;
   if(highwayStartHeld()){throttle=0;if(!document.hidden&&!roadPosting)highwayStartPanel(highwayStartPending);return}
@@ -3170,6 +3203,8 @@ function update(dt){
         {x:nx,y:ny,angle:hullAngle,damagePace}:null);
        break
       }
+      if(!planned&&!operating&&!recoveryMotion&&!parking&&!waterCommandPending&&paintedFeet.size)
+       sweepArtwork(nx,ny,hullAngle,throttle*damagePace,frameAt);
       tangent=Math.atan2(dy*direction,dx*direction);
       const travelled=Math.hypot(dx,dy);
       x=nx;y=ny;garage.distance+=travelled;wheelRoll+=direction*travelled
@@ -3605,11 +3640,13 @@ function draw(t){
     (u,v)=>pedestrianRoadPlace(world.at(u,v),u,v),sameCrossingScene(lastFootScene,footScene,elapsed)):[];
   const revision=car&&footScene?world.busGroundRevision?.():null;
   if(ambientDodges.size){
-   if(!car||!sameCrossingScene(driverScene,footScene,elapsed))ambientDodges.clear();
+   if(!car||document.hidden||elapsed<0||elapsed>250||driverScene?.revision!==revision||!sameCrossingScene(driverScene,footScene,elapsed))ambientDodges.clear();
    else for(const [key,cue] of ambientDodges)if(t<cue.at||t-cue.at>1400)ambientDodges.delete(key)
   }
   previousDriverSamples=car&&footScene&&driverScene?.revision===revision&&sameCrossingScene(driverScene,footScene,elapsed)
    ?driverSamples:null;
+  lastPaintedFeet=previousDriverSamples&&elapsed>0&&elapsed<=250&&!document.hidden?paintedFeet:null;
+  paintedFeet=new Map();
   driverScene=car&&footScene?{...footScene,revision}:null;driverSamples=new Map();
   lastFootFrame=footScene?t:null;lastFootScene=footScene;
   // Snapshot the actual rendered road actors, not a second clock/queue
@@ -3740,6 +3777,16 @@ function draw(t){
   // Actual signal rules, all scheduled vehicles and boarding retain roadTime.
   const ambientTime=world63OwnerPlay?society?.roadVisualTime()??roadTime:roadTime;
   const npcFrame=world63OwnerPlay||world63ReadOnly?npcSceneSample(society?.npcWorldTime()):null;
+  const driverView=car&&rebuilt&&!rebuilt.managed?society?.tradeSnapshot():null;
+  // The sealed street projection remains on foot only. Give the existing
+  // local artwork clock an independent, explicit surface-driver context.
+  const streetDriver=car&&rebuilt&&!rebuilt.managed?
+   world63OwnerPlay&&national&&mapEntryPainted&&society?.live()&&!society.sessionRejected()&&
+    !document.hidden&&!indoor()&&!cab&&!bridgeRide&&!cycleRide&&!roadTrip&&!trainRide&&!passage&&
+    !streetTramRide&&!silverRide&&!coastRide&&!ramp&&!parking&&!operating&&!recoveryMotionPending&&
+    !waterCommandPending&&driverView?.me&&!driverView.me.suspended&&driverScene?.scope&&
+    driverView.visualReturnScope===driverScene.scope&&driverBody()?.level==='surface'?
+     {scope:driverScene.scope,x,y}:false:null;
   const rate=npcFrame&&society?.tradeSnapshot()?.trafficClock?.rate;
   if(rate===1.5||rate===50)walkingClockScale=rate/50;
   const npcArtTime=npcFrame?.artMs??streetTime,npcHour=npcFrame?.hour??hour();
@@ -3830,7 +3877,7 @@ function draw(t){
       }
       visible.push(tile.stops);blocks.push(tile);
       if(tile.rebuild){
-       crowd.push(...rebuilt.walkers(tile,streetPerson,npcFrame,walkingClockScale));continue;
+       crowd.push(...rebuilt.walkers(tile,streetPerson,npcFrame,walkingClockScale,streetDriver));continue;
       }
       const residents=outsideCrowd(tile,npcArtTime,npcHour,!!cab||scenes.some(s=>s.tram&&Math.abs(s.x-tile.x-631)<720&&Math.abs(s.y-tile.y-rail.mid)<rail.half),companyList.length>0,roadTime??streetTime,walkingClockScale);
       if(!companyList.length)crowd.push(...residents);
@@ -4504,12 +4551,18 @@ function draw(t){
    const impact=combat.hits.get(p.id);
    const persist=combatStateFor(p.id);
    const [u,v,otherBounce]=ambientStep(p,surfaceCar,t)??paintOffset(p,impact);
+   const artwork=surfaceCar&&isLocalStreetArtworkModel(p);
+   if(artwork&&Math.abs(u-x)<225&&Math.abs(v-y)<225){
+    const foot={x:u,y:v,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',level:'surface'};
+    paintedFeet.set(p.id,paintedFeet.has(p.id)?null:{foot,at:t,x:p.x,y:p.y})
+   }
    const recoils=localContact?.kind==='pedestrian'&&localContact.id===p.id;
    const contactWave=recoils?pedestrianRecoil(localContact,t):0;
    const bounce=otherBounce||contactWave;
    const downed=!!persist?.down||!!impact?.down&&persist?.down!==false&&(persist?.down||impact?.age<10000);
    const limp=persist?.injury==='major'?.4:persist?.injury==='minor'?.65:1;
-   const flinch=contactWave&&!otherBounce?contactWave*2.6:bounce;
+   const swept=artwork&&otherBounce&&ambientDodges.get(p.id)?.swept;
+   const flinch=swept?otherBounce*2.6:contactWave&&!otherBounce?contactWave*2.6:bounce;
    if(eyeReactions&&(bounce||downed||limp!==1)){
     const pose=downed?{downed:true}:bounce?{gesture:'back',wave:bounce,flinch}:null;
     eyeReactions.set(p,{...p,...pose,x:u,y:v,step:downed||bounce?0:(p.step||0)*limp})
@@ -4603,8 +4656,11 @@ function draw(t){
      ctx.save();ctx.translate(u,v);stand(ctx);parcel(ctx,p.foundItem%12);ctx.restore();
     }
    };
-   actors.push({x:p.x,y:p.y,draw:drawPerson})
+   actors.push({x:artwork?u:p.x,y:artwork?v:p.y,draw:drawPerson})
   }
+  // A missing or ambiguous drawing sample ends this response. Never
+  // revive an old impulse after an interrupted route or a layer change.
+  for(const [key,cue] of ambientDodges)if(cue.swept&&!paintedFeet.get(key))ambientDodges.delete(key);
   // Registered identity, model-planned visual position only. Never joins the
   // interactive crowd, collision shapes, target subjects, witnesses or duties.
   const registeredScene=formalLocalScene.update({active:!rebuilt?.managed&&world63OwnerPlay&&national&&mapEntryPainted&&society?.live()&&!society?.sessionRejected()&&!document.hidden&&!indoor()&&!car&&!cab&&!bridgeRide&&!cycleRide&&!roadTrip&&!trainRide&&!passage&&!streetTramRide&&!silverRide&&!coastRide&&!data?.me?.suspended,
@@ -6850,7 +6906,7 @@ function frame(t){
    const elapsed=(direct&&raw>.16&&!backgroundAutoNavSample().ready?0:
     autoNavKeepsMoving()&&!car&&!cycleRide&&!roadTrip&&!manual?autoNavElapsedSeconds(raw*1000,{maxSeconds:direct||reviewedGroundWalk()?NAMED_FOOT_CATCHUP_SECONDS:120}):raw>2.5?0:Math.min(raw,.16))*(t<staggerUntil?.52:1);
    const count=Math.max(1,Math.ceil(elapsed/.04));
-   if(elapsed>0)for(let n=0;n<count;n++)update(elapsed/count)
+   if(elapsed>0)for(let n=0;n<count;n++)update(elapsed/count,t)
   }
   last=t;
   rememberStreetView(previousStreetMovement&&!wasMoving);
