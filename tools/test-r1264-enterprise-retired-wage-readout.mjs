@@ -19,6 +19,6 @@ assert.ok(lines.some(x=>x.includes('工资过账 12'))&&lines.some(x=>x.includes
 assert.deepEqual(next({...fixture,readOnly:false}),[]);
 assert.deepEqual(next({...fixture,status:'no-recorded-closed-period'}),old({...fixture,status:'no-recorded-closed-period'}));
 assert.ok(!next({...fixture,roleReference:null,profitReferenceShifts:null}).some(x=>x.includes('折班参考已废止')));
-assert.ok(candidate.includes("add('原工资记账操作 · 12 联邦币（非新版岗位工资）','payWages');"));
+assert.ok(candidate.includes("add('原工资支出记账 · 扣企业余额12联邦币（非新版岗位工资）','payWages');"));
 assert.throws(()=>stageEnterprise(original+' '));assert.throws(()=>stageCity(get('/city2d.js')+' '));
 console.log('exact leaf hashes, unique anchors, inverse, stale-reference and real posting preservation PASS');
