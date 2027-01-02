@@ -22,4 +22,4 @@
 
 原R1260当前没有 `toilet` / `privacy-screen` 专用几何外观分支，候选使用真实物理rect与原碰撞owner，不声称现役能画出真实厕所。仍需后续批准的2D/3D fixture renderer接入及地图/场景原owner发布和官网实际验收，保持现有房门、原营业权限和私人空间边界。无实际新增正式房/家具、土地产权、正式容量、可运营设施、正式数据写入、签发或部署。
 
-完整原实际运行38规格全部楼层原证据为 `evidence/office-native-sanitary-concept-v1.json`（gzip原raw 1,119,259B，SHA `3b7892e2be382373800b07f9d62a72af82201354005bfe3d815588443c3649aa`），伴随原SHA manifest；未使用第一次终端被截断的输出冒充完整全国证据。源 `openOriginalOfficeSanitaryConcept` 从真实原R1260 entry和原官方native capture读取，绑定原签图全38真实spec，不接纳任意调用者自造规格。静态 `office-native-sanitary-concept-evidence.test.mjs` 校验原来源、实际几何证据、全国加权、权限空值并拒篡改。
+完整原实际运行38规格全部楼层原证据为 `evidence/office-native-sanitary-concept-v1.json`（gzip原raw 1,119,563 UTF-8 B，SHA `3b7892e2be382373800b07f9d62a72af82201354005bfe3d815588443c3649aa`），伴随原SHA manifest；未使用第一次终端被截断的输出冒充完整全国证据。源 `openOriginalOfficeSanitaryConcept` 从真实原R1260 entry和原官方native capture读取，绑定原签图全38真实spec，不接纳任意调用者自造规格。静态 `office-native-sanitary-concept-evidence.test.mjs` 校验原来源、实际几何证据、全国加权、权限空值并拒篡改。
