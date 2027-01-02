@@ -35,12 +35,12 @@ export function assertCloudActiveModernVersion({expectedVersion,deployment,moder
  return Object.freeze({verifiedVersion:expectedVersion,verifiedMain:modernMain,deployment:deployment.id,
   sourceOnly:true,officialQa:false,releaseAuthorized:false});
 }
-export function assertCloudSourceProvenance({expectedVersion,deployment,modernVersion,latestVersion,sourceVersion,sourceMethod}={}){
+export function assertCloudSourceProvenance({expectedVersion,deployment,modernVersion,latestVersion,latestVersionAfter,sourceVersion,sourceMethod}={}){
  const proof=assertCloudActiveModernVersion({expectedVersion,deployment,modernVersion});
  must(uuid(latestVersion?.id)&&sourceVersion===expectedVersion,'exact source and latest version IDs required; source must match active baseline');
  must(sourceMethod==='immutable-version-modules'||sourceMethod==='latest-content-v2','recognized exact source retrieval method required');
- if(sourceMethod==='latest-content-v2')must(latestVersion.id===expectedVersion,
-  'active/latest mismatch: content/v2 is the last upload, use immutable active-version modules');
+ if(sourceMethod==='latest-content-v2')must(latestVersion.id===expectedVersion&&latestVersionAfter?.id===expectedVersion,
+  'active/latest mismatch: content/v2 must be bracketed by matching latest IDs; prefer immutable active-version modules');
  return Object.freeze({...proof,exactSourceVersion:sourceVersion,sourceMethod,latestVersion:latestVersion.id});
 }
 
