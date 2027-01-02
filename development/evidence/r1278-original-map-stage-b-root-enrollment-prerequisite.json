@@ -1,0 +1,255 @@
+{
+  "scope": "Source-only current actual map-root owner prerequisite; no authority",
+  "stageA": {
+    "actualAuthorized": true,
+    "formalEmptyMetadataOnly": true,
+    "releaseSlot": "8312723153",
+    "ledger": "8312735047",
+    "newTablesEmptyAtAcceptance": true
+  },
+  "liveImmutableSource": {
+    "version": "6ab81eb0-7c09-4f53-b95e-13a2e9c6b491",
+    "moduleCount": 72,
+    "bindingCount": 91,
+    "approvedStationUIDBinding": true,
+    "formalMapRootBinding": false,
+    "existingMapCandidateModules": [],
+    "markers": [
+      {
+        "name": "worker.js",
+        "counts": {
+          "world63_original_station_map_grant_events_v1": 0,
+          "world63_official_release_gate_v1": 0,
+          "formalSignedMapAuthorityV2": 0,
+          "originalStationMapGrantProviderReady": 0,
+          "originalDurableStationGrantCASReady": 0,
+          "originalStationScopeApproval": 0,
+          "XILE_OWNER_UID": 18
+        }
+      },
+      {
+        "name": "world63-map296-entry.mjs",
+        "counts": {
+          "world63_original_station_map_grant_events_v1": 0,
+          "world63_official_release_gate_v1": 0,
+          "formalSignedMapAuthorityV2": 0,
+          "originalStationMapGrantProviderReady": 0,
+          "originalDurableStationGrantCASReady": 0,
+          "originalStationScopeApproval": 0,
+          "XILE_OWNER_UID": 0
+        }
+      },
+      {
+        "name": "world63-map296-runtime.mjs",
+        "counts": {
+          "world63_original_station_map_grant_events_v1": 0,
+          "world63_official_release_gate_v1": 0,
+          "formalSignedMapAuthorityV2": 0,
+          "originalStationMapGrantProviderReady": 0,
+          "originalDurableStationGrantCASReady": 0,
+          "originalStationScopeApproval": 0,
+          "XILE_OWNER_UID": 4
+        }
+      }
+    ]
+  },
+  "actualOriginalA2Source": {
+    "sourceSha": "83291947873e12d82f9db6f65d327349a8148b8d77b33b81cb7d9028a962b95d",
+    "nativeA2Count": 1,
+    "nativeA2Recognized": true,
+    "nativeA2SessionJoin": true,
+    "nativeA2ExpiryCheck": true,
+    "nativeA2ReturnsAccountIdentity": true,
+    "stationBindingReferences": 18,
+    "stationChecksNearA2": 1,
+    "stationChecksNearIdentity": 7,
+    "rootLifecycleProviderMarkers": [
+      [
+        "world63_original_station_map_grant_events_v1",
+        false
+      ],
+      [
+        "originalStationMapGrantProviderReady",
+        false
+      ],
+      [
+        "formalSignedMapAuthorityV2",
+        false
+      ]
+    ]
+  },
+  "actualCredentialValuesRead": false,
+  "actualSessionsRead": false,
+  "actualProviderInstalled": false,
+  "stageBKeyCreated": false,
+  "stageBRootWritten": false,
+  "stageBGrantWritten": false,
+  "stageBProductionWrites": 0,
+  "reuse": [
+    {
+      "pr": 2442,
+      "ref": "75fc17bd2b22dcdd6e29adf0fa771281e88e75ae",
+      "blob": "bfca0c461ac5df977697c5fcb9ae16496a014702",
+      "role": "prospective original native signature and session/geometry owner; not installed"
+    },
+    {
+      "pr": 2795,
+      "merged": "5ac126711856f24887dba812d909be0ccb276215",
+      "blob": "ee3758124b70132b0636c301e74219028e88c974",
+      "role": "durable root/grant ledger and primitive review preview; provider false/null"
+    },
+    {
+      "pr": 2915,
+      "merged": "f07b5fbfc19de35ac233b938b3a6755b2f7fc552",
+      "role": "exact R1277 dormant atomic source, active grant generation1; no live owner"
+    },
+    {
+      "pr": 2434,
+      "ref": "ef2bb912fcb14c05a2330ddb22901572ee55c852",
+      "role": "prospective same original release coordinator; sole broker and production authorization absent"
+    }
+  ],
+  "remainingNativePrerequisites": [
+    "real independently trusted station-owned external asymmetric signer/provider with public-only verifiable fingerprint and durable independent station approval evidence",
+    "existing original highest-station A2/session real identity fence and independent root-scope authorization, not role alone",
+    "native private source implementation that reuses #2795 event table, original proofs, same DB and current world/epoch/session release guards; exact atomic lifecycle write and independently tested replay/revoke; not yet implemented/installed",
+    "genuine sole release broker and scoped map-specific release approval still separately required"
+  ],
+  "nextApproval": {
+    "first": "Choose actual secure external signer/provider and separately approve canonical PUBLIC root key fingerprint and a one-use registration operation scoped only to original formal map root gen1; no key material in chat/repo/app database",
+    "doesNotAuthorize": [
+      "private key generation by this assistant",
+      "provider binding or route mount",
+      "formal D1 root event before actual source review and explicit operation scope",
+      "grant issuance",
+      "map signing",
+      "release broker or deployment",
+      "new DDL",
+      "any player/data writes"
+    ],
+    "next": "After independently verified native private implementation and actual root proof, separately approve root enrollment; after that, separately approve exact dedicated signing grant and separately approved formal release/rights."
+  },
+  "sourceCandidate": {
+    "sourceSha256": "0ff32aa765877fed3b17b61bd7ea5a3d3f140bacb9e6277bde42d20aa6081f01",
+    "fixtureSha256": "ec14bf07636b305fe3a9af5af2755db4d7df68074fa22da44818089e8ba7413a",
+    "sourceOnly": true,
+    "hardFalse": true,
+    "factoryNull": true,
+    "actualIndependentApprovalVerified": false,
+    "strictPublicKeyRawFingerprint": true,
+    "canonicalScopeExact": true,
+    "publicProofOfPossessionVerification": "raw lower-case Ed25519 public key and signature; challenge plus complete typed descriptor; not independent authority",
+    "testedWith": "public RFC 8032 section 7.1 TEST 1 vector solely verifying known empty message; real native enrollment proof unavailable. Negative vector mismatch rejects.",
+    "tests": {
+      "checks": [
+        {
+          "name": "scope-only positive",
+          "pass": true
+        },
+        {
+          "name": "root generation2",
+          "pass": true
+        },
+        {
+          "name": "prior root",
+          "pass": true
+        },
+        {
+          "name": "grant operation",
+          "pass": true
+        },
+        {
+          "name": "unknown field",
+          "pass": true
+        },
+        {
+          "name": "symbol",
+          "pass": true
+        },
+        {
+          "name": "accessor",
+          "pass": true
+        },
+        {
+          "name": "nonprimitive epoch",
+          "pass": true
+        },
+        {
+          "name": "foreign prototype",
+          "pass": true
+        },
+        {
+          "name": "bad epoch",
+          "pass": true
+        },
+        {
+          "name": "wrong request",
+          "pass": true
+        },
+        {
+          "name": "wrong approval",
+          "pass": true
+        },
+        {
+          "name": "wrong challenge",
+          "pass": true
+        },
+        {
+          "name": "expired real",
+          "pass": true
+        },
+        {
+          "name": "expired world",
+          "pass": true
+        },
+        {
+          "name": "excessTTL",
+          "pass": true
+        },
+        {
+          "name": "wrong world",
+          "pass": true
+        },
+        {
+          "name": "changed deployment",
+          "pass": true
+        },
+        {
+          "name": "changed body",
+          "pass": true
+        },
+        {
+          "name": "no getter or coercion",
+          "pass": true
+        },
+        {
+          "name": "published RFC8032 public-only verification",
+          "pass": true
+        },
+        {
+          "name": "changed signature rejected",
+          "pass": true
+        },
+        {
+          "name": "published empty-message vector cannot authorize different genesis descriptor",
+          "pass": true
+        },
+        {
+          "name": "fingerprint mismatch rejected",
+          "pass": true
+        },
+        {
+          "name": "provider remains absent",
+          "pass": true
+        }
+      ],
+      "passed": 25,
+      "total": 25,
+      "actualApprovalVerified": false,
+      "actualKeyGenerated": false,
+      "actualSignatureGenerated": false,
+      "productionCalls": 0
+    },
+    "positiveFormalDescriptorSignatureNotClaimed": true
+  }
+}
