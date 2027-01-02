@@ -1,0 +1,131 @@
+{
+  "status": "source-only, no game or official candidate run, no deployment",
+  "actual": {
+    "version": "c3f5a248-be8e-44b8-bfda-c190541fd2dc",
+    "entry": "d98a8557421043b57a8aa27cb8ec8dd10d29a5d3bb351cd20d9df9c532d06031",
+    "raw": "a684d53dce68c7aa9a78f2e9760fedda629c41846de38cc4d2de67f7a2fdb812",
+    "candidate": "6d7383ccce46905e286bdb2d333888e894b94c0da7e1756a8f2b210983306b37",
+    "length": 953895,
+    "candidateLength": 954185,
+    "span": {
+      "start": 449127,
+      "end": 449304,
+      "beforeSHA": "279ed8b6612662fe993e65a8a639bb361ae1b0ea6799fc227edd582a055a4744",
+      "afterSHA": "713de626f5e5ebd0a90aac7b7f9a5715cc7f5bc7dc1832a28183995be745d9cc"
+    },
+    "inverse": true
+  },
+  "actualStrideSHA": "817c8c83e976067b59f355ec0253dae4be62b546295da5c5e64f990596342dd9",
+  "observedQA6": [
+    "R1273 parent observed ordinary foot progress 8031468,8334489 -> 8031504,8326031 -> 8030136,8326151 with repeated stop confirmation label and displayed 91→72.7 stamina.",
+    "Later same real R1273 parent observed x8028974,y8330458 ordinary walking no block, HUD naturally changed to 恢复 · 耐力 60.2%. No permanent stuck confirmation was demonstrated."
+  ],
+  "source": [
+    "Actual society exert() derives stopPending from original strideSync.confirming() after 120ms grace; while genuine stop pending it returns frozen haltedEffort with canRun false, explicitly keeps ordinary walking available.",
+    "The changed displayed reserve cannot establish one continuous permanently frozen haltedEffort: separate acknowledged/released attempts or scope reset may exist; cause of prolonged repeated pending not identified. No claim transport failure or fix.",
+    "Actual original controller after legitimate run release waits for original ready guard, sends stop, keeps same id on unproven result and clears only genuine accepted stop body; source-only controlled fixture demonstrates all stages including prolonged readiness blocked and true eventual receipt. No controller, auth, requests, stamina, clocks or positions changed.",
+    "HUD actual wasMoving and positive footPaceThisFrame are set after actual local x/y change; only current ordinary outdoors local non-sprint footprint qualifies new label, not formal save/receipt claim. All original other status precedence unchanged."
+  ],
+  "hostedContracts": {
+    "caption": [
+      {
+        "name": "actual ordinary foot",
+        "change": true
+      },
+      {
+        "name": "no movement",
+        "change": false
+      },
+      {
+        "name": "pace zero",
+        "change": false
+      },
+      {
+        "name": "pace invalid",
+        "change": false
+      },
+      {
+        "name": "sprint step",
+        "change": false
+      },
+      {
+        "name": "noncurrent owner",
+        "change": false
+      },
+      {
+        "name": "indoors",
+        "change": false
+      },
+      {
+        "name": "owner read",
+        "change": false
+      },
+      {
+        "name": "recovered",
+        "change": false
+      },
+      {
+        "name": "needs rest",
+        "change": false
+      },
+      {
+        "name": "actual running",
+        "change": false
+      },
+      {
+        "name": "car",
+        "change": false
+      },
+      {
+        "name": "cab",
+        "change": false
+      },
+      {
+        "name": "cycleRide",
+        "change": false
+      },
+      {
+        "name": "passage",
+        "change": false
+      },
+      {
+        "name": "bridgeRide",
+        "change": false
+      },
+      {
+        "name": "trainRide",
+        "change": false
+      },
+      {
+        "name": "silverRide",
+        "change": false
+      },
+      {
+        "name": "coastRide",
+        "change": false
+      },
+      {
+        "name": "streetTramRide",
+        "change": false
+      }
+    ],
+    "transport": {
+      "grace": true,
+      "blockedNoRequest": true,
+      "prolongedPendingTrue": true,
+      "readinessRestores": true,
+      "unprovenReceiptPending": true,
+      "originalIdRetry": true,
+      "genuineReceiptClears": true
+    },
+    "fullCitySyntax": true,
+    "standaloneNode": "provided not author executed"
+  },
+  "compatibility2902": {
+    "otherSource": "ef8397dc3b391da46a3add2831daba564e4b79c2",
+    "cityAliases": 2,
+    "actualBothOrder": true,
+    "exactInverse": true,
+    "combinedCitySHA": "f63232fdd7274b7d9e078901c9096e9d0843ac21298bf38a85ee57c63dc530d8"
+  }
+}
