@@ -1,0 +1,93 @@
+{
+  "officialVersion": "R1260",
+  "version": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
+  "priorClientContract": {
+    "PR": 2398,
+    "gitBlob": "dd7d609a6188cbf880ff844a480e89641db6f2c5",
+    "sourceSha": "a6bc4c57ccb3c1eebf06538b6f7e9b7dec40727408b813e8cd9f152d4969e5c2"
+  },
+  "actualOriginalAnimationFrameAnchor": "after original elapsed/count update loop and before existing rememberStreetView",
+  "actualOriginalScope": "signed native session pin.manifestDigest, original verifiedOrdinaryDrive CID/generation/title/revision",
+  "actualWireCorrelation": "registeredDriveFrameSeq / registeredDriveAnchor:{anchor,acceptedAnchor}",
+  "candidate": {
+    "city2d": {
+      "source": "acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156",
+      "candidate": "5a51670244a00ea6cf46b4484259839cfc7f36f1468c70cfb7a142609e02a8b6",
+      "edits": [
+        {
+          "start": 423561,
+          "end": 423628,
+          "label": "capture after actual physical frame"
+        },
+        {
+          "start": 528696,
+          "end": 528783,
+          "label": "literal disabled host hook, actual same-owner frame only"
+        },
+        {
+          "start": 896186,
+          "end": 896295,
+          "label": "private optional transport hook, current literal null"
+        }
+      ]
+    },
+    "online": {
+      "source": "c824c7fcd3946997b5424687713b3acb1aee2dab9e010d27f8018ebc3cb0cabd",
+      "candidate": "199477147730a6772a2057475201186c4b8c8da6565835ebc6066d9893088e37",
+      "edits": [
+        {
+          "start": 3493,
+          "end": 3638,
+          "label": "optional private original hook, no current caller enabled"
+        },
+        {
+          "start": 7733,
+          "end": 7821,
+          "label": "only future genuine request-local frame sequence, current sample unchanged"
+        },
+        {
+          "start": 8364,
+          "end": 8536,
+          "label": "accept only current request original private response, no simulated receipt"
+        }
+      ]
+    },
+    "inverse": true,
+    "currentHookLiteralNull": true
+  },
+  "traceModuleSha": "3f5b2a8b976deee552d51d3a7b8a4bfcf0a82d1ddce6afa7c2e41fe2dd6b9524",
+  "pureStaticContractGroups": 7,
+  "syntaxChecks": {
+    "actualHostLeaf": 0,
+    "actualOnlineLeaf": 0,
+    "privateTrace": 0
+  },
+  "sourceOnly": true,
+  "activated": false,
+  "actualOfficialRuntime": false,
+  "formalWrites": 0,
+  "dependencies": [
+    2343,
+    2398,
+    2401,
+    2640,
+    2641
+  ],
+  "currentLiteralNull": true,
+  "unknownOriginalPendingPrefixNeverResentAutomatically": true,
+  "dynamicOriginalPathOwnerAbsent": true,
+  "requiresCompleteActualOriginalOwnerAndScopeBeforeMount": true,
+  "originalDynamicSourceLimits": {
+    "maxActualRegionalWindowMs": 2000,
+    "maxCenterEnvelopeUnits": 720,
+    "maxActualConsecutiveSweptStepUnits": 40,
+    "serverStillProvesActualHullAndSixSources": true
+  },
+  "reviewV2": {
+    "optionalIssueWithinOriginalTry": true,
+    "optionalIssueExceptionLeavesOriginalSample": true,
+    "optionalAcceptExceptionDoesNotBreakOriginalHeartbeat": true,
+    "activeProviderStillLiteralNull": true,
+    "actualCompleteOwnerLifecycleStillMissing": true
+  }
+}
