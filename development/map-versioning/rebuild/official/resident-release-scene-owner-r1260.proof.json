@@ -1,0 +1,146 @@
+{
+  "schema": "r1260-future-cross-pin-resident-scene-owner-source-v2",
+  "priorRejectedHead": "26098e23db10a9d62d777bbe58a54a23cac652cf",
+  "currentSourceBase": "a24aca76612c184ed603acd53b611dfccef852e8",
+  "dependsOn": [
+    "#2660",
+    "#2669"
+  ],
+  "sourceOnly": true,
+  "officialActivation": false,
+  "officialGameplayAcceptance": false,
+  "actualOriginalOwnerSources": {
+    "map-reader": {
+      "packedSHA": "a4c3833550b895a07a6ebf6428983f7c082565c5cd84ed6268de1df087eb287a",
+      "normalizedSHA": "8514c67c1b0fc71a880293a1a0926eeaa64a0c11f840a958cd1a75d40482a743"
+    },
+    "map-updates": {
+      "packedSHA": "b482edaf9de7d039c614439cb065e922aebdf75c0c5f2947068fa8caaf4241dc",
+      "normalizedSHA": "a60bce212bf56cb22e8497d656d648b393eb405abc429a485bc53969064a0acf"
+    },
+    "native-projection": {
+      "packedSHA": "582e90798538ae3859ffdcc6385bc38a8a447dbbaab056071364286b914ede8e",
+      "normalizedSHA": "a4650387b77cb15ecc20a2b3134091f6451713ac6e74251d4823252311b14024"
+    }
+  },
+  "worldPairs": [
+    [
+      "  const projection=nativeProjection({isLegacy:id=>map.view().isLegacy(id)});\n  let directory=map.view().manifest.directory.digest;\n  let native,world,register,ground,area,active=[],localKey='',focus=null,requested=null;",
+      "  // Native pavement projection is fixed to the exact resident reader.\n  // The stable venues map only consults the currently resident directory\n  // for its original retired-ID filter; it does not cache projected tiles.\n  let sceneView=map.view(),directory=sceneView.manifest.directory.digest;\n  const projectionFor=view=>nativeProjection({isLegacy:id=>view.isLegacy(id)});\n  let projection=projectionFor(sceneView);\n  const venueProjection=nativeProjection({isLegacy:id=>sceneView.isLegacy(id)});\n  let nativeSource,native,world,register,ground,area,active=[],localKey='',focus=null,requested=null;"
+    ],
+    [
+      "  let retainedRenderTiles=Object.freeze([]);",
+      "  let retainedRenderTiles=Object.freeze([]),registrationRepair=[];"
+    ],
+    [
+      "  function install(next,add) {\n    if(world)for(const tile of tiles.values())remove(tile);\n    native=projection.streets(next);\n    world=Object.assign(Object.create(next),{venues:projection.venues(next.venues)});",
+      "  function repairRegistrations(){\n    if(!registrationRepair.length)return true;\n    const remaining=[];\n    // Register is the original synchronous host cache/street-label owner.\n    // Re-adding an old measured tile is idempotent; never restore an\n    // object which has already left the current original registry.\n    for(const tile of registrationRepair){\n      if(tiles.get(tile.key)!==tile)continue;\n      try{register(tile,true)}catch{remaining.push(tile)}\n    }\n    registrationRepair=remaining;\n    return !remaining.length;\n  }\n  function mountRevision(view,pin,loaded){\n    if(!repairRegistrations())throw Error('resident scene registration repair pending');\n    if(!world||!nativeSource||typeof register!=='function'||!(world.venues instanceof Map))\n      return false;\n    // Prepare the entire replacement in a new exact reader-bound native\n    // projection. It cannot populate or invalidate the old scene's cache.\n    const nextDirectory=view.manifest.directory.digest,nextProjection=projectionFor(view);\n    const nextNative=nextProjection.streets(nativeSource),nextArea=combineRebuildDistricts(loaded);\n    const nextGround=streetGround(nextArea,nextNative),oldTiles=[...tiles.values()];\n    const emptyRender=Object.freeze([]),attempted=[];\n    // External registration is the only owner callback. Do not touch\n    // any original internal tile/door/gate/venue map until all calls pass.\n    try{\n      for(const tile of oldTiles){attempted.push(tile);register(tile,false)}\n      if(view!==map.view()||!sameRevision(view.pin,pin)||!sameRevision(pin,map.pin()))\n        throw Error('resident scene owner changed during mount');\n    }catch(err){\n      registrationRepair=attempted;repairRegistrations();localKey='';\n      throw err;\n    }\n    // No host callback remains after this point. Remove only the exact\n    // old owned measured entries, preserving unrelated original venues.\n    for(const tile of oldTiles)for(const lot of tile.lots)\n      if(Map.prototype.get.call(world.venues,lot.plotId)===lot)\n        Map.prototype.delete.call(world.venues,lot.plotId);\n    tiles.clear();doors.clear();gates.clear();newest=null;retainedRenderTiles=emptyRender;\n    sceneView=view;directory=nextDirectory;projection=nextProjection;native=nextNative;\n    active=loaded;area=nextArea;ground=nextGround;rev=pin;\n    return true;\n  }\n  function commitSceneWindow(view,pin,loaded,reuse=false){\n    if(view!==map.view()||!sameRevision(view.pin,pin)||!sameRevision(pin,map.pin()))return false;\n    if(sceneView===view&&sameRevision(rev,pin)){\n      if(!repairRegistrations())throw Error('resident scene registration repair pending');\n      reset(reuse,loaded);return true;\n    }\n    return mountRevision(view,pin,loaded);\n  }\n  function install(next,add) {\n    if(!repairRegistrations())throw Error('resident scene registration repair pending');\n    if(world)for(const tile of tiles.values())remove(tile);\n    nativeSource=next;native=projection.streets(next);\n    world=Object.assign(Object.create(next),{venues:venueProjection.venues(next.venues)});"
+    ],
+    [
+      "      const resident=!!(ownerArea&&localKey&&sameRevision(rev,pin));",
+      "      const resident=!!(ownerArea&&localKey&&!registrationRepair.length&&sceneView===map.view()&&sameRevision(rev,pin));"
+    ],
+    [
+      "        if(!resident||ownerArea!==area||!sameRevision(pin,map.pin())||",
+      "        if(!resident||ownerArea!==area||sceneView!==map.view()||registrationRepair.length||!sameRevision(pin,map.pin())||"
+    ],
+    [
+      "    return sameRevision(rev,map.pin())&&localKey===desired(x,y).name&&!!area;",
+      "    return !registrationRepair.length&&sceneView===map.view()&&sameRevision(rev,map.pin())&&localKey===desired(x,y).name&&!!area;"
+    ],
+    [
+      "    const retained=sameRevision(rev,pin)?new Map(active.map(d=>[d.district,d])):null;\n    const reader=map.view();",
+      "    const reader=map.view();\n    const retained=!registrationRepair.length&&sceneView===reader&&sameRevision(rev,pin)?new Map(active.map(d=>[d.district,d])):null;"
+    ],
+    [
+      "      reset(!!retained,loaded);rev=pin;localKey=target.name;lastError=null;\n      return true;",
+      "      if(!commitSceneWindow(reader,pin,loaded,!!retained))return false;\n      localKey=target.name;lastError=null;\n      return true;"
+    ],
+    [
+      "  map.subscribe('scene',event=>{\n    generation++;requested=null;retainedRenderTiles=Object.freeze([]);\n    const view=map.view();\n    if(directory!==view.manifest.directory.digest){\n      directory=view.manifest.directory.digest;projection.invalidate();\n    }\n    const affected=new Set(event.districts.map(d=>d.district));\n    if(!active.some(r=>affected.has(r.district))){\n      rev=event.current;\n      return;\n    }\n    // Only replace the resident district references which actually changed.\n    // A missing payload holds the frame until ensure() can reacquire it.\n    const loaded=active.map(r=>affected.has(r.district)?view.cached(r.district):r);\n    if(loaded.some(r=>!r)){localKey='';return}\n    rev=event.current;active=loaded;\n    area=combineRebuildDistricts(active);ground=streetGround(area,native);\n    for(const tile of tiles.values()){\n      const near=p=>overlaps(p.bounds,tile.rebuild.bounds,metre*9);\n      if(event.districts.some(d=>near(d)&&d.parts.some(near)))remove(tile);\n    }\n  });",
+      "  map.subscribe('scene',event=>{\n    const view=map.view(),current=map.pin();\n    if(!sameRevision(event.current,current)||!sameRevision(view.pin,current))return;\n    generation++;requested=null;retainedRenderTiles=Object.freeze([]);\n    // A missed release or a previous incomplete mount makes the old\n    // references unproved for this immediate parent. Keep the reached\n    // local scene and let the original ensure acquire the exact current\n    // window instead of promoting old geometry to the new signed pin.\n    if(!world||!area||registrationRepair.length||!sameRevision(rev,event.previous)||!sameRevision(sceneView.pin,event.previous)){\n      localKey='';return;\n    }\n    const affected=new Set(event.districts.map(d=>d.district));\n    const loaded=active.map(r=>{\n      const before=sceneView.ref(r.district),after=view.ref(r.district);\n      if(!before||!after||before.id!==r.district||after.id!==r.district)return null;\n      if(before.digest===after.digest)return r;\n      if(!affected.has(r.district))return null;\n      const next=view.cached(r.district);\n      return next?.district===r.district?next:null;\n    });\n    // Dirty entries can be absent from the current reader's bounded LRU.\n    // No newly fetched or historical scene is claimed as ready until the\n    // exact current owner completes ensure(). No position is touched.\n    if(loaded.some(r=>!r)){localKey='';return}\n    // A revision change is not a same-pin window. Even if the changed\n    // district is elsewhere, a measured tile's captured ground closure\n    // must never survive as a current-revision cache object.\n    if(!commitSceneWindow(view,current,loaded,false))localKey='';\n  });"
+    ],
+    [
+      "    project:projection.project,retired:projection.retired,",
+      "    project:tile=>projection.project(tile),retired:(id,lot)=>projection.retired(id,lot),"
+    ],
+    [
+      "    if(!sameRevision(rev,pin))return false;\n    // The original streetGround enables",
+      "    if(registrationRepair.length||sceneView!==map.view()||!sameRevision(rev,pin))return false;\n    // The original streetGround enables"
+    ]
+  ],
+  "actualStandalonePacked": {
+    "world": {
+      "before": "8ced6fbca6a3040720e5da1752492a678a2b0e52d7f6436b6200daa0fce6edbd",
+      "after": "fe662f837dd4bedfad4799a8a54527e92d111c79a14de8b6df95a2436984aad8",
+      "beforeBytes": 26150,
+      "afterBytes": 30386,
+      "syntax": true,
+      "inverse": true,
+      "anchors": 11
+    },
+    "session": {
+      "before": "bf3bd6d6227a822d57d518d002e24072ac2e47c2111f5b8394eea719a5aa56c2",
+      "after": "79534d3a7d949c70a8944490b482e32f448cc23768ae59b079dbe8133efbf628",
+      "beforeBytes": 166952,
+      "afterBytes": 166984,
+      "syntax": true,
+      "inverse": true,
+      "anchors": 1
+    },
+    "game": {
+      "before": "6139ce0e2701595d15261f9a8253c92cd51227a7ca79a02ba84022d98e9d755a",
+      "after": "072bb6f5ed65b65fabe09e9df1c8da0e6a28c762b89eb600cc1f451530acecdc",
+      "beforeBytes": 63155,
+      "afterBytes": 63187,
+      "syntax": true,
+      "inverse": true,
+      "anchors": 1
+    },
+    "city": {
+      "before": "2343edef78d2f98556195f5666319a5d05545d7032386d6aae653dc185226153",
+      "after": "9343604f1fe488bc930a8634c663d712707ad1be21947cafbbd2f878b7cdb5c3",
+      "beforeBytes": 962581,
+      "afterBytes": 962645,
+      "syntax": true,
+      "inverse": true,
+      "anchors": 1
+    },
+    "cache": {
+      "session": {
+        "old": "city2d-rebuild-world.js?v=w63owner3-nation296-street-window-owner-v1-mixed-walkway-v3-single-arm-bridge-eye-r1057-walk-failure-4bb2c7340a18-sliced-walk-e3009e67880f-samepin-tile-rebind-cf8e0d370205-resident-window-motion-8ced6fbca6a3",
+        "new": "city2d-rebuild-world.js?v=w63owner3-nation296-street-window-owner-v1-mixed-walkway-v3-single-arm-bridge-eye-r1057-walk-failure-4bb2c7340a18-sliced-walk-e3009e67880f-samepin-tile-rebind-cf8e0d370205-resident-window-motion-8ced6fbca6a3-resident-pin-owner-fe662f837dd4",
+        "count": 1
+      },
+      "game": {
+        "old": "city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-signed-walk-apron-828a277a3bab-walk-failure-74a2b133fc7e-sliced-walk-799c4d30632d-cold-final-20253da6126d-signed-building-vertical-v1-samepin-tile-rebind-eb6d1366f607-resident-window-motion-bf3bd6d6227a",
+        "new": "city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-signed-walk-apron-828a277a3bab-walk-failure-74a2b133fc7e-sliced-walk-799c4d30632d-cold-final-20253da6126d-signed-building-vertical-v1-samepin-tile-rebind-eb6d1366f607-resident-window-motion-bf3bd6d6227a-resident-pin-owner-79534d3a7d94",
+        "count": 1
+      },
+      "city": {
+        "old": "city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-driver-art-v1-curb-status-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-street-order-6a11b972e8f1-park-confirmed-read-7e92fb8316f4-signed-walk-apron-53a1dc648aa8-walk-failure-03b6ea2c6be8-sliced-walk-033754a989f9-cold-final-9bfec6e4c95a-service-floor-104209c632a0-signed-building-vertical-v1-samepin-tile-rebind-0182c902cc5d-resident-window-motion-6139ce0e2701",
+        "new": "city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-driver-art-v1-curb-status-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-street-order-6a11b972e8f1-park-confirmed-read-7e92fb8316f4-signed-walk-apron-53a1dc648aa8-walk-failure-03b6ea2c6be8-sliced-walk-033754a989f9-cold-final-9bfec6e4c95a-service-floor-104209c632a0-signed-building-vertical-v1-samepin-tile-rebind-0182c902cc5d-resident-window-motion-6139ce0e2701-resident-pin-owner-072bb6f5ed65",
+        "count": 2
+      }
+    },
+    "actualSourceSeams": {
+      "futureFixture": "future cross-pin exact resident owner/rollback source seams 12/12",
+      "budgetFixture": "same-pin window budget/cache static seams 7/7",
+      "motionFixture": "ordinary resident-window retry/owner/foot source seams 13/13"
+    }
+  },
+  "sourceSeams": 12,
+  "ordinarySamePinBudgetSeams": 7,
+  "ordinaryLocalMotionSeams": 13,
+  "currentActiveSessionHasDirectReplaceCaller": false,
+  "positionOrBusinessWrites": 0,
+  "policy": {
+    "separateNativeProjectionPerResidentExactReader": true,
+    "detachedPrepare": true,
+    "externalRegisterBeforeInternalCommit": true,
+    "explicitRepairOnExternalFailure": true,
+    "oldInternalGeometryNeverDeletedOnFailure": true,
+    "unknownRegistryRepairNotReady": true,
+    "nonownerVenueUntouched": true
+  }
+}

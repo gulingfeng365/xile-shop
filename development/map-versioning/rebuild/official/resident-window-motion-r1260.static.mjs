@@ -85,9 +85,9 @@ assert(city.includes("scene==='resident-window-view'")&&city.includes("residentW
  assert(a>=0&&b>a&&c>=0&&d>c);
  const methods=world.slice(c,d).trim().replace(/,$/,'');
  const jobs=new Map(),mounted=[],pin={id:1},sameRevision=(a,b)=>a?.id===b?.id;
- const map={pin:()=>pin,view:()=>({pin,touch:()=>{}}),district:id=>{let done;const p=new Promise(r=>done=r);jobs.set(id,done);return p}};
+ const reader={pin,touch:()=>{}};const map={pin:()=>pin,view:()=>reader,district:id=>{let done;const p=new Promise(r=>done=r);jobs.set(id,done);return p}};
  const h=Function('map','pin','sameRevision','mounted',
- "let requested=null,generation=0,rev=pin,localKey='old',active=[],lastError=null;const ready=()=>false,desired=x=>({ids:['d'+x],name:'d'+x});function reset(reuse,loaded){active=loaded;mounted.push(loaded)}"+
+ "let requested=null,generation=0,rev=pin,localKey='old',active=[],lastError=null,sceneView=map.view(),registrationRepair=[];const ready=()=>false,desired=x=>({ids:['d'+x],name:'d'+x});function commitSceneWindow(view,p,loaded,reuse){if(view!==map.view())return false;active=loaded;mounted.push(loaded);return true}"+
  world.slice(a,b)+";return {ensure,"+methods+"};")(map,pin,sameRevision,mounted);
  const old=h.ensure(1,0),token=h.windowOwnerToken();assert(token&&!h.supersedeWindow({}));
  assert(h.supersedeWindow(token));const next=h.ensure(2,0),token2=h.windowOwnerToken();assert(token2!==token&&!h.supersedeWindow(token));
