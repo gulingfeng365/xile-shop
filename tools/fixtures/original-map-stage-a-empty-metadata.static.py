@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Static schema-only review. Never connects to D1; zero row fixture, no game/runtime."""
 import hashlib, json, pathlib, sqlite3, subprocess, sys
-if len(sys.argv) != 4:
-    raise SystemExit("usage: fixture.py EVIDENCE.json EXACT_GATE.sql EXACT_GRANT.mjs")
-evidence_path, gate_path, grant_path = map(pathlib.Path, sys.argv[1:])
+if len(sys.argv) not in (4, 5):
+    raise SystemExit("usage: fixture.py EVIDENCE.json EXACT_GATE.sql EXACT_GRANT.mjs [EXACT_RELEVANT_SCHEMA.json]")
+evidence_path, gate_path, grant_path = map(pathlib.Path, sys.argv[1:4])
 ev = json.loads(evidence_path.read_text())
 sha = lambda b: hashlib.sha256(b).hexdigest()
 gate = gate_path.read_bytes()
@@ -22,6 +22,16 @@ combined = "\n".join([gate.decode(), *(s+";\n" for s in grant)])
 assert sha(combined.encode()) == pins["combinedReviewBytesSha256"]
 rows = ev["originalSelectedSchema"]["rows"]
 assert sha(json.dumps(rows, ensure_ascii=False, separators=(",", ":")).encode()) == ev["originalSelectedSchema"]["sha256"]
+mode="limited11"
+expected_old=ev["staticSchemaOnly"]["unchangedSubsetSchemaRows"]
+if len(sys.argv)==5:
+    rows=json.loads(pathlib.Path(sys.argv[4]).read_text())
+    if isinstance(rows,dict): rows=rows["rows"]
+    rows=[{"type":r["type"],"name":r["name"],"table":r.get("table",r.get("tbl_name")),"sql":r["sql"]} for r in rows]
+    assert sha(json.dumps(rows, ensure_ascii=False, separators=(",", ":")).encode())==ev["actualCurrentFullSchemaStructuralReadback"]["originalFourTableRelatedSha256"]
+    expected_old=ev["actualCurrentFullSchemaStructuralReadback"]["originalFourTableRelatedCount"]
+    assert len(rows)==expected_old and sum(r["type"]=="trigger" for r in rows)==26
+    mode="all37Relevant"
 db = sqlite3.connect(":memory:")
 db.execute("PRAGMA foreign_keys=ON")
 for row in sorted(rows, key=lambda r: 0 if r["type"] == "table" else 1):
@@ -30,7 +40,7 @@ db.commit()
 def schema():
     return db.execute("SELECT type,name,tbl_name,sql FROM sqlite_master ORDER BY type,name").fetchall()
 old = schema()
-assert len(old) == ev["staticSchemaOnly"]["unchangedOldSchemaRows"]
+assert len(old) == expected_old
 script = gate.decode()+"\n"+"\n".join(s+";" for s in grant)
 db.executescript("BEGIN;\n"+script+"\nCOMMIT;")
 created = schema()
@@ -54,4 +64,4 @@ try:
 except sqlite3.OperationalError:
     db.rollback()
 assert schema()==created
-print(json.dumps({"sqliteVersion":sqlite3.sqlite_version,"schemaOnly":True,"authored":8,"implicitIndexes":1,"emptyTables":2,"oldSchemaEqual":True,"foreignKeyCheckEmpty":True,"emptyRollbackExact":True,"transactionRollbackExact":True,"duplicateRejected":True,"production":False}))
+print(json.dumps({"sqliteVersion":sqlite3.sqlite_version,"schemaOnly":True,"authored":8,"implicitIndexes":1,"emptyTables":2,"compiledScope":mode,"compiledOldSchemaEqual":True,"wholeDatabaseEqualityClaimed":False,"foreignKeyCheckEmpty":True,"emptyRollbackExact":True,"transactionRollbackExact":True,"duplicateRejected":True,"production":False}))
