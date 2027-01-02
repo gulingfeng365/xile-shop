@@ -5,7 +5,7 @@ import {streetX,streetY,streetRect,pitch,rowDepth,sideSetback,overlaps} from '..
 import {blockClear} from '../../../site/city2d-rebuild-physics.js';
 import {landIndex} from './land.mjs';
 import {planHousing} from './housing.mjs';
-import {planServices,bindServiceAllocation} from './services.mjs';
+import {planServices} from './services.mjs';
 
 const order=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0;
 const entries=['city','variant','sector','schoolIndex','schoolStage','terminalMode','officeCode',
@@ -198,26 +198,11 @@ export const emptyStats=()=>({blocks:0,buildings:0,parking:0,landM2:0,extraBlock
 // Unbound service doors belong to the closest actual polygon in their
 // original district. A small village next to the capital cannot absorb the
 // capital's institutions merely because its centroid happens to be nearer.
-function assignServices(services,land,settlements) {
-  const sorted=[...settlements].sort(order);
-  return services.map(row=>{
-    if(row.settlementId)return row;
-    let settlementId,best=Infinity;
-    for(const {id} of sorted){
-      const d=land.shapes.get(id).distance2(row.point,best);
-      if(d<best){best=d;settlementId=id}
-      if(!d)break;
-    }
-    return row.use==='healthcare'&&row.settlementId==null&&typeof settlementId==='string'&&settlementId?
-      bindServiceAllocation(row,settlementId):{...row,settlementId};
-  });
-}
-
 export function planDistrict(input,constraints) {
   if(!national)throw Error('CITY_NATIONAL=1 required');
   const {district,settlements,boundary,footprints,landCells,housing,services}=input;
   const land=landIndex({boundary,footprints,landCells,constraints,expansionKm2:district.constructionKm2.expansion});
-  const homes=planHousing(input),facilities=planServices({...input,services:assignServices(services,land,settlements)});
+  const homes=planHousing(input),facilities=planServices(input,land);
   const shard={format:mapFormat,district:district.id,state:district.stateId,city:district.cityId,
     legacy:[],specs:[],places:[]};
   const encode=catalogue(shard),stats=emptyStats();

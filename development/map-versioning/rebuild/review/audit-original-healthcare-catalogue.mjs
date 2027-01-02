@@ -60,36 +60,59 @@ const world=expand(region(simulate(0)),0,()=>{}),ginkgo=new Map();
 for(const t of world.tiles.values())for(const lot of t.lots??[])if(lot.plotId?.startsWith('plot-ginkgo-'))ginkgo.set(lot.plotId,{t,lot});
 const districtAt=p=>districtAtKm([p[0]/pixelsPerKm,p[1]/pixelsPerKm]);
 const bindings={};for(const [n,names]of Object.entries({'city2d-grid.js':['metre','national','pixelsPerKm','blockKey'],'city2d-atlas.js':['areaAt'],'city2d-nation-data.js':['seats'],'city2d-cities.js':['expansion'],'city2d-jobs.js':['address','towns','industries'],'city2d-service.js':['post'],'city2d-institutions.js':['landmarks'],'city2d-employment.js':['markets'],'city2d-schools.js':['schools'],'city2d-enterprise.js':['sunnyMallId','sunnyMallFloor']})){const m=await imp(n);for(const k of names)bindings[k==='landmarks'?'institutions':k]=m[k]}
-const sourceRoot=path.join(archive,'development/map-versioning'),serviceOld=fs.readFileSync(path.join(sourceRoot,'rebuild/services.mjs'),'utf8'),serviceNew=fs.readFileSync(new URL('../services.mjs',import.meta.url),'utf8'),placementOld=fs.readFileSync(path.join(sourceRoot,'rebuild/placement.mjs'),'utf8'),placementNew=fs.readFileSync(new URL('../placement.mjs',import.meta.url),'utf8');
-assert.equal(sha(serviceNew),'f8c79dfebc8121e5f7b9b0ce5b2f5d14417032f9e916471a605152f40a61a6e8');assert.equal(sha(placementNew),'6e7543361f478b58426c867b919061aac0bd9c0a1110dad0b7047d8a3dacbfd8');
+const sourceRoot=path.join(archive,'development/map-versioning'),serviceOld=fs.readFileSync(path.join(sourceRoot,'rebuild/services.mjs'),'utf8'),serviceNew=fs.readFileSync(new URL('../services.mjs',import.meta.url),'utf8'),placementOld=fs.readFileSync(path.join(sourceRoot,'rebuild/placement.mjs'),'utf8'),placementNew=fs.readFileSync(new URL('../placement.mjs',import.meta.url),'utf8'),collectorOld=fs.readFileSync(path.join(sourceRoot,'rebuild/sources.mjs'),'utf8'),collectorNew=fs.readFileSync(new URL('../sources.mjs',import.meta.url),'utf8'),survey=fs.readFileSync(path.join(sourceRoot,'xl-map-02-d-survey.mjs'),'utf8');
+assert.equal(sha(serviceNew),'d031b9cfb443ef02d805f7691ba8f35760d21ab95f628d5f1a881000b7358a0f');assert.equal(sha(placementNew),'277d4b4e3222109172eeb6d87968b502ec4dead3e13f78c94057136a737b58e6');assert.equal(sha(collectorNew),'ccbced54978f0f896f4c3e6b49e0f1a2d1fd920ade346b32e883aa267f88b0d4');assert.equal(sha(collectorOld),'6ab245f5f1afd128bf20ee435b76ccb51e03882c4dd9d8e9b40f4e541c98eda2');assert.equal(sha(survey),'bdf35ff5cef7a7a7057934b975306a900ea4948d0fdaf0e51090479c18a5e88f');
+assert.equal(cut(serviceOld,'const programme =','const areaKeys'),cut(serviceNew,'const programme =','const areaKeys'),'public historical classifier unchanged');
+assert.ok(!serviceNew.includes('bindServiceAllocation')&&!placementNew.includes('bindServiceAllocation'));
 const fixed=unexport(cut(fs.readFileSync(path.join(sourceRoot,'xl-map-02-d-specialized-programmes.mjs'),'utf8'),'const schoolKeys','const logistics')),fallback=unexport(cut(fs.readFileSync(path.join(sourceRoot,'xl-map-02-d-programme.mjs'),'utf8'),'export function programmeFor','export function assessProgramme'));
-const compile=(s,extra)=>Function(...Object.keys(bindings),fixed+fallback+unexport(cut(s,'const programme =','const areaKeys'))+';return {serviceType'+extra+'}')(...Object.values(bindings)),old=compile(serviceOld,''),next=compile(serviceNew,',bindServiceAllocation');
-let rows=[],changed=0,bound=0,negative=0,eligible=0,sample,boundSample,fixedSample;
+const cb={};for(const[n,ns]of Object.entries({'city2d-grid.js':['blockCoords','blockKey','metre','national'],'city2d-region.js':['region','simulate','column','originY','row','width'],'city2d-roam.js':['expand'],'city2d-district-infill-geography.js':['districtAtKm'],'city2d-nation.js':['project'],'city2d-cities.js':['capitals'],'city2d-jobs.js':['frontage'],'city2d-schools.js':['schools'],'city2d-enterprise.js':['sunnyMallFloor']})){const m=await imp(n);for(const k of ns)cb[k]=m[k]}
+const originalBuilding=cut(collectorOld,'const districtAt =','function* coreSources'),newBuilding=cut(collectorNew,'const districtAt =','function* coreSources');assert.equal(originalBuilding,newBuilding);
+const collectorFunctions=unexport(cut(survey,'const finitePositive','// A proposal')+newBuilding+cut(collectorOld,'export function resolveProceduralSource','// Support both')+cut(collectorNew,'let healthcareCatalogueMap','// Support both'));
+const col=Function(...Object.keys(cb),collectorFunctions+';return {building,verifyOriginalUnboundHealthcare}')(...Object.values(cb));
+const order=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0,allocation=cut(serviceNew,'function assignServices','export function planServices')+'\nfunction allocatedServiceType(source,s){const land=true;'+cut(serviceNew,'const sourceForType=','const type=serviceType(sourceForType)')+'return serviceType(sourceForType)}',
+ compile=(s,extra='')=>Function(...Object.keys(bindings),'verifyOriginalUnboundHealthcare','order',fixed+fallback+unexport(cut(s,'const programme =','const areaKeys'))+extra+';return {serviceType'+(extra?',assignServices,allocatedServiceType':'')+'}')(...Object.values(bindings),col.verifyOriginalUnboundHealthcare,order),old=compile(serviceOld),next=compile(serviceNew,allocation);
+const assignOld=Function('order',cut(placementOld,'function assignServices','\nexport function planDistrict')+';return assignServices')(order);
+let rows=[],changed=0,bound=0,negative=0,eligible=0,verified=0,sample;
 for(const d of signed){
  const {id,name,lotId,variant,district}=d;let t,lot;
  if(id.startsWith('plot-ginkgo-')){const q=ginkgo.get(id);t=q?.t;lot=q?.lot}else{const c=blockCoords(Math.floor(lotId/4));assert.ok(c,id);t=world.at(c.i*840+420,streetTop(c.j)+220);const hits=t?.lots?.filter(l=>l.plotId===id);assert.equal(hits?.length,1,id);lot=hits[0]}
  assert.ok(t&&lot,id);const i=Math.floor(t.x/840),j=streetRow(t.y),slot=t.lots.indexOf(lot),marker=t.stops[id]?.slice(0,2),centre=[t.x+lot.u,t.y+lot.v-lot.footprint/2];
  assert.equal(lot.id,lotId,id);assert.equal(lot.variant,variant,id);assert.equal(lot.name,name,id);assert.equal(lot.use,'healthcare',id);assert.equal(lot.city??null,d.city,id);assert.equal(lot.sector??null,d.sector,id);assert.equal(lot.branch??null,d.branch,id);assert.equal(lot.officeCode??null,d.officeCode,id);assert.equal(districtAt(marker),district,id);assert.equal(districtAt(centre),district,id);
  const city=areaAt(i,j)?.city??null,key=blockKey(i,j);let n=Math.imul(key^(key>>>16),0x7feb352d);n=Math.imul(n^(n>>>15),0x846ca68b);const trade=((n^(n>>>16))>>>0)%6,sourceSettlement=lot.districtSettlement??null;
- const exact=!sourceSettlement&&(id==='plot-ginkgo-'+String(lot.id+1).padStart(3,'0')||city>=3&&id==='road-'+lot.id&&lot.id===key*4+slot&&(slot===3||slot===0&&trade===5));
- if(exact)eligible++;
- const source={id,name,use:'healthcare',slot,lotId,variant,tileI:i,tileJ:j,city:d.city,sector:d.sector,branch:d.branch,officeCode:d.officeCode,point:marker};
- if(sourceSettlement!==null){source.settlementId=sourceSettlement;assert.equal(sourceSettlement,d.currentSettlement,id);bound++;boundSample??=[source,d]}
- const before=source.settlementId?source:{...source,settlementId:d.currentSettlement},after=source.settlementId?source:next.bindServiceAllocation(source,d.currentSettlement);assert.deepEqual(before,after,id);
- const prior=old.serviceType(before),candidate=next.serviceType(after);assert.equal(prior,d.spec.type,id);assert.equal(candidate,exact&&prior==='clinic'?'hospital-outpatient-and-ward':prior,id);
- if(candidate!==prior){changed++;sample??=[source,d];assert.equal(next.serviceType({...after}),prior);negative++;assert.equal(next.serviceType({...after,originalSettlementId:null,allocationOnly:true}),prior);negative++;const q=next.bindServiceAllocation(source,d.currentSettlement);q.settlementId+='-changed';assert.equal(next.serviceType(q),prior);negative++}
- if(d.sector===4&&prior==='hospital-outpatient-and-ward')fixedSample??=[source,d];
+ const exact=!sourceSettlement&&(id==='plot-ginkgo-'+String(lot.id+1).padStart(3,'0')||city>=3&&id==='road-'+lot.id&&lot.id===key*4+slot&&(slot===3||slot===0&&trade===5));if(exact)eligible++;
+ const source=col.building(t,lot),target=d.currentSettlement;
+ assert.equal(source.district,district,id);assert.equal(source.settlementId??null,sourceSettlement,id);
+ if(sourceSettlement!==null){assert.equal(sourceSettlement,target,id);bound++}
+ // This fixture replays the exact sealed original selected settlement, not
+ // a new national land search. The entire old polygon selector is preserved.
+ const land={shapes:new Map([[target,{distance2:()=>0}]])},places=[{id:target}],before=assignOld([source],land,places)[0],after=next.assignServices([source],land,places)[0];
+ assert.deepEqual(after.allocated,before,id);assert.equal(after.source,source,id);
+ const prior=old.serviceType(before),candidate=next.allocatedServiceType(after.source,after.allocated);
+ assert.equal(prior,d.spec.type,id);assert.equal(candidate,exact&&prior==='clinic'?'hospital-outpatient-and-ward':prior,id);
+ if(col.verifyOriginalUnboundHealthcare(source))verified++;
+ if(candidate!==prior){
+  changed++;sample??={source,d,target,prior,candidate};
+  assert.equal(col.verifyOriginalUnboundHealthcare({...source}),true,id);
+  for(const fake of [{...source,district:'wrong'},{...source,point:[source.point[0]+1,source.point[1]]},{...source,claimedProvenance:true},{...source,name:'fake'}]){
+   assert.equal(col.verifyOriginalUnboundHealthcare(fake),false,id);assert.equal(next.allocatedServiceType(fake,{...fake,settlementId:target}),prior,id);negative++;
+  }
+  assert.equal(next.serviceType({...after.allocated}),prior,id);negative++;
+  assert.equal(col.verifyOriginalUnboundHealthcare({...after.allocated}),false,id);negative++;
+ }
  const category=/医院/.test(name??'')?'hospital-name':/诊所|卫生室|门诊部|卫生所/.test(name??'')?'clinic-name':'other-name';
- rows.push([district,id,d.ordinal,name,prior,d.currentSettlement,d.spec.levels,d.spec.frontage,d.spec.depth,d.spec.grossM2,sourceSettlement,d.city,city,slot,lotId,variant,i,j,trade,d.sector,d.branch,d.officeCode,exact,candidate,category]);
+ rows.push([district,id,d.ordinal,name,prior,target,d.spec.levels,d.spec.frontage,d.spec.depth,d.spec.grossM2,sourceSettlement,d.city,city,slot,lotId,variant,i,j,trade,d.sector,d.branch,d.officeCode,exact,candidate,category]);
 }
-assert.equal(changed,1159);assert.equal(bound,233);assert.equal(eligible,1160);assert.equal(negative,3477);
+assert.equal(changed,1159);assert.equal(bound,233);assert.equal(eligible,1160);assert.equal(negative,6954);assert.equal(verified,1219);
 assert.equal(sha(JSON.stringify(rows)+'\n'),evidence.canonicalRowsSHA);
-const durable=[];for(const p of evidence.parts){const b=fs.readFileSync(new URL('./evidence/original-healthcare-catalogue-provenance-v1/'+p.file,import.meta.url));assert.equal(b.length,p.bytes);assert.equal(sha(b),p.sha);const x=JSON.parse(b);assert.equal(x.rows.length,p.rows);durable.push(...x.rows)}assert.deepEqual(durable,rows);
-const [source,d]=sample,[boundSource]=boundSample,[fixedSource,fixedD]=fixedSample,other={...source,use:'retail'},target=d.currentSettlement;
-const order=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0,assignOld=Function('order',cut(placementOld,'function assignServices','\nexport function planDistrict')+';return assignServices')(order),assignNew=Function('order','bindServiceAllocation',cut(placementNew,'function assignServices','\nexport function planDistrict')+';return assignServices')(order,next.bindServiceAllocation);
-const settlements=[{id:'candidate-other'},{id:target}],land={shapes:new Map([['candidate-other',{distance2:()=>10}],[target,{distance2:()=>0}]])},before=assignOld([source,boundSource,other],land,settlements),after=assignNew([source,boundSource,other],land,settlements);assert.deepEqual(before,after);assert.equal(after[1],boundSource);assert.equal(next.serviceType(after[0]),'hospital-outpatient-and-ward');assert.equal(old.serviceType(before[0]),'clinic');assert.equal(next.serviceType(after[2]),old.serviceType(before[2]));
-for(const key of ['slot','lotId','variant','tileI','tileJ']){const q=next.bindServiceAllocation(source,target);q[key]+=1;assert.equal(next.serviceType(q),'clinic');negative++}
-assert.throws(()=>next.bindServiceAllocation(boundSource,target));negative++;
-assert.deepEqual(assignOld([source,other],{shapes:new Map()},[]),assignNew([source,other],{shapes:new Map()},[]));assert.throws(()=>next.bindServiceAllocation(other,target));negative++;
-const f=fixedSource.settlementId?fixedSource:next.bindServiceAllocation(fixedSource,fixedD.currentSettlement);assert.equal(next.serviceType(f),'hospital-outpatient-and-ward');
-console.log(JSON.stringify({sourceOnly:true,mayActivate:false,authorizesWrite:false,actualNewGeometry:null,actualOperatingCapacity:null,originalDistricts:296,originalHealthcare:rows.length,changedCandidateOnly:changed,originalBound:bound,exactCatalogue:eligible,negative,canonicalRowsSHA:evidence.canonicalRowsSHA}));
+const durable=[];for(const p of evidence.parts){const bytes=fs.readFileSync(new URL('./evidence/original-healthcare-catalogue-provenance-v1/'+p.file,import.meta.url));assert.equal(bytes.length,p.bytes);assert.equal(sha(bytes),p.sha);const x=JSON.parse(bytes);assert.equal(x.rows.length,p.rows);durable.push(...x.rows)}assert.deepEqual(durable,rows);
+const {source,d,target,prior,candidate}=sample,guard=cut(serviceNew,'const jobs=sectors.get(district.id);','const rows=settlements.map');
+const fakeDistrict={id:source.district,cityId:'actual-city',settlementCount:1,jobs:0,population:1,schoolSeats:0,clinicVisitsDay:0};
+const check=Function('sectors','national','metre','sum','count','district','settlements','services',guard+'return true;'),args=[new Map([[fakeDistrict.id,Array(12).fill(0)]]),true,24,(a,f)=>a.reduce((s,x)=>s+f(x),0),n=>Number.isSafeInteger(n)&&n>=0,fakeDistrict];
+assert.throws(()=>check(...args,[{id:target,districtId:'wrong-district',cityId:fakeDistrict.cityId,center:[0,0]}],[source]),/district service inputs/);
+assert.equal(check(...args,[{id:target,districtId:fakeDistrict.id,cityId:fakeDistrict.cityId,center:[0,0]}],[source]),true);
+assert.equal(col.verifyOriginalUnboundHealthcare({...source,settlementId:'wrong-target'}),false);assert.equal(next.serviceType({...source,settlementId:'wrong-target'}),prior);
+const landOld=fs.readFileSync(path.join(sourceRoot,'rebuild/land.mjs'),'utf8');assert.equal(sha(landOld),'a5c4bd4e0c46f0daf97f69ecd7d322e654d542f0669365cccc2d5b86708bec21');const surf=Function('pixelsPerKm','overlaps',unexport(cut(landOld,'const worldPoint=','function protectedJunctions'))+';return surface')(pixelsPerKm,()=>false);
+const [x,y]=source.point.map(n=>n/pixelsPerKm),poly=(a,c)=>({type:'Polygon',coordinates:[[[a,c],[a+1,c],[a+1,c+1],[a,c+1],[a,c]]]});
+const [test]=next.assignServices([source],{shapes:new Map([[target,surf(poly(x-.1,y-.1))],['wrong-target',surf(poly(x+2,y+2))]])},[{id:'wrong-target'},{id:target}]);
+assert.equal(test.allocated.settlementId,target);assert.equal(next.allocatedServiceType(test.source,test.allocated),candidate);
+console.log(JSON.stringify({sourceOnly:true,mayActivate:false,authorizesWrite:false,actualNewGeometry:null,actualOperatingCapacity:null,originalDistricts:296,originalHealthcare:rows.length,changedCandidateOnly:changed,originalBound:bound,exactCatalogue:eligible,fullNativeUnboundSourceVerified:verified,negative,canonicalRowsSHA:evidence.canonicalRowsSHA}));

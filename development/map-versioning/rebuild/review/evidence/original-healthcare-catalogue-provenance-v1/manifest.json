@@ -1706,14 +1706,21 @@
   ],
   "placementGuard": {
     "sameAssignedRecord": true,
+    "oldPublicClassifierByteIdentical": true,
+    "exportedBinderRemoved": true,
     "originalBoundSameObject": true,
     "nonHealthcareSame": true,
     "fixedRegistrySame": true,
-    "negativeIdentity": 7,
-    "changedRowCopiedIdentityRejected": 1159,
-    "changedRowCallerFlagRejected": 1159,
-    "changedRowMutatedAssignedSettlementRejected": 1159,
-    "unresolvedAllocationRetainsOriginalFallback": true
+    "unresolvedAllocationRetainsOriginalFallback": true,
+    "originalCollectorFullRecordNativeVerified": 1219,
+    "changedSourceNegatives": 6954,
+    "exactWorkerClonePositives": 1159,
+    "wrongDistrictGuardTest": true,
+    "directFalseTargetCopyTest": true,
+    "originalPolygonSelectorCompetingFixture": true,
+    "nationalOriginalSealedSettlementsPreserved": true,
+    "nationalNewLandSearchExecuted": false,
+    "cryptographicAuthority": false
   },
   "originalPhysicalDesignTotals": {
     "clinic": {
@@ -1747,36 +1754,41 @@
     "measuredFloorHandoff": 252,
     "mayCountAsCompletedReclassification": false
   },
-  "sourceSyntax": [
-    {
+  "sourceSyntax": {
+    "0": {
       "name": "services",
       "status": 0,
       "sha": "f8c79dfebc8121e5f7b9b0ce5b2f5d14417032f9e916471a605152f40a61a6e8",
       "bytes": 18157
     },
-    {
+    "1": {
       "name": "placement",
       "status": 0,
       "sha": "6e7543361f478b58426c867b919061aac0bd9c0a1110dad0b7047d8a3dacbfd8",
       "bytes": 10756
     },
-    {
+    "2": {
       "name": "verifier",
       "status": 0,
       "sha": "11bf523893dab2272a85027532262bd3581af2294376ca6b9d1dd3f5b00bb643",
       "bytes": 13637
-    }
-  ],
+    },
+    "v2ThreeSourceAndAuditDriver": true
+  },
   "sourceInputs": {
     "baseGit": "d0d946f9ee7fcb603165e96b86281c5f177a8fb5",
     "oldServicesSHA": "28e462c5083ba250aec043a458f8f233e0bed12d48d3bc45da8324cd3af825d1",
     "oldPlacementSHA": "85ef79dadce6acf9f1fb69059ffcd496e6386a1e6280f3f49e7fffeb2faa8d75",
-    "candidateServicesSHA": "f8c79dfebc8121e5f7b9b0ce5b2f5d14417032f9e916471a605152f40a61a6e8",
-    "candidatePlacementSHA": "6e7543361f478b58426c867b919061aac0bd9c0a1110dad0b7047d8a3dacbfd8",
+    "candidateServicesSHA": "d031b9cfb443ef02d805f7691ba8f35760d21ab95f628d5f1a881000b7358a0f",
+    "candidatePlacementSHA": "277d4b4e3222109172eeb6d87968b502ec4dead3e13f78c94057136a737b58e6",
     "exactOldClassifierSHA": "8f389d8ace7da50f36962409c7643e1335a91964d7a4b9f64573b658c35646e1",
     "archivedClassifierSame": true,
     "exactOriginalPlacementAssignmentSHA": "46288ee578e8a3f0134234eaed53fa786cf4551a9e681d0a9a02c5704a15a29d",
-    "archivedPlacementAssignmentSame": true
+    "archivedPlacementAssignmentSame": true,
+    "originalCollectorSHA": "6ab245f5f1afd128bf20ee435b76ccb51e03882c4dd9d8e9b40f4e541c98eda2",
+    "candidateCollectorSHA": "ccbced54978f0f896f4c3e6b49e0f1a2d1fd920ade346b32e883aa267f88b0d4",
+    "originalSurveySHA": "bdf35ff5cef7a7a7057934b975306a900ea4948d0fdaf0e51090479c18a5e88f",
+    "originalLandSHA": "a5c4bd4e0c46f0daf97f69ecd7d322e654d542f0669365cccc2d5b86708bec21"
   },
   "reproduction": {
     "actualNodeNativeSourceFull1515": true,
@@ -1784,6 +1796,63 @@
     "actualSourceArchiveFull296RawVerified": true,
     "archiveReplayDriverSyntax": true,
     "wholeArchiveDriverAlreadyExecuted": false,
-    "reason": "Actual equivalent static source execution used exact normalized archived core reconstructions and immutable packed dependencies, and actual raw district bytes fetched independently. The durable local-archive driver is syntax-checked; no alternate game/runtime."
-  }
+    "reason": "Actual equivalent static source execution used exact normalized archived core reconstructions and immutable packed dependencies, and actual raw district bytes fetched independently. The durable local-archive driver is syntax-checked; no alternate game/runtime.",
+    "actualNodeV2Classification1515": true,
+    "actualNodeV2NativeFullCollectorRecord1515": true,
+    "actualOriginalPolygonSelectorFixture": true,
+    "completeOriginalFootprintArchiveReplayed": false,
+    "fullArchiveDriverExecuted": false
+  },
+  "v1EvidenceRetainedAsHistorical": true,
+  "v2ActualClassificationBatches": [
+    {
+      "offset": 0,
+      "records": 250,
+      "changed": 196,
+      "exact": 196,
+      "negative": 1176
+    },
+    {
+      "offset": 250,
+      "records": 250,
+      "changed": 204,
+      "exact": 205,
+      "negative": 1224
+    },
+    {
+      "offset": 500,
+      "records": 250,
+      "changed": 202,
+      "exact": 203,
+      "negative": 1212
+    },
+    {
+      "offset": 750,
+      "records": 250,
+      "changed": 175,
+      "exact": 196,
+      "negative": 1050
+    },
+    {
+      "offset": 1000,
+      "records": 250,
+      "changed": 172,
+      "exact": 209,
+      "negative": 1032
+    },
+    {
+      "offset": 1250,
+      "records": 250,
+      "changed": 198,
+      "exact": 198,
+      "negative": 1188
+    },
+    {
+      "offset": 1500,
+      "records": 15,
+      "changed": 12,
+      "exact": 12,
+      "negative": 72
+    }
+  ]
 }
