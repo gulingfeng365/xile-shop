@@ -1,0 +1,63 @@
+{
+  "format": "xl-r1260-first-legacy-formal-race-source-v1",
+  "source": {
+    "path": "development/map-versioning/rebuild/official/actor.mjs",
+    "oldGitBlob": "2cd8690bf37229ceed21986c9449f17c4c3cf2c9",
+    "oldSHA": "58910f54de12d13fc4d4da4c23bf581b7609d8f9c54638caaa84f69ef0c4d8eb",
+    "newSHA": "add2c7616d6907d9659a22d20d052354493e1ad1118e2d114d748e93d8517a70",
+    "oldAnchor": "const initialPresenceGuard=ownerGuard.replace('p.revision=?2',\n `p.revision=json_extract(?2,'$.revision') AND EXISTS(SELECT 1 FROM society_presence a\n WHERE a.actor=?1 AND a.room='street' AND coalesce(a.vehicle,0)=0\n AND a.x=json_extract(?2,'$.point[0]') AND a.y=json_extract(?2,'$.point[1]')\n AND a.seen=json_extract(?2,'$.seen'))`);\n",
+    "newAnchor": "const initialPresenceGuard=ownerGuard.replace('p.revision=?2',\n `p.revision=json_extract(?2,'$.revision') AND EXISTS(SELECT 1 FROM society_presence a\n WHERE a.actor=?1 AND a.room='street' AND coalesce(a.vehicle,0)=0\n AND a.x=json_extract(?2,'$.point[0]') AND a.y=json_extract(?2,'$.point[1]')\n AND a.seen=json_extract(?2,'$.seen'))`)+\n // The original newer formal head can arrive between the first read and\n // the old presence CAS. Do not commit its older coordinate. The same\n // first-GET owner retry will re-read the current genuine formal head.\n ` AND NOT EXISTS(SELECT 1 ${initialMotionSource} AND typeof(h.x)='integer'\n AND typeof(h.y)='integer' AND h.x>=0 AND h.y>=0 AND typeof(h.real_ms)='integer')`;\n"
+  },
+  "official": {
+    "version": 1260,
+    "module": "world63-map296-runtime.mjs",
+    "officialOld": "bfe1c8b48906de58c6fb66ba8af9b4d4e0bc6a7b6fe08406b57113b202609562",
+    "after2606": "b6777f1540471b5d9c7754cd2ed9c097d89761208f071b0a345c39b1263b3aa3",
+    "afterLegacy": "105433cb147d54ae88b6aa3b8308167320216fddb27e7843dceffceb1210b4d2",
+    "combinedBase": "82923de108d0a1a7b73170d8ebacd8874fd4e58e9de94fb6820f514d1d30f48e",
+    "combinedFinal": "6ad82af463ec5948603c0196476030b7131fa715830d155524ea3a0a84fa89f4",
+    "oldBytes": 2212509,
+    "afterLegacyBytes": 2215509,
+    "combinedFinalBytes": 2217647,
+    "uniqueLegacyAnchor": true,
+    "independentOfLineage": true,
+    "inverse": true
+  },
+  "packed": {
+    "old": "initialPresenceGuard=A5.replace('p.revision=?2',`p.revision=json_extract(?2,'$.revision') AND EXISTS(SELECT 1 FROM society_presence a WHERE a.actor=?1 AND a.room='street' AND coalesce(a.vehicle,0)=0 AND a.x=json_extract(?2,'$.point[0]') AND a.y=json_extract(?2,'$.point[1]') AND a.seen=json_extract(?2,'$.seen'))`)",
+    "next": "initialPresenceGuard=A5.replace('p.revision=?2',`p.revision=json_extract(?2,'$.revision') AND EXISTS(SELECT 1 FROM society_presence a WHERE a.actor=?1 AND a.room='street' AND coalesce(a.vehicle,0)=0 AND a.x=json_extract(?2,'$.point[0]') AND a.y=json_extract(?2,'$.point[1]') AND a.seen=json_extract(?2,'$.seen'))`)+` AND NOT EXISTS(SELECT 1 ${__xileFirstMotionSourceR1260} AND typeof(h.x)='integer'\n AND typeof(h.y)='integer' AND h.x>=0 AND h.y>=0 AND typeof(h.real_ms)='integer')`"
+  },
+  "readOnlyOfficialExplain": {
+    "plainLegacyInsert": {
+      "success": true,
+      "planRows": 18,
+      "changes": 0,
+      "changed_db": false
+    },
+    "firstChildLegacyInsert": {
+      "success": true,
+      "planRows": 24,
+      "changes": 0,
+      "changed_db": false
+    },
+    "secondChildLegacyInsert": {
+      "success": true,
+      "planRows": 28,
+      "changes": 0,
+      "changed_db": false
+    },
+    "unchangedMotionInsert": {
+      "success": true,
+      "planRows": 23,
+      "changes": 0,
+      "changed_db": false
+    }
+  },
+  "existingSavedOwnerUnchanged": true,
+  "originalMotionGuardUnchanged": true,
+  "legacyIndoorUnchanged": true,
+  "knownFirstMapScopeOnly": true,
+  "formalDataWrites": 0,
+  "releaseApproved": false,
+  "authorizesWrite": false
+}
