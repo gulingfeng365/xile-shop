@@ -1,0 +1,414 @@
+{
+  "format": "xl-remaining-bridge-bank-compact-source-input-v1",
+  "sourceOnly": true,
+  "mayActivate": false,
+  "signedMap": false,
+  "actualOfficialTravel": null,
+  "priorLocalOriginalProofSHA": "12e08c4fbf62999cca5a1f014004e632a398f8cb075012fe3e4aa93e3e993717",
+  "priorLocalCurrentProofSHA": "5981db790ac25c5a4e10de6d1ecb596ea6ac4a3018549da4f9c2b0c776b18a6c",
+  "priorFirstBankProofSHA": "735e6b71f679fb20c0c02cdb8cb875d0d2b3a47274ec4b1532f456059b2b8b17",
+  "currentBankProofSHA": "5021df3f866dc06759e3d4a2df1a054d5aa6bc1ad290811bb601ef5e6a5570eb",
+  "scope": [
+    "YD-BC-01-D03",
+    "YD-BC-01-D04",
+    "YD-BC-01-D06",
+    "YD-BC-04-D02",
+    "YD-CG-01-D01",
+    "YD-CG-01-D02",
+    "YD-HT-01-D04",
+    "YD-HT-03-D01",
+    "YD-HT-06-D03",
+    "YD-JC-04-D02",
+    "YD-JH-02-D02",
+    "YD-QL-01-D03",
+    "YD-QL-01-D05",
+    "YD-QL-01-D06",
+    "YD-QL-02-D03",
+    "YD-SY-01-D01",
+    "YD-SY-02-D04",
+    "YD-SY-04-D04",
+    "YD-XL-XLC-D06",
+    "YD-XL-XLC-YX",
+    "YD-XL2-02-D02",
+    "YD-XL2-03-D02",
+    "YD-YL-01-D01",
+    "YD-YL-01-D06"
+  ],
+  "counts": {
+    "districts": 24,
+    "rawInputs": 24,
+    "newRawArchives": 20,
+    "existingCompactInputs": 4,
+    "strictLocalCrossingDeclarations": 51
+  },
+  "rows": [
+    {
+      "district": "YD-BC-01-D03",
+      "rawSHA": "9b5fb695b22cb478ca1af42b125b3d524e718c57056e7788fdb18a13537a8338",
+      "rawBytes": 312157,
+      "baseSHA": "2afdb675c3b07d9f9088358249c650548aa11e293eae3dec8b33acc5567eb97d",
+      "maskSHA": "1c1c828eb5a238f6d70638b6bdc9e5265dd9f3029c901921b8a38b9e0a7c05ac",
+      "method": "exact #2443 institution source replay",
+      "selected": [
+        "YD-BC-01/town/0016:39:16756,5817"
+      ],
+      "gzipSHA": "604f87c253d87178da980692ef8e26138517065a66a1ab894e405020172e2a41",
+      "gzipBytes": 70395,
+      "base64TextBlob": "622f6fd78d1e2302dc9db407b41b98b29cbf19f4",
+      "kind": "durable-reconstructed-compact",
+      "path": "current-compact/YD-BC-01-D03.json.gzip.b64"
+    },
+    {
+      "district": "YD-BC-01-D04",
+      "rawSHA": "4132baa7767a7f187837e90603ba0dabb26af1df6e131f53860c349249c43686",
+      "rawBytes": 261360,
+      "baseSHA": "607330019d02355369aba31036067a45caaa496be5389ccfaa5ce2b5344b78b7",
+      "maskSHA": "0ba042fb0909d4d7d3480d8e1a5c185f307a671269471eedcbccb4904300d2f0",
+      "method": "exact #2443 institution source replay",
+      "selected": [
+        "YD-BC-01/town/0018:28:17317,7195"
+      ],
+      "gzipSHA": "da9d6df27a519bc7c78c4c5fb025d9538d674fdeeeb4657b376a7c48178a4c7f",
+      "gzipBytes": 58698,
+      "base64TextBlob": "111fa3422d3473eaff57f2d087255e30197d582b",
+      "kind": "durable-reconstructed-compact",
+      "path": "current-compact/YD-BC-01-D04.json.gzip.b64"
+    },
+    {
+      "district": "YD-BC-01-D06",
+      "rawSHA": "a0fcf8615e1f7e7c4325624c27b9defcd31ff4ea215f803b5d027d591b6556de",
+      "rawBytes": 228145,
+      "baseSHA": "f811af5704839491ceac222e42ba0e1b12d9a9ed85212b77106e1301088626a7",
+      "maskSHA": "12fcc08cfcb6ef51a0b1c2815947c6bf8df9c8486f6092d5ac0c754974ad328a",
+      "method": "exact #2443 institution source replay",
+      "selected": [
+        "YD-BC-01/satellite/0001:26:17021,8222"
+      ],
+      "gzipSHA": "99c0d2047e7feb8b1f7f25df73c8d178243dd67e8d98e81c6320467da08e539b",
+      "gzipBytes": 48458,
+      "base64TextBlob": "9d96fc961cd55df511124e272ffc235b212bbdc0",
+      "kind": "durable-reconstructed-compact",
+      "path": "current-compact/YD-BC-01-D06.json.gzip.b64"
+    },
+    {
+      "district": "YD-BC-04-D02",
+      "rawSHA": "2178d49731debeaad30ff42a672ac78d9d26305ffce994c2f8020adf808aef9a",
+      "rawBytes": 147530,
+      "baseSHA": "2178d49731debeaad30ff42a672ac78d9d26305ffce994c2f8020adf808aef9a",
+      "maskSHA": null,
+      "method": "exact #2443 institution source replay",
+      "selected": [
+        "YD-BC-04/town/0005:51:18126,11549"
+      ],
+      "gzipSHA": "a761c4b3fc21720d55140674a73a8af23ccf44de7124c81e515084cdeb015f2f",
+      "gzipBytes": 39211,
+      "base64TextBlob": "d75481c857bbb51f9a781af7b4427c7f2aeee4fe",
+      "kind": "durable-reconstructed-compact",
+      "path": "current-compact/YD-BC-04-D02.json.gzip.b64"
+    },
+    {
+      "district": "YD-CG-01-D01",
+      "rawSHA": "b6d7f7927757dbf16e6558ff2881055653b12b47a960f7ba50ff8a073c4891b3",
+      "rawBytes": 889862,
+      "gzipSHA": "e24b91ec6a71198b7c3e80d5a37ad35ef82c2ce70558f098c24b1e303c460963",
+      "base64TextBlob": "fe2bdcb6539ca47bc9b64e62a5112bc2f6f92dcf",
+      "kind": "exact-existing-compact",
+      "ref": "4edac48e0d0d1311de7b216c5265403af9c051a1",
+      "path": "development/map-versioning/rebuild/review/evidence/original-seventeen-footway-pair-source-v1/YD-CG-01-D01.json.gzip.b64"
+    },
+    {
+      "district": "YD-CG-01-D02",
+      "rawSHA": "a7a3001eb87cbb26f6b1e34a18a0bc48c9dd8478f7576c9600418e0cc5630b05",
+      "rawBytes": 298170,
+      "baseSHA": "a7a3001eb87cbb26f6b1e34a18a0bc48c9dd8478f7576c9600418e0cc5630b05",
+      "maskSHA": null,
+      "method": "exact #2443 institution source replay",
+      "selected": [
+        "YD-CG-01/satellite/0003:59:14119,3623"
+      ],
+      "gzipSHA": "6471d9c2e7562d70817f52d05f9ca028f6b5e016115dd729ae884ee69f10440d",
+      "gzipBytes": 69131,
+      "base64TextBlob": "7a2f7be9576a89b3ed59b07bfb9e55714475ede7",
+      "kind": "durable-reconstructed-compact",
+      "path": "current-compact/YD-CG-01-D02.json.gzip.b64"
+    },
+    {
+      "district": "YD-HT-01-D04",
+      "rawSHA": "0fc98cc0f86e06be5e1a1ec2faf7b3137a006e39f7ac7f4a49be30c91ef2ee65",
+      "rawBytes": 327771,
+      "baseSHA": "112e0a2d984fcfa8d6aa02d216310ebbb9f74888a26f038994b37764251bfbd1",
+      "maskSHA": "159d2ed362ca367c755a23c0211deda3cd702b241dc4c54cba5aa7ff24d14882",
+      "method": "exact #2443 institution source replay",
+      "selected": [
+        "YD-HT-01/satellite/0004:115:8041,861",
+        "YD-HT-01/satellite/0004:204:8041,871"
+      ],
+      "gzipSHA": "62850739f062c664c53e13872cc69b71456fbfdf60b6d9739ea527f8f17786e9",
+      "gzipBytes": 72882,
+      "base64TextBlob": "ac5398e45a1a65b43a5abd1b3ee2073f6c24542d",
+      "kind": "durable-reconstructed-compact",
+      "path": "current-compact/YD-HT-01-D04.json.gzip.b64"
+    },
+    {
+      "district": "YD-HT-03-D01",
+      "rawSHA": "cfd1642603efc423da4523987d41dbb1be2a956bba8d7afa7277548d95b1673d",
+      "rawBytes": 473026,
+      "gzipSHA": "e5e8b88b488b394628901981cb860559d38aa08398473aa06bd417bd764a11ae",
+      "base64TextBlob": "26a1dafdc577f5ed9a769cdeeb6aba4851fe8687",
+      "kind": "exact-existing-compact",
+      "ref": "38c4db6aced43d54a402aacd1858cddec4c6b3c3",
+      "path": "development/map-versioning/rebuild/review/evidence/remaining-seven-passage-source-replay-v1/YD-HT-03-D01.json.gzip.b64"
+    },
+    {
+      "district": "YD-HT-06-D03",
+      "rawSHA": "41a312048275ded687154e9ff2ba1280bfcc45777339dee54a4804f92cc69522",
+      "rawBytes": 227376,
+      "baseSHA": "41a312048275ded687154e9ff2ba1280bfcc45777339dee54a4804f92cc69522",
+      "maskSHA": null,
+      "method": "exact #2443/#2453 joint-selected institution replay",
+      "selected": [
+        "YD-HT-06/town/0013:39:9305,3363"
+      ],
+      "gzipSHA": "f1c318419c8f0717b82ce3504d597fc082dbf0153162da5e610e80a7d2df92b6",
+      "gzipBytes": 58845,
+      "base64TextBlob": "c1f8002b911c5355c656686bbcc6e37fb1fe2e6d",
+      "kind": "durable-reconstructed-compact",
+      "path": "current-compact/YD-HT-06-D03.json.gzip.b64"
+    },
+    {
+      "district": "YD-JC-04-D02",
+      "rawSHA": "4a0838999bb396cd46100ff4ce54059f7f9dc9e43fbf1e300c4ef4b1a70f348a",
+      "rawBytes": 380123,
+      "baseSHA": "09ab59c7c15d5226908c01d5d0d9e26e4ad0f75fd03f02b71280ea967e97608d",
+      "maskSHA": "71b3a1162539467c326ef21619bb5ccb935eaaf8355cda55f6170d7ab550c649",
+      "method": "exact #2443 institution source replay",
+      "selected": [
+        "YD-JC-04/town/0007:41:19624,15789"
+      ],
+      "gzipSHA": "faa07de43041a11afa04e0af9de72185bf7ac165c306a58af5c8e673005d5c90",
+      "gzipBytes": 86855,
+      "base64TextBlob": "62b10610c48e2547b5da8f6368dbfd5b35955e70",
+      "kind": "durable-reconstructed-compact",
+      "path": "current-compact/YD-JC-04-D02.json.gzip.b64"
+    },
+    {
+      "district": "YD-JH-02-D02",
+      "rawSHA": "6bc7049ba9564906a6a00d6d2971bbf00ba81f21d0ed43dcce7a8266f67fe291",
+      "rawBytes": 331139,
+      "baseSHA": "8861e20006a6cdaaaf626f07ca6c525f30ae60657841c8b3f11c01fa238a7ce3",
+      "maskSHA": "d0b71874b243c4ba2c3db916510741c501bbb709aa4c7fb3e237b4de44312579",
+      "method": "exact #2443 institution source replay",
+      "selected": [
+        "YD-JH-02/town/0008:27:13962,9254"
+      ],
+      "gzipSHA": "430f9c190b569baa4b9ecd80cd644683e3e5ae1083e7b0839063f8ec10c798b7",
+      "gzipBytes": 78834,
+      "base64TextBlob": "5d223823c982b67d41271b46204fd34244630080",
+      "kind": "durable-reconstructed-compact",
+      "path": "current-compact/YD-JH-02-D02.json.gzip.b64"
+    },
+    {
+      "district": "YD-QL-01-D03",
+      "rawSHA": "7ebe28aee72b7d5f918fc4e68aac416d053c58e51c9669743b7b9ceb1a9dc871",
+      "rawBytes": 396027,
+      "baseSHA": "af47b0a95e163000536a1e0dfa8eda328de58e465c9b6ca5ec97be25e78337e1",
+      "maskSHA": "8b142532ccd0d3e1bcfc112fbdc1ffe590d3cf1e08e9a9fb6b2f0c2ba52336e0",
+      "method": "exact #2443/#2453 joint-selected institution replay",
+      "selected": [
+        "YD-QL-01/town/0020:24:4809,8462"
+      ],
+      "gzipSHA": "8ba310f6acf14abaff8dc1abc2d3a19c13aaee6f346ea8eed52a1c2ad28f9155",
+      "gzipBytes": 83537,
+      "base64TextBlob": "9fdbb40a5d621b1752b94acd6917674929a5cf2b",
+      "kind": "durable-reconstructed-compact",
+      "path": "current-compact/YD-QL-01-D03.json.gzip.b64"
+    },
+    {
+      "district": "YD-QL-01-D05",
+      "rawSHA": "c1ef8486d7c003ac192dfdb90ebe09f43a2d4f679f3ff2208c171a8673e08106",
+      "rawBytes": 530196,
+      "gzipSHA": "63232436b2e67a90e4295062e15fa787dd25a50c6eee896ae23b42cd951645b6",
+      "base64TextBlob": "abf6e1858082c13457d02460f666f856545af1d8",
+      "kind": "exact-existing-compact",
+      "ref": "4edac48e0d0d1311de7b216c5265403af9c051a1",
+      "path": "development/map-versioning/rebuild/review/evidence/original-seventeen-footway-pair-source-v1/YD-QL-01-D05.json.gzip.b64"
+    },
+    {
+      "district": "YD-QL-01-D06",
+      "rawSHA": "03f4821767e2ef18b9dc2a12c9c74c22adb8ba276e8b7b7ae30a65a3cbadbbf1",
+      "rawBytes": 256675,
+      "baseSHA": "8b49803c6179a74ceab17fa875e5ecf5b72c3c856074d7b7f922ce8bba249853",
+      "maskSHA": "9d85f3edf3c2091803c4fe732039e25beca13ac3b7f7c37ed00047b8f7a1b464",
+      "method": "exact #2443 institution source replay",
+      "selected": [
+        "YD-QL-01/town/0040:48:4677,7124"
+      ],
+      "gzipSHA": "1309ada10f76e12368ae321ef1ba2c03a550437e703354c2a717646aa1f8135a",
+      "gzipBytes": 57776,
+      "base64TextBlob": "123c053b6c03176b7bee8ec14e070d89f73fe853",
+      "kind": "durable-reconstructed-compact",
+      "path": "current-compact/YD-QL-01-D06.json.gzip.b64"
+    },
+    {
+      "district": "YD-QL-02-D03",
+      "rawSHA": "d8c70fffd809ffe875a4246616f51cccae9c3828ab80c3a43c8a647f70b239e4",
+      "rawBytes": 269759,
+      "baseSHA": "517a1aa0ac47ff6c03a3cff48b16259dfc3e90aee6d14e1ebd5dae67eff072c2",
+      "maskSHA": "bc2660d42993c1045afe40bb3d14de8428a680b73b0ae3b01815be7349041a9e",
+      "method": "exact #2443 institution source replay",
+      "selected": [
+        "YD-QL-02/town/0011:1:2808,7485"
+      ],
+      "gzipSHA": "9fb565afdb23ceb1953acef83b55188fa76aa726c19ef92921a5539b8671c32d",
+      "gzipBytes": 63811,
+      "base64TextBlob": "967d05cac0a7c2bcb7c700827948d17a0bf07df4",
+      "kind": "durable-reconstructed-compact",
+      "path": "current-compact/YD-QL-02-D03.json.gzip.b64"
+    },
+    {
+      "district": "YD-SY-01-D01",
+      "rawSHA": "f8c9f2a9fdc6e7cabef98c1fae28827ec5457ab85fc139b1e629866240e76ca1",
+      "rawBytes": 389690,
+      "baseSHA": "b708e3e248facdea0b795051d6edcce100083c65b2bb53c20e440873d0eda5d1",
+      "maskSHA": "0a53d0a59e431e0ebc10241a5c82f7746e75ddaaff3ccec7b7f40d11a514c081",
+      "method": "exact #2443 institution source replay",
+      "selected": [
+        "YD-SY-01/main/0001:1:4342,12540",
+        "YD-SY-01/main/0001:15:4358,12558",
+        "YD-SY-01/main/0001:179:4346,12588",
+        "YD-SY-01/main/0001:291:4346,12594",
+        "YD-SY-01/main/0001:427:4356,12543",
+        "YD-SY-01/main/0001:3224:4384,12618",
+        "YD-SY-01/main/0001:3321:4406,12576",
+        "YD-SY-01/main/0001:3404:4370,12522",
+        "YD-SY-01/main/0001:3418:4326,12606"
+      ],
+      "gzipSHA": "2653de06193ecce043e781470e17cf8421ecef44730b4647e739de9881cf3c78",
+      "gzipBytes": 63751,
+      "base64TextBlob": "ffb72a77583da79d50f215bbe8150a9ea25bd725",
+      "kind": "durable-reconstructed-compact",
+      "path": "current-compact/YD-SY-01-D01.json.gzip.b64"
+    },
+    {
+      "district": "YD-SY-02-D04",
+      "rawSHA": "daf925ea41c15dafc67d1373dc2b41eb708f633979792d1ba9e5faff03c7f1ab",
+      "rawBytes": 260257,
+      "baseSHA": "7647e7f14b2cf861ea61891f30e77b22a7eaa571278adbf9c1841168b734cfd3",
+      "maskSHA": "c07682d5cf60f35fdd5a7bef04eb87354e02732f435e480d23b5fca6f5024620",
+      "method": "exact #2443 institution source replay",
+      "selected": [
+        "YD-SY-02/town/0014:1:3897,10994"
+      ],
+      "gzipSHA": "0ab5d3332458287ea23c3743303b391fb3f7c6f89aafcd0d1ef87b516f58d45e",
+      "gzipBytes": 66427,
+      "base64TextBlob": "e522b356a44d219ca2f1059801e5ea8464d2dc7b",
+      "kind": "durable-reconstructed-compact",
+      "path": "current-compact/YD-SY-02-D04.json.gzip.b64"
+    },
+    {
+      "district": "YD-SY-04-D04",
+      "rawSHA": "41eec9068e4f4989c0dd739cdae126e92d12389574e547ea1e90a8160b9e1d32",
+      "rawBytes": 196564,
+      "baseSHA": "41eec9068e4f4989c0dd739cdae126e92d12389574e547ea1e90a8160b9e1d32",
+      "maskSHA": null,
+      "method": "exact #2443 institution source replay",
+      "selected": [
+        "YD-SY-04/town/0014:21:5084,13239"
+      ],
+      "gzipSHA": "2ad4cb5babdabf9739d831b0195c133dfcc8495861252490e047defbc6270415",
+      "gzipBytes": 51116,
+      "base64TextBlob": "873b38a0f2eecf6ccd3b934cfa8297868687b2b6",
+      "kind": "durable-reconstructed-compact",
+      "path": "current-compact/YD-SY-04-D04.json.gzip.b64"
+    },
+    {
+      "district": "YD-XL-XLC-D06",
+      "rawSHA": "0afaf7700d6a698801e049772034c727c414f53670ea27fe33de3c74dfddc662",
+      "rawBytes": 530238,
+      "baseSHA": "0afaf7700d6a698801e049772034c727c414f53670ea27fe33de3c74dfddc662",
+      "maskSHA": null,
+      "method": "exact #2443 institution source replay",
+      "selected": [
+        "YD-XL-XLC/satellite/0006:57:9215,12554",
+        "YD-XL-XLC/satellite/0006:116:9218,12550"
+      ],
+      "gzipSHA": "4762351c222a192ab3f9ae0a76f5a3aeea65f8eba55f3833ef7709b760fd8b2f",
+      "gzipBytes": 117760,
+      "base64TextBlob": "95a07693a6cd49894ba7aaba185757f1258908da",
+      "kind": "durable-reconstructed-compact",
+      "path": "current-compact/YD-XL-XLC-D06.json.gzip.b64"
+    },
+    {
+      "district": "YD-XL-XLC-YX",
+      "rawSHA": "706e8d42f44f4e80f00953b134fb968db5b89280887a97434c15175fb443560d",
+      "rawBytes": 1627628,
+      "gzipSHA": "d8f8321981a4f1ee65972d34f820f9d19b659b48308e52e31f8232eb26c306bf",
+      "base64TextBlob": "8281be908ec0150db135b762ca92030d630254e8",
+      "kind": "exact-existing-compact",
+      "ref": "4edac48e0d0d1311de7b216c5265403af9c051a1",
+      "path": "development/map-versioning/rebuild/review/evidence/original-seventeen-footway-pair-source-v1/YD-XL-XLC-YX.json.gzip.b64"
+    },
+    {
+      "district": "YD-XL2-02-D02",
+      "rawSHA": "536b75684c2802ca81bf677e86161fa2c7877a4ac036cf6d35ba25ec26926b89",
+      "rawBytes": 295244,
+      "baseSHA": "a39f56833cc0c553b2e06bc0bf55888c21385495028b901239cda32b5c1a75e5",
+      "maskSHA": "e4d8923bf2fc8436098b0d7c07fb99bb286abe97f54f6e37348ce36d42d6f97a",
+      "method": "exact #2443 institution source replay",
+      "selected": [
+        "YD-XL2-02/town/0006:106:5188,16659"
+      ],
+      "gzipSHA": "b82e3fbd7672564c800227d852a289dcc3296fdb9fc181d42380732b133c977a",
+      "gzipBytes": 67918,
+      "base64TextBlob": "bc702785fe2db349b51eb7fd2f28041cfc68dd2d",
+      "kind": "durable-reconstructed-compact",
+      "path": "current-compact/YD-XL2-02-D02.json.gzip.b64"
+    },
+    {
+      "district": "YD-XL2-03-D02",
+      "rawSHA": "1aaf29c5880b01f615d6fff5f446e7063991acf89aec7ce8a8eb7417115a9570",
+      "rawBytes": 252210,
+      "baseSHA": "24f4f3a2e9d51d7a804dacf7b9cce1d9002517213452552aa7d64ba821e75834",
+      "maskSHA": "64edaa8903843e955930859a4161ee1fb8b2c6883da95401ed64d155d84e92a2",
+      "method": "exact #2443 institution source replay",
+      "selected": [
+        "YD-XL2-03/town/0007:24:9916,15438"
+      ],
+      "gzipSHA": "5aee69c056e8751a169b7699bf5fa1fdb393b29a39d0dde6996d9c136be0fe1c",
+      "gzipBytes": 64620,
+      "base64TextBlob": "009513e89228ec60d36baa08c79a2830e1d2922c",
+      "kind": "durable-reconstructed-compact",
+      "path": "current-compact/YD-XL2-03-D02.json.gzip.b64"
+    },
+    {
+      "district": "YD-YL-01-D01",
+      "rawSHA": "d179e74d7f853536f97da6e2ef64cbac602f57528ffd5effc99fa3502865c673",
+      "rawBytes": 698645,
+      "baseSHA": "b483c74db1a7be6bba019af3cb6c73046ff3991d114b43350302545217d10d97",
+      "maskSHA": "ff316db6c4e702f5ca05a7d9944fc8b41c01fd3cca5b3c556580af581819cd39",
+      "method": "exact #2547 base + original compact mask",
+      "selected": [],
+      "gzipSHA": "f0181c878100c896bb4d04a04c3e330b615f527288ef950443b4b7d137788500",
+      "gzipBytes": 118105,
+      "base64TextBlob": "4bdea8916dea3ae6fd43e7bca982855d6ebeac42",
+      "kind": "durable-reconstructed-compact",
+      "path": "current-compact/YD-YL-01-D01.json.gzip.b64"
+    },
+    {
+      "district": "YD-YL-01-D06",
+      "rawSHA": "ee560edfaa7494c46f0d7af9012b609152ee1d7612229b00c15eff327f1d0491",
+      "rawBytes": 356837,
+      "baseSHA": "ea88e7676f60ecc49227969643d0df1aabfe01d128d46f5a4d75ed3c348e3e5c",
+      "maskSHA": "5306a5a856a6f8aee73fa0890e410e987e968a40ce18f74fcc539e5f6075cbf3",
+      "method": "exact #2443 institution source replay",
+      "selected": [
+        "YD-YL-01/satellite/0001:26:10462,6394"
+      ],
+      "gzipSHA": "e55facc0dc3350b272489c446741ab4823eab9bec367ec3146473a66f04cb278",
+      "gzipBytes": 79457,
+      "base64TextBlob": "a2237eae4ea50fe3bf942f26c0d6f84f5dbad5ab",
+      "kind": "durable-reconstructed-compact",
+      "path": "current-compact/YD-YL-01-D06.json.gzip.b64"
+    }
+  ]
+}
