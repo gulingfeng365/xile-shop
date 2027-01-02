@@ -40,7 +40,7 @@ const [{national},{streetId},{openDistrict},{parkingSpaces},{siteConstraints},{c
 assert.equal(national,true);
 const nativeModules={streetId,openDistrict,parkingSpaces};
 const {candidate,publicEvidence}=prepareDiagnosticOneEdge(raw,p,nativeModules);
-const mutations=[q=>q.geometry.edge[0]++,q=>q.geometry.bridge.water='not original',q=>q.geometry.lot.bays[0].occupied=false,q=>q.geometry.lot.bays[0].rect[0]++,q=>q.scope.revision='other',q=>q.authorizesWrite=true,q=>q.geometry.roadCorridor[0]--,q=>q.geometry.counts.afterRoads++];
+const mutations=[q=>q.geometry.edge[0]++,q=>q.geometry.bridge.water='not original',q=>q.geometry.lot.bays[0].occupied=false,q=>q.geometry.lot.bays[0].rect[0]++,q=>q.scope.revision='other',q=>q.authorizesWrite=true,q=>q.geometry.roadCorridor[0]--,q=>q.geometry.counts.afterRoads++,q=>q.geometry.bridge.owner='fake',q=>q.geometry.bridge.status='approved',q=>q.geometry.bridge.extraDiagnosticField='injected'];
 for(const mutate of mutations){const bad=structuredClone(p);mutate(bad);assert.throws(()=>prepareDiagnosticOneEdge(raw,bad,nativeModules));}
 assert.equal(topologyDigest(candidate),topologyDigest(raw),'original block boundaries drifted');
 const hydro=read('design/world/hydrology.json'),transport=read('design/world/transport-network.json'),boundary=read('design/world/administrative-boundaries.geojson').features.find(f=>f.id===p.scope.district)?.geometry;
