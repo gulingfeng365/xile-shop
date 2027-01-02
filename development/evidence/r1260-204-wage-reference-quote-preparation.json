@@ -1,0 +1,2120 @@
+{
+  "kind": "original-204-role-reference-coverage-not-formal-quote",
+  "sourceOnly": true,
+  "privateModelReferenceAmountsStored": false,
+  "actualCurrent": {
+    "worldVersion": 8422,
+    "quotePolicyPostReceipts": {
+      "policy": 0,
+      "quote": 0,
+      "post": 0
+    },
+    "signedNativeMapAuthority": null,
+    "actorDataRead": false,
+    "systemBakeryObserved": {
+      "rows": [
+        {
+          "worldVersion": 8422,
+          "mapAuthorityType": null,
+          "firms": 1,
+          "city": 1,
+          "sector": 6,
+          "cash": 6709,
+          "registeredStaff": 0,
+          "storedPosts": 0,
+          "systemOwned": 1,
+          "opened": 1,
+          "sealed": 0
+        }
+      ],
+      "rowsRead": 2,
+      "rowsWritten": 0
+    },
+    "originalFormalReceiptAggregate": {
+      "rows": [
+        {
+          "worldVersion": 8422,
+          "firmRows": 819,
+          "occupationReferences": 1,
+          "choiceReceipts": 1,
+          "policyReceipts": 0,
+          "quoteReceipts": 0,
+          "postReceipts": 0
+        }
+      ],
+      "rowsRead": 9247,
+      "rowsWritten": 0
+    }
+  },
+  "pins": {
+    "catalogRef": "835c485c3c208c1f8f43a92ab10f82eea234bf03",
+    "jobsBlob": "b9d89c93e0bea0663c36038a0b5fc228769fd23e",
+    "extraBlob": "7dddf031d15824a770fe3500d96ab180e3232fe5",
+    "referenceSummary": "fd071e29945797cd460e7882252fd77c9063c69c",
+    "referenceReader": "56e50b1e0db4987959b762482a49b96d973c11e9",
+    "macroRef": "1c28eabcf4dcc7f8d8d93c6ab32f75ebcb770c5f",
+    "macroCalibration": "fe007dfa3e1d1db03faeeccd470362e803c39852",
+    "macroShiftWages": "8e6ce9b13c4f6d0956924c5cea1f96a04c21b13c",
+    "macroPayrollEvidence": "74f6f7dd3805a14980dfb74506ae4e032085bfe0",
+    "projectRules": "57c5f736ad5b0f5f72d0baa2e4d4d08719daf482",
+    "privateOriginalBakeryPreflight": "9cb1e24ef52a8a66020fe3e616e943aabecd7898",
+    "privateOriginalMapping": "11c6a57f1a043153a9a5a03fe1492b7004a89d48"
+  },
+  "counts": {
+    "all": 204,
+    "mappedHistoricalBase": 60,
+    "unmappedExtended": 144,
+    "currentDedicatedNativeProofTargets": 1,
+    "otherMappedBaseWithoutNativeProvider": 59,
+    "actualReadyCurrentEmployerQuoteTargets": 0
+  },
+  "rows": [
+    {
+      "sector": 0,
+      "roleKey": "base:0",
+      "title": "里长",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 0,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 0,
+      "roleKey": "base:1",
+      "title": "办事员",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 1,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 0,
+      "roleKey": "base:2",
+      "title": "科长",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 2,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 0,
+      "roleKey": "base:3",
+      "title": "局长",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 3,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 0,
+      "roleKey": "base:4",
+      "title": "市长",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 4,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 0,
+      "roleKey": "extra:community-worker",
+      "title": "社区工作者",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 0,
+      "roleKey": "extra:social-worker",
+      "title": "社会工作者",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 0,
+      "roleKey": "extra:civil-servant",
+      "title": "公务员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 0,
+      "roleKey": "extra:tax-clerk",
+      "title": "税务员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 0,
+      "roleKey": "extra:administrative-assistant",
+      "title": "行政助理",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 0,
+      "roleKey": "extra:registry-clerk",
+      "title": "登记员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 0,
+      "roleKey": "extra:budget-analyst",
+      "title": "预算分析员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 0,
+      "roleKey": "extra:statistician",
+      "title": "统计员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 0,
+      "roleKey": "extra:archives-clerk",
+      "title": "档案员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 0,
+      "roleKey": "extra:public-receptionist",
+      "title": "政务接待员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 0,
+      "roleKey": "extra:municipal-inspector",
+      "title": "市政巡查员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 0,
+      "roleKey": "extra:emergency-coordinator",
+      "title": "应急协调员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 1,
+      "roleKey": "base:0",
+      "title": "警员",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 0,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 1,
+      "roleKey": "base:1",
+      "title": "巡逻员",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 1,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 1,
+      "roleKey": "base:2",
+      "title": "调查员",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 2,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 1,
+      "roleKey": "base:3",
+      "title": "分队长",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 3,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 1,
+      "roleKey": "base:4",
+      "title": "警察局长",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 4,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 1,
+      "roleKey": "extra:traffic-officer",
+      "title": "交通警察",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 1,
+      "roleKey": "extra:dispatch-operator",
+      "title": "接警员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 1,
+      "roleKey": "extra:community-officer",
+      "title": "社区民警",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 1,
+      "roleKey": "extra:firefighter",
+      "title": "消防员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 1,
+      "roleKey": "extra:rescue-worker",
+      "title": "救援员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 1,
+      "roleKey": "extra:security-guard",
+      "title": "保安员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 1,
+      "roleKey": "extra:lost-property-clerk",
+      "title": "失物登记员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 1,
+      "roleKey": "extra:case-assistant",
+      "title": "案件助理",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 1,
+      "roleKey": "extra:safety-inspector",
+      "title": "安全巡查员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 1,
+      "roleKey": "extra:guard-supervisor",
+      "title": "安保主管",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 1,
+      "roleKey": "extra:police-clerk",
+      "title": "警务文员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 1,
+      "roleKey": "extra:fire-inspector",
+      "title": "消防巡检员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 2,
+      "roleKey": "base:0",
+      "title": "律师",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 0,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 2,
+      "roleKey": "base:1",
+      "title": "检察官",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 1,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 2,
+      "roleKey": "base:2",
+      "title": "法官",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 2,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 2,
+      "roleKey": "base:3",
+      "title": "监察员",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 3,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 2,
+      "roleKey": "base:4",
+      "title": "书记员",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 4,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 2,
+      "roleKey": "extra:public-defender",
+      "title": "法律援助律师",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 2,
+      "roleKey": "extra:legal-assistant",
+      "title": "法律助理",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 2,
+      "roleKey": "extra:notary",
+      "title": "公证员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 2,
+      "roleKey": "extra:mediator",
+      "title": "调解员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 2,
+      "roleKey": "extra:court-clerk",
+      "title": "庭务员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 2,
+      "roleKey": "extra:court-interpreter",
+      "title": "法庭翻译员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 2,
+      "roleKey": "extra:compliance-officer",
+      "title": "合规专员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 2,
+      "roleKey": "extra:legal-researcher",
+      "title": "法务研究员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 2,
+      "roleKey": "extra:audit-clerk",
+      "title": "审计员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 2,
+      "roleKey": "extra:protection-officer",
+      "title": "权益保护专员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 2,
+      "roleKey": "extra:case-registrar",
+      "title": "立案登记员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 2,
+      "roleKey": "extra:legal-adviser",
+      "title": "法律顾问",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 3,
+      "roleKey": "base:0",
+      "title": "银行柜员",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 0,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 3,
+      "roleKey": "base:1",
+      "title": "信贷员",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 1,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 3,
+      "roleKey": "base:2",
+      "title": "会计师",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 2,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 3,
+      "roleKey": "base:3",
+      "title": "保险员",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 3,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 3,
+      "roleKey": "base:4",
+      "title": "行长",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 4,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 3,
+      "roleKey": "extra:credit-assistant",
+      "title": "信贷助理",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 3,
+      "roleKey": "extra:cashier-bank",
+      "title": "银行出纳员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 3,
+      "roleKey": "extra:financial-analyst",
+      "title": "财务分析师",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 3,
+      "roleKey": "extra:bookkeeper",
+      "title": "记账员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 3,
+      "roleKey": "extra:insurance-claim-clerk",
+      "title": "保险理赔员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 3,
+      "roleKey": "extra:underwriter",
+      "title": "核保员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 3,
+      "roleKey": "extra:bank-receptionist",
+      "title": "银行大堂经理",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 3,
+      "roleKey": "extra:loan-officer",
+      "title": "贷款专员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 3,
+      "roleKey": "extra:risk-officer",
+      "title": "风险管理专员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 3,
+      "roleKey": "extra:payroll-clerk",
+      "title": "薪酬核算员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 3,
+      "roleKey": "extra:bank-operations",
+      "title": "银行运营员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 3,
+      "roleKey": "extra:financial-manager",
+      "title": "财务经理",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 4,
+      "roleKey": "base:0",
+      "title": "医生",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 0,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 4,
+      "roleKey": "base:1",
+      "title": "护士",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 1,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 4,
+      "roleKey": "base:2",
+      "title": "药师",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 2,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 4,
+      "roleKey": "base:3",
+      "title": "急救员",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 3,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 4,
+      "roleKey": "base:4",
+      "title": "院长",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 4,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 4,
+      "roleKey": "extra:family-doctor",
+      "title": "全科医生",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 4,
+      "roleKey": "extra:dentist",
+      "title": "牙医",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 4,
+      "roleKey": "extra:surgeon",
+      "title": "外科医生",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 4,
+      "roleKey": "extra:pediatrician",
+      "title": "儿科医生",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 4,
+      "roleKey": "extra:physiotherapist",
+      "title": "康复治疗师",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 4,
+      "roleKey": "extra:lab-technician",
+      "title": "医学检验师",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 4,
+      "roleKey": "extra:radiographer",
+      "title": "放射技师",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 4,
+      "roleKey": "extra:public-health-worker",
+      "title": "公共卫生员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 4,
+      "roleKey": "extra:medical-receptionist",
+      "title": "导诊员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 4,
+      "roleKey": "extra:medical-records-clerk",
+      "title": "病案管理员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 4,
+      "roleKey": "extra:medical-care-worker",
+      "title": "护理员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 4,
+      "roleKey": "extra:clinic-manager",
+      "title": "门诊主任",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 5,
+      "roleKey": "base:0",
+      "title": "教师",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 0,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 5,
+      "roleKey": "base:1",
+      "title": "大学教授",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 1,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 5,
+      "roleKey": "base:2",
+      "title": "研究员",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 2,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 5,
+      "roleKey": "base:3",
+      "title": "教务员",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 3,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 5,
+      "roleKey": "base:4",
+      "title": "校长",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 4,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 5,
+      "roleKey": "extra:kindergarten-teacher",
+      "title": "幼儿教师",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 5,
+      "roleKey": "extra:primary-teacher",
+      "title": "小学教师",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 5,
+      "roleKey": "extra:secondary-teacher",
+      "title": "中学教师",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 5,
+      "roleKey": "extra:vocational-teacher",
+      "title": "实训教师",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 5,
+      "roleKey": "extra:assistant-teacher",
+      "title": "助教",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 5,
+      "roleKey": "extra:school-librarian",
+      "title": "图书管理员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 5,
+      "roleKey": "extra:school-counsellor",
+      "title": "学生辅导员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 5,
+      "roleKey": "extra:lab-assistant",
+      "title": "实验助理",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 5,
+      "roleKey": "extra:research-assistant",
+      "title": "科研助理",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 5,
+      "roleKey": "extra:campus-administrator",
+      "title": "行政教务员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 5,
+      "roleKey": "extra:language-instructor",
+      "title": "语言教师",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 5,
+      "roleKey": "extra:sports-instructor",
+      "title": "体育教师",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 6,
+      "roleKey": "base:0",
+      "title": "店员",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 0,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 6,
+      "roleKey": "base:1",
+      "title": "收银员",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 1,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 6,
+      "roleKey": "base:2",
+      "title": "采购员",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 2,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 6,
+      "roleKey": "base:3",
+      "title": "店长",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 3,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 6,
+      "roleKey": "base:4",
+      "title": "企业经理",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 4,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 6,
+      "roleKey": "extra:chef",
+      "title": "厨师",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 6,
+      "roleKey": "extra:baker",
+      "title": "面包师",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 6,
+      "roleKey": "extra:waiter",
+      "title": "服务员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 6,
+      "roleKey": "extra:barista",
+      "title": "咖啡师",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 6,
+      "roleKey": "extra:stock-clerk",
+      "title": "理货员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 6,
+      "roleKey": "extra:sales-associate",
+      "title": "销售员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 6,
+      "roleKey": "extra:fishmonger",
+      "title": "水产店员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 6,
+      "roleKey": "extra:greengrocer",
+      "title": "果蔬店员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 6,
+      "roleKey": "extra:butcher-shop-clerk",
+      "title": "肉类柜台店员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 6,
+      "roleKey": "extra:shop-manager",
+      "title": "门店经理",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 6,
+      "roleKey": "extra:food-quality-clerk",
+      "title": "食品验收员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 6,
+      "roleKey": "extra:merchandiser",
+      "title": "陈列员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 7,
+      "roleKey": "base:0",
+      "title": "操作工",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "manufacturing",
+      "modelGradeOrdinal": 0,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 7,
+      "roleKey": "base:1",
+      "title": "工程师",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "manufacturing",
+      "modelGradeOrdinal": 1,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 7,
+      "roleKey": "base:2",
+      "title": "质检员",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "manufacturing",
+      "modelGradeOrdinal": 2,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 7,
+      "roleKey": "base:3",
+      "title": "维修员",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "manufacturing",
+      "modelGradeOrdinal": 3,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 7,
+      "roleKey": "base:4",
+      "title": "厂长",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "manufacturing",
+      "modelGradeOrdinal": 4,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 7,
+      "roleKey": "extra:factory-worker",
+      "title": "生产工人",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 7,
+      "roleKey": "extra:assembly-worker",
+      "title": "装配工",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 7,
+      "roleKey": "extra:machinist",
+      "title": "机加工工",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 7,
+      "roleKey": "extra:electrician",
+      "title": "电工",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 7,
+      "roleKey": "extra:welder",
+      "title": "焊工",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 7,
+      "roleKey": "extra:mechanic",
+      "title": "机械维修工",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 7,
+      "roleKey": "extra:production-planner",
+      "title": "生产计划员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 7,
+      "roleKey": "extra:packaging-worker",
+      "title": "包装工",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 7,
+      "roleKey": "extra:food-processing-worker",
+      "title": "食品加工工",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 7,
+      "roleKey": "extra:industrial-designer",
+      "title": "工业设计师",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 7,
+      "roleKey": "extra:warehouse-worker",
+      "title": "仓库工人",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 7,
+      "roleKey": "extra:production-supervisor",
+      "title": "生产主管",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 8,
+      "roleKey": "base:0",
+      "title": "公交司机",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 0,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 8,
+      "roleKey": "base:1",
+      "title": "货车司机",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 1,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 8,
+      "roleKey": "base:2",
+      "title": "快递员",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 2,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 8,
+      "roleKey": "base:3",
+      "title": "调度员",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 3,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 8,
+      "roleKey": "base:4",
+      "title": "仓管员",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 4,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 8,
+      "roleKey": "extra:taxi-driver",
+      "title": "出租车司机",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 8,
+      "roleKey": "extra:ridehail-driver",
+      "title": "网约车司机",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 8,
+      "roleKey": "extra:tram-driver",
+      "title": "电车司机",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 8,
+      "roleKey": "extra:metro-driver",
+      "title": "地铁司机",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 8,
+      "roleKey": "extra:train-driver",
+      "title": "列车司机",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 8,
+      "roleKey": "extra:conductor",
+      "title": "列车乘务员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 8,
+      "roleKey": "extra:station-agent",
+      "title": "站务员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 8,
+      "roleKey": "extra:ticket-clerk",
+      "title": "售票员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 8,
+      "roleKey": "extra:delivery-sorter",
+      "title": "分拣员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 8,
+      "roleKey": "extra:delivery-driver",
+      "title": "配送员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 8,
+      "roleKey": "extra:parking-attendant",
+      "title": "停车管理员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 8,
+      "roleKey": "extra:fleet-maintainer",
+      "title": "车辆维修员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 9,
+      "roleKey": "base:0",
+      "title": "建筑工",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "construction",
+      "modelGradeOrdinal": 0,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 9,
+      "roleKey": "base:1",
+      "title": "设计师",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "construction",
+      "modelGradeOrdinal": 1,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 9,
+      "roleKey": "base:2",
+      "title": "测绘员",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "construction",
+      "modelGradeOrdinal": 2,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 9,
+      "roleKey": "base:3",
+      "title": "房产经纪",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "construction",
+      "modelGradeOrdinal": 3,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 9,
+      "roleKey": "base:4",
+      "title": "项目经理",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "construction",
+      "modelGradeOrdinal": 4,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 9,
+      "roleKey": "extra:cleaner",
+      "title": "保洁员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 9,
+      "roleKey": "extra:sanitation-worker",
+      "title": "环卫工人",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 9,
+      "roleKey": "extra:plumber",
+      "title": "水管工",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 9,
+      "roleKey": "extra:carpenter",
+      "title": "木工",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 9,
+      "roleKey": "extra:mason",
+      "title": "泥瓦工",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 9,
+      "roleKey": "extra:painter",
+      "title": "油漆工",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 9,
+      "roleKey": "extra:site-supervisor",
+      "title": "施工监理",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 9,
+      "roleKey": "extra:architect",
+      "title": "建筑师",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 9,
+      "roleKey": "extra:property-manager",
+      "title": "物业经理",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 9,
+      "roleKey": "extra:facility-technician",
+      "title": "设施维修员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 9,
+      "roleKey": "extra:gardener",
+      "title": "园丁",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 9,
+      "roleKey": "extra:surveyor",
+      "title": "测量员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 10,
+      "roleKey": "base:0",
+      "title": "农户",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "agriculture",
+      "modelGradeOrdinal": 0,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 10,
+      "roleKey": "base:1",
+      "title": "渔民",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "agriculture",
+      "modelGradeOrdinal": 1,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 10,
+      "roleKey": "base:2",
+      "title": "牧场工",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "agriculture",
+      "modelGradeOrdinal": 2,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 10,
+      "roleKey": "base:3",
+      "title": "林业员",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "agriculture",
+      "modelGradeOrdinal": 3,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 10,
+      "roleKey": "base:4",
+      "title": "农场主",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "agriculture",
+      "modelGradeOrdinal": 4,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 10,
+      "roleKey": "extra:crop-grower",
+      "title": "种植工",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 10,
+      "roleKey": "extra:vegetable-grower",
+      "title": "菜农",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 10,
+      "roleKey": "extra:orchard-worker",
+      "title": "果农",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 10,
+      "roleKey": "extra:livestock-worker",
+      "title": "畜牧饲养员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 10,
+      "roleKey": "extra:aquaculture-worker",
+      "title": "水产养殖员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 10,
+      "roleKey": "extra:fisheries-worker",
+      "title": "水产捕捞工",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 10,
+      "roleKey": "extra:forestry-worker",
+      "title": "护林员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 10,
+      "roleKey": "extra:agricultural-technician",
+      "title": "农技员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 10,
+      "roleKey": "extra:farm-mechanic",
+      "title": "农机维修员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 10,
+      "roleKey": "extra:irrigation-worker",
+      "title": "灌溉工",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 10,
+      "roleKey": "extra:produce-grader",
+      "title": "农产品分级员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 10,
+      "roleKey": "extra:nursery-worker",
+      "title": "育苗员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 11,
+      "roleKey": "base:0",
+      "title": "记者",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 0,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 11,
+      "roleKey": "base:1",
+      "title": "编辑",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 1,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 11,
+      "roleKey": "base:2",
+      "title": "摄影师",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 2,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 11,
+      "roleKey": "base:3",
+      "title": "导游",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 3,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 11,
+      "roleKey": "base:4",
+      "title": "酒店经理",
+      "sourceMapping": "historical-base-role-index",
+      "macroIndustry": "services",
+      "modelGradeOrdinal": 4,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 11,
+      "roleKey": "extra:news-reporter",
+      "title": "新闻采编员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 11,
+      "roleKey": "extra:proofreader",
+      "title": "校对员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 11,
+      "roleKey": "extra:publisher",
+      "title": "出版编辑",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 11,
+      "roleKey": "extra:museum-guide",
+      "title": "博物馆讲解员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 11,
+      "roleKey": "extra:curator",
+      "title": "策展员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 11,
+      "roleKey": "extra:tour-receptionist",
+      "title": "旅游接待员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 11,
+      "roleKey": "extra:hotel-receptionist",
+      "title": "酒店前台",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 11,
+      "roleKey": "extra:hotel-housekeeper",
+      "title": "客房服务员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 11,
+      "roleKey": "extra:event-planner",
+      "title": "活动策划员",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 11,
+      "roleKey": "extra:graphic-designer",
+      "title": "平面设计师",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 11,
+      "roleKey": "extra:video-editor",
+      "title": "视频剪辑师",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    },
+    {
+      "sector": 11,
+      "roleKey": "extra:audio-technician",
+      "title": "音响师",
+      "sourceMapping": null,
+      "macroIndustry": null,
+      "modelGradeOrdinal": null,
+      "actualSeniority": null,
+      "formalQuote": null
+    }
+  ],
+  "staticCheck": {
+    "actualPinnedCatalogAndSummary": true,
+    "pureSourceAssertions": 23,
+    "privateOwnerFactoryNotExecuted": true,
+    "noProductionWrite": true,
+    "noAlternateGameRun": true
+  }
+}

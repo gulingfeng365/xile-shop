@@ -1,0 +1,81 @@
+{
+  "officialDeployment": {
+    "version": "5ffff109-81d1-4ef8-ab65-66f38e1db248",
+    "trafficPercent": 100,
+    "observedReadOnlyActualModuleDigests": 71
+  },
+  "sourceDelivery": {
+    "originalVersion": "5ffff109-81d1-4ef8-ab65-66f38e1db248",
+    "originalWorker": "b8c8801bcace89bee8c5ea1eb0d5f56861cd3e85edec88a35aefc9b9ce25b97f",
+    "candidateWorker": "6d8e388e286c2f1d1a5c85bd997915d9d8b7638e82cd9324f40f014277aaa8f1",
+    "originalOwner": "5098abc8db9eb8680cfc7492f8ea5f44ddfa427750e76e5bee80a03055f50ed7",
+    "candidateOwner": "cecb9b43227ccfb7d2d79af70e3fd6cd993efb278e55567d2096a5f9744baa63",
+    "originalScene": "b9f1594e29a85f1250cc05cbc19d861c6fd66d14dcfe1ed52b79259768c7b395",
+    "candidateScene": "4f87d45db7478d40ff63fdd1a98f37b870fe8a1e736cdd94b0cebdbf92fa67b2",
+    "helperDigest": "9b28ca3ff55cc3729022d7cdfc8107b00cb66397498e1e4daa689c6f4e6de00b",
+    "originalManifest": "1e491c05201dd6b4f46401636ec91a7c7a1ec290b4fbc7400b706b8ae73d75b8",
+    "candidateManifest": "447711974be383ae82b6fab304f92cffae8685fc5df0b1d3c427d24ad9d99986",
+    "originalRaw": "6d56801f19cd7260de98075cb9a7a325dfad60edcce9d1d111d3a5ad0f100a98",
+    "candidateRaw": "27c81a92346ac0e1d19bd6c493907ca113fe6438c8c5b29b9058f7efee73c156",
+    "mimeStyle": "typed-source",
+    "unchangedOriginalModules": 68,
+    "originalModules": 71,
+    "candidateModules": 72,
+    "exactInverse": true,
+    "privateScopeUnchanged": true,
+    "previewBound": false,
+    "scopeExpanded": false,
+    "sourceOnly": true,
+    "releaseAuthorized": false,
+    "officialQa": false,
+    "actualInputBytes": 36842031,
+    "candidateBytes": 36860394,
+    "exactRestore": true,
+    "checks": [
+      {
+        "module": "worker.js",
+        "bytes": 5823834,
+        "sha": "6d8e388e286c2f1d1a5c85bd997915d9d8b7638e82cd9324f40f014277aaa8f1",
+        "exit": 0,
+        "error": ""
+      },
+      {
+        "module": "pop-formal-current-activity-owner-runtime.mjs",
+        "bytes": 381259,
+        "sha": "cecb9b43227ccfb7d2d79af70e3fd6cd993efb278e55567d2096a5f9744baa63",
+        "exit": 0,
+        "error": ""
+      },
+      {
+        "module": "pop-formal-local-scene-runtime.mjs",
+        "bytes": 1231895,
+        "sha": "4f87d45db7478d40ff63fdd1a98f37b870fe8a1e736cdd94b0cebdbf92fa67b2",
+        "exit": 0,
+        "error": ""
+      },
+      {
+        "module": "npc-formal-anchor-current-owner.mjs",
+        "bytes": 5538,
+        "sha": "9b28ca3ff55cc3729022d7cdfc8107b00cb66397498e1e4daa689c6f4e6de00b",
+        "exit": 0,
+        "error": ""
+      }
+    ]
+  },
+  "sourceParents": {
+    "anchor": 2352,
+    "selected": 2361,
+    "hardening": 2369,
+    "main": 2372,
+    "duty": 2370,
+    "excludedMigration": 2366
+  },
+  "limitations": {
+    "actualOfficialQa": false,
+    "productionWrites": 0,
+    "formalNpcMaterialized": 0,
+    "previewBound": false,
+    "sourceOnly": true,
+    "cloudflareWholeMultipartAttempt": "read-only source build bounded by connector memory; completed full canonical typed build on shared cloud source file using Node static check only"
+  }
+}
