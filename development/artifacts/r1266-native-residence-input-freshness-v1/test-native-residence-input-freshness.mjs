@@ -1,0 +1,30 @@
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+const H=s=>createHash('sha256').update(s).digest('hex');
+const rawEntry=readFileSync(process.argv[2],'utf8'),spans=[["  invalidate();const request=seq,session=getSession(),scope=getScope(),query=parseNativeResidenceQuery(value);\n  if(!query||!session||!scope||!active()){status.textContent='请输入当前签图完整住宅门牌；地图尚未加载时请稍后重试。';return}","  invalidate();const request=seq,query=parseNativeResidenceQuery(value);\n  if(!query){status.textContent=typeof value==='string'&&value.trim()?'住宅门牌或房号格式不正确。请输入完整门牌、门牌:楼层 或 门牌#房号。':'请输入当前签图完整住宅门牌。';return}\n  const session=getSession(),scope=getScope();\n  if(!session||!scope||!active()){status.textContent='当前签图住宅查询尚未就绪，请稍后重试。';return}"],[" search.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();void lookup(search.value)}});"," search.addEventListener('input',()=>{invalidate();status.textContent=search.value.trim()?'输入已修改，请点击核对房号确认。':'输入真实门牌，或查询当前位置街区。'});\n search.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();void lookup(search.value)}});"]];
+assert.equal(H(rawEntry),'a655f850a200c2f0e181f08c8670d7e704688ad4e6bc9b8599a4f7fc8ac57966');
+const packed=rawEntry.match(/"\/city2d\.js":"(H4sI[^"]+)"/)[1],raw=gunzipSync(Buffer.from(packed,'base64')).toString();
+assert.equal(H(raw),'a012d5a501d54447f52853620037c9e390deb25afbfad6cc14d3ed59182a7f0b');
+let candidate=raw;for(const[a,b]of spans){assert.equal(candidate.split(a).length,2);candidate=candidate.replace(a,b)}
+assert.equal(H(candidate),'4c9f704ecf44e649d662942182fbacc722f5c5bb2097dfd09c913be46a9bbf52');
+let back=candidate;for(const[a,b]of [...spans].reverse())back=back.replace(b,a);assert.equal(back,raw);
+const parser=candidate.slice(candidate.indexOf('function parseNativeResidenceQuery'),candidate.indexOf('async function readNativeResidenceGeometry')),body=candidate.slice(candidate.indexOf('function mountNativeResidencePanel'),candidate.indexOf('function officialResidenceLandmark'));
+let n=0;const check=(x,m)=>{assert.ok(x,m);n++};
+class E{constructor(tag){this.tag=tag;this.listeners={};this.children=[];this.style={};this.value='';this.textContent=''}append(...c){this.children.push(...c)}replaceChildren(...c){this.children=c}setAttribute(k,v){this[k]=v}addEventListener(k,f){this.listeners[k]=f}emit(k,e={}){return this.listeners[k]?.(e)}}
+let calls=0,observed=0,scheduled=0,cleared=0,resolve=null,ready=true,requestMode='good';const row={door:'plot-ginkgo-003',name:'桂香里',district:'YD-XL-XLC-YX',point:[1,2],levels:[1,2],floor:2,rooms:[{room:'204',floor:2,usableM2:51.833}],geometryOnly:true};
+const mount=new Function('readNativeResidenceGeometry',parser+'\n'+body+'\nreturn mountNativeResidencePanel')(async(s,q,c)=>{calls++;if(requestMode==='pending')return new Promise(r=>resolve=r);return requestMode==='unknown'?null:{...row,floor:q.floor??2}});
+const stable={},container=new E('root');container.ownerDocument={createElement:t=>new E(t)};mount(container,{getSession:()=>stable,getScope:()=>{observed++;return ready?'scope':null},getWorld:()=>null,getWorldPoint:()=>[1,2],active:()=>true,loadSlots:()=>null,schedule:()=>++scheduled,cancel:()=>cleared++});
+const[,input,lookup,nearby,status,result]=container.children;
+input.value='plot-ginkgo-003#204';await lookup.emit('click');check(result.children.length>0,'initial display');
+const old=calls;input.value='plot-ginkgo-003#999';input.emit('input');check(!result.children.length&&status.textContent.includes('输入已修改'),'immediate clear');check(calls===old,'no query on input');
+let oldObs=observed;await lookup.emit('click');check(status.textContent.includes('格式不正确')&&calls===old&&observed===oldObs,'malformed distinct no reader');
+input.value='plot-ginkgo-003#304';requestMode='unknown';await lookup.emit('click');check(status.textContent.includes('未核对到')&&calls===old+1,'valid unknown separate');
+ready=false;await lookup.emit('click');check(status.textContent.includes('尚未就绪')&&calls===old+1,'reader unavailable separate');
+ready=true;requestMode='pending';input.value='plot-ginkgo-003#204';const pending=lookup.emit('click');input.value='plot-ginkgo-003#203';input.emit('input');resolve(row);await pending;check(result.children.length===0&&status.textContent.includes('输入已修改'),'prior response rejected');
+requestMode='good';await lookup.emit('click');check(result.children.length>0,'new explicit lookup works');
+const pick=result.children.find(x=>x.tag==='select');pick.value='1';pick.emit('change');await Promise.resolve();await Promise.resolve();check(input.value==='plot-ginkgo-003:1'&&result.children.some(x=>x.textContent.includes('当前 1 楼')),'floor selection explicit works');
+input.value='';input.emit('input');check(!result.children.length&&status.textContent.includes('输入真实门牌'),'blank clears');await lookup.emit('click');check(status.textContent==='请输入当前签图完整住宅门牌。','blank distinct');
+await nearby.emit('click');check(status.textContent==='当前街区签图住宅门牌尚未核对。','nearby unchanged unavailable');check(cleared>0,'watch cancelled');
+console.log(JSON.stringify({passed:n,calls,cleared,sourceOnly:true}));

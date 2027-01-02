@@ -1,0 +1,68 @@
+{
+  "before": {
+    "id": "8b7671cb-666d-4ef0-b8e5-ff4ff2e82b7e",
+    "version": "62641d52-7d74-43ba-8a7f-04b0d5c3d2f8",
+    "percent": 100,
+    "n": 1,
+    "latest": "62641d52-7d74-43ba-8a7f-04b0d5c3d2f8"
+  },
+  "after": {
+    "id": "8b7671cb-666d-4ef0-b8e5-ff4ff2e82b7e",
+    "version": "62641d52-7d74-43ba-8a7f-04b0d5c3d2f8",
+    "percent": 100,
+    "n": 1,
+    "latest": "62641d52-7d74-43ba-8a7f-04b0d5c3d2f8"
+  },
+  "meta": {
+    "versionId": "62641d52-7d74-43ba-8a7f-04b0d5c3d2f8",
+    "mainModule": "world63-map296-entry.mjs",
+    "bindingCount": 91,
+    "versionBindingCount": 91,
+    "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "versionBindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+    "scriptEtag": "6fcc23683c51c2256d16d1f4032460a2daee73f71677f7466bae6755760a247b",
+    "actualRuntimeCanonicalDigest": "c3dd3f1b57c3e0d5278902ecbcb4289bf81eab7d724dbf99647f58511acb1b26"
+  },
+  "base": {
+    "entry": "a655f850a200c2f0e181f08c8670d7e704688ad4e6bc9b8599a4f7fc8ac57966",
+    "frame": "143441488111a2d08da3fc075f6dc56d92abe9cd7cfca3632687ed26acecad54",
+    "roster": "38a03e183702b8c4b02d6cf850ad9f96e24adb6dd729fa31008a7a68c91051b3",
+    "framed": 36945362,
+    "city": "a012d5a501d54447f52853620037c9e390deb25afbfad6cc14d3ed59182a7f0b",
+    "bytes": 983677
+  },
+  "candidate": {
+    "entry": "ded4d39bd8e7b4c4377c696a02539c231190a133b89226fdf3c6a57d17f55208",
+    "entryBytes": 2947816,
+    "frame": "197e3be8c30f408effa7a33e364df5ac40e1b52bac7a4c3f83e5ce381342d287",
+    "roster": "b9d5df51695446fd0fa1e5e1e9a9e62ceed3721b752c51944644def12ccd2bfa",
+    "framed": 36945470,
+    "city": "4c9f704ecf44e649d662942182fbacc722f5c5bb2097dfd09c913be46a9bbf52",
+    "bytes": 984075,
+    "oldPackedSHA": "84ac634e192f4e3607a3691afeca31dc402e60fad028b9f215f96d2314f6d36a",
+    "packedSHA": "8d8397f22c066973fe3622b454297f6b0cdcab77a320fd0a7a26e0a70c39f852"
+  },
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "originalOfficialReproduction": "Original R1266 positive remote and local receipt reported by official QA6 root; editing #204 to #999 retained old displayed result until click, then generic format/map readout. Only this report is an official observation; candidate not officially tested.",
+  "spans": [
+    [
+      "  invalidate();const request=seq,session=getSession(),scope=getScope(),query=parseNativeResidenceQuery(value);\n  if(!query||!session||!scope||!active()){status.textContent='请输入当前签图完整住宅门牌；地图尚未加载时请稍后重试。';return}",
+      "  invalidate();const request=seq,query=parseNativeResidenceQuery(value);\n  if(!query){status.textContent=typeof value==='string'&&value.trim()?'住宅门牌或房号格式不正确。请输入完整门牌、门牌:楼层 或 门牌#房号。':'请输入当前签图完整住宅门牌。';return}\n  const session=getSession(),scope=getScope();\n  if(!session||!scope||!active()){status.textContent='当前签图住宅查询尚未就绪，请稍后重试。';return}"
+    ],
+    [
+      " search.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();void lookup(search.value)}});",
+      " search.addEventListener('input',()=>{invalidate();status.textContent=search.value.trim()?'输入已修改，请点击核对房号确认。':'输入真实门牌，或查询当前位置街区。'});\n search.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();void lookup(search.value)}});"
+    ]
+  ],
+  "tests": {
+    "actualMountedSourceAssertions": 13,
+    "nodeESMSyntax": 4,
+    "hostedFullGETOnlyReplays": 2,
+    "wholeInverse": true,
+    "otherPackedUnchanged": 182,
+    "otherOuterUnchanged": 71
+  }
+}
