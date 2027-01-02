@@ -44,3 +44,51 @@ assert.equal(oldApproach(world,oldNext,body(oldNext)),undefined);const next=newA
 const gate=s=>{const a=s.indexOf('   if((pending.has(key)&&!pending.get(key).unscheduled&&!divert'),b=s.indexOf('continue;',a),expr=s.slice(a+6,b).trim();assert.ok(expr.endsWith(')'));return new Function('pending','key','divert','car','clearClosure','visible','body','streetRoute','world','return '+expr.slice(0,-1))};
 const args=[new Map([[route,{unscheduled:false}]]),route,false,newNext,false,()=>true,body(newNext),streetRoute,world];assert.equal(gate(old)(...args),true);assert.equal(gate(candidate.source)(...args),false);
 console.log(JSON.stringify({entry:H(entry),worker:H(worker),map:manifest.revision,districts:ids,junctions,links:links.map(s=>({id:s.id,points:s.points,restrictions:s.restrictions})),sourceBefore:candidate.original,sourceAfter:candidate.candidate,firstTurnQueried:true,oldSecondTurnDenied:true,newSecondTurnQueried:true,wholeRearClearRequired:true,oldNominalRecaptures:true,newNominalCannotRecapture:true,preservesPoseAndRoute:true,sourceOnly:true,formalWrites:0,officialAcceptance:false}));
+
+// Independent real v→h→v counterexample with a different column after
+// the second right turn. The source owner still uses the original route key.
+const {curvedQueuePose,verticalLaneInterpolator}=await import('xile-static:city2d-traffic.js');
+const {onRoad,roadCenter}=await import('xile-static:city2d-streets.js'),{section}=await import('xile-static:city2d-corridors.js');
+const local=new Function('localLane','streetRoute','onRoad','roadCenter','section','angleBetween',ordinary+'\n'+piece(candidate.source,'function continuedMeasuredFrame(','function parkApproach(')+'\nreturn {continuedMeasuredFrame,continuedMeasuredTarget,continuedMeasuredInterpolator}')(localLane,streetRoute,onRoad,roadCenter,section,(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a)));
+const ni=12012,nj=6986,ni2=12016,nx=streetX(ni),ny=streetY(nj),nx2=streetX(ni2),vIds=[...new Set([...districtWindow(nx,ny),...districtWindow(nx2,ny)])];assert.ok(vIds.includes('YD-YL-03-D05'));
+const vd=vIds.map(id=>{const row=manifest.districts.find(d=>d.id===id);assert.ok(row);return openDistrict(JSON.parse(read(mapRoot+'/districts/'+id+'.json',row.digest)))});
+const va=combineRebuildDistricts(vd),vg=streetGround(va,native),vt=new Map(),vw={at(u,v){const a=Math.floor(u/840),b=streetRow(v),k=a+'/'+b;if(!vt.has(k)){const q=vg.lookup(a,b);vt.set(k,q.changed?measuredTile(vg,va,a,b):q.tile)}return vt.get(k)}};
+const ve=(i,j,axis,d)=>vg.segment(i-(axis===0&&d===-1?1:0),j-(axis===1&&d===-1?1:0),axis);
+const vJunctions=[{i:ni,j:nj,axis:1,d:-1},{i:ni2,j:nj,axis:0,d:1}].map(({i,j,axis,d})=>{const inRoad=ve(i,j,axis,-d),outRoad=ve(i,j,1-axis,axis?-d:d);assert.ok(legal(inRoad)&&!ve(i,j,axis,d)&&legal(outRoad));return {i,j,axis,d,point:[streetX(i),streetY(j)],incoming:inRoad.id,right:outRoad.id,straight:null}});
+const vLinks=Array.from({length:ni2-ni},(_,k)=>vg.segment(ni+k,nj,0));assert.ok(vLinks.every(legal));
+const vr='v12012/123/-1',vFirst={route:vr,shape,x:nx+36,y:ny+130,axis:1,d:-1,angle:-Math.PI/2},vTurn1=oldApproach(vw,vFirst,body(vFirst));assert.ok(vTurn1?.measured);
+const vExit1={...vFirst,x:nx+200,y:ny+36,axis:0,d:1,angle:0,parkTurn:vTurn1},vRelease1=depart(vExit1,body(vExit1));assert.equal(vRelease1.parkTurn,undefined);
+const vNext={...vRelease1,x:nx2-130},vTurn2=newApproach(vw,vNext,body(vNext));assert.ok(vTurn2?.measured);
+const vExit2={...vNext,x:nx2-36,y:ny+200,axis:1,d:1,angle:Math.PI/2,parkTurn:vTurn2},vRelease2=depart(vExit2,body(vExit2));assert.equal(vRelease2.parkTurn,undefined);assert.equal(vRelease2.route,vr);
+const oldWrong=curvedQueuePose(vw,vRelease2,vRelease2.y+30);assert.ok(oldWrong&&Math.abs(oldWrong.x-vRelease2.x)>3000);
+const vGood=local.continuedMeasuredTarget(vw,vRelease2,vRelease2.y+30);assert.ok(vGood);assert.equal(vGood.x,vRelease2.x);assert.equal(vGood.y,vRelease2.y+30);
+const vInterp=local.continuedMeasuredInterpolator(vw,vRelease2,{...vRelease2,...vGood});assert.ok(vInterp);assert.equal(vInterp(.5).x,vRelease2.x);assert.equal(vInterp(.5).y,vRelease2.y+15);
+const hExit2={...newNext,x:x-200,y:y2-36,axis:0,d:-1,angle:Math.PI,parkTurn:next},hRelease2=depart(hExit2,body(hExit2));assert.equal(hRelease2.parkTurn,undefined);assert.equal(hRelease2.route,route);
+const hGood=local.continuedMeasuredTarget(world,hRelease2,hRelease2.x-30);assert.ok(hGood);assert.equal(hGood.y,hRelease2.y);assert.equal(hGood.x,hRelease2.x-30);
+const hInterp=local.continuedMeasuredInterpolator(world,hRelease2,{...hRelease2,...hGood});assert.ok(hInterp);assert.equal(hInterp(.5).y,hRelease2.y);assert.equal(hInterp(.5).x,hRelease2.x-15);
+assert.equal(local.continuedMeasuredTarget(vw,{...vRelease2,continuedMeasuredTurn:false},vRelease2.y+30),null);
+assert.equal(local.continuedMeasuredTarget(vw,{...vRelease2,angle:0},vRelease2.y+30),null);
+assert.equal(local.continuedMeasuredTarget(vw,vRelease2,vRelease2.y+31),null);
+const missing={at:(u,v)=>v>=vRelease2.y+20?undefined:vw.at(u,v)};assert.equal(local.continuedMeasuredTarget(missing,vRelease2,vRelease2.y+30),null);
+const oldBranch='const lane=wanted.parkTurn?null:verticalLaneInterpolator(world,current,wanted);';assert.ok(old.includes(oldBranch));assert.ok(candidate.source.includes('localMeasured?continuedMeasuredInterpolator(world,current,wanted):verticalLaneInterpolator(world,current,wanted)'));
+console.log(JSON.stringify({vCounterexample:{districts:vIds,junctions:vJunctions,links:vLinks.map(s=>({id:s.id,points:s.points,restrictions:s.restrictions})),originalRoute:vr,oldWrong,newTarget:vGood,actualAccepted:{x:vRelease2.x,y:vRelease2.y},newMidpoint:vInterp(.5),wrongColumnDelta:Math.abs(oldWrong.x-vRelease2.x)},hCounterexample:{actualAccepted:{x:hRelease2.x,y:hRelease2.y},newTarget:hGood,newMidpoint:hInterp(.5),originalRoute:route},unturnedOriginalCurvePreserved:true,unknownTargetRejected:true,sourceOnly:true,officialAcceptance:false}));
+
+// Actual retained native curved street, same road source. No new route is
+// persisted; comparator route is only the original pure geometry contract.
+let curved=null;
+const {layouts}=await import('xile-static:city2d-jobs.js');
+for(const [i,j] of layouts.flat()){
+ const oldTile=native.at(streetX(i),streetY(j));
+ if(!oldTile?.place?.bend||oldTile.avenue||oldTile.network?.spine||oldTile.network?.tunnel||oldTile.network?.closed||oldTile.place?.promenade||oldTile.lake)continue;
+ const nearIds=districtWindow(streetX(i),streetY(j)),nativeArea=combineRebuildDistricts(nearIds.map(id=>{const d=manifest.districts.find(q=>q.id===id);return openDistrict(JSON.parse(read(mapRoot+'/districts/'+id+'.json',d.digest)))})),ng=streetGround(nativeArea,native),t=ng.lookup(i,j);
+ if(t.changed||!t.tile?.place?.bend)continue;
+ const saved=new Map(),nw={at(u,v){const a=Math.floor(u/840),b=streetRow(v),k=a+'/'+b;if(!saved.has(k)){const q=ng.lookup(a,b);saved.set(k,q.changed?measuredTile(ng,nativeArea,a,b):q.tile)}return saved.get(k)}};
+ const pos=t.tile.y+200,probe={axis:1,d:1,route:'v'+i+'/1/1',shape:'compact',outer:false};const a=curvedQueuePose(nw,probe,pos),b=curvedQueuePose(nw,probe,pos+30);
+ if(!a||!b||!onRoad(nw.at(a.x,a.y),a.x,a.y)||!onRoad(nw.at(b.x,b.y),b.x,b.y))continue;
+ const car={...probe,...a,route:'v'+(i-4)+'/123/-1',continuedMeasuredTurn:true},q=local.continuedMeasuredTarget(nw,car,pos+30);
+ if(!q)continue;
+ assert.ok(Math.abs(q.x-b.x)<1e-8&&Math.abs(q.y-b.y)<1e-8&&Math.abs(q.angle-b.angle)<1e-8);
+ const interp=local.continuedMeasuredInterpolator(nw,car,{...car,...q}),m=curvedQueuePose(nw,probe,pos+15);assert.ok(interp&&m&&Math.abs(interp(.5).x-m.x)<1e-8&&Math.abs(interp(.5).angle-m.angle)<1e-8);
+ curved={i,j,nearIds,bend:t.tile.place.bend,actualAccepted:a,referenceTarget:b,newTarget:q,newMidpoint:interp(.5),originalUnturnedReference:m};break;
+}
+assert.ok(curved,'actual native curve required');console.log(JSON.stringify({trueNativeCurve:curved,sourceOnly:true,officialAcceptance:false}));

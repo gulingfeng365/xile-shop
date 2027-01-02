@@ -5,7 +5,7 @@ import {stageR1263MeasuredTurnLifecycle} from './stage-r1263-measured-turn-lifec
 const H=x=>createHash('sha256').update(x).digest('hex'),ck=(x,m)=>{if(!x)throw Error(m)};
 export const r1263Entry='966e99f1a78de84164177093fc330a9c35dd4b3dfe7743fa3710810f727e8a6d';
 export const originalCity='02dd2e8a3ebf209637fd3c46b90d58193a3c058d77b45a9bf2f1ecd92c8d7e72';
-const name='city2d-ambient-motion.js',tag='r1263-measured-turn-lifecycle-0c473a24065e';
+const name='city2d-ambient-motion.js',tag='r1263-measured-turn-lifecycle-ed90dece800e';
 export function stageR1263TurnCache(s){
  ck(H(s)===originalCity,'actual R1263 city cache source');const prefix="'./"+name+'?v=',edits=[];let a=0;
  while((a=s.indexOf(prefix,a))>=0){const start=a+prefix.length,end=s.indexOf("'",start),old=s.slice(start,end);ck(/^[A-Za-z0-9.-]+$/.test(old)&&old.endsWith('-shared-door-v1'),'actual old ambient import');edits.push({at:start,end,old,replacement:old+'-'+tag});a=end+1}
@@ -17,7 +17,7 @@ const gzip=async s=>Buffer.from(await new Response(new Blob([Buffer.from(s)]).st
 function slot(s,n){const a=JSON.stringify('/'+n)+':"',i=s.indexOf(a);ck(i>=0&&s.lastIndexOf(a)===i,'unique original slot '+n);const start=i+a.length,end=s.indexOf('"',start),old=s.slice(start,end);return{n,start,end,old,raw:gunzipSync(Buffer.from(old,'base64')).toString()}}
 export async function prepareR1263MeasuredTurnEntry(entry){
  ck(H(entry)===r1263Entry,'exact R1263 actual entry');
- const a=slot(entry,name),b=slot(entry,'city2d.js'),p=stageR1263MeasuredTurnLifecycle(a.raw),q=stageR1263TurnCache(b.raw);ck(p.candidate==='0c473a24065ed8df901f4440cfaea75c8a68eb81d0cb3a5edf127d536e85f25a','exact ambient candidate');
+ const a=slot(entry,name),b=slot(entry,'city2d.js'),p=stageR1263MeasuredTurnLifecycle(a.raw),q=stageR1263TurnCache(b.raw);ck(p.candidate==='ed90dece800e00f6f3ec37db9174a9260ead743c2b686e14750716b22cb7b7bd','exact ambient candidate');
  const edits=[{...a,source:p.source,replacement:await gzip(p.source)},{...b,source:q.source,replacement:await gzip(q.source)}].sort((a,b)=>b.start-a.start);let out=entry;for(const x of edits)out=out.slice(0,x.start)+x.replacement+out.slice(x.end);
  let inv=out;for(const x of edits.slice().reverse()){ck(inv.slice(x.start,x.start+x.replacement.length)===x.replacement,'exact packed replacement');inv=inv.slice(0,x.start)+x.old+inv.slice(x.start+x.replacement.length)}ck(inv===entry,'complete exact entry inverse');
  for(const x of edits)ck(slot(out,x.n).raw===x.source,'packed candidate exact '+x.n);

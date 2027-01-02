@@ -65,7 +65,7 @@
       }
     ],
     "sourceBefore": "dca5c275fe6c2ad8eaec273c58c094d85ffb962eb6bbb604c6e2f76961214455",
-    "sourceAfter": "0c473a24065ed8df901f4440cfaea75c8a68eb81d0cb3a5edf127d536e85f25a",
+    "sourceAfter": "ed90dece800e00f6f3ec37db9174a9260ead743c2b686e14750716b22cb7b7bd",
     "firstTurnQueried": true,
     "oldSecondTurnDenied": true,
     "newSecondTurnQueried": true,
@@ -77,14 +77,190 @@
     "formalWrites": 0,
     "officialAcceptance": false
   },
+  "localLane": {
+    "vCounterexample": {
+      "districts": [
+        "YD-YL-03-D05"
+      ],
+      "junctions": [
+        {
+          "i": 12012,
+          "j": 6986,
+          "axis": 1,
+          "d": -1,
+          "point": [
+            10090500,
+            5030360
+          ],
+          "incoming": "street/junction-145533406/junction-145554235",
+          "right": "street/junction-145533406/junction-145533407",
+          "straight": null
+        },
+        {
+          "i": 12016,
+          "j": 6986,
+          "axis": 0,
+          "d": 1,
+          "point": [
+            10093860,
+            5030360
+          ],
+          "incoming": "street/junction-145533409/junction-145533410",
+          "right": "street/junction-145533410/junction-145554239",
+          "straight": null
+        }
+      ],
+      "links": [
+        {
+          "id": "street/junction-145533406/junction-145533407",
+          "points": [
+            [
+              10090500,
+              5030360
+            ],
+            [
+              10091340,
+              5030360
+            ]
+          ],
+          "restrictions": []
+        },
+        {
+          "id": "street/junction-145533407/junction-145533408",
+          "points": [
+            [
+              10091340,
+              5030360
+            ],
+            [
+              10092180,
+              5030360
+            ]
+          ],
+          "restrictions": []
+        },
+        {
+          "id": "street/junction-145533408/junction-145533409",
+          "points": [
+            [
+              10092180,
+              5030360
+            ],
+            [
+              10093020,
+              5030360
+            ]
+          ],
+          "restrictions": []
+        },
+        {
+          "id": "street/junction-145533409/junction-145533410",
+          "points": [
+            [
+              10093020,
+              5030360
+            ],
+            [
+              10093860,
+              5030360
+            ]
+          ],
+          "restrictions": []
+        }
+      ],
+      "originalRoute": "v12012/123/-1",
+      "oldWrong": {
+        "x": 10090464,
+        "y": 5030590,
+        "angle": 1.5707963267948966,
+        "bends": false
+      },
+      "newTarget": {
+        "x": 10093824,
+        "y": 5030590,
+        "angle": 1.5707963267948966
+      },
+      "actualAccepted": {
+        "x": 10093824,
+        "y": 5030560
+      },
+      "newMidpoint": {
+        "x": 10093824,
+        "y": 5030575,
+        "angle": 1.5707963267948966
+      },
+      "wrongColumnDelta": 3360
+    },
+    "hCounterexample": {
+      "actualAccepted": {
+        "x": 7944100,
+        "y": 8326484
+      },
+      "newTarget": {
+        "x": 7944070,
+        "y": 8326484,
+        "angle": 3.141592653589793
+      },
+      "newMidpoint": {
+        "x": 7944085,
+        "y": 8326484,
+        "angle": 3.141592653589793
+      },
+      "originalRoute": "h11562/123/1"
+    },
+    "unturnedOriginalCurvePreserved": true,
+    "unknownTargetRejected": true,
+    "sourceOnly": true,
+    "officialAcceptance": false
+  },
+  "curve": {
+    "trueNativeCurve": {
+      "i": 9398,
+      "j": 11597,
+      "nearIds": [
+        "YD-XL-XLC-YX"
+      ],
+      "bend": -32,
+      "actualAccepted": {
+        "x": 7894680.766337271,
+        "y": 8349880,
+        "angle": 1.7119245624789756,
+        "bends": true
+      },
+      "referenceTarget": {
+        "x": 7894676.853269657,
+        "y": 8349910,
+        "angle": 1.6869670373636911,
+        "bends": true
+      },
+      "newTarget": {
+        "x": 7894676.853269657,
+        "y": 8349910,
+        "angle": 1.6869670373636911
+      },
+      "newMidpoint": {
+        "x": 7894678.714641314,
+        "y": 8349895,
+        "angle": 1.7009631806953611
+      },
+      "originalUnturnedReference": {
+        "x": 7894678.714641314,
+        "y": 8349895,
+        "angle": 1.7009631806953611,
+        "bends": true
+      }
+    },
+    "sourceOnly": true,
+    "officialAcceptance": false
+  },
   "composition": {
     "sourceOnly": true,
     "mayDeploy": false,
     "officialAcceptance": false,
     "formalWrites": 0,
     "original": "966e99f1a78de84164177093fc330a9c35dd4b3dfe7743fa3710810f727e8a6d",
-    "candidate": "4db2a50bcd9673fbde32a62fda33e6ea58a4a076247c21506bfe8b1629ea8bf8",
-    "candidateBytes": 2918608,
+    "candidate": "a6a2db7c9da2ef6ea8b6a7d0cfa14d359d0a50a51eedcd488f46b6aa454856bd",
+    "candidateBytes": 2920144,
     "exactInverse": true,
     "slots": [
       {
@@ -92,16 +268,16 @@
         "start": 2382425,
         "end": 2417149,
         "old": "dca5c275fe6c2ad8eaec273c58c094d85ffb962eb6bbb604c6e2f76961214455",
-        "next": "0c473a24065ed8df901f4440cfaea75c8a68eb81d0cb3a5edf127d536e85f25a",
-        "packed": "57571b13be2ff9b985f34a02c569643ed61d9ff65318cde731ade1f944125fb0"
+        "next": "ed90dece800e00f6f3ec37db9174a9260ead743c2b686e14750716b22cb7b7bd",
+        "packed": "0da2d4768305769889db1cb8b64dedc84bc43d784bb1e2fbbe399d30572f170b"
       },
       {
         "name": "city2d.js",
         "start": 1967550,
         "end": 2382394,
         "old": "02dd2e8a3ebf209637fd3c46b90d58193a3c058d77b45a9bf2f1ecd92c8d7e72",
-        "next": "1ca20220aed8d25acc1be82a71608b1ddf73cb4ace48ce4a95ac4d18018170c5",
-        "packed": "95335a57b60ec2c63243493cda6868cdc9f797138073b2b985d03c798502a90e"
+        "next": "90c1ed9fc19fad371eb4a7dba9581244f41f9142831472e0665d7fb8bb5ecd93",
+        "packed": "c5391a7b36b882a01cbff8f167fde5c8728a9496e637d26af8ced25448e9f389"
       }
     ],
     "cityCacheEdits": [
@@ -109,13 +285,13 @@
         "at": 21252,
         "end": 21582,
         "old": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2-actualContactHoldR1015v1-measured-opposing-turn-v1-measured-coach-exit-v1-own-civil-portal-solid-v1-watched-outage-view-v1-ambient-bus-pace-v1-shared-door-v1",
-        "replacement": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2-actualContactHoldR1015v1-measured-opposing-turn-v1-measured-coach-exit-v1-own-civil-portal-solid-v1-watched-outage-view-v1-ambient-bus-pace-v1-shared-door-v1-r1263-measured-turn-lifecycle-0c473a24065e"
+        "replacement": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2-actualContactHoldR1015v1-measured-opposing-turn-v1-measured-coach-exit-v1-own-civil-portal-solid-v1-watched-outage-view-v1-ambient-bus-pace-v1-shared-door-v1-r1263-measured-turn-lifecycle-ed90dece800e"
       },
       {
         "at": 21650,
         "end": 21980,
         "old": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2-actualContactHoldR1015v1-measured-opposing-turn-v1-measured-coach-exit-v1-own-civil-portal-solid-v1-watched-outage-view-v1-ambient-bus-pace-v1-shared-door-v1",
-        "replacement": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2-actualContactHoldR1015v1-measured-opposing-turn-v1-measured-coach-exit-v1-own-civil-portal-solid-v1-watched-outage-view-v1-ambient-bus-pace-v1-shared-door-v1-r1263-measured-turn-lifecycle-0c473a24065e"
+        "replacement": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2-actualContactHoldR1015v1-measured-opposing-turn-v1-measured-coach-exit-v1-own-civil-portal-solid-v1-watched-outage-view-v1-ambient-bus-pace-v1-shared-door-v1-r1263-measured-turn-lifecycle-ed90dece800e"
       }
     ],
     "ambientEdits": [
@@ -124,6 +300,24 @@
         "end": 77755,
         "before": "e9e8d44336c0240b3480563e6149930457454cb8889f8e212ce65af25c4c785e",
         "after": "adeb45859268bbb76e157517f14d6a7188ba0e014e75d40d9adacadc9075484b"
+      },
+      {
+        "at": 73684,
+        "end": 73813,
+        "before": "70a1c06a19859ac5c806b6ddb7b31c4a45049cb7e9023b12c188a11e489df53e",
+        "after": "f80ebb67edae400da2ebd2c6d8cae017f364a7208d410c877b3fbd606aaea7b6"
+      },
+      {
+        "at": 60648,
+        "end": 60707,
+        "before": "c6c37d4580b4950030122d0bc61e74006e8d16a1d265b7ee3ebed2a409cb9a26",
+        "after": "68b3e07df050cc605fa5832d7718fe72c454a104c213e7b5683bb97c16a5fb41"
+      },
+      {
+        "at": 60105,
+        "end": 60214,
+        "before": "b496547d301398083752bcdf90c1c3554887d45c683d0a4f1ac4588f4218f26a",
+        "after": "9d236b1a7c5a16db6cb1b3ab930aebbedb75ac152c161f447bc367a63442ba4a"
       },
       {
         "at": 59548,
@@ -135,15 +329,15 @@
         "at": 15790,
         "end": 15852,
         "before": "b7ccd0e33456cde5229608dfa8cbf492b6afcf0d8cdbadada2ff8a54e787f87c",
-        "after": "acc883955b564937eb933342492dbcc8e57ccc52eb17fd23ee610d6aac567928"
+        "after": "573233d1e26e4124e8418eefdf1af0932891b8d216236852342ff1ecf9a7bf52"
       }
     ],
     "syntax": 3,
     "tamperDenied": true,
     "nativeWitnessIndependent": {
       "oldSpans": 11,
-      "newSpans": 3,
-      "combinedSHA": "bf1397b6051da21dabacaca6e637a10ebc289fa828dfbf8eafa6b6ad79ae7e09",
+      "newSpans": 6,
+      "combinedSHA": "795005848fe5e4272798ae3100b6d24fab83946270d8e9f785c1e7a188366ea5",
       "sameBothOrders": true,
       "syntax": true
     }
@@ -193,5 +387,5 @@
       }
     ]
   },
-  "scope": "Verified source A/B only. No official traffic possession or live vehicle observed; no game launch, formal writes, route construction or deployment. Real signed map gives two legal consecutive right-turn opportunities. Collision, original accepted-body and actual ground guards unchanged."
+  "scope": "V2: actual signed two T chains and native source curve A/B; controlled geometry-only inputs, no official vehicles asserted. Local current lane frame never reads old route row/column after measured departure. Original collision/permission/turn/sweep/registered/public owner unchanged. No formal writes or deployment."
 }
