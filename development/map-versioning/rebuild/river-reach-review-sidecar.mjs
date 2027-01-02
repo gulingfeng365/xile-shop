@@ -3,6 +3,7 @@
 import {createHash} from 'node:crypto';
 import {compileRiverReachPreview} from './river-reach-compiler.mjs';
 import {assembleRiverReachPreviews} from './river-reach-assembly.mjs';
+import {surface as originalLandSurface} from './land.mjs';
 const ck=(x,m)=>{if(!x)throw Error(m)},same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),digest=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
 const bytes=s=>Buffer.byteLength(s,'utf8'),sha=s=>createHash('sha256').update(s,'utf8').digest('hex'),hash=x=>sha(JSON.stringify(x)+'\n');
 const gitBlob=s=>createHash('sha1').update('blob '+bytes(s)+'\0','utf8').update(s,'utf8').digest('hex');
@@ -32,22 +33,32 @@ function verifyPredecessor({parentPin,manifestText,hydrologyText,adminIndex}){
  ck(base?.world==='YD'&&base.sourceRevision===m.sourceRevision&&base.sourceGeometryVersion===m.sourceGeometryVersion&&base.manifestDigest===m.sourceManifestDigest&&base.seams.length===m.seams&&base.shards.length===296,'wrong original administrative source index');
  // Verify actual payload bytes/digests rather than admitting a source index
  // merely because its header repeats the predecessor digest.
+ const indexPairs=[];
  for(const r of base.shards){
-  const d=districtRows.get(r.districtId);ck(d&&!adminRows.has(r.districtId)&&r.shardId===d.id&&r.payload?.districtId===d.id&&r.payload.shardId===d.id&&r.stateId===d.state&&r.cityId===d.city&&r.digest===d.adminDigest&&sha(JSON.stringify(r.payload))===r.digest,'administrative payload not bound to actual predecessor row');
-  adminRows.set(r.districtId,r);
+  const id=r.districtId,d=districtRows.get(id),ref=r.digest,payloadText=JSON.stringify(r.payload);
+  // Hash and use one immutable canonical snapshot. Never reread the caller's
+  // verified payload object for the geometry decision.
+  ck(d&&!adminRows.has(id)&&r.shardId===d.id&&r.stateId===d.state&&r.cityId===d.city&&ref===d.adminDigest&&typeof payloadText==='string'&&sha(payloadText)===ref,'administrative payload not bound to actual predecessor row');
+  const payload=JSON.parse(payloadText);
+  ck(payload.districtId===d.id&&payload.shardId===d.id&&payload.stateId===d.state&&payload.cityId===d.city&&payload.boundary,'administrative payload identity mismatch');
+  adminRows.set(id,freeze({districtId:id,digest:ref,payload:{boundary:payload.boundary}}));
+  indexPairs.push([d.id,ref]);
  }
- ck(sha(JSON.stringify(base.shards.map(r=>[r.shardId,r.digest])))===m.sourceManifestDigest,'administrative index digest mismatch');
+ ck(sha(JSON.stringify(indexPairs))===m.sourceManifestDigest,'administrative index digest mismatch');
  return {m,hydrology,hydrologyGitBlob,districtRows,adminRows};
 }
 const envelope=poly=>{const [x,y]=[0,1].map(i=>Math.min(...poly.map(p=>p[i]))),[u,v]=[0,1].map(i=>Math.max(...poly.map(p=>p[i])));return [x,y,u-x,v-y]};
 function sidecarRef(payloadText,parentPin){
  return freeze({format,status,path:reviewObjectPath,digest:sha(payloadText),bytes:bytes(payloadText),parentRevision:parentPin.revision,parentManifestDigest:parentPin.manifestDigest,requiredReaderFormat:{...requiredReaderFormat},actualAuthority:null,formalWriteAuthorized:false,mayActivate:false});
 }
-export function prepareRiverReachReviewSidecar({parentPin,manifestText,hydrologyText,adminIndex,districtTextById,profiles,surface}){
+export function prepareRiverReachReviewSidecar(input){
+ ck(input&&typeof input==='object'&&!('surface' in input),'caller land surface override is forbidden');
+ const {parentPin,manifestText,hydrologyText,adminIndex,districtTextById,profiles}=input;
  const {m,hydrology,hydrologyGitBlob,districtRows,adminRows}=verifyPredecessor({parentPin,manifestText,hydrologyText,adminIndex});
- ck(Array.isArray(profiles)&&profiles.length>0&&profiles.length<=2048&&typeof surface==='function'&&districtTextById instanceof Map,'bounded real-profile review and original land surface required');
+ ck(Array.isArray(profiles)&&profiles.length>0&&profiles.length<=2048&&districtTextById instanceof Map,'bounded real-profile review and exact original district map required');
  const byDistrict=new Map(),profileIds=new Set(),globalIntervals=new Map();
- for(const p of profiles){
+ for(const inputProfile of profiles){
+  const p=clone(inputProfile);
   const district=p?.scope?.district,row=districtRows.get(district),admin=adminRows.get(district);
   ck(row&&admin&&p.scope.revision===parentPin.revision&&p.scope.manifestDigest===parentPin.manifestDigest&&p.source?.hydrologyGitBlob===hydrologyGitBlob&&!profileIds.has(p.profileId),'unbound/duplicate profile');
   const text=districtTextById.get(district);
@@ -59,8 +70,8 @@ export function prepareRiverReachReviewSidecar({parentPin,manifestText,hydrology
   // A conservative whole-reserve bounding rectangle, not a guessed
   // per-tile clip. Reject boundary contact or multiple district overlap
   // until actual cross-district seam authority and typed reader refs exist.
-  ck(surface(admin.payload.boundary).contains(box),'review reach crosses/touches district boundary; exact seam owner required');
-  const contacts=[...adminRows.values()].filter(r=>surface(r.payload.boundary).intersects(box)).map(r=>r.districtId).sort(order);
+  ck(originalLandSurface(admin.payload.boundary).contains(box),'review reach crosses/touches district boundary; exact seam owner required');
+  const contacts=[...adminRows.values()].filter(r=>originalLandSurface(r.payload.boundary).intersects(box)).map(r=>r.districtId).sort(order);
   ck(same(contacts,[district]),'multiple/unknown administrative reader districts; exact seam authority required');
   const id=p.source.riverId+'/'+p.source.segmentIndex,lo=p.sections[0].chainageM,hi=p.sections.at(-1).chainageM;
   const uses=globalIntervals.get(id)??[];
@@ -88,7 +99,9 @@ export function prepareRiverReachReviewSidecar({parentPin,manifestText,hydrology
  const payloadText=JSON.stringify(object)+'\n';
  return freeze({reference:sidecarRef(payloadText,parentPin),payloadText,object});
 }
-export function inspectRiverReachReviewSidecar({reference,payloadText,...source}){
+export function inspectRiverReachReviewSidecar(input){
+ ck(input&&typeof input==='object'&&!('surface' in input),'caller land surface override is forbidden');
+ const {reference,payloadText,...source}=input;
  ck(typeof payloadText==='string'&&reference?.path===reviewObjectPath&&same(reference,sidecarRef(payloadText,source.parentPin)),'invalid/noncanonical review sidecar reference');
  const object=JSON.parse(payloadText);
  ck(object.format===format&&object.status===status&&object.actualWaterOwnerReceipt===null&&object.formalWriteAuthorized===false&&object.mayActivate===false,'review sidecar not an admitted map');
