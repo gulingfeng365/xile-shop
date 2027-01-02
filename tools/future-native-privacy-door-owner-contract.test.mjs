@@ -20,7 +20,7 @@ test('schema-only stall geometry rejects wrong gap, fake fixture ID, out-of-room
  assert.equal(checkFutureSignedPrivacyDoorShape(shape),true);
  for(const bad of [{...shape,fixtureId:'client-local'},{...shape,closedLeafRect:[1103,286,20,4]},{...shape,sweepRect:[0,0,40,40]},{...shape,openLeafRects:[[1103,286,28,4]]},{...shape,outsidePoint:[1117,300]},{...shape,insidePoint:[1101,291]}])assert.equal(checkFutureSignedPrivacyDoorShape(bad),false);
 });
-function schemaOnly({inside=false,mode=inside?'own-only':'vacant',statePosition='closed',locked=false,staleScene=false,staleDoor=false,extraSafety=false,tamperDistrict=false,duplicate=false,doorStateUnavailable=false}={}){
+function schemaOnly({inside=false,mode=inside?'own-only':'vacant',statePosition='closed',locked=false,staleScene=false,staleDoor=false,extraSafety=false,tamperDistrict=false,duplicate=false,doorStateUnavailable=false,egressSecondScene,egressSecondHead}={}){
  const district=JSON.stringify({district:request.district,privacyDoors:duplicate?[shape,shape]:[shape]});
  const format={world:'YD',major:1,minor:0,frame:'XL-KM-SE-1',unitsPerMetre:24};
  const districts=[{id:request.district,digest:sha(district),bytes:Buffer.byteLength(district)},...Array.from({length:295},(_,i)=>({id:'YD-FUTURE-'+i+'-D01',digest:'0'.repeat(64),bytes:0}))];
@@ -29,13 +29,13 @@ function schemaOnly({inside=false,mode=inside?'own-only':'vacant',statePosition=
  const context={source:'server-owned-current-authenticated-floor-motion',uid:'schema-test-not-a-user',actorCid:'schema-test-not-a-character',actorGeneration:1,epochId:'schema-test-epoch',epochAt:0,receiptId:'schema-test-receipt',motionRevision:3,scopeRevision:4,pin,scene:'indoor',district:request.district,buildingId:request.buildingId,level:1,point:inside?shape.insidePoint:shape.outsidePoint,originalFloorAccess:true};
  const count={district:0,scene:0,state:0,safety:0,floor:0,privateFieldReads:0};
  const owner={
-  readAuthenticatedScene:async()=>{count.scene++;return staleScene&&count.scene>2?{...context,motionRevision:4}:context;},
+  readAuthenticatedScene:async()=>{count.scene++;if(count.scene>1&&egressSecondScene)return egressSecondScene(context);return staleScene&&count.scene>2?{...context,motionRevision:4}:context;},
   readCurrentSignedMap:async()=>({head,manifestRaw}),
   readSignedDistrict:async()=>{count.district++;return district+(tamperDistrict?' ':'');},
   readVerifiedFloor:async()=>{count.floor++;return{source:'verified-current-native-floor-geometry-owner',buildingId:shape.buildingId,district:shape.district,level:shape.level,pin,geometryEpoch:head.geometryEpoch,registryRevision:head.registryRevision,districtDigest:sha(district),floorDigest:shape.floorDigest,roomId:shape.roomId,roomRect:shape.roomRect,doorId:shape.doorId,fixtureId:shape.fixtureId,geometryProofDigest:shape.geometryProofDigest,scopeRevision:context.scopeRevision,actorReceiptId:context.receiptId,actorMotionRevision:context.motionRevision,actorApproachVerified:true,originalFloorAccess:true,nativeClosedOpenEgressGeometryVerified:true};},
   readDoorState:async()=>{count.state++;if(doorStateUnavailable)throw Error('schema-only outage');return{source:'verified-native-privacy-door-state-owner',doorId:shape.doorId,fixtureId:shape.fixtureId,pin,geometryEpoch:head.geometryEpoch,registryRevision:head.registryRevision,doorRevision:staleDoor&&count.state>1?2:1,stateDigest:'a'.repeat(64),position:statePosition,locked};},
   readSafetySnapshot:async args=>{count.safety++;const o={source:'verified-native-privacy-door-safety-owner',...args,mode,sweepClear:true,safetyRevision:1,safetyDigest:'b'.repeat(64)};if(extraSafety)Object.defineProperty(o,'privateOtherUid',{enumerable:true,get(){count.privateFieldReads++;throw Error('must not read private field');}});return o;},
-  readCurrentHead:async()=>head
+  readCurrentHead:async()=>egressSecondHead?egressSecondHead(head):head
  };
  return {owner,count,review:createFuturePrivacyDoorOwnerReview(owner)};
 }
@@ -53,6 +53,33 @@ test('schema-only outside opening and inside lock deny occupied/unknown safety, 
 });
 test('schema-only native emergency egress advisory cannot wait for private occupancy or door state outage',async()=>{
  const a=schemaOnly({inside:true,doorStateUnavailable:true});
- for(const op of ['egress','open','unlock']){const r=await a.review.prepare({...request,op});assert.equal(r.code,'source-review-egress-owner-required');assert.equal(r.egressMustRemainAvailable,true);assert.equal(r.requiresCurrentLocalIdentityContinuity,true);noAuthority(r);}
+ for(const op of ['egress','open','unlock']){const r=await a.review.prepare({...request,op});assert.equal(r.code,'source-review-egress-owner-required');assert.equal(r.egressMustRemainAvailable,true);assert.equal(r.requiresCurrentLocalIdentityContinuity,true);assert.equal(r.currentIdentityVerified,true);assert.equal(r.currentHeadVerified,true);noAuthority(r);}
  assert.equal(a.count.state,0);assert.equal(a.count.safety,0);
+});
+
+test('schema-only egress rechecks current readable CID, generation, scene, scope and map head after the async floor',async()=>{
+ for(const args of [
+  {egressSecondScene:c=>({...c,actorCid:'different-schema-character'})},
+  {egressSecondScene:c=>({actorCid:'explicit-different-partial-character'})},
+  {egressSecondScene:c=>({...c,actorGeneration:c.actorGeneration+1})},
+  {egressSecondScene:c=>({...c,scene:'street'})},
+  {egressSecondScene:c=>({...c,scopeRevision:c.scopeRevision+1})},
+  {egressSecondScene:c=>({...c,originalFloorAccess:false})},
+  {egressSecondScene:c=>({...c,point:shape.outsidePoint,motionRevision:c.motionRevision+1})},
+  {egressSecondHead:h=>({...h,registryRevision:h.registryRevision+1})},
+  {egressSecondScene:()=>null,egressSecondHead:h=>({...h,releaseDigest:'f'.repeat(64)})}
+ ]){
+  const a=schemaOnly({inside:true,...args}),r=await a.review.prepare({...request,op:'egress'});
+  assert.equal(r.code,'unavailable');assert.ok(!Object.hasOwn(r,'egressMustRemainAvailable'));noAuthority(r);assert.equal(a.count.state,0);assert.equal(a.count.safety,0);
+ }
+ const moving=schemaOnly({inside:true,egressSecondScene:c=>({...c,point:[c.point[0]+1,c.point[1]],motionRevision:c.motionRevision+1,receiptId:'schema-later-receipt'})});
+ const r=await moving.review.prepare({...request,op:'egress'});assert.equal(r.code,'source-review-egress-owner-required');assert.equal(r.currentIdentityVerified,true);noAuthority(r);assert.equal(moving.count.safety,0);
+});
+test('schema-only unavailable current identity/head is conditional local continuity, never a current permission',async()=>{
+ for(const args of [{egressSecondScene:()=>null},{egressSecondScene:()=>({uid:'schema-test-not-a-user'})},{egressSecondHead:()=>null},{egressSecondScene:c=>({...c,motionRevision:c.motionRevision-1})},{egressSecondScene:c=>({...c,receiptId:'same-revision-different-schema-receipt'})},{egressSecondScene:()=>{throw Error('schema-only read gap');}}]){
+  const a=schemaOnly({inside:true,...args}),r=await a.review.prepare({...request,op:'egress'});
+  assert.equal(r.code,'source-review-egress-local-continuity-only');assert.equal(r.egressMustRemainAvailable,true);assert.equal(r.requiresCurrentLocalIdentityContinuity,true);assert.ok(!r.currentIdentityVerified||!r.currentHeadVerified);noAuthority(r);assert.equal(a.count.state,0);assert.equal(a.count.safety,0);
+ }
+ const hanging=schemaOnly({inside:true,egressSecondHead:()=>new Promise(()=>{})});
+ const start=Date.now(),r=await hanging.review.prepare({...request,op:'egress'});assert.equal(r.code,'source-review-egress-local-continuity-only');assert.equal(r.currentHeadVerified,false);assert.ok(Date.now()-start<3000);assert.equal(hanging.count.state,0);assert.equal(hanging.count.safety,0);noAuthority(r);
 });
