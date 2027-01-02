@@ -66,8 +66,9 @@ export function filterPlanningDeltaReach(ctx,components,delta,affectedPairs){
    const origin=view.locate(e.sourceId)?.point;
    check(origin&&[e.forward,e.reverse,e.connector].every(x=>Number.isFinite(x)&&x>=0),'missing exact prior original metric/door');
    const upper=24*(Math.max(e.forward,e.reverse)+e.connector)+1e-6;
-   const relevant=rects.filter(r=>{const [x,y,w,h]=r.rect,dx=Math.max(x-8-origin[0],0,origin[0]-(x+w+8)),dy=Math.max(y-8-origin[1],0,origin[1]-(y+h+8));return Math.hypot(dx,dy)<=upper;});
-   if(relevant.length){eligible.push(e);pairs.push({district,sourceId:e.sourceId,kind:e.kind,owners:relevant.map(r=>r.id)});}else excluded.push({district,sourceId:e.sourceId,kind:e.kind,upperBoundU:upper,exactOrigin:origin});
+   const distance=r=>{const [x,y,w,h]=r.rect,dx=Math.max(x-8-origin[0],0,origin[0]-(x+w+8)),dy=Math.max(y-8-origin[1],0,origin[1]-(y+h+8));return Math.hypot(dx,dy);};
+   const relevant=rects.filter(r=>distance(r)<=upper);
+   if(relevant.length){eligible.push(e);pairs.push({district,sourceId:e.sourceId,kind:e.kind,owners:relevant.map(r=>r.id)});}else excluded.push({district,sourceId:e.sourceId,kind:e.kind,upperBoundU:upper,minimumRectangleDistanceU:rects.length?Math.min(...rects.map(distance)):null,exactOrigin:origin});
   }
  }
  return {observed:components.length,eligible,excluded,pairs,sourceOnly:true,mayActivate:false,actualLandRights:null};
