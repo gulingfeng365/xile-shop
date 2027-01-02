@@ -1,0 +1,45 @@
+{
+  "rawSHA256": "9535ca553b6875d7cb54307771092beff0f7f4c5c663cc4ddbde82a765eeed8c",
+  "rawBytes": 115906,
+  "gzipSHA256": "c5cfe833083eedfe9fb08c70879bb63363c8a1a6883d45622e39d8a3b347d56f",
+  "gzipBytes": 37311,
+  "summary": {
+    "scope": "exact-2530-unsigned-overlay-new-9893-reviewed-indoor-lot-delta",
+    "pinned": {
+      "originalLedgerSHA": "a083409a37454e8ca68bd115948d86e15243cf6f28ae67a7dfab9298cc1c58ad",
+      "originalLedgerRef": "84f8e144cc23350c635d7a29042800bf83094379",
+      "priorDeltaPR": 2544,
+      "priorDeltaRef": "6a18c54570a0c59f8f2cb65f9365071f43bf0bee",
+      "priorDeltaMerge": "2bbe563eae9c4a9bfa055f80297dc11d26cf06a7",
+      "priorDeltaSHA": "ce94c0ea2c6c715f47333d62fa1e4d1f9ceaa8c58f6b485c2c9570a685a083c2",
+      "childInventorySHA": "1a7ec1562be6d7b275ecb7215ec27e4d95a5d401f656593ea65777c373a827d6",
+      "childPR": 2530,
+      "childRef": "751d692adf0cdf179639087a456e60217dc7cf81",
+      "childMerge": "72f465da16e0133ad01b4a8d9768455f5fd00890",
+      "inventoryPath": "development/map-versioning/rebuild/evidence/original-ql-home-access-restoration-v1/national-overlay-inventory.json"
+    },
+    "sourcePins": {
+      "site/city2d-grid.js": "0e557c0ef0b01c1e2603ff207a95dbedd1dcca157d4fc905ba22f7a7f99e46bb",
+      "site/city2d-rebuild-district.js": "006267b3f879071579fecc55171f2b9b16a64b5b0a07ef5149b7cc95f4c8a942",
+      "site/city2d-rebuild-block.js": "8dff50fb2c198b468118f01e7bc55abb241b9e2f51af06f3f70037d5a0559c98",
+      "development/map-versioning/rebuild/artifact.mjs": "0a297dbbaeefef7ae83933d12893bfb581869ab3e45f076e342727a442a116bf"
+    },
+    "originalLots": 9893,
+    "unchangedPrior2448NotRechecked": 2448,
+    "childEligibleCount": 9893,
+    "childBytesVerified": 293,
+    "exactOriginalBytes": 3,
+    "priorReviewedLinksReused": 296,
+    "counts": {
+      "exactOriginalFrameAndContext": 9893,
+      "sameFrameChangedContext": 0,
+      "reprojectionRequired": 0,
+      "changedProfile": 0,
+      "missingOriginalLot": 0,
+      "invalidChildFrame": 0
+    },
+    "changes": [],
+    "extraChild": [],
+    "districts": []
+  }
+}
