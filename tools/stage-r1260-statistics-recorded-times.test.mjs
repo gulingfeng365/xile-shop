@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {stageR1260StatisticsRecordedTimes,originalSHA,candidateSHA} from './stage-r1260-statistics-recorded-times.mjs';
 const s=readFileSync(process.argv[2],'utf8'),sha=s=>createHash('sha256').update(s).digest('hex'),v=stageR1260StatisticsRecordedTimes(s);
-assert.equal(sha(s),originalSHA);assert.equal(sha(v),candidateSHA);assert.equal(Buffer.byteLength(s),551661);assert.equal(Buffer.byteLength(v),552160);assert.equal(spawnSync(process.execPath,['--input-type=module','--check'],{input:v}).status,0);assert.throws(()=>stageR1260StatisticsRecordedTimes(s+'x'));
+assert.equal(sha(s),originalSHA);assert.equal(sha(v),candidateSHA);assert.equal(Buffer.byteLength(s),551661);assert.equal(Buffer.byteLength(v),552300);assert.equal(spawnSync(process.execPath,['--input-type=module','--check'],{input:v}).status,0);assert.throws(()=>stageR1260StatisticsRecordedTimes(s+'x'));
 const between=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i);assert.ok(i>=0&&j>i);return s.slice(i,j)};
 const rawHelpers='const '+between(s,'n1=e=>Number.isSafeInteger(e)&&e>=0,',',c0=e=>')+';\n';
 const project=x=>rawHelpers+between(x,'function _e(e,t,i)','function ge(e,t,i)')+'\n'+between(x,'function xl5AdultRosterView(','// R860 regional economy')+'\nexport {_e,fe,xl5AdultRosterView,xl5OwnerMacroPoint,xl5ReceiptPeriodBounds,xl5ReceiptPeriodQuery,xl5ReceiptPeriodView,xl5BusinessPeriodSQL,xl5BusinessPeriodView};';
@@ -35,6 +35,15 @@ const r0=a.xl5AdultRosterView({complete:1,adults:5,withoutJob:2},e0,p0),r1=b.xl5
 const report={ok:true,schema:'world63-statistics-v1',section:'economy',readOnly:true,asOf:{version:head.worldVersion,worldMs:head.worldMs},economy:{ok:true,writes:0,worldVersion:head.worldVersion,worldMs:head.worldMs,income:p0,employment:e0,business:{unit:'联邦币',denominator:1,value:-2},model:{income:{people:10,households:5,model:true,value:12},employment:{model:true,employed:2}}}};
 const macroA=a.xl5OwnerMacroPoint(report),macroB=b.xl5OwnerMacroPoint(report);same(macroA,macroB);
 assert.equal(macroB.xl5_macro_point.observed.payrollPeriod,'last-seven-game-days');assert.equal(macroB.xl5_macro_point.observed.payrollTimeBasis,seven);assert.equal(macroB.xl5_macro_point.observed.applicantsTimeBasis,seven);assert.equal(macroB.xl5_macro_point.observed.elapsedClockVerified,false);assert.equal(macroB.xl5_macro_point.closedMonth.gdpCents,null);
+const peerLoc=x=>between(x,'const nat=n=>Number.isSafeInteger(n)&&n>=0;\nconst cents=n=>nat(n)&&nat(n*100)?n*100:null;\nconst scope=h=>','const cap=4096,lineCap=cap*20;')+between(x,'function buildPeerMarketEvidence(h,r)','return {onlineRetailQuery,buildOnlineRetailEvidence,extendPeerMarketReceiptSQL,buildPeerMarketEvidence};})();')+'\nexport {buildPeerMarketEvidence};';
+const pa=await import(uri(peerLoc(s))),pb=await import(uri(peerLoc(v)));
+const peer={ready:1,peerObservedBuys:2,peerObservedCredits:2,peerVerified:2,peerGroups:JSON.stringify([{window:'current',entries:1,turnover:9},{window:'closed',entries:1,turnover:12}])};
+for(const row of [peer,null,{...peer,peerVerified:3},{...peer,peerVerified:0,peerObservedBuys:0,peerObservedCredits:0,peerGroups:'[]'}]){
+ const old=pa.buildPeerMarketEvidence(head,row),next=pb.buildPeerMarketEvidence(head,row);same(old,next);if(next){assert.equal(next.basis,'elapsed-30-game-day-window');assert.equal(next.timeBasis,thirty);assert.equal(next.elapsedClockVerified,false);assert.equal(next.gdpCents,null)}
+}
+assert.ok(v.includes(between(s,'function extendPeerMarketReceiptSQL(','function buildPeerMarketEvidence(h,r)')));
+assert.ok(v.includes('上一原记录时标30日分组')&&v.includes('当前原记录时窗')&&v.includes('该原记录时窗'));
+assert.ok(!v.includes('上一完整30游戏日')&&!v.includes('当前时长区间')&&!v.includes('该时长区间'));
 assert.ok(v.includes('记账窗时间戳跨度（折算日）')&&v.includes('不证明真实累计经过')&&v.includes('按原回执时标近7日已核验实领工资'));assert.ok(!v.includes('周期已走游戏日')&&!v.includes('上一个完整时间区间工资'));
 assert.ok(v.includes(between(s,'async function $6(','export{$6 as fetchNationalStatistics')));
 console.log('Actual original full module syntax+inverse, 7/30 recorded-time basis, original SQL and API/auth/GET route byte-identical, unknown/actual sample amounts counts same, no GDP/month/elapsed claimed, actual embedded UI labels corrected.');
