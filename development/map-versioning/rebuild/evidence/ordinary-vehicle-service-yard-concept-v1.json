@@ -132,10 +132,12 @@
   "sourceOnly": true,
   "mayActivate": false,
   "protectionProjectionSHA256": "7da92dd075d82bdbf0eb288d3b19117ef9b489382dacfe1bc76795cb8f990314",
-  "nativeSourceHelperSHA256": "f14ddd91c462eadc43cbb4830991b6e40055a26a7f4465e9796c574824408de4",
   "actualIndependentFullInputReplay": true,
   "exactPreviousLocalProjectionReplay": true,
   "tamperedSchoolRawRejected": true,
   "gameRuntimeExecuted": false,
-  "formalWrites": 0
+  "formalWrites": 0,
+  "candidateComposerSHA256": "f14ddd91c462eadc43cbb4830991b6e40055a26a7f4465e9796c574824408de4",
+  "originalStrongBarrierNativeSourceSHA256": "a501d053cc29140a1a9889555016742ee62c9f43e8d9fe27fb58c5f897896d11",
+  "originalStrongBarrierSourcePath": "development/map-versioning/rebuild/station-protected-institution-site-review.mjs"
 }
