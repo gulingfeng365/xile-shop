@@ -8,13 +8,13 @@ const catalogRaw=originalR1263VehicleSlot(worker,'city2d-catalog.js').raw,projec
 const catalog=Function(catalogRaw.replace(/^export /gm,'')+';return catalog')(),civilian=Object.fromEntries(Object.entries(catalog).filter(([,m])=>m.group<=12));
 const models=Function('catalog',raw.slice(raw.indexOf('export const models='),raw.indexOf('const tones=')).replace(/^export /gm,'')+';return models')(civilian);
 const originalLens=Function(old.slice(old.indexOf('function carLampLens('),old.indexOf('function endLampStrip('))+';return carLampLens')();
-const {cap,lens}=Function(raw.slice(raw.indexOf('function carLampCap('),raw.indexOf('function endLampStrip('))+';return {cap:carLampCap,lens:carLampLens}')();
+const {cap,lens}=Function(raw.slice(raw.indexOf('function carLampCap('),raw.indexOf('function civilianLights('))+';return {cap:carLampCap,lens:civilianCarLampLens}')();
 const vehiclePose=Function('const tau=Math.PI*2;'+raw.slice(raw.indexOf('const stepYaw='),raw.indexOf('function shell(')).replace(/^export /gm,'')+';return vehiclePose')();
 const bodyPitch=Number(projectionRaw.match(/export const groundPitch=([^;]+);/)[1]);
 const snippet=raw.slice(raw.indexOf(' const source=v=>{',raw.indexOf('export function beams(')),raw.indexOf(' c.save();c.translate(x,y);',raw.indexOf('export function beams(')));
 const beamSource=Function('ca','sa','lensU','lens','bodyPitch','roadPitch','rise',snippet+';return source');
 const eq=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,a+' != '+b);
-const makeLights=s=>Function('const ink="#263e3c",ivory="#fff4d1";'+s.slice(s.indexOf('function carLamp'+(s===raw?'Cap':'Lens')+'('),s.indexOf('function roofRails('))+';return lights')();
+const makeLights=s=>Function('const ink="#263e3c",ivory="#fff4d1";'+s.slice(s.indexOf('function carLamp'+(s===raw?'Cap':'Lens')+'('),s.indexOf('function roofRails('))+';return '+(s===raw?'civilianLights':'lights'))();
 const oldLights=makeLights(old),newLights=makeLights(raw);
 function actualLensFaces(f,x,w,h,front,movement){const faces=[],g={addColorStop(){}};const ctx={createRadialGradient(){return g},fillRect(){}},p={face(points,k,e){faces.push({points,k,e})},stroke(){},P(...v){return v}};f(ctx,p,x,w,h,front,true,movement);return faces.slice(3)}
 let oldOutside=0,oldDetached=0,pointChecks=0,beamChecks=0,actualPaintVertices=0,oldActualOutside=0;
@@ -38,5 +38,23 @@ assert.equal(oldOutside,Object.keys(models).length);assert.equal(oldDetached,Obj
 // The public coach renderer and beam source cap length are unmodified. Only
 // the original civil ordinary end lamp artwork and its near-cone anchor change.
 const transit=s=>s.slice(s.indexOf('export function transitVehicle('),s.indexOf('export function beams('));
-assert.equal(transit(old),transit(raw));assert.ok(raw.includes('const lensU=coach?length:'));
-console.log(JSON.stringify({sourceOnly:true,civilianModels:Object.keys(models).length,originalOutside:oldOutside,originalDetached:oldDetached,pointChecks,beamChecks,actualPaintVertices,oldActualOutside,oldNewCoachRendererIdentical:true,exactInverse:true,fullLeafSyntax:true,officialAcceptance:false}));
+assert.equal(transit(old),transit(raw));assert.ok(raw.includes('const lensU=civil?carLampCap(length,width,h,lens.z).u:length;'));
+// Fallback original lamp functions remain byte-exact; disallowed catalogue
+// test styles are generic boundary sentinels, not equipment models.
+const oldBlock=old.slice(old.indexOf('function carLampLens('),old.indexOf('function roofRails('));
+assert.ok(raw.includes(oldBlock));
+const guardSource=raw.slice(raw.indexOf('function civilianLampStyle('),raw.indexOf('// Original sill/lower/belt'));
+const genericCatalog={...civilian,'generic-outside':{group:13},'generic-invalid':{group:0},'generic-illustration':{group:1}};
+const testGuard=Function('catalog','vehicleIllustration',guardSource+';return civilianLampStyle')(genericCatalog,s=>s==='generic-illustration');
+for(const style of Object.keys(models))assert.ok(testGuard(style));
+for(const style of ['generic-outside','generic-invalid','generic-illustration','unknown'])assert.equal(testGuard(style),false);
+const originalLight=originalR1263VehicleSlot(worker,'city2d-vehicle-lights.js').raw;
+const beamFootprint=Function(originalLight.replace(/^export /gm,'')+';return beamFootprint')();
+const oldHelpers=old.slice(old.indexOf('function carLampLens('),old.indexOf('function lights('));
+const newHelpers=raw.slice(raw.indexOf('function carLampLens('),raw.indexOf('function roofRails('));
+function beamFunction(s){const fn=s.slice(s.indexOf('export function beams('),s.indexOf('// Three articulated low-floor sections',s.indexOf('export function beams('))).replace(/^export /gm,'');
+ return Function('models','catalog','vehicleIllustration','vehiclePose','groundPitch','heightFactor','beamFootprint','stand',(s===raw?newHelpers:oldHelpers)+fn+';return beams')({...models,'generic-outside':models.sedan,'generic-invalid':models.sedan,'generic-illustration':models.sedan},genericCatalog,x=>x==='generic-illustration',vehiclePose,bodyPitch,p=>Math.sqrt(1-p*p),beamFootprint,()=>{})}
+function trace(fn,style,mode,a,orbit,pitch){const log=[],gradient={addColorStop:(...x)=>log.push(['stop',...x])},ctx={orbit,flatOrbit:false,createLinearGradient:(...x)=>(log.push(['gradient',...x]),gradient)};for(const n of ['save','restore','translate','scale','rotate','beginPath','moveTo','lineTo','fill'])ctx[n]=(...args)=>log.push([n,...args]);fn(ctx,0,0,a,style,mode,pitch);return log}
+const oldBeam=beamFunction(old),newBeam=beamFunction(raw);let fallbackChecks=0;
+for(const style of ['generic-outside','generic-invalid','generic-illustration','unknown',[120,30,72]])for(const mode of ['off','low','high'])for(const a of [0,.8,-2.1])for(const orbit of [0,.27]){assert.deepEqual(trace(newBeam,style,mode,a,orbit,undefined),trace(oldBeam,style,mode,a,orbit,undefined));fallbackChecks++}
+console.log(JSON.stringify({fallbackChecks,originalFallbackLampFunctionsByteExact:true,sourceOnly:true,civilianModels:Object.keys(models).length,originalOutside:oldOutside,originalDetached:oldDetached,pointChecks,beamChecks,actualPaintVertices,oldActualOutside,oldNewCoachRendererIdentical:true,exactInverse:true,fullLeafSyntax:true,officialAcceptance:false}));
