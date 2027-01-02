@@ -23,23 +23,13 @@ const sources=[
   },
   {
     "path": "site/city2d-map-contract.js",
-    "rawSHA": "b5fb659b3b19babed9d2c2d8f9157244ae706a1ff4eb75c83070b2645509bebe",
-    "bytes": 8469
-  },
-  {
-    "path": "site/city2d-rebuild-services.js",
-    "rawSHA": "1d0afa7cbb589b5f42239b22c0826599acb5a6cd25c2552ce39024cb0765468d",
-    "bytes": 24326
+    "rawSHA": "cedcf4f0da3e7f316d9f3e2f7549b773456651338e57c0e6f884446e86665e67",
+    "bytes": 8360
   },
   {
     "path": "site/city2d-nation-data.js",
     "rawSHA": "f03f315e689ac55a465bfed49b6f756333d48d391833a642e3583d81fc3f2604",
     "bytes": 202163
-  },
-  {
-    "path": "site/city2d-rebuild-area.js",
-    "rawSHA": "3e6bc7934963e2cb68311acb6a39b29f92152516f73c2b894ce6bdf459632fed",
-    "bytes": 2876
   }
 ];
 const ownerPrerequisites=Object.freeze([
@@ -64,8 +54,7 @@ export function reviewFreightGeometry(raw,input,rows){
  process.env.CITY_NATIONAL="1";
  const g=unpack(get("city2d-grid"),{seats},["metre","pixelsPerKm","across","deep","streetRow","streetTop","streetInset","blockKey","localLane","coreJ"]);
  const b=unpack(get("city2d-rebuild-block"),g,["layoutBlock","streetRect","contains","overlaps","directions","lane","parkingDepth","parkingLength","walkLine","verge","frontSetback","fromFloor","streetX","streetY","pavement","crossingWidth"]);
- const a=unpack(get("city2d-rebuild-area"),g,["measureFloor"]),s=unpack(get("city2d-rebuild-services"),{...g,...a},["verifyInstitutionalEnvelope"]);
- const c=unpack(get("city2d-map-contract"),{...g,...b,...s},["mapFormat","buildingPrefix","requireId","verifySpec","rectangle","segmentId","streetSegment","routeMetres","parkingSpaces","bayId","verifyLot"]);
+ const c=unpack(get("city2d-map-contract"),{...g,...b},["mapFormat","buildingPrefix","requireId","verifySpec","rectangle","segmentId","streetSegment","routeMetres","parkingSpaces","bayId","verifyLot"]);
  const d=unpack(get("city2d-rebuild-district"),{...g,...b,...c},["openDistrict"]);
  const lot=c.verifyLot(d.openDistrict(JSON.parse(Buffer.from(raw).toString("utf8"))).locate(pin.door));
  if(lot.id!==pin.door||lot.district!==pin.district||lot.source.city!==pin.city||lot.source.sector!==8||lot.facing!=="E"||g.metre!==24)throw Error("not current freight geometry");
