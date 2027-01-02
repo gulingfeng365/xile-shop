@@ -34,11 +34,11 @@ const ambientSpans=[
   ],
   [
     "state.grant=state.grant.filter(key=>live.has(key)&&!deferred.has(key));\n   if(inside.length)",
-    "state.grant=state.grant.filter(key=>live.has(key)&&!deferred.has(key));\n   // Retain only a grant whose real accepted body has crossed the new\n   // line since the last frame while holding that same grant. A cold or\n   // already-past-line actor does not acquire a new reservation.\n   const priorEarly=state.early??new Map(),entered=state.entered??new Set();\n   for(const key of entered)if(!state.grant.includes(key)||!rows.some(r=>r.key===key&&r.prior&&r.stop!==null&&r.pose.front>r.stop))entered.delete(key);\n   for(const r of rows)if(r.prior&&r.stop!==null&&r.pose.front>r.stop&&state.grant.includes(r.key)&&priorEarly.get(r.key)?.front<=r.stop&&priorEarly.get(r.key)?.stop===r.stop)entered.add(r.key);\n   state.early=new Map(rows.filter(r=>r.prior&&r.stop!==null).map(r=>[r.key,{front:r.pose.front,stop:r.stop}]));\n   state.entered=entered;\n   if(inside.length)"
+    "state.grant=state.grant.filter(key=>live.has(key)&&!deferred.has(key));\n   // Retain only a grant whose real accepted body has crossed the new\n   // line since the last frame while holding that same grant. A cold or\n   // already-past-line actor does not acquire a new reservation.\n   const priorEarly=state.early??new Map(),entered=state.entered??new Set();\n   for(const key of entered)if(!state.grant.includes(key)||!rows.some(r=>r.key===key&&r.prior&&r.stop!==null&&r.pose.front>r.stop))entered.delete(key);\n   let earlyProgress=false;\n   for(const r of rows){\n    const before=priorEarly.get(r.key);\n    if(!r.prior||r.stop===null||r.pose.front<=r.stop||!state.grant.includes(r.key)||before?.stop!==r.stop)continue;\n    if(before.front<=r.stop&&r.pose.front>r.stop)entered.add(r.key);\n    // Only real accepted forward progress may refresh the prior grant.\n    // A stationary pre-core bumper, even on the zebra, keeps the\n    // original finite 2.5s rotation; existing hard sweeps remain owners.\n    if(entered.has(r.key)&&r.pose.front>before.front+1e-6)earlyProgress=true;\n   }\n   state.early=new Map(rows.filter(r=>r.prior&&r.stop!==null).map(r=>[r.key,{front:r.pose.front,stop:r.stop}]));\n   state.entered=entered;\n   if(inside.length)"
   ],
   [
     "}else if(now-state.at>2500){\n    // A grant that has not physically entered",
-    "}else if(entered.size){\n    state.at=now;\n   }else if(now-state.at>2500){\n    // A grant that has not physically entered"
+    "}else if(earlyProgress){\n    state.at=now;\n   }else if(now-state.at>2500){\n    // A grant that has not physically entered"
   ],
   [
     "if(!b||b.front<=-b.bar-4||b.tail>=b.bar)continue;",
