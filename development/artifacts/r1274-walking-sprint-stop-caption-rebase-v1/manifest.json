@@ -522,7 +522,18 @@
   "parent2902": "ef8397dc3b391da46a3add2831daba564e4b79c2",
   "candidateSemantics": "One visual label only, actual ordinary outdoor local non-sprint foot movement during real pending stop, preserving explicit pending. No actual transport/stamina/position/save/request/rights change. Parent previously observed natural recovery (not permanent stuck).",
   "coordination2906": {
-    "status": "Independent rebase agent supplied three current original anchors at 23444,313333,935061, outside this single 449183–449360 span. Exact V2 Git source pending; no combined candidate included."
+    "head": "eb2cf869b3d0e0467cbb6405f7184e02dfe192f4",
+    "blob": "44ced649817cbe4a1da9341c05f409188472a01d",
+    "spanStarts": [
+      23444,
+      313333,
+      935061
+    ],
+    "retailCandidateSHA": "e06c05ca82a33a62a1441d8ed6d260ba6fbf795c7f21b395a8467cd0b176caef",
+    "bothOrder": true,
+    "exactInverse": true,
+    "combinedCitySHA": "5a8cf79411dcccbfdcc60eaca004674e6b86373bb8ccb4f1b352a2c1865ca8c5",
+    "status": "Exact actual current same-city raw comparison of independent #2906 V2 only; both orders and inverse, no combined candidate included and no reapproval/activation of #2906."
   },
   "nodeCLI": "Author hosted source actual 20 label cases and full V8 syntax; original stride actual unchanged, original #2905 independent source Node PASS. Updated standalone CLI provided not author run."
 }
