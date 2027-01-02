@@ -1,0 +1,265 @@
+{
+  "scope": "original-actual-six-district-waterfront-source-observation-v1",
+  "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+  "catalogueSource": "design/world/hydrology.json",
+  "sourceMap": "original-game-read-only",
+  "sampleStepMaxKm": 0.1,
+  "notCompleteCityWaterSurvey": true,
+  "formalWriteAuthorized": false,
+  "districts": [
+    {
+      "district": "YD-QL-01-D01",
+      "cataloguePointOccurrences": 348,
+      "originalCatalogueNeighbourTiles": 2952,
+      "originalSettlementNeighbourTiles": 216,
+      "settlementCatalogueCentres": 24,
+      "originalUniqueSourceTiles": 3168,
+      "waterFeatureFlaggedTiles": 0,
+      "sourceWaterCollisionPoints": 0,
+      "landscapes": {
+        "woodland": 135,
+        "wetland": 2850,
+        "alluvial": 183
+      },
+      "verifiedContinuousShoreline": 0,
+      "verifiedOppositeBankConnections": 0,
+      "witnesses": [
+        {
+          "block": 163772495,
+          "river": "R0"
+        },
+        {
+          "block": 165834680,
+          "river": "R0.4"
+        }
+      ],
+      "waterfrontDigest": "540ce6d965b940f1f403c7986f240b8242feea747f979b5ed1f4d29959e5ede3",
+      "actualOriginalWitnesses": [
+        {
+          "blockKey": 163772495,
+          "riverId": "R0",
+          "sourcePoint": [
+            4113896.390677686,
+            5660944.065719008
+          ],
+          "sourceWaterFeatureFlag": false,
+          "sourceLandscape": "wetland",
+          "sourcePointCollision": null,
+          "sourceRoad": true,
+          "actualShoreline": null,
+          "verifiedOppositeBankLink": null
+        },
+        {
+          "blockKey": 165834680,
+          "riverId": "R0.4",
+          "sourcePoint": [
+            4209648.4799999995,
+            5732153.856
+          ],
+          "sourceWaterFeatureFlag": false,
+          "sourceLandscape": "wetland",
+          "sourcePointCollision": null,
+          "sourceRoad": true,
+          "actualShoreline": null,
+          "verifiedOppositeBankLink": null
+        }
+      ]
+    },
+    {
+      "district": "YD-QL-01-D02",
+      "cataloguePointOccurrences": 0,
+      "originalCatalogueNeighbourTiles": 0,
+      "originalSettlementNeighbourTiles": 882,
+      "settlementCatalogueCentres": 98,
+      "originalUniqueSourceTiles": 882,
+      "waterFeatureFlaggedTiles": 0,
+      "sourceWaterCollisionPoints": 0,
+      "landscapes": {
+        "woodland": 882
+      },
+      "verifiedContinuousShoreline": 0,
+      "verifiedOppositeBankConnections": 0,
+      "witnesses": [
+        {
+          "block": 138694560,
+          "river": null
+        }
+      ],
+      "waterfrontDigest": "b0845d5612ed84bf681a521f20fcbd3ce5985ab23c8526d32e04fa6786932ca2",
+      "actualOriginalWitnesses": [
+        {
+          "blockKey": 138694560,
+          "riverId": null,
+          "sourcePoint": [
+            4265940,
+            4793980
+          ],
+          "sourceWaterFeatureFlag": false,
+          "sourceLandscape": "woodland",
+          "sourcePointCollision": null,
+          "sourceRoad": true,
+          "actualShoreline": null,
+          "verifiedOppositeBankLink": null
+        }
+      ]
+    },
+    {
+      "district": "YD-QL-01-D03",
+      "cataloguePointOccurrences": 246,
+      "originalCatalogueNeighbourTiles": 2213,
+      "originalSettlementNeighbourTiles": 864,
+      "settlementCatalogueCentres": 96,
+      "originalUniqueSourceTiles": 3077,
+      "waterFeatureFlaggedTiles": 0,
+      "sourceWaterCollisionPoints": 0,
+      "landscapes": {
+        "woodland": 702,
+        "wetland": 2258,
+        "alluvial": 117
+      },
+      "verifiedContinuousShoreline": 0,
+      "verifiedOppositeBankConnections": 0,
+      "witnesses": [
+        {
+          "block": 176686417,
+          "river": "R0"
+        }
+      ],
+      "waterfrontDigest": "e1a135c4fa1354d3aaf271e8ce4d0a75808e9b4942085a9f6855c561abf378c0",
+      "actualOriginalWitnesses": [
+        {
+          "blockKey": 176686417,
+          "riverId": "R0",
+          "sourcePoint": [
+            4065188.3913719007,
+            6107297.529421487
+          ],
+          "sourceWaterFeatureFlag": false,
+          "sourceLandscape": "wetland",
+          "sourcePointCollision": null,
+          "sourceRoad": true,
+          "actualShoreline": null,
+          "verifiedOppositeBankLink": null
+        }
+      ]
+    },
+    {
+      "district": "YD-QL-01-D04",
+      "cataloguePointOccurrences": 0,
+      "originalCatalogueNeighbourTiles": 0,
+      "originalSettlementNeighbourTiles": 657,
+      "settlementCatalogueCentres": 73,
+      "originalUniqueSourceTiles": 657,
+      "waterFeatureFlaggedTiles": 0,
+      "sourceWaterCollisionPoints": 0,
+      "landscapes": {
+        "woodland": 657
+      },
+      "verifiedContinuousShoreline": 0,
+      "verifiedOppositeBankConnections": 0,
+      "witnesses": [
+        {
+          "block": 165063438,
+          "river": null
+        }
+      ],
+      "waterfrontDigest": "c637e249543b2e03df8f59bb63c2bcafcd69cf6670ab4c6398202cba0a7aacf4",
+      "actualOriginalWitnesses": [
+        {
+          "blockKey": 165063438,
+          "riverId": null,
+          "sourcePoint": [
+            3731700,
+            5705500
+          ],
+          "sourceWaterFeatureFlag": false,
+          "sourceLandscape": "woodland",
+          "sourcePointCollision": null,
+          "sourceRoad": true,
+          "actualShoreline": null,
+          "verifiedOppositeBankLink": null
+        }
+      ]
+    },
+    {
+      "district": "YD-QL-01-D05",
+      "cataloguePointOccurrences": 102,
+      "originalCatalogueNeighbourTiles": 843,
+      "originalSettlementNeighbourTiles": 765,
+      "settlementCatalogueCentres": 85,
+      "originalUniqueSourceTiles": 1601,
+      "waterFeatureFlaggedTiles": 0,
+      "sourceWaterCollisionPoints": 0,
+      "landscapes": {
+        "woodland": 702,
+        "wetland": 700,
+        "alluvial": 199
+      },
+      "verifiedContinuousShoreline": 0,
+      "verifiedOppositeBankConnections": 0,
+      "witnesses": [
+        {
+          "block": 168792574,
+          "river": "R0.4"
+        }
+      ],
+      "waterfrontDigest": "721209369f56867e2e4b348a96c50bc7dbb0e087b1eafeb3a4ab3beb69c3a87f",
+      "actualOriginalWitnesses": [
+        {
+          "blockKey": 168792574,
+          "riverId": "R0.4",
+          "sourcePoint": [
+            4357473.48,
+            5834426.583272727
+          ],
+          "sourceWaterFeatureFlag": false,
+          "sourceLandscape": "wetland",
+          "sourcePointCollision": null,
+          "sourceRoad": true,
+          "actualShoreline": null,
+          "verifiedOppositeBankLink": null
+        }
+      ]
+    },
+    {
+      "district": "YD-QL-01-D06",
+      "cataloguePointOccurrences": 203,
+      "originalCatalogueNeighbourTiles": 1726,
+      "originalSettlementNeighbourTiles": 540,
+      "settlementCatalogueCentres": 60,
+      "originalUniqueSourceTiles": 2263,
+      "waterFeatureFlaggedTiles": 0,
+      "sourceWaterCollisionPoints": 0,
+      "landscapes": {
+        "woodland": 339,
+        "wetland": 1749,
+        "alluvial": 175
+      },
+      "verifiedContinuousShoreline": 0,
+      "verifiedOppositeBankConnections": 0,
+      "witnesses": [
+        {
+          "block": 155232322,
+          "river": "R0"
+        }
+      ],
+      "waterfrontDigest": "cad4416bf7f73b4664c279c3d1d5fcfeda93314589480be7ae3b2d9e2f98daea",
+      "actualOriginalWitnesses": [
+        {
+          "blockKey": 155232322,
+          "riverId": "R0",
+          "sourcePoint": [
+            3876156.705190083,
+            5365752.921652893
+          ],
+          "sourceWaterFeatureFlag": false,
+          "sourceLandscape": "wetland",
+          "sourcePointCollision": null,
+          "sourceRoad": true,
+          "actualShoreline": null,
+          "verifiedOppositeBankLink": null
+        }
+      ]
+    }
+  ]
+}

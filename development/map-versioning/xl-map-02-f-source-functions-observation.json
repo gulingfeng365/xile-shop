@@ -1,0 +1,1291 @@
+{
+  "scope": "actual-original-A32-six-district-public-source-function-observation-v1",
+  "originalSourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+  "originalRegistryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa",
+  "originalBSourceCommit": "c3f8d96b8e60c2e6924073bf6e09a20ab8c4d9a0",
+  "formalCompleteness": false,
+  "districts": [
+    {
+      "districtId": "YD-QL-01-D01",
+      "totals": {
+        "building": 372,
+        "public-entrance": 372,
+        "development-site": 4,
+        "bus-stop": 312,
+        "metro-station": 31,
+        "rail-station": 0,
+        "airport-terminal": 1,
+        "ferry-terminal": 0,
+        "bus-curb": 0
+      },
+      "categories": {
+        "building": {
+          "civic": 18,
+          "retail": 71,
+          "office": 80,
+          "healthcare": 6,
+          "education": 31,
+          "residential": 166
+        },
+        "public-entrance": {
+          "civic": 18,
+          "retail": 71,
+          "office": 80,
+          "healthcare": 6,
+          "education": 31,
+          "residential": 166
+        },
+        "development-site": {
+          "civic": 4
+        },
+        "bus-stop": {
+          "bus": 312
+        },
+        "metro-station": {
+          "metro": 31
+        },
+        "rail-station": {},
+        "airport-terminal": {
+          "air": 1
+        },
+        "ferry-terminal": {},
+        "bus-curb": {}
+      },
+      "localVisual": 36,
+      "localAExact": 4,
+      "hub": {
+        "settlementId": "YD-QL-01/main/0001",
+        "designKind": "main",
+        "designPointWorld": [
+          4122924.48,
+          5548846.152
+        ],
+        "sourceBlockKey": 160523182,
+        "sourceIdentityStatus": "centre-location-only",
+        "exactOriginalCentre": false,
+        "nearestSourceBuilding": {
+          "id": "road-642092730",
+          "kind": "building",
+          "category": "residential",
+          "point": [
+            4122895,
+            5548908
+          ],
+          "recordDigest": "0512e21415d2532f4c40434d394333939786b59897e2f326764cb64d320a1292",
+          "straightLineDistanceM": 2.854773507272595,
+          "actualRoute": null,
+          "operatingStatus": null
+        },
+        "nearestSourcePublicEntrance": {
+          "id": "road-642092730",
+          "kind": "public-entrance",
+          "category": "residential",
+          "point": [
+            4122895,
+            5548816
+          ],
+          "recordDigest": "8209c7178875cb51866fb76655149c554887879c40be35f6d4c22e6e59b25a95",
+          "straightLineDistanceM": 1.7570362040083678,
+          "actualRoute": null,
+          "operatingStatus": null
+        },
+        "nearestSourceStationMarker": {
+          "id": "stop160523182",
+          "kind": "bus-stop",
+          "category": "bus",
+          "point": [
+            4123020,
+            5548689
+          ],
+          "recordDigest": "4027592d8720ea621d20fc173f7365dfac73cadc1e14eb8a48425d865e702f39",
+          "straightLineDistanceM": 7.662682558991997,
+          "actualRoute": null,
+          "operatingStatus": null
+        },
+        "actualRoute": null
+      },
+      "B": {
+        "sourceCommit": "c3f8d96b8e60c2e6924073bf6e09a20ab8c4d9a0",
+        "sourcePin": {
+          "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "manifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+          "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa",
+          "shardDigest": "736c971cba2618d51e520807c97627654e9befabb93cffac4ef61ec6444510b6"
+        },
+        "rows": [
+          {
+            "mode": "near",
+            "sourceStatus": "static-original-native-run-chain-observed",
+            "sourceObservationDigest": "adbc44ac677978ec9a8fd8403428eec8718e504b30eae1bb9df5a45997e6bbe9",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-static-point-and-native-run-observed",
+            "id": "road-642092729",
+            "queryDigest": "9f12ac1cfef2356bef33c97a0a053f54fa58f7e1e9975eb5e818ef3670f42260",
+            "pointProofDigest": "6acb99dacc6bc614030f272aa4043807366d17e950ef02ae46075eb88a387641",
+            "entranceRecordDigest": "4278e4881514c4e09e2da6256b425a0897d728a87dc1d5c7fc9580b7566cba29",
+            "buildingRecordDigest": "0c11cdb4a3fe15a5704b5d07b4d9c957bb2b8def40343d10ecc02af9d3c86482",
+            "actualDoor": [
+              4123375,
+              5548668
+            ],
+            "originalTarget": [
+              4123375,
+              5548666
+            ],
+            "distanceM": 0.2649655667965604,
+            "nativeRunDigest": "a11d821361a63a04b9846d4fe77dec92294396e56ae29f71c7f9fec52c5a3276",
+            "completeNativeStreetOrArrivalVerified": false
+          },
+          {
+            "mode": "distant",
+            "sourceStatus": "static-original-native-run-chain-observed",
+            "sourceObservationDigest": "8f1107a2d1d945829dd974353b545231314cf0e1c27e6c4e6ae6bcfb5b011bfc",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-static-point-and-native-run-observed",
+            "id": "road-642092729",
+            "queryDigest": "7ed3ebd887bb2c0f002e0314fdc444d8129bb50b576fc40fc69b7cbbe0f05fe2",
+            "pointProofDigest": "1ca2e0c842acf0901f1bf2c7aae215cefe5b024fe6dab1e142ae1ab81ba2fd0f",
+            "entranceRecordDigest": "4278e4881514c4e09e2da6256b425a0897d728a87dc1d5c7fc9580b7566cba29",
+            "buildingRecordDigest": "0c11cdb4a3fe15a5704b5d07b4d9c957bb2b8def40343d10ecc02af9d3c86482",
+            "actualDoor": [
+              4123375,
+              5548668
+            ],
+            "originalTarget": [
+              4123320,
+              5548666
+            ],
+            "distanceM": 2.588462734400736,
+            "nativeRunDigest": "9cec0e82596e57fda3e6c33f378a7953ac5243104dc777461538f8b79e4ed784",
+            "completeNativeStreetOrArrivalVerified": false
+          },
+          {
+            "mode": "vertical",
+            "sourceStatus": "unverified",
+            "sourceObservationDigest": "d525289e6c1dab7eeb0c8dfa100003e2ac5a1d4a6639bed1ba7338f1a40147ab",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-entry-point-unverified",
+            "reason": "original-B31-point-source-path-unknown",
+            "id": null
+          },
+          {
+            "mode": "additional-horizontal",
+            "sourceStatus": "static-original-additional-native-run-observed",
+            "sourceObservationDigest": "cbd38a25b2a5dd1cd0d75536ec134121f229a50f3f124e0c49a7a096da5d1d3d",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-static-point-and-native-run-observed",
+            "id": "road-640343233",
+            "queryDigest": "7a8bb469035d69c1e61dfe2007a2cd819042841a8f6b9653c5917c6b314c2d7b",
+            "pointProofDigest": "8a8f2ac6d5be7c80ebec958cb8467ccc215c08f9746050904643ec6259972d18",
+            "entranceRecordDigest": "3e7b393465885ed579714362ba0af9e6db107da5ee99f9dc37ff7dc4bc02e05d",
+            "buildingRecordDigest": "d93675141f921a2ca971b93074d6150d6e45f6115c6efa5bfea00799c96edb51",
+            "actualDoor": [
+              4152765,
+              5533548
+            ],
+            "originalTarget": [
+              4152765,
+              5533546
+            ],
+            "distanceM": 0.35856463647766623,
+            "nativeRunDigest": "fdd3a991deba9037e5db9e6cdeb6fc504b9b4a7d180978a55fb65ccdf9635bc8",
+            "completeNativeStreetOrArrivalVerified": false
+          },
+          {
+            "mode": "additional-vertical",
+            "sourceStatus": "static-original-additional-native-run-observed",
+            "sourceObservationDigest": "cbd38a25b2a5dd1cd0d75536ec134121f229a50f3f124e0c49a7a096da5d1d3d",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-static-point-and-native-run-observed",
+            "id": "road-638760169",
+            "queryDigest": "ceae4d1ed10decce9db67b3a83ba86bac7cc61eeafef856e62a5b7f8393d97f5",
+            "pointProofDigest": "7ed6e77b0ec6c29ffdf1cd1c8e1138184abbc2ad40422155d73cb309161a01b5",
+            "entranceRecordDigest": "5795267ad30c72442d588689f1d44d99b4401f5b31cb131b2989b1a5595a15d0",
+            "buildingRecordDigest": "f946e47fca6c3414b34e3960ee69c5af7b674564765279b75c163056ee5456a2",
+            "actualDoor": [
+              4140236,
+              5519788
+            ],
+            "originalTarget": [
+              4140108,
+              5519788
+            ],
+            "distanceM": 5.804737854124364,
+            "nativeRunDigest": "2f101b990d6572c024d7a80958150de2e9720cbd65c7418cb75e1d833a981a14",
+            "completeNativeStreetOrArrivalVerified": false
+          }
+        ],
+        "scope": "original-B-district-representative-receipts-only-not-all-entries",
+        "activationEligible": false,
+        "evidenceDigest": "42d02133bdcb66d9db61997520d691a97a04e0c122a54752477cc8df7b8cfc83"
+      },
+      "sourcePin": {
+        "districtId": "YD-QL-01-D01",
+        "districtDigest": "f2682f8b8ff1fbc401d942225ca84891012fd9c8558071faa5c98ee112b082ac",
+        "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa",
+        "recordCount": 1113,
+        "activationEligible": false
+      }
+    },
+    {
+      "districtId": "YD-QL-01-D02",
+      "totals": {
+        "building": 2,
+        "public-entrance": 2,
+        "development-site": 0,
+        "bus-stop": 0,
+        "metro-station": 0,
+        "rail-station": 0,
+        "airport-terminal": 0,
+        "ferry-terminal": 0,
+        "bus-curb": 0
+      },
+      "categories": {
+        "building": {
+          "civic": 1,
+          "residential": 1
+        },
+        "public-entrance": {
+          "civic": 1,
+          "residential": 1
+        },
+        "development-site": {},
+        "bus-stop": {},
+        "metro-station": {},
+        "rail-station": {},
+        "airport-terminal": {},
+        "ferry-terminal": {},
+        "bus-curb": {}
+      },
+      "localVisual": 18,
+      "localAExact": 2,
+      "hub": {
+        "settlementId": "YD-QL-01/town/0010",
+        "designKind": "town",
+        "designPointWorld": [
+          4266304.8,
+          4794392.304
+        ],
+        "sourceBlockKey": 138694560,
+        "sourceIdentityStatus": "exact-settlement-binding",
+        "exactOriginalCentre": true,
+        "nearestSourceBuilding": {
+          "id": "road-554778241",
+          "kind": "building",
+          "category": "residential",
+          "point": [
+            4266236,
+            4793908
+          ],
+          "recordDigest": "d2edd981e9b6b31b7e4c61a27e62bea737996f92781f46e3528f6abacb078534",
+          "straightLineDistanceM": 20.381934931569532,
+          "actualRoute": null,
+          "operatingStatus": null
+        },
+        "nearestSourcePublicEntrance": {
+          "id": "road-554778241",
+          "kind": "public-entrance",
+          "category": "residential",
+          "point": [
+            4266236,
+            4794028
+          ],
+          "recordDigest": "1707467d9ee34add301060b0edd9765d2c84b7ae99203f17a45f876ecf6807a0",
+          "straightLineDistanceM": 15.447651543894736,
+          "actualRoute": null,
+          "operatingStatus": null
+        },
+        "nearestSourceStationMarker": null,
+        "actualRoute": null
+      },
+      "B": {
+        "sourceCommit": "c3f8d96b8e60c2e6924073bf6e09a20ab8c4d9a0",
+        "sourcePin": {
+          "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "manifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+          "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa",
+          "shardDigest": "345821a52bb5c45a7cdd631215df271b875ba8a170820e0bc9405b42faeae86f"
+        },
+        "rows": [
+          {
+            "mode": "near",
+            "sourceStatus": "static-original-native-run-chain-observed",
+            "sourceObservationDigest": "a1d933d7b9932960766007602f5ba370154d7d2e016b9e1bfc43c606e1c1e2b7",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-static-point-and-native-run-observed",
+            "id": "road-554778240",
+            "queryDigest": "4cfa0f31d8059de8cae4b61b8294c4af2e554d4ccbbaa3b2217ac0fc2dd5bcc6",
+            "pointProofDigest": "1f2c86795c592c83e38fd650061ffa79733415b70f241252f833384f0e6cfe78",
+            "entranceRecordDigest": "d6d67a4255ac9b5dc7f9b684ce6df0b34579c09cf6c0dbb44a0fa21958f477da",
+            "buildingRecordDigest": "642c596e5791436a9abc288327551118e93830be24f6278dd3b039d3522c81db",
+            "actualDoor": [
+              4265644,
+              4794028
+            ],
+            "originalTarget": [
+              4265644,
+              4794032
+            ],
+            "distanceM": 0.7357022603955158,
+            "nativeRunDigest": "af47c7bb088939b09ff4c77fa45b67aff41656ff6da84d8c721ed46c7c2a7b17",
+            "completeNativeStreetOrArrivalVerified": false
+          },
+          {
+            "mode": "distant",
+            "sourceStatus": "static-original-native-run-chain-observed",
+            "sourceObservationDigest": "86d26f8dfc92d62bba84eb301dbe79cb43683840bc30ea1ff5ec8a3e094eca71",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-static-point-and-native-run-observed",
+            "id": "road-554778240",
+            "queryDigest": "e4bd729951b3ce0dc156e732e7074efc2c3584dbc7a54dab6936a193133744c9",
+            "pointProofDigest": "803352c67038d824ce7376b8cfcf7a69d87c538f2301cde4e57d97285837f6d5",
+            "entranceRecordDigest": "d6d67a4255ac9b5dc7f9b684ce6df0b34579c09cf6c0dbb44a0fa21958f477da",
+            "buildingRecordDigest": "642c596e5791436a9abc288327551118e93830be24f6278dd3b039d3522c81db",
+            "actualDoor": [
+              4265644,
+              4794028
+            ],
+            "originalTarget": [
+              4265592,
+              4794032
+            ],
+            "distanceM": 2.569035593728849,
+            "nativeRunDigest": "225587f11f532a7d2b6c644cdddbde8ccf3ceab2b0d80b79f381fde1c91e5e6c",
+            "completeNativeStreetOrArrivalVerified": false
+          },
+          {
+            "mode": "vertical",
+            "sourceStatus": "static-original-native-run-chain-observed",
+            "sourceObservationDigest": "1a19938a855575c9f470fe2344d33b009db7cc9f45c8538f5915122f7e412de3",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-static-point-and-native-run-observed",
+            "id": "road-554778240",
+            "queryDigest": "d116df7136854498a78ca7e7183ac1a4bd2d79fa3d58087d190e7a0c868a5e53",
+            "pointProofDigest": "4efb9d7cbcc959430d585a461b5929c055f71e81998d69d7472c7f1bda027aa3",
+            "entranceRecordDigest": "d6d67a4255ac9b5dc7f9b684ce6df0b34579c09cf6c0dbb44a0fa21958f477da",
+            "buildingRecordDigest": "642c596e5791436a9abc288327551118e93830be24f6278dd3b039d3522c81db",
+            "actualDoor": [
+              4265644,
+              4794028
+            ],
+            "originalTarget": [
+              4265772,
+              4793976
+            ],
+            "distanceM": 7.735702260395516,
+            "nativeRunDigest": "e809afbdf312950e6c3ce08d8d5888b294670837e3ce223982965257ddd27bdb",
+            "completeNativeStreetOrArrivalVerified": false
+          },
+          {
+            "mode": "additional-horizontal",
+            "sourceStatus": "static-original-additional-native-run-observed",
+            "sourceObservationDigest": "5cfbe58a617d624e9762fff2c4aa1bc07b6fc0459dc702804720828a0c6684fe",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-static-point-and-native-run-observed",
+            "id": "road-554778241",
+            "queryDigest": "779cb038e655d826273887f5b1b3bff8150adc93bff9728bfce40c22f21d19fd",
+            "pointProofDigest": "ea9a33fdd867a0b3a6daa7a1dad92fc2693960f9172e4ed80f9fcf70e625699e",
+            "entranceRecordDigest": "1707467d9ee34add301060b0edd9765d2c84b7ae99203f17a45f876ecf6807a0",
+            "buildingRecordDigest": "d2edd981e9b6b31b7e4c61a27e62bea737996f92781f46e3528f6abacb078534",
+            "actualDoor": [
+              4266236,
+              4794028
+            ],
+            "originalTarget": [
+              4266236,
+              4794032
+            ],
+            "distanceM": 0.7357022603955158,
+            "nativeRunDigest": "95dce62ec57f80423a43be8d4d78117411a5a9714e0c83eec254492b29c7ba23",
+            "completeNativeStreetOrArrivalVerified": false
+          },
+          {
+            "mode": "additional-vertical",
+            "sourceStatus": "bounded-additional-original-source-unknown",
+            "sourceObservationDigest": "5cfbe58a617d624e9762fff2c4aa1bc07b6fc0459dc702804720828a0c6684fe",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-entry-point-unverified",
+            "reason": "no-additional-distinct-original-A-public-door-after-other-axis",
+            "id": null
+          }
+        ],
+        "scope": "original-B-district-representative-receipts-only-not-all-entries",
+        "activationEligible": false,
+        "evidenceDigest": "c2ea29f2cbf68867ab970f479f207f63694dcd08bfb12e8edd07a68a208b362c"
+      },
+      "sourcePin": {
+        "districtId": "YD-QL-01-D02",
+        "districtDigest": "71bb3f4d3e7f0a8a6717b24e8557d9fd78e05dc1ef6d75e95c06ee1160ab6b63",
+        "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa",
+        "recordCount": 12,
+        "activationEligible": false
+      }
+    },
+    {
+      "districtId": "YD-QL-01-D03",
+      "totals": {
+        "building": 2,
+        "public-entrance": 2,
+        "development-site": 0,
+        "bus-stop": 0,
+        "metro-station": 0,
+        "rail-station": 0,
+        "airport-terminal": 0,
+        "ferry-terminal": 0,
+        "bus-curb": 0
+      },
+      "categories": {
+        "building": {
+          "civic": 1,
+          "residential": 1
+        },
+        "public-entrance": {
+          "civic": 1,
+          "residential": 1
+        },
+        "development-site": {},
+        "bus-stop": {},
+        "metro-station": {},
+        "rail-station": {},
+        "airport-terminal": {},
+        "ferry-terminal": {},
+        "bus-curb": {}
+      },
+      "localVisual": 18,
+      "localAExact": 2,
+      "hub": {
+        "settlementId": "YD-QL-01/town/0020",
+        "designKind": "town",
+        "designPointWorld": [
+          4038711.2159999995,
+          6092914.464
+        ],
+        "sourceBlockKey": 176269805,
+        "sourceIdentityStatus": "exact-settlement-binding",
+        "exactOriginalCentre": true,
+        "nearestSourceBuilding": {
+          "id": "road-705079221",
+          "kind": "building",
+          "category": "residential",
+          "point": [
+            4038596,
+            6092788
+          ],
+          "recordDigest": "b659609b43dcd8c29a0898dce733b0d790a9bd393157a7dc2afd10eadef31dbb",
+          "straightLineDistanceM": 7.128272877906995,
+          "actualRoute": null,
+          "operatingStatus": null
+        },
+        "nearestSourcePublicEntrance": {
+          "id": "road-705079221",
+          "kind": "public-entrance",
+          "category": "residential",
+          "point": [
+            4038596,
+            6092908
+          ],
+          "recordDigest": "2e4799186dfd6d693a37dbf775c2ef60b8270dc65a7d9a2e2023d86ea997cdf8",
+          "straightLineDistanceM": 4.80821597775116,
+          "actualRoute": null,
+          "operatingStatus": null
+        },
+        "nearestSourceStationMarker": null,
+        "actualRoute": null
+      },
+      "B": {
+        "sourceCommit": "c3f8d96b8e60c2e6924073bf6e09a20ab8c4d9a0",
+        "sourcePin": {
+          "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "manifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+          "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa",
+          "shardDigest": "fab797e162fafaa2309cdf02989ac04d1f80dbbe2007c8a88a6b217f846c8317"
+        },
+        "rows": [
+          {
+            "mode": "near",
+            "sourceStatus": "static-original-native-run-chain-observed",
+            "sourceObservationDigest": "c6d5a94b60fa2b0f83f4347d255d12f5a1b204030d8b57bd5f7fcb39540ff0b3",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-static-point-and-native-run-observed",
+            "id": "road-705079220",
+            "queryDigest": "e65b63f6852a24409dba6b0ede7d18c75a8532cd32bd0309f13c216da07360a3",
+            "pointProofDigest": "7b68fce5f97e9e24be076ff7305c867c5a10ad01becdf846440b69f43bd17895",
+            "entranceRecordDigest": "2eee08f63bc33f7bd8242abcbb46733f07f2694688e7e72f339a8cbbee273e7f",
+            "buildingRecordDigest": "95dd3330841e8a990c14cae732fd9cbc3f68f2557acd82f641954a812ea48ff8",
+            "actualDoor": [
+              4038004,
+              6092908
+            ],
+            "originalTarget": [
+              4038004,
+              6092912
+            ],
+            "distanceM": 0.7357022603955158,
+            "nativeRunDigest": "6133469710983114c188b4420b0a306c1738e0e68cfac69c4ac5b6316d502035",
+            "completeNativeStreetOrArrivalVerified": false
+          },
+          {
+            "mode": "distant",
+            "sourceStatus": "static-original-native-run-chain-observed",
+            "sourceObservationDigest": "7c389b694373fa17accebd80ebf9d65367e5208a56e9bba505c1d4b502c39d50",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-static-point-and-native-run-observed",
+            "id": "road-705079220",
+            "queryDigest": "73353e62da0ab00e5f4877476081c1ea8202af2e6cdbbf484bb28e7b0d0fce74",
+            "pointProofDigest": "515d7c6b22624be8e7d7c6a982ffe03d4081ffe339f46fe8e67be654a8911043",
+            "entranceRecordDigest": "2eee08f63bc33f7bd8242abcbb46733f07f2694688e7e72f339a8cbbee273e7f",
+            "buildingRecordDigest": "95dd3330841e8a990c14cae732fd9cbc3f68f2557acd82f641954a812ea48ff8",
+            "actualDoor": [
+              4038004,
+              6092908
+            ],
+            "originalTarget": [
+              4037952,
+              6092912
+            ],
+            "distanceM": 2.569035593728849,
+            "nativeRunDigest": "ae3f4cacdfb746e4086ddede40b96809d70cbf793b364299049c479073740d6f",
+            "completeNativeStreetOrArrivalVerified": false
+          },
+          {
+            "mode": "vertical",
+            "sourceStatus": "static-original-native-run-chain-observed",
+            "sourceObservationDigest": "388dab5454b3c81759d28ab74d3ce336389423da8217c50437bea24dc52e8060",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-static-point-and-native-run-observed",
+            "id": "road-705079220",
+            "queryDigest": "2a40f961b3f07abebffe3f544689279e204ac31b1931d1e2094845872b1debfe",
+            "pointProofDigest": "c3cf0c12162b8fe0e277f44537a1a4347953d6613b2863d8994c4cf69ced4ed2",
+            "entranceRecordDigest": "2eee08f63bc33f7bd8242abcbb46733f07f2694688e7e72f339a8cbbee273e7f",
+            "buildingRecordDigest": "95dd3330841e8a990c14cae732fd9cbc3f68f2557acd82f641954a812ea48ff8",
+            "actualDoor": [
+              4038004,
+              6092908
+            ],
+            "originalTarget": [
+              4038132,
+              6092856
+            ],
+            "distanceM": 7.735702260395516,
+            "nativeRunDigest": "cfee8ef56cfa0c450a17cff245ee8fcefb0097d56e300d58f9c0005005af63b2",
+            "completeNativeStreetOrArrivalVerified": false
+          },
+          {
+            "mode": "additional-horizontal",
+            "sourceStatus": "static-original-additional-native-run-observed",
+            "sourceObservationDigest": "e7d0e18b24f83652a601eaa93424cb5217526e803f14d9cff79b6a3d851c1782",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-static-point-and-native-run-observed",
+            "id": "road-705079221",
+            "queryDigest": "9b8233bafca7edc34a92d0f0f0a85c2aaeefbf02ac1029f9f4086547ecbe800b",
+            "pointProofDigest": "8f42407ddc4142528817947f45d6715b35b7840c1bec6fdf7dac6bdecbe1f4c9",
+            "entranceRecordDigest": "2e4799186dfd6d693a37dbf775c2ef60b8270dc65a7d9a2e2023d86ea997cdf8",
+            "buildingRecordDigest": "b659609b43dcd8c29a0898dce733b0d790a9bd393157a7dc2afd10eadef31dbb",
+            "actualDoor": [
+              4038596,
+              6092908
+            ],
+            "originalTarget": [
+              4038596,
+              6092912
+            ],
+            "distanceM": 0.7357022603955158,
+            "nativeRunDigest": "d34fdb4f45e7b44b1088c26fa6e958775783ceacb005fae52336a84a2f2710fc",
+            "completeNativeStreetOrArrivalVerified": false
+          },
+          {
+            "mode": "additional-vertical",
+            "sourceStatus": "bounded-additional-original-source-unknown",
+            "sourceObservationDigest": "e7d0e18b24f83652a601eaa93424cb5217526e803f14d9cff79b6a3d851c1782",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-entry-point-unverified",
+            "reason": "no-additional-distinct-original-A-public-door-after-other-axis",
+            "id": null
+          }
+        ],
+        "scope": "original-B-district-representative-receipts-only-not-all-entries",
+        "activationEligible": false,
+        "evidenceDigest": "6cec76fc4e5df9965af2205e315ccdc9caca963a3b38239094cc63750062c796"
+      },
+      "sourcePin": {
+        "districtId": "YD-QL-01-D03",
+        "districtDigest": "4c311c5e44b26f1e21a630b2b155c7f1bffce2aafb35947c11143be0099dca38",
+        "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa",
+        "recordCount": 14,
+        "activationEligible": false
+      }
+    },
+    {
+      "districtId": "YD-QL-01-D04",
+      "totals": {
+        "building": 2,
+        "public-entrance": 2,
+        "development-site": 0,
+        "bus-stop": 0,
+        "metro-station": 0,
+        "rail-station": 0,
+        "airport-terminal": 0,
+        "ferry-terminal": 0,
+        "bus-curb": 0
+      },
+      "categories": {
+        "building": {
+          "civic": 1,
+          "residential": 1
+        },
+        "public-entrance": {
+          "civic": 1,
+          "residential": 1
+        },
+        "development-site": {},
+        "bus-stop": {},
+        "metro-station": {},
+        "rail-station": {},
+        "airport-terminal": {},
+        "ferry-terminal": {},
+        "bus-curb": {}
+      },
+      "localVisual": 18,
+      "localAExact": 2,
+      "hub": {
+        "settlementId": "YD-QL-01/town/0027",
+        "designKind": "town",
+        "designPointWorld": [
+          3731390.4480000003,
+          5705417.472
+        ],
+        "sourceBlockKey": 165063438,
+        "sourceIdentityStatus": "exact-settlement-binding",
+        "exactOriginalCentre": true,
+        "nearestSourceBuilding": {
+          "id": "road-660253752",
+          "kind": "building",
+          "category": "civic",
+          "point": [
+            3731404,
+            5705428
+          ],
+          "recordDigest": "8604358329dc5a7d1da569bea5caf3307710b4f543c3538ddb4dcf2be3d15d16",
+          "straightLineDistanceM": 0.7150362850032065,
+          "actualRoute": null,
+          "operatingStatus": null
+        },
+        "nearestSourcePublicEntrance": {
+          "id": "road-660253752",
+          "kind": "public-entrance",
+          "category": "civic",
+          "point": [
+            3731404,
+            5705548
+          ],
+          "recordDigest": "b3cefba1c70ca185c92e78e719e7118ad26fcf8afaf27c2de629988f7d62d28b",
+          "straightLineDistanceM": 5.467901202061896,
+          "actualRoute": null,
+          "operatingStatus": null
+        },
+        "nearestSourceStationMarker": null,
+        "actualRoute": null
+      },
+      "B": {
+        "sourceCommit": "c3f8d96b8e60c2e6924073bf6e09a20ab8c4d9a0",
+        "sourcePin": {
+          "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "manifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+          "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa",
+          "shardDigest": "b6f0e604ec71b938bae8a51770dcb734697b5f7fa87b6aeef79c68389af9e6d6"
+        },
+        "rows": [
+          {
+            "mode": "near",
+            "sourceStatus": "static-original-native-run-chain-observed",
+            "sourceObservationDigest": "9365ecd65d4e985d7b07c758ec21269166f76d434d0dcfba2bed022f2cb17a23",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-static-point-and-native-run-observed",
+            "id": "road-660253752",
+            "queryDigest": "4c68ab6f42a1883d58e966225b9da7eec1fb666100c38c68ab6474d4740e50fb",
+            "pointProofDigest": "e73c71c3e67741eab5d643a7cae5f2be7a05eed7df20aedb4723b533c2bab304",
+            "entranceRecordDigest": "b3cefba1c70ca185c92e78e719e7118ad26fcf8afaf27c2de629988f7d62d28b",
+            "buildingRecordDigest": "8604358329dc5a7d1da569bea5caf3307710b4f543c3538ddb4dcf2be3d15d16",
+            "actualDoor": [
+              3731404,
+              5705548
+            ],
+            "originalTarget": [
+              3731404,
+              5705552
+            ],
+            "distanceM": 0.7357022603955158,
+            "nativeRunDigest": "a1738f753ee8458d684a18fb17df1d835f56c79b1a75495cf318a5d546e80278",
+            "completeNativeStreetOrArrivalVerified": false
+          },
+          {
+            "mode": "distant",
+            "sourceStatus": "static-original-native-run-chain-observed",
+            "sourceObservationDigest": "04f4dbe047e243c77ba81efd2b5392e74360e54f3ad344e8b2913136991050b1",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-static-point-and-native-run-observed",
+            "id": "road-660253752",
+            "queryDigest": "f9a3eb0effcfc7bd81cbaf81e39cb92103e1b6232b6db75a4cf5cfeccc18fa19",
+            "pointProofDigest": "9e4e365e19c19acf3b027e63fb2cb1f453e6eb2b90d5a09c5e171afa3f033712",
+            "entranceRecordDigest": "b3cefba1c70ca185c92e78e719e7118ad26fcf8afaf27c2de629988f7d62d28b",
+            "buildingRecordDigest": "8604358329dc5a7d1da569bea5caf3307710b4f543c3538ddb4dcf2be3d15d16",
+            "actualDoor": [
+              3731404,
+              5705548
+            ],
+            "originalTarget": [
+              3731352,
+              5705552
+            ],
+            "distanceM": 2.569035593728849,
+            "nativeRunDigest": "b858ddc5bb92dfc9bac616681490cdc92a8612783bcd3052902734adfedf82d8",
+            "completeNativeStreetOrArrivalVerified": false
+          },
+          {
+            "mode": "vertical",
+            "sourceStatus": "static-original-native-run-chain-observed",
+            "sourceObservationDigest": "8405adc104dda8a327b20419d77fd2c8ed8c640b139f73fab9a5476a9bcaff37",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-static-point-and-native-run-observed",
+            "id": "road-660253752",
+            "queryDigest": "77950d176ac578fdf4dd86049b1f58bcdc3ddd3d861cb8107ab0d6eb29df549b",
+            "pointProofDigest": "a3257c74501f4d0f92c75bd053bf6a2098e431ffadd81eaa077731a23d993240",
+            "entranceRecordDigest": "b3cefba1c70ca185c92e78e719e7118ad26fcf8afaf27c2de629988f7d62d28b",
+            "buildingRecordDigest": "8604358329dc5a7d1da569bea5caf3307710b4f543c3538ddb4dcf2be3d15d16",
+            "actualDoor": [
+              3731404,
+              5705548
+            ],
+            "originalTarget": [
+              3731532,
+              5705496
+            ],
+            "distanceM": 7.735702260395516,
+            "nativeRunDigest": "5317b8d9be5d071dad8d6f37d08653acd32b98709fb59300c6e767ef75aebc20",
+            "completeNativeStreetOrArrivalVerified": false
+          },
+          {
+            "mode": "additional-horizontal",
+            "sourceStatus": "static-original-additional-native-run-observed",
+            "sourceObservationDigest": "72bcf7598d4cb7564b3308ca8a7ad2813fb569dd2d9e208c880172d11f48845d",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-static-point-and-native-run-observed",
+            "id": "road-660253753",
+            "queryDigest": "dc1b53f354124b52fbda70f8778afa89388554a8074ce21b76b129c6f382a113",
+            "pointProofDigest": "22f34005dc27aa0217526fed836b72d0b61f1e31e826d2f1e112a8de03fe57da",
+            "entranceRecordDigest": "05b82ca61a80cd3b921fcb259aa9e9e15d59d92f481714d477bee8847b3bb5b9",
+            "buildingRecordDigest": "fc5b62bbb083c62524982e3278c4ca9a8ef56966a22da116730443615c953e7e",
+            "actualDoor": [
+              3731996,
+              5705548
+            ],
+            "originalTarget": [
+              3731996,
+              5705552
+            ],
+            "distanceM": 0.7357022603955158,
+            "nativeRunDigest": "f6c4885d335f77a03377a676edf0d56a72f88fc316bcfb869b6d06d3ab04261a",
+            "completeNativeStreetOrArrivalVerified": false
+          },
+          {
+            "mode": "additional-vertical",
+            "sourceStatus": "bounded-additional-original-source-unknown",
+            "sourceObservationDigest": "72bcf7598d4cb7564b3308ca8a7ad2813fb569dd2d9e208c880172d11f48845d",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-entry-point-unverified",
+            "reason": "no-additional-distinct-original-A-public-door-after-other-axis",
+            "id": null
+          }
+        ],
+        "scope": "original-B-district-representative-receipts-only-not-all-entries",
+        "activationEligible": false,
+        "evidenceDigest": "ec37cd65e55b9d3b07cad8a81c3b0c62e9676514106886bf17882593acce502b"
+      },
+      "sourcePin": {
+        "districtId": "YD-QL-01-D04",
+        "districtDigest": "ef0cde111b3b08dd98bc8a8c99799d65972233fd6af9f12cc281d43608249cb9",
+        "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa",
+        "recordCount": 26,
+        "activationEligible": false
+      }
+    },
+    {
+      "districtId": "YD-QL-01-D05",
+      "totals": {
+        "building": 2,
+        "public-entrance": 2,
+        "development-site": 0,
+        "bus-stop": 0,
+        "metro-station": 0,
+        "rail-station": 0,
+        "airport-terminal": 0,
+        "ferry-terminal": 0,
+        "bus-curb": 0
+      },
+      "categories": {
+        "building": {
+          "civic": 1,
+          "residential": 1
+        },
+        "public-entrance": {
+          "civic": 1,
+          "residential": 1
+        },
+        "development-site": {},
+        "bus-stop": {},
+        "metro-station": {},
+        "rail-station": {},
+        "airport-terminal": {},
+        "ferry-terminal": {},
+        "bus-curb": {}
+      },
+      "localVisual": 18,
+      "localAExact": 2,
+      "hub": {
+        "settlementId": "YD-QL-01/satellite/0001",
+        "designKind": "satellite",
+        "designPointWorld": [
+          4427879.592,
+          5701155.24
+        ],
+        "sourceBlockKey": 164939293,
+        "sourceIdentityStatus": "exact-settlement-binding",
+        "exactOriginalCentre": true,
+        "nearestSourceBuilding": {
+          "id": "road-659757172",
+          "kind": "building",
+          "category": "civic",
+          "point": [
+            4427764,
+            5701108
+          ],
+          "recordDigest": "98be3a7af58c977a5f1dcb186aca365f2958cd4947f29c7b38727b78d5617452",
+          "straightLineDistanceM": 5.203018632389983,
+          "actualRoute": null,
+          "operatingStatus": null
+        },
+        "nearestSourcePublicEntrance": {
+          "id": "road-659757172",
+          "kind": "public-entrance",
+          "category": "civic",
+          "point": [
+            4427764,
+            5701228
+          ],
+          "recordDigest": "c788503de192b38463683ca529e14260d6830fdd19210ca5866eb5e84ec39df0",
+          "straightLineDistanceM": 5.691051709093045,
+          "actualRoute": null,
+          "operatingStatus": null
+        },
+        "nearestSourceStationMarker": null,
+        "actualRoute": null
+      },
+      "B": {
+        "sourceCommit": "c3f8d96b8e60c2e6924073bf6e09a20ab8c4d9a0",
+        "sourcePin": {
+          "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "manifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+          "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa",
+          "shardDigest": "9df11a3504fd11f1972a95f98af1c5a9acf529cde295e818613b3bf0b15e4059"
+        },
+        "rows": [
+          {
+            "mode": "near",
+            "sourceStatus": "static-original-native-run-chain-observed",
+            "sourceObservationDigest": "6d007dc812dbefbe2f80b837f25970839345ab41f7839b6be41417c556aeb112",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-static-point-and-native-run-observed",
+            "id": "road-659757172",
+            "queryDigest": "ba383febb66ed6bf190ea9c7fdc6dda87ae0557a99d46694d8e6763cf38a73c1",
+            "pointProofDigest": "aa403283c400d410a9a03ccd6a4e72ad506af47274a7d7c277050143e4b3f718",
+            "entranceRecordDigest": "c788503de192b38463683ca529e14260d6830fdd19210ca5866eb5e84ec39df0",
+            "buildingRecordDigest": "98be3a7af58c977a5f1dcb186aca365f2958cd4947f29c7b38727b78d5617452",
+            "actualDoor": [
+              4427764,
+              5701228
+            ],
+            "originalTarget": [
+              4427764,
+              5701232
+            ],
+            "distanceM": 0.7357022603955158,
+            "nativeRunDigest": "746a2fc254cfe628d172e78fc95445eecdcabea15f1d0971eb94b28999da7506",
+            "completeNativeStreetOrArrivalVerified": false
+          },
+          {
+            "mode": "distant",
+            "sourceStatus": "static-original-native-run-chain-observed",
+            "sourceObservationDigest": "1736af62adce30ec32b070224d239ac402f6b40e309b0f9d318efccce87e3602",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-static-point-and-native-run-observed",
+            "id": "road-659757172",
+            "queryDigest": "b735c4fcb8c28e90e041223aec490a85e70c8c58acf080ab09fda9fc6b90d6dc",
+            "pointProofDigest": "66346e1d2eb3498813f0b111a455c43f146b7ac65bce64fb6a4f7ccbac796977",
+            "entranceRecordDigest": "c788503de192b38463683ca529e14260d6830fdd19210ca5866eb5e84ec39df0",
+            "buildingRecordDigest": "98be3a7af58c977a5f1dcb186aca365f2958cd4947f29c7b38727b78d5617452",
+            "actualDoor": [
+              4427764,
+              5701228
+            ],
+            "originalTarget": [
+              4427712,
+              5701232
+            ],
+            "distanceM": 2.569035593728849,
+            "nativeRunDigest": "f6bbf4a06b7a395d9327b904b7fe6c62469928cb48c7ebcbb162ac78dc1c9be9",
+            "completeNativeStreetOrArrivalVerified": false
+          },
+          {
+            "mode": "vertical",
+            "sourceStatus": "static-original-native-run-chain-observed",
+            "sourceObservationDigest": "2d33c61131380460f35f22c07e74cb2ed84ca43a8b81300e5414e5fffcb2e90c",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-static-point-and-native-run-observed",
+            "id": "road-659757172",
+            "queryDigest": "acb9ea81e2f3cfc6d413552259fb4be38a46bd550b32cb3eacd81b25c3b514fb",
+            "pointProofDigest": "e440f4b0a229360d2bb10fc6a755fa7985e2e1acb35580d5a9307fa873489ee5",
+            "entranceRecordDigest": "c788503de192b38463683ca529e14260d6830fdd19210ca5866eb5e84ec39df0",
+            "buildingRecordDigest": "98be3a7af58c977a5f1dcb186aca365f2958cd4947f29c7b38727b78d5617452",
+            "actualDoor": [
+              4427764,
+              5701228
+            ],
+            "originalTarget": [
+              4427892,
+              5701176
+            ],
+            "distanceM": 7.735702260395516,
+            "nativeRunDigest": "bf1a3b6fd9d7c85963ce40d17f7c8e74b6958013d31b8f33532ceaea6bfbddcb",
+            "completeNativeStreetOrArrivalVerified": false
+          },
+          {
+            "mode": "additional-horizontal",
+            "sourceStatus": "static-original-additional-native-run-observed",
+            "sourceObservationDigest": "f06407288dde2536323eb9b875fcbc70085bbe7edc77e61a0d9445436f86e624",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-static-point-and-native-run-observed",
+            "id": "road-659757173",
+            "queryDigest": "a6b9c5377fac12f3a453f52f39d3553afe1534b774655f27e27817459accb818",
+            "pointProofDigest": "e9641605511f9e4c408aa38c631f12dc7bda1b2e63ea6b41997ba9874a24f512",
+            "entranceRecordDigest": "c6069a0ce95fcf8b73e6cb41b504aef2a3ed1c289ea3aa0e1e7251ef4be480e1",
+            "buildingRecordDigest": "6f1a62236c782fb49029a3d07341acc971459ac1e78c1e777fe0915ceaa89d07",
+            "actualDoor": [
+              4428356,
+              5701228
+            ],
+            "originalTarget": [
+              4428356,
+              5701232
+            ],
+            "distanceM": 0.7357022603955158,
+            "nativeRunDigest": "6715d9c3cf8652f0b30e7f150d4f446095f1dc9e9a857fcb551de9debf5515be",
+            "completeNativeStreetOrArrivalVerified": false
+          },
+          {
+            "mode": "additional-vertical",
+            "sourceStatus": "bounded-additional-original-source-unknown",
+            "sourceObservationDigest": "f06407288dde2536323eb9b875fcbc70085bbe7edc77e61a0d9445436f86e624",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-entry-point-unverified",
+            "reason": "no-additional-distinct-original-A-public-door-after-other-axis",
+            "id": null
+          }
+        ],
+        "scope": "original-B-district-representative-receipts-only-not-all-entries",
+        "activationEligible": false,
+        "evidenceDigest": "882666d46aadbcd5eaa843e62503c9f35d76523eeabbe26a21d874fc2f5d6036"
+      },
+      "sourcePin": {
+        "districtId": "YD-QL-01-D05",
+        "districtDigest": "99137af4923919191551fc9f74478cd875fff40044782e486dbb873897ffd855",
+        "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa",
+        "recordCount": 16,
+        "activationEligible": false
+      }
+    },
+    {
+      "districtId": "YD-QL-01-D06",
+      "totals": {
+        "building": 2,
+        "public-entrance": 2,
+        "development-site": 0,
+        "bus-stop": 0,
+        "metro-station": 0,
+        "rail-station": 0,
+        "airport-terminal": 0,
+        "ferry-terminal": 0,
+        "bus-curb": 0
+      },
+      "categories": {
+        "building": {
+          "civic": 1,
+          "residential": 1
+        },
+        "public-entrance": {
+          "civic": 1,
+          "residential": 1
+        },
+        "development-site": {},
+        "bus-stop": {},
+        "metro-station": {},
+        "rail-station": {},
+        "airport-terminal": {},
+        "ferry-terminal": {},
+        "bus-curb": {}
+      },
+      "localVisual": 18,
+      "localAExact": 2,
+      "hub": {
+        "settlementId": "YD-QL-01/town/0040",
+        "designKind": "town",
+        "designPointWorld": [
+          3926807.304,
+          5129428.536
+        ],
+        "sourceBlockKey": 148400470,
+        "sourceIdentityStatus": "exact-settlement-binding",
+        "exactOriginalCentre": true,
+        "nearestSourceBuilding": {
+          "id": "road-593601881",
+          "kind": "building",
+          "category": "residential",
+          "point": [
+            3926876,
+            5129428
+          ],
+          "recordDigest": "29abed572e2a65d8a8998182495b3f7b73b22e88a1876fdbb40c780e999b5aa2",
+          "straightLineDistanceM": 2.862420459836148,
+          "actualRoute": null,
+          "operatingStatus": null
+        },
+        "nearestSourcePublicEntrance": {
+          "id": "road-593601881",
+          "kind": "public-entrance",
+          "category": "residential",
+          "point": [
+            3926876,
+            5129548
+          ],
+          "recordDigest": "933b160519b7448b0fe40b990b4dc593402b6637133b7e9378ab6622f2d7282d",
+          "straightLineDistanceM": 5.741961124513547,
+          "actualRoute": null,
+          "operatingStatus": null
+        },
+        "nearestSourceStationMarker": null,
+        "actualRoute": null
+      },
+      "B": {
+        "sourceCommit": "c3f8d96b8e60c2e6924073bf6e09a20ab8c4d9a0",
+        "sourcePin": {
+          "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "manifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+          "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa",
+          "shardDigest": "008e3f1de3bc4fde6011e79abd19705fe46633deef431e58811092833035ec37"
+        },
+        "rows": [
+          {
+            "mode": "near",
+            "sourceStatus": "static-original-native-run-chain-observed",
+            "sourceObservationDigest": "c0cb5817c49724bed0ead8a7c4a9c818bef553e5812e61150073bf57050481bd",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-static-point-and-native-run-observed",
+            "id": "road-593601880",
+            "queryDigest": "eaeba8c49c5dd7cdfe255c163b231759d95607ec4ecf960989c5be4892255b10",
+            "pointProofDigest": "771e80063342e199fdb9cef26c6f7c90407b80675c5a83cc3b18a34b40c26ba0",
+            "entranceRecordDigest": "cc7c722b2a3f73b23118d3ad4506c734d7722030d47fc43f96d96505c966af4d",
+            "buildingRecordDigest": "59cadc7b63f10d66f3a96338f1c87d28e233b61e1d2d49afeb10fbcacd139a5d",
+            "actualDoor": [
+              3926284,
+              5129548
+            ],
+            "originalTarget": [
+              3926284,
+              5129552
+            ],
+            "distanceM": 0.7357022603955158,
+            "nativeRunDigest": "6faa83338e61788754b07a8b6e26bfd3402abcf2a6940d2866e9c525be03bed6",
+            "completeNativeStreetOrArrivalVerified": false
+          },
+          {
+            "mode": "distant",
+            "sourceStatus": "static-original-native-run-chain-observed",
+            "sourceObservationDigest": "b018a555a9a8f829936b380ad325d404140324afc0c3acfc1f116376853b6556",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-static-point-and-native-run-observed",
+            "id": "road-593601880",
+            "queryDigest": "e7c9b7961c8a17bc4330294f434abf91ff674ba678e809c40b44ae120ea25896",
+            "pointProofDigest": "a26e339298a3b24f60c4d000b67e2d9f230dacf14215616542a3437b5b6014bc",
+            "entranceRecordDigest": "cc7c722b2a3f73b23118d3ad4506c734d7722030d47fc43f96d96505c966af4d",
+            "buildingRecordDigest": "59cadc7b63f10d66f3a96338f1c87d28e233b61e1d2d49afeb10fbcacd139a5d",
+            "actualDoor": [
+              3926284,
+              5129548
+            ],
+            "originalTarget": [
+              3926232,
+              5129552
+            ],
+            "distanceM": 2.569035593728849,
+            "nativeRunDigest": "f1805da4160a3dc6ed0192ec3e8ee0e27cccac4e1c522303726a1d1cd15bdca5",
+            "completeNativeStreetOrArrivalVerified": false
+          },
+          {
+            "mode": "vertical",
+            "sourceStatus": "static-original-native-run-chain-observed",
+            "sourceObservationDigest": "499af29d4e4124860993781c106a792645737b78d0793e0170e429a81110387e",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-static-point-and-native-run-observed",
+            "id": "road-593601880",
+            "queryDigest": "e3b6a0d77453a530fa0c8b136f15444b5f4df958a602caa4891ae62fb53b5446",
+            "pointProofDigest": "ca0b7ffb19a53f6e328bead31a0ac2d59bceb2acdd4f21f6e7325bd6384a7369",
+            "entranceRecordDigest": "cc7c722b2a3f73b23118d3ad4506c734d7722030d47fc43f96d96505c966af4d",
+            "buildingRecordDigest": "59cadc7b63f10d66f3a96338f1c87d28e233b61e1d2d49afeb10fbcacd139a5d",
+            "actualDoor": [
+              3926284,
+              5129548
+            ],
+            "originalTarget": [
+              3926412,
+              5129496
+            ],
+            "distanceM": 7.735702260395516,
+            "nativeRunDigest": "4d640375011457105d99e9f40f3a81af198dc459f82aa30ffd9a1727f6bc3a1c",
+            "completeNativeStreetOrArrivalVerified": false
+          },
+          {
+            "mode": "additional-horizontal",
+            "sourceStatus": "static-original-additional-native-run-observed",
+            "sourceObservationDigest": "4f09a25c30b0abd8954ce15952fbbc4583e9de6252a9fcd3f531b2f5c38b0bf7",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-static-point-and-native-run-observed",
+            "id": "road-593601881",
+            "queryDigest": "c58f8753f5b02903b09f3b1d1c969d421fe8dcccbc89a8e0797df49ed47e3c05",
+            "pointProofDigest": "98a51faf0f2d287158c25ef542695553fa8e92a57db1b1d39e95082e1fd214e0",
+            "entranceRecordDigest": "933b160519b7448b0fe40b990b4dc593402b6637133b7e9378ab6622f2d7282d",
+            "buildingRecordDigest": "29abed572e2a65d8a8998182495b3f7b73b22e88a1876fdbb40c780e999b5aa2",
+            "actualDoor": [
+              3926876,
+              5129548
+            ],
+            "originalTarget": [
+              3926876,
+              5129552
+            ],
+            "distanceM": 0.7357022603955158,
+            "nativeRunDigest": "0b2652a6e565610657d2c0b2f766263ecae2881b7e038694b100c8d84f7391a9",
+            "completeNativeStreetOrArrivalVerified": false
+          },
+          {
+            "mode": "additional-vertical",
+            "sourceStatus": "bounded-additional-original-source-unknown",
+            "sourceObservationDigest": "4f09a25c30b0abd8954ce15952fbbc4583e9de6252a9fcd3f531b2f5c38b0bf7",
+            "scope": "original-B-bounded-source-sample-not-navigation",
+            "formalArrival": false,
+            "actualPermission": null,
+            "actualRoute": null,
+            "status": "original-entry-point-unverified",
+            "reason": "no-additional-distinct-original-A-public-door-after-other-axis",
+            "id": null
+          }
+        ],
+        "scope": "original-B-district-representative-receipts-only-not-all-entries",
+        "activationEligible": false,
+        "evidenceDigest": "95f8873f33fd422686884b736697c571596d65e9d29ad683f0e69baf8d1da825"
+      },
+      "sourcePin": {
+        "districtId": "YD-QL-01-D06",
+        "districtDigest": "894b60833fe75b21bbfe011712c4a9fd651d6977af4266335bfb35edb63d49e4",
+        "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa",
+        "recordCount": 26,
+        "activationEligible": false
+      }
+    }
+  ]
+}

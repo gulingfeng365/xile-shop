@@ -1,0 +1,148 @@
+{
+  "scope": "actual-original-six-district-frontage-pattern-source-observation-v1",
+  "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+  "formalWriteAuthorized": false,
+  "districts": [
+    {
+      "districtId": "YD-QL-01-D01",
+      "summary": {
+        "sourceFacades": 36,
+        "originalFrontStampSupported": 17,
+        "originalDirectionReviewMarks": 11,
+        "sourceUseCounts": {
+          "office": 11,
+          "residential": 10,
+          "retail": 9,
+          "education": 2,
+          "civic": 2,
+          "healthcare": 2
+        },
+        "sourceFacingCounts": {
+          "S": 18,
+          "N": 15,
+          "W": 3
+        },
+        "actualIndustrialModelCount": 0,
+        "actualNewBuildings": 0,
+        "actualNewSigns": 0
+      },
+      "patternDigest": "0913da8a84d3795842f6edc3474444de259f2f02a45cf6e06c36cbe70cfa3243"
+    },
+    {
+      "districtId": "YD-QL-01-D02",
+      "summary": {
+        "sourceFacades": 18,
+        "originalFrontStampSupported": 18,
+        "originalDirectionReviewMarks": 0,
+        "sourceUseCounts": {
+          "retail": 5,
+          "residential": 9,
+          "education": 1,
+          "civic": 1,
+          "healthcare": 1,
+          "office": 1
+        },
+        "sourceFacingCounts": {
+          "S": 18
+        },
+        "actualIndustrialModelCount": 0,
+        "actualNewBuildings": 0,
+        "actualNewSigns": 0
+      },
+      "patternDigest": "3b33a7feee45e2d517410542a4356cbefe58d20eb10859283b499eba4a1937e2"
+    },
+    {
+      "districtId": "YD-QL-01-D03",
+      "summary": {
+        "sourceFacades": 18,
+        "originalFrontStampSupported": 18,
+        "originalDirectionReviewMarks": 0,
+        "sourceUseCounts": {
+          "retail": 5,
+          "residential": 9,
+          "education": 1,
+          "civic": 1,
+          "healthcare": 1,
+          "office": 1
+        },
+        "sourceFacingCounts": {
+          "S": 18
+        },
+        "actualIndustrialModelCount": 0,
+        "actualNewBuildings": 0,
+        "actualNewSigns": 0
+      },
+      "patternDigest": "8188584e2908a8b8a3456b82e684a10cb228d1fbe10b051a3ab45e653e98cf77"
+    },
+    {
+      "districtId": "YD-QL-01-D04",
+      "summary": {
+        "sourceFacades": 18,
+        "originalFrontStampSupported": 18,
+        "originalDirectionReviewMarks": 0,
+        "sourceUseCounts": {
+          "retail": 5,
+          "residential": 9,
+          "education": 1,
+          "civic": 1,
+          "healthcare": 1,
+          "office": 1
+        },
+        "sourceFacingCounts": {
+          "S": 18
+        },
+        "actualIndustrialModelCount": 0,
+        "actualNewBuildings": 0,
+        "actualNewSigns": 0
+      },
+      "patternDigest": "181acd59964fccf9af2f1d4b619a8c1ec7995a3762f2c0120eac0b8b730026d4"
+    },
+    {
+      "districtId": "YD-QL-01-D05",
+      "summary": {
+        "sourceFacades": 18,
+        "originalFrontStampSupported": 18,
+        "originalDirectionReviewMarks": 0,
+        "sourceUseCounts": {
+          "retail": 5,
+          "residential": 9,
+          "education": 1,
+          "civic": 1,
+          "healthcare": 1,
+          "office": 1
+        },
+        "sourceFacingCounts": {
+          "S": 18
+        },
+        "actualIndustrialModelCount": 0,
+        "actualNewBuildings": 0,
+        "actualNewSigns": 0
+      },
+      "patternDigest": "176e3999a94fb3695a055566f38d48eee95dde7bf7d1f9d9980b9505e55cac60"
+    },
+    {
+      "districtId": "YD-QL-01-D06",
+      "summary": {
+        "sourceFacades": 18,
+        "originalFrontStampSupported": 18,
+        "originalDirectionReviewMarks": 0,
+        "sourceUseCounts": {
+          "retail": 5,
+          "residential": 9,
+          "education": 1,
+          "civic": 1,
+          "healthcare": 1,
+          "office": 1
+        },
+        "sourceFacingCounts": {
+          "S": 18
+        },
+        "actualIndustrialModelCount": 0,
+        "actualNewBuildings": 0,
+        "actualNewSigns": 0
+      },
+      "patternDigest": "68402095a2b57c03ac7ca76255fa14fa5ec32f74573977c7b31afb247d9ed5a6"
+    }
+  ],
+  "distinctLineShapeCount": 6
+}
