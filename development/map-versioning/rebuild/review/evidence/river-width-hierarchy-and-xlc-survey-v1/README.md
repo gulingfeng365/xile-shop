@@ -1,0 +1,48 @@
+# 银杏江 current 4 m channel: national river scale and XLC corridor survey
+
+The player reported that 银杏江 appears very narrow at the actual bridge. This is real source scale, not the zoom. A design river named 银杏江 is 654.922 km along its original centerline; the current native local bridge wet ribbon is always **4 m wide perpendicular to the axis**, whether a tiny tributary or a main river. At 杏潭路 original signed bridge [9560,11561,1] the actual conservative 0.5m strip has full horizontal width 101.490u = 4.229m, vs ideal diagonal horizontal 4.110m (normal width exactly 4m). Its local deck physically subtracts from the wet mask. The original 48u half-width (2m) and total 20m source planning reserve (10m each side) are distinct from each other and neither is a surveyed natural river width.
+
+The nationwide historical source `design/world/hydrology.json` contains four main rivers (青木河467.904 km, 银杏江654.922 km, 霁川641.143 km, 寒水河447.216 km), 26 tributaries, 82 axis segments, total 3807.320 km, and five separately dimensioned lakes/reservoirs. Every source river width is **null, not a measured channel width**. The actual legacy/native bridge-local algorithm (settlementStreets, channelHalf=2*metre) uses the same 4m for any river it renders; far from a bridge it has no such tile ribbon, and crossesWater inspects the national line crossing rather than a complete water polygon. Thus no claim that all river reaches have current authoritative water area or reliable wet collision. The new national class targets below are game design choices, not engineering standards or real-world surveys.
+
+| Proposed class | Wet normal width |
+| --- | --- |
+| Minor artificial canal/drain | 4–8 m |
+| Local tributary or small river | 12–30 m |
+| Major river urban reach | 30–80 m |
+| Large/lower main river reach | 80–200 m |
+
+Do not classify a main river by name alone, assign actual widths from elevation or guess discharge. The hydrology owner must define reach profiles, confluences, gradients, shoreline, terrain and full river channel authority using exact source IDs, not a single global constant; each urban reach needs local corridor/bridge/land clearance. Actual lakes keep their own elliptical dimensions. Future bank margins must be independent typed proposed limits.
+
+## Exact 杏潭路/银杏江 reach, not a generic widening
+
+Actual current signed XLC district original blob cbc9c02ff8d2277e121fac2c047f41e82fa23de3 under parent xl-map-02-05f56dbbb7a3b6f9ac5af2f9 / manifest 306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27. Static geometry uses original grid and lot decoder, 24u/m, 174 nearby original blocks and 11,836 original design surface features (buildings, parcels, original parking, doors/approaches, streets/sidewalks/crossings/aprons, existing gate rectangles). The survey is an oriented rectangular corridor of **1,000m length** (500m each way from projected existing terminal road center) along the actual original source major-river segment [8016797.592,8384923.08] to [8404422.96,6746692.296]. It uses true rectangle separation-axis tests, original district local road link axes, original metro line track/returnTrack and national transport source axes. All rectangles are original design geometry, not real households or authority. No baseline change.
+
+| Same axis total corridor | Existing design contacts |
+| --- | --- |
+| 4–30m | No sampled original building/parcel/bay/approach/block road/walk rectangle (known local bridge roads still intersect) |
+| 32–38m | 2 road half-width rectangles, then 1 crossing |
+| 40m | 2 original road half-width rectangles, 1 zebra crossing, 1 apron |
+| 50m | 1 parcel, 3 bays, 4 road rectangles, 3 crossings, 2 walks, 2 aprons |
+| 60m | 2 buildings, 2 parcels, 9 bays, 1 approach, 6 roads, etc. |
+| 80m | 9 buildings, 10 parcels, 26 bays, 10 approaches, etc. |
+
+The actual 40m conflict belongs to source block [9559,11570] (two road rectangles, 1 crossing and 1 apron; see exact world coordinates in geometry.json), ~240m along river from this bridge, rather than an invented vacant strip. Native local road/bridge axes and regional transportation T0287 (普通公路) intersect the same 1km strip; no original local metro track/returnTrack projection hit. The T0287 axis is historical design data, not authenticated operational carriageway, and requires its own clearance review; no rail-yard, national native railway, all terrain, other district, current legal authority or complete operator clear has been concluded. No current parcel/parking rights are proven.
+
+A 40m strip shifted ±25/50/100m away from the original river line contacts 4–52 original building footprints and 14–88 bays; shifting the river is locally far worse. A straight shifted strip here is merely a local negative comparator, not a valid global reroute. Preserve original river centerline and plan an actual widening where possible.
+
+## Specific recommendation and link to true dead-end #2896
+
+Preferred preliminary planning alternative: 30m **water** width + 5m each bank design margin = 40m total corridor on the original axis for this 1km urban reach. The 30m water ribbon is not the same as the 40m full planning corridor. 20m water + 5m each margin (30m total corridor) is a lower-impact fallback; a separate geometric survey for 40m water + 5m each bank reaches real parcel and bay constraints already, so no such blind expansion. None is construction or operation approval.
+
+The original adjoining horizontal two road spans each 35m physically, and projected lengths along the channel normal are 34.0596m each. Along the actual cross section the west endpoint is -46.53m from the centerline, old central joint -12.47m, east endpoint +21.59m. The original nearly parallel north→south 30m dead-end changes the normal coordinate by only 6.91m, and ends at -5.56m. With 30m wet, the old middle joint and southern stub are **inside the future river**. They cannot be painted as dry land or trusted as bank approaches. The existing deck is 45m long ×15m wide in the road frame, not a new 30m transverse bridge. The current cross-axis two-span crossing is much better aligned than the existing near-parallel dead-end. An engineering owner must explicitly design a continuous bridge deck and its legal land approaches across both banks; do not take the apparent total span as proof of structural width, safety or road authority. The known current bridge has real north approaches; no signed road past the lower junction. #2896's original west35m option overlaps two old bays, east alternative additional bridge and old bays, south extends dead-end. A wider-river redesign must not pre-approve any of those options. Preserve all existing buildings, lot and parking identities; prefer authentic two-bank crossing continuity and remove/replace dead-end only as part of an authorised native route survey with migration/parking protection. Do not move the real river channel to fit a guessed road.
+
+## Actual implementation and signing prerequisites
+
+1. New typed hydrology reach-width/shoreline profile bound to original river ID + segment ID + exact signed parent. Explicit widths in physical metres, bank geometry, confluence transitions, continuous surface/collision including non-bridge tiles, exact clipping/seam treatment. Existing source lacks this; no width deployment until actual authority.
+2. A single canonical water owner feeds rendering, navigation, pedestrian/vehicle/terrain collision and lot/road/rail publisher, replacing the current bridge-only wet shortcut and zero-width axis crossing where applicable. Preserve all already-signed geometry while evaluating exact unsigned alternatives; unknown stays unknown. No arbitrary blue overlay, silent expanded map or fake dry bridge.
+3. Native current bridge/road/water/parking/transport/land and structural-owner approvals; full local validation of adjacent roads, T0287, existing station gates/rail/yard, services, parcels, approaches, registered vehicle rights and every proposed water reach. No assets assumed empty. Full regional/national corridor review and real shoreline model, stable original identity and valid route graph preserved. No shortcuts around the older original land/settlement audit constraints. #2896 remains independent evidence.
+4. Exact owner/compiler must ingest a genuine new route+water survey, rebuild district/neighbor boundaries, bridge masks, road lanes/crossings, route candidates, complete terrain and right ledgers; recertification of original travel and migration prerequisites; canonical original authority approval/signature only. Existing #2769 unresolved vetoes unaffected. Official verified new map then needs ordinary real-site QA both crossings and water/collision paths, not merely static evidence.
+
+## Reproducibility
+
+`node inspect.mjs <exact-original-archive-checkout-c8fab364ad3578ce7b1b39015c719ab1da1a7d11> <exact-original-XLC-raw-json>` checks original Git blobs, evaluates deterministic source geometry via archive decoder and compares the complete proof. The exact original district raw was actually recovered by Git blob SHA, original archive source via Git fetch; the pure survey ran successfully on these precise bytes in hosted JavaScript (20 scenarios, 174 blocks, 11,836 features) before packaging; inspector syntax parsed, complete packaged CLI should be independently replayed. Actual existing runtime links evidence comes from previously independently verified #2893 original R1270 SHA ab5ecb78… and its exact local wet masks; the current visual cap changes paint only, not water width. No runtime, new water geometry, signing, authority, official data changes or publication of this proposal. All proposed widths are planning values pending actual owner decisions.
