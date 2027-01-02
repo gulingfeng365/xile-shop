@@ -64,7 +64,9 @@
     "expectedNegatives": 8,
     "sourceArchivalStatic": true,
     "sourceRevision": "c8fab364ad3578ce7b1b39015c719ab1da1a7d11",
-    "fullNativeConstraintsNotExecuted": true
+    "fullNativeConstraintsNotExecuted": true,
+    "selectedUnder30mPolicy": false,
+    "oldMapNegativeComparatorOnly": true
   },
   "riverShapeOnly": {
     "shapeOnly": {
