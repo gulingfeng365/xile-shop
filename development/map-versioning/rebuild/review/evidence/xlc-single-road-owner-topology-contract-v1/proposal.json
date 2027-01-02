@@ -12,8 +12,8 @@
     "districtBytes": 1431961
   },
   "geometry": {
-    "preferredOnly": true,
-    "alternative": "west",
+    "preferredOnly": false,
+    "alternative": "west-old-map-negative-comparator",
     "edge": [
       9559,
       11562,
@@ -119,7 +119,17 @@
       "pairs": 7,
       "transfers": 3
     },
-    "originalParkingRights": null
+    "originalParkingRights": null,
+    "selectionStatus": "superseded-under-30m-water-planning-not-selected",
+    "sourcePolicy": {
+      "pr": 2898,
+      "head": "3a69e3dff3b327415c7404978d4a70a643e98873",
+      "merge": "1e8dfaa4e769ba18aab9c1a8654ea334f91fead5",
+      "plannedWaterM": 30,
+      "bankPerSideM": 5,
+      "actualOwnerWidthM": null,
+      "selectedRoad": null
+    }
   },
   "riverSurvey": {
     "status": "missing-original-owner-survey",
