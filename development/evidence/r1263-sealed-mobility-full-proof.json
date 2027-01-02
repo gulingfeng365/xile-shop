@@ -1,0 +1,42 @@
+{
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "formalWrites": 0,
+  "requiredMainModule": "world63-map296-entry.mjs",
+  "original": {
+    "frame": "0843209e075692f6a96fe5f8f8e969cea3edea4022af8ca88448997867d180b8",
+    "roster": "db7a96fab6c53d1f5af8e9b3bd9b5913ecac8d0fbda40cbd89716934363ea158",
+    "framed": 36913936
+  },
+  "results": [
+    {
+      "mode": "sealedActivityOnly",
+      "frame": "0d871c7d274028234300a44ee0164f05f32b9354ea54c936cc60160b1ea240d6",
+      "roster": "cd06b82b9a8fbefa5bc2e6f370ae2a6f4cd412516786790210c87bc5fd553b30",
+      "framed": 36915231,
+      "changed": [
+        {
+          "name": "world63-statistics-runtime.mjs",
+          "bytes": 553595,
+          "sha": "804bf77f5fde4cc2fd89052e74771d47c7e8a6842c7ff4039e9f0b34d09b7aed"
+        }
+      ]
+    },
+    {
+      "mode": "sealedActivityAndMobility",
+      "frame": "1e93251f9881333ad57c391bfb904ba2ff8a73166ebdb8d4bd6c366fd559f341",
+      "roster": "539bfdd32b978d1c6ff15fb39564a77d276204bf481e33536339faa5dd8fa4ff",
+      "framed": 36915052,
+      "changed": [
+        {
+          "name": "world63-statistics-runtime.mjs",
+          "bytes": 553416,
+          "sha": "d6854186e65705b3eedc62870f7b8d23ca5580ac1b673c853f94a2367e61fff8"
+        }
+      ]
+    }
+  ],
+  "bothOrders": true,
+  "exactInverse": true
+}
