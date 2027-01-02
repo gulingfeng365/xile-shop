@@ -33,6 +33,6 @@ export function verifyOriginalFloorDoorEvidence(manifestRaw,parts){
  assert.equal(m.sourceDesignReplayExact,true);assert.equal(m.sourceExteriorReplay.length,3);
  assert.ok(m.sourceExteriorReplay.every(p=>p.exactRowEquality&&exterior.some(x=>x.district===p.district&&x.digest===p.digest&&x.buildings===p.buildings)));
  for(const k of ['actualSiteEntry','actualTitle','actualLiftOperation','actualRoomAccess','actualPlayerIdentity','actualNewRooms'])assert.equal(m[k],null);
- assert.equal(m.formalWriteAuthorized,false);assert.equal(m.mayActivate,false);
+ assert.equal(m.newRoomsCreated,0);assert.equal(m.formalWriteAuthorized,false);assert.equal(m.mayActivate,false);
  return {exterior,designs,profiles,counts:m.counts};
 }
