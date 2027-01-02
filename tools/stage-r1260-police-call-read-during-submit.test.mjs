@@ -1,0 +1,14 @@
+import assert from'node:assert/strict';import{readFileSync}from'node:fs';import{createHash}from'node:crypto';import{stagePoliceCallReceiptRead,originalPocketSha}from'./stage-r1260-police-call-read-during-submit.mjs';
+const dir=process.argv[2];if(!dir)throw Error('exact current source fixture directory required');const sha=x=>createHash('sha256').update(x).digest('hex');
+const source=readFileSync(dir+'/r1260-actual-pocket.mjs','utf8');assert.equal(sha(source),originalPocketSha);
+const patch=stagePoliceCallReceiptRead(source);
+const b=source.indexOf(' async function read(fallback'),a=patch.source.indexOf(' async function read(fallback');assert.equal(patch.source.slice(a),source.slice(b)); // no read/submit/state edits
+const old=source.match(/refresh\.disabled=(!!posting\|\|!same\(\));/)[1],isPending=patch.source.match(/const readingPendingOrdinary=(.*);/)[1],fresh=patch.source.match(/refresh\.disabled=(!same\(\)\|\|!!posting&&!readingPendingOrdinary);/)[1];
+// Test the exact source expressions only; no DOM, Worker or game.
+const oldFn=Function('posting','same','return '+old),newFn=Function('posting','openedScope','pendingCall','same','const readingPendingOrdinary='+isPending+';return '+fresh);
+const cases=[];for(const match of [true,false])for(const posting of [null,{scope:'a'},{scope:'b'}])for(const phase of [undefined,'preparing','submission','accepted','uncertain','rejected']){const attempt=phase===undefined?undefined:{phase},same=()=>match;const before=oldFn(posting,same),after=newFn(posting,'a',()=>attempt,same);const shouldAllow=match&&(!posting||posting.scope==='a'&&phase==='submission');assert.equal(after,!shouldAllow);if(after!==before){assert.equal(match,true);assert.equal(posting.scope,'a');assert.equal(phase,'submission')};cases.push({same:match,posting:posting?.scope??null,phase:phase??null,oldDisabled:before,newDisabled:after});}
+assert.equal(cases.length,36);assert.equal(cases.filter(x=>x.oldDisabled!==x.newDisabled).length,1);
+const src=readFileSync(dir+'/r1260-current-main-module.mjs','utf8');assert.equal(sha(src),'d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b');assert.ok(src.includes('SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?'));assert.ok(src.includes('未同步到位置，暂未派警。'));
+assert.ok(patch.source.includes('choice.disabled=!!posting||!!pendingCall()||!data||data.paused||!same();'));assert.ok(source.includes("const refresh=button('刷新接警记录',()=>read());"));
+assert.throws(()=>stagePoliceCallReceiptRead(source+'x'));assert.throws(()=>stagePoliceCallReceiptRead(patch.source,patch.candidate));
+console.log(JSON.stringify({original:patch.original,candidate:patch.candidate,sourceOnly:true,mayDeploy:false,exactPureStates:cases.length,changedStates:cases.filter(x=>x.oldDisabled!==x.newDisabled),legalCommandUnchanged:true,actualServerOwnerReadUnchanged:true},null,2));
