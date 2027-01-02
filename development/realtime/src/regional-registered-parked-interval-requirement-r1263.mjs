@@ -11,6 +11,7 @@ export const originalRegisteredParkedIntervalRequirement=Object.freeze({
  sameDbDurableIntervalStartAndEnd:true,
  sourceWatermarkAndLeaseCASRequired:true,
  privateGeometryOnly:true,
+ signedCellRequirement:'exactOriginalSignedParkedCell from #2652 must use the genuine private original signed F4 world owner; actual tile key, x/y/dy, city and manifest binding read at exact midpoint; caller-supplied map or coordinates never proof',
  scopeKeys:Object.freeze(['epochId','epochAt','worldVersion','worldMs','clockRevision','topologyHash','releaseId','city','cellKey','bounds','fromRealMs','throughRealMs','fromMotionMs','motionMs']),
  endpointKeys:Object.freeze(['scope','generation','fullSourceDigest','unknownUnlocated','unknownInvalid','saturated','rejectedCandidates','positiveCount','indexedAllCount','fullCellVerified','sourceReceiptHash','realMs','motionMs']),
  missingNativeOwner:true
@@ -24,17 +25,28 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 // occupancy from equal digest alone. The future owner must actually produce
 // private unforgeable durable endpoint receipts and generation, atomically
 // increment with every affecting mutation, and hold exact lease/source CAS.
-export function matchesStableOriginalParkedInterval(scope,start,end){
+function matchesStableOriginalParkedIntervalMetadata(scope,start,end){
  try{
   const r=originalRegisteredParkedIntervalRequirement;
   if(!keys(scope,r.scopeKeys)||!keys(start,r.endpointKeys)||!keys(end,r.endpointKeys))return false;
   const q=snap(scope),a=snap(start),b=snap(end),rect=q.bounds;
-  if(!K(q.epochId)||!N(q.epochAt,1)||!N(q.worldVersion,1)||!N(q.worldMs,q.epochAt)||!N(q.clockRevision)||!H(q.topologyHash)||!H(q.releaseId)||!N(q.city)||q.city>62||!K(q.cellKey)||!Array.isArray(rect)||rect.length!==4||!rect.every(Number.isSafeInteger)||rect[2]-rect[0]!==840||![560,720].includes(rect[3]-rect[1])||
+  if(!K(q.epochId)||!N(q.epochAt,1)||!N(q.worldVersion,1)||!N(q.worldMs,q.epochAt)||!N(q.clockRevision)||!H(q.topologyHash)||!H(q.releaseId)||!N(q.city)||q.city>62||!K(q.cellKey)||!/^(0|[1-9][0-9]*)$/.test(q.cellKey)||!N(Number(q.cellKey))||String(Number(q.cellKey))!==q.cellKey||!Array.isArray(rect)||rect.length!==4||!rect.every(x=>N(x))||rect[2]-rect[0]!==840||![560,720].includes(rect[3]-rect[1])||
    !N(q.fromRealMs)||!N(q.throughRealMs,q.fromRealMs+1)||q.throughRealMs-q.fromRealMs>2000||!N(q.fromMotionMs)||!N(q.motionMs,q.fromMotionMs+1)||q.motionMs-q.fromMotionMs>2000)return false;
   for(const x of [a,b])if(!keys(x.scope,r.scopeKeys)||!same(x.scope,q)||!N(x.generation,1)||!H(x.fullSourceDigest)||!H(x.sourceReceiptHash)||x.fullCellVerified!==true||x.unknownUnlocated!==0||x.unknownInvalid!==0||x.saturated!==false||x.rejectedCandidates!==0||!N(x.positiveCount)||!N(x.indexedAllCount)||x.positiveCount!==x.indexedAllCount||x.indexedAllCount>256)return false;
   return a.realMs===q.fromRealMs&&b.realMs===q.throughRealMs&&a.motionMs===q.fromMotionMs&&b.motionMs===q.motionMs&&a.sourceReceiptHash!==b.sourceReceiptHash&&a.generation===b.generation&&a.fullSourceDigest===b.fullSourceDigest&&a.positiveCount===b.positiveCount;
  }catch{return false}
 }
+// Metadata is deliberately not a signed-cell match. Current R1263 has no
+// installed branded original #2652 map-owner proof producer. A caller-supplied
+// map, scope, token, boolean or same-shape cell cannot make this geometry true.
+// The future original private owner must use exactOriginalSignedParkedCell:
+// original map.world.at(cell midpoint), original native tile key/x/y/dy,
+// width 840, height 560+dy, original urbanCity; same actual signed map/manifest
+// and release/DB/request proof, not a client-constructed map or rectangle.
+export function inspectStableOriginalParkedIntervalMetadata(scope,start,end){
+ return Object.freeze({source:'registered-parked-original-interval-metadata-review-v1',metadataMatches:matchesStableOriginalParkedIntervalMetadata(scope,start,end),geometryUnverified:true,geometryVerified:false,requiresOriginalPrivateSignedCellProof:true,complete:false,committable:false,dynamicCoverageVerified:false})
+}
+export function matchesStableOriginalParkedInterval(){return false}
 // No actual durable registered-parked interval producer/source generation exists
 // in R1263. A shape, positive snapshot, matching caller proof or zero rows never
 // authorizes publication, so this draft has no producer/mint/install API.
