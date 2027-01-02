@@ -1,0 +1,70 @@
+{
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "ownerOnly": true,
+  "before": {
+    "id": "d095509c-f88a-46dd-8f03-3be0fe159605",
+    "version": "ea51a743-e831-458f-bcd1-845c6d0c3cd4",
+    "percent": 100,
+    "n": 1,
+    "latest": "ea51a743-e831-458f-bcd1-845c6d0c3cd4"
+  },
+  "after": {
+    "id": "d095509c-f88a-46dd-8f03-3be0fe159605",
+    "version": "ea51a743-e831-458f-bcd1-845c6d0c3cd4",
+    "percent": 100,
+    "n": 1,
+    "latest": "ea51a743-e831-458f-bcd1-845c6d0c3cd4"
+  },
+  "beforeMetadata": {
+    "versionId": "ea51a743-e831-458f-bcd1-845c6d0c3cd4",
+    "mainModule": "world63-map296-entry.mjs",
+    "bindingCount": 91,
+    "versionBindingCount": 91,
+    "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "versionBindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+    "scriptEtag": "52b461885fcf5a01d79ee2373aa42bf8b83241887ab27af590c78fa7e4b3be84",
+    "actualRuntimeCanonicalDigest": "c3dd3f1b57c3e0d5278902ecbcb4289bf81eab7d724dbf99647f58511acb1b26"
+  },
+  "afterMetadataSame": true,
+  "original": {
+    "frame": "b4c33b7558aae78d7b615b26662d9b4eb0b205ffa7d0e23f0c1b590d88fecfb4",
+    "roster": "9e006e36d036412f772a1cda7cf070d0cbc33a0893bb76027b1abade78cf3527",
+    "framed": 36947193,
+    "entry": "10753b7e6c0c617eff7fc684f99f349f794e894531b03012814a5ec8015a77e5",
+    "stats": "926de419a9c608b60f38e4fd1cbf616c0c95cf22f79271a11e6460642319c11e"
+  },
+  "candidate": {
+    "frame": "b0522c121703c14cbcb2901b58a32d1bc8763de743f7b5694e086c9de1428368",
+    "roster": "e2b0228f1262892c7370d4af9bc7f788b5b7f5b74736b09edaf664f147e034fa",
+    "framed": 36947310,
+    "entry": "10753b7e6c0c617eff7fc684f99f349f794e894531b03012814a5ec8015a77e5",
+    "stats": "74458395c1b37abc40126e224c5cbdcd084c2d11523c83dd31b0d7016d4502e8",
+    "changed": [
+      {
+        "name": "world63-statistics-runtime.mjs",
+        "bytes": 553549,
+        "sha": "74458395c1b37abc40126e224c5cbdcd084c2d11523c83dd31b0d7016d4502e8"
+      }
+    ],
+    "unchanged": 71,
+    "exactInverse": true,
+    "privateNoStoreUnchanged": true,
+    "actualR1269PublishedPublicHeaderPreserved": true,
+    "priorReviewedJointFrameExact": true
+  },
+  "officialOwnerAcceptanceRequired": true,
+  "reviewedParents": {
+    "ownerSource": "243044fbfd5e2d306c7836d8441ada5d9fc1077e",
+    "publicSource": "40f45952ea72ff800196018be76e336dd56fe67d",
+    "selectablePrior": "03470832"
+  },
+  "localNodeSyntax": {
+    "actualCurrentAndCandidateWhole": 2,
+    "allPassed": true,
+    "actualOriginalSHA": "926de419a9c608b60f38e4fd1cbf616c0c95cf22f79271a11e6460642319c11e",
+    "actualCandidateSHA": "74458395c1b37abc40126e224c5cbdcd084c2d11523c83dd31b0d7016d4502e8"
+  }
+}
