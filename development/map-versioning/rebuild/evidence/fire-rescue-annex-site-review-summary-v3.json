@@ -1,0 +1,3062 @@
+{
+  "selected": 60,
+  "two": 44,
+  "one": 16,
+  "none": 3,
+  "both": 44,
+  "union": [
+    {
+      "district": "YD-BC-01-D01",
+      "q": [
+        16748,
+        7455,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-BC-02-D01",
+      "q": [
+        15020,
+        6770,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-BC-03-D01",
+      "q": [
+        18324,
+        6283,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-BC-04-D01",
+      "q": [
+        17542,
+        9083,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-CG-01-D01",
+      "q": [
+        14336,
+        3126,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-CG-02-D01",
+      "q": [
+        12719,
+        2840,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-CG-03-D01",
+      "q": [
+        15926,
+        2707,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-CG-04-D01",
+      "q": [
+        17350,
+        3300,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-CG-05-D01",
+      "q": [
+        15326,
+        4596,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-CG-06-D01",
+      "q": [
+        12884,
+        4552,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-FY-01-D01",
+      "q": [
+        12046,
+        17759,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-FY-02-D01",
+      "q": [
+        10980,
+        15995,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-FY-03-D01",
+      "q": [
+        13229,
+        16115,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-FY-04-D01",
+      "q": [
+        13702,
+        19126,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-FY-05-D01",
+      "q": [
+        10315,
+        18362,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-HT-01-D01",
+      "q": [
+        8076,
+        1512,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-HT-02-D01",
+      "q": [
+        6557,
+        1875,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-HT-03-D01",
+      "q": [
+        9523,
+        2650,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-HT-04-D01",
+      "q": [
+        5744,
+        3292,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-HT-05-D01",
+      "q": [
+        7952,
+        3419,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-HT-06-D01",
+      "q": [
+        9198,
+        3984,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-JC-01-D01",
+      "q": [
+        17269,
+        17005,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-JC-02-D01",
+      "q": [
+        16245,
+        15531,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-JC-03-D01",
+      "q": [
+        18553,
+        15263,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-JC-04-D01",
+      "q": [
+        19313,
+        16827,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-JC-05-D01",
+      "q": [
+        17375,
+        18934,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-JC-06-D01",
+      "q": [
+        15887,
+        18566,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-JH-01-D01",
+      "q": [
+        14272,
+        11909,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-JH-02-D01",
+      "q": [
+        12931,
+        11030,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-JH-03-D01",
+      "q": [
+        15635,
+        10928,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-JH-04-D01",
+      "q": [
+        15383,
+        13482,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-JH-05-D01",
+      "q": [
+        13296,
+        13424,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-QL-01-D01",
+      "q": [
+        4876,
+        7675,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-QL-02-D01",
+      "q": [
+        3442,
+        6550,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-QL-03-D01",
+      "q": [
+        6222,
+        6823,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-QL-04-D01",
+      "q": [
+        5888,
+        8903,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-QL-05-D01",
+      "q": [
+        3193,
+        8627,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-SY-01-D01",
+      "q": [
+        4381,
+        12566,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-SY-02-D01",
+      "q": [
+        3010,
+        11348,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-SY-03-D01",
+      "q": [
+        5931,
+        11615,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-SY-04-D01",
+      "q": [
+        5379,
+        14016,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-SY-05-D01",
+      "q": [
+        3346,
+        13744,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10628,
+        10710,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-XL-03-D01",
+      "q": [
+        8370,
+        10929,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-XL-04-D01",
+      "q": [
+        7924,
+        12693,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-XL-06-D01",
+      "q": [
+        11340,
+        12500,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-XL-XLC-YX",
+      "q": [
+        9337,
+        11582,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-XL2-01-D01",
+      "q": [
+        7158,
+        16013,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-XL2-02-D01",
+      "q": [
+        5738,
+        15603,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-XL2-03-D01",
+      "q": [
+        8127,
+        14774,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-XL2-04-D01",
+      "q": [
+        8718,
+        17217,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-XL2-05-D01",
+      "q": [
+        6741,
+        16753,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-YJ-01-D01",
+      "q": [
+        2441,
+        4306,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-YJ-02-D01",
+      "q": [
+        3998,
+        3714,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-YJ-03-D01",
+      "q": [
+        1523,
+        5692,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-YJ-04-D01",
+      "q": [
+        1206,
+        4251,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-YJ-05-D01",
+      "q": [
+        4164,
+        2527,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-YL-01-D01",
+      "q": [
+        10270,
+        6778,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-YL-02-D01",
+      "q": [
+        8610,
+        5794,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-YL-03-D01",
+      "q": [
+        11822,
+        5849,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-YL-04-D01",
+      "q": [
+        11256,
+        8265,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-YL-05-D01",
+      "q": [
+        8706,
+        7903,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-BC-01-D01",
+      "q": [
+        16748,
+        7471,
+        1,
+        2
+      ]
+    },
+    {
+      "district": "YD-BC-02-D01",
+      "q": [
+        15029,
+        6760,
+        1,
+        3
+      ]
+    },
+    {
+      "district": "YD-BC-03-D01",
+      "q": [
+        18328,
+        6277,
+        1,
+        2
+      ]
+    },
+    {
+      "district": "YD-BC-04-D01",
+      "q": [
+        17536,
+        9102,
+        1,
+        2
+      ]
+    },
+    {
+      "district": "YD-CG-01-D01",
+      "q": [
+        14333,
+        3120,
+        1,
+        3
+      ]
+    },
+    {
+      "district": "YD-CG-02-D01",
+      "q": [
+        12719,
+        2840,
+        1,
+        2
+      ]
+    },
+    {
+      "district": "YD-CG-03-D01",
+      "q": [
+        15921,
+        2709,
+        2,
+        1
+      ]
+    },
+    {
+      "district": "YD-CG-04-D01",
+      "q": [
+        17350,
+        3292,
+        1,
+        2
+      ]
+    },
+    {
+      "district": "YD-CG-05-D01",
+      "q": [
+        15338,
+        4591,
+        2,
+        1
+      ]
+    },
+    {
+      "district": "YD-CG-06-D01",
+      "q": [
+        12886,
+        4553,
+        1,
+        2
+      ]
+    },
+    {
+      "district": "YD-FY-01-D01",
+      "q": [
+        12046,
+        17766,
+        1,
+        2
+      ]
+    },
+    {
+      "district": "YD-FY-02-D01",
+      "q": [
+        10980,
+        15996,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-FY-04-D01",
+      "q": [
+        13700,
+        19123,
+        1,
+        3
+      ]
+    },
+    {
+      "district": "YD-HT-01-D01",
+      "q": [
+        8076,
+        1513,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-HT-02-D01",
+      "q": [
+        6565,
+        1872,
+        1,
+        4
+      ]
+    },
+    {
+      "district": "YD-HT-04-D01",
+      "q": [
+        5745,
+        3294,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-HT-05-D01",
+      "q": [
+        7953,
+        3414,
+        1,
+        3
+      ]
+    },
+    {
+      "district": "YD-HT-06-D01",
+      "q": [
+        9195,
+        3988,
+        1,
+        2
+      ]
+    },
+    {
+      "district": "YD-JC-01-D01",
+      "q": [
+        17283,
+        16992,
+        1,
+        4
+      ]
+    },
+    {
+      "district": "YD-JC-02-D01",
+      "q": [
+        16246,
+        15528,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-JC-04-D01",
+      "q": [
+        19313,
+        16826,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-JC-05-D01",
+      "q": [
+        17375,
+        18947,
+        1,
+        2
+      ]
+    },
+    {
+      "district": "YD-JC-06-D01",
+      "q": [
+        15896,
+        18558,
+        4,
+        1
+      ]
+    },
+    {
+      "district": "YD-JH-01-D01",
+      "q": [
+        14271,
+        11909,
+        2,
+        1
+      ]
+    },
+    {
+      "district": "YD-JH-02-D01",
+      "q": [
+        12937,
+        11022,
+        1,
+        4
+      ]
+    },
+    {
+      "district": "YD-JH-03-D01",
+      "q": [
+        15637,
+        10919,
+        1,
+        3
+      ]
+    },
+    {
+      "district": "YD-JH-04-D01",
+      "q": [
+        15383,
+        13486,
+        1,
+        2
+      ]
+    },
+    {
+      "district": "YD-JH-05-D01",
+      "q": [
+        13296,
+        13423,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-QL-01-D01",
+      "q": [
+        4876,
+        7687,
+        1,
+        2
+      ]
+    },
+    {
+      "district": "YD-QL-02-D01",
+      "q": [
+        3445,
+        6545,
+        2,
+        1
+      ]
+    },
+    {
+      "district": "YD-QL-03-D01",
+      "q": [
+        6222,
+        6815,
+        1,
+        2
+      ]
+    },
+    {
+      "district": "YD-QL-04-D01",
+      "q": [
+        5880,
+        8894,
+        1,
+        3
+      ]
+    },
+    {
+      "district": "YD-QL-05-D01",
+      "q": [
+        3194,
+        8623,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-SY-01-D01",
+      "q": [
+        4382,
+        12563,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-SY-02-D01",
+      "q": [
+        3020,
+        11340,
+        1,
+        4
+      ]
+    },
+    {
+      "district": "YD-SY-03-D01",
+      "q": [
+        5933,
+        11609,
+        1,
+        3
+      ]
+    },
+    {
+      "district": "YD-SY-04-D01",
+      "q": [
+        5383,
+        14008,
+        1,
+        2
+      ]
+    },
+    {
+      "district": "YD-SY-05-D01",
+      "q": [
+        3349,
+        13746,
+        2,
+        1
+      ]
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10630,
+        10712,
+        1,
+        2
+      ]
+    },
+    {
+      "district": "YD-XL-03-D01",
+      "q": [
+        8370,
+        10923,
+        1,
+        3
+      ]
+    },
+    {
+      "district": "YD-XL-04-D01",
+      "q": [
+        7925,
+        12687,
+        1,
+        2
+      ]
+    },
+    {
+      "district": "YD-XL-06-D01",
+      "q": [
+        11340,
+        12499,
+        1,
+        2
+      ]
+    },
+    {
+      "district": "YD-XL2-01-D01",
+      "q": [
+        7157,
+        16004,
+        2,
+        1
+      ]
+    },
+    {
+      "district": "YD-XL2-02-D01",
+      "q": [
+        5744,
+        15597,
+        1,
+        4
+      ]
+    },
+    {
+      "district": "YD-XL2-03-D01",
+      "q": [
+        8143,
+        14760,
+        2,
+        1
+      ]
+    },
+    {
+      "district": "YD-XL2-04-D01",
+      "q": [
+        8718,
+        17213,
+        1,
+        2
+      ]
+    },
+    {
+      "district": "YD-XL2-05-D01",
+      "q": [
+        6740,
+        16748,
+        1,
+        3
+      ]
+    },
+    {
+      "district": "YD-YJ-01-D01",
+      "q": [
+        2441,
+        4318,
+        1,
+        4
+      ]
+    },
+    {
+      "district": "YD-YJ-02-D01",
+      "q": [
+        3997,
+        3711,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-YJ-03-D01",
+      "q": [
+        1518,
+        5701,
+        1,
+        2
+      ]
+    },
+    {
+      "district": "YD-YJ-04-D01",
+      "q": [
+        1208,
+        4248,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-YJ-05-D01",
+      "q": [
+        4167,
+        2529,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-YL-01-D01",
+      "q": [
+        10270,
+        6778,
+        1,
+        2
+      ]
+    },
+    {
+      "district": "YD-YL-02-D01",
+      "q": [
+        8610,
+        5793,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-YL-03-D01",
+      "q": [
+        11823,
+        5845,
+        1,
+        2
+      ]
+    },
+    {
+      "district": "YD-YL-04-D01",
+      "q": [
+        11256,
+        8266,
+        2,
+        1
+      ]
+    }
+  ],
+  "reservations": {
+    "institution": 464,
+    "schoolWhole": 1822,
+    "joint": 111,
+    "remainingInstitution": 148,
+    "remainingComponents": 178,
+    "railCorrected": 2,
+    "railConservativeOld": 2,
+    "priorHospitalRoadRestore": 7,
+    "restoredOriginalHospital": 7,
+    "factoryProtected": 7339,
+    "freightProtected": 70,
+    "sharedProtected": 1557,
+    "industrialExpansion": 3,
+    "school612": 612,
+    "schoolJC": 80,
+    "schoolV7": 764,
+    "schoolV7new": 960,
+    "station21": 21,
+    "station5": 11,
+    "station6": 6,
+    "station7": 1,
+    "station8": 1
+  },
+  "global": {
+    "railLines": 5500,
+    "yards": 5492,
+    "secondaryExits": 779,
+    "airports": 20,
+    "shapes": 4819
+  },
+  "qs": [
+    [
+      "YD-BC-01-D01",
+      [
+        16748,
+        7471,
+        1,
+        2
+      ],
+      "two-original-road-contacts-static-candidate",
+      363.27161411951806,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-BC-02-D01",
+      [
+        15029,
+        6760,
+        1,
+        3
+      ],
+      "two-original-road-contacts-static-candidate",
+      412.03805784309674,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-BC-03-D01",
+      [
+        18328,
+        6277,
+        1,
+        2
+      ],
+      "two-original-road-contacts-static-candidate",
+      185.99063316468389,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-BC-04-D01",
+      [
+        17536,
+        9102,
+        1,
+        2
+      ],
+      "two-original-road-contacts-static-candidate",
+      267.39551438105894,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-CG-01-D01",
+      [
+        14333,
+        3120,
+        1,
+        3
+      ],
+      "two-original-road-contacts-static-candidate",
+      146.68115458746266,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-CG-02-D01",
+      [
+        12719,
+        2840,
+        1,
+        2
+      ],
+      "two-original-road-contacts-static-candidate",
+      98.17970210919363,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-CG-03-D01",
+      [
+        15921,
+        2709,
+        2,
+        1
+      ],
+      "two-original-road-contacts-static-candidate",
+      184.23927678731022,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-CG-04-D01",
+      [
+        17350,
+        3292,
+        1,
+        2
+      ],
+      "two-original-road-contacts-static-candidate",
+      202.03918869209784,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-CG-05-D01",
+      [
+        15338,
+        4591,
+        2,
+        1
+      ],
+      "two-original-road-contacts-static-candidate",
+      460.6561745066608,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-CG-06-D01",
+      [
+        12886,
+        4553,
+        1,
+        2
+      ],
+      "two-original-road-contacts-static-candidate",
+      100.56100449478417,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-FY-01-D01",
+      [
+        12046,
+        17766,
+        1,
+        2
+      ],
+      "two-original-road-contacts-static-candidate",
+      202.128573114848,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-FY-02-D01",
+      [
+        10980,
+        15996,
+        1,
+        1
+      ],
+      "one-original-road-contact-direction-and-turn-unproved",
+      73.24862531891715,
+      [
+        true
+      ]
+    ],
+    [
+      "YD-FY-03-D01",
+      [
+        13229,
+        16115,
+        1,
+        1
+      ],
+      "one-original-road-contact-direction-and-turn-unproved",
+      100.78450091655958,
+      [
+        true
+      ]
+    ],
+    [
+      "YD-FY-04-D01",
+      [
+        13700,
+        19123,
+        1,
+        3
+      ],
+      "two-original-road-contacts-static-candidate",
+      146.68115458746266,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-HT-01-D01",
+      [
+        8076,
+        1513,
+        1,
+        1
+      ],
+      "one-original-road-contact-direction-and-turn-unproved",
+      73.24862531891715,
+      [
+        true
+      ]
+    ],
+    [
+      "YD-HT-02-D01",
+      [
+        6565,
+        1872,
+        1,
+        4
+      ],
+      "two-original-road-contacts-static-candidate",
+      296.0838962373859,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-HT-04-D01",
+      [
+        5745,
+        3294,
+        1,
+        1
+      ],
+      "one-original-road-contact-direction-and-turn-unproved",
+      107.58349672399159,
+      [
+        true
+      ]
+    ],
+    [
+      "YD-HT-05-D01",
+      [
+        7953,
+        3414,
+        1,
+        3
+      ],
+      "two-original-road-contacts-static-candidate",
+      119.89729401079539,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-HT-06-D01",
+      [
+        9195,
+        3988,
+        1,
+        2
+      ],
+      "two-original-road-contacts-static-candidate",
+      230.91127219128995,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-JC-01-D01",
+      [
+        17283,
+        16992,
+        1,
+        4
+      ],
+      "two-original-road-contacts-static-candidate",
+      565.3145176857304,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-JC-02-D01",
+      [
+        16246,
+        15528,
+        1,
+        1
+      ],
+      "one-original-road-contact-direction-and-turn-unproved",
+      81.88626936862559,
+      [
+        true
+      ]
+    ],
+    [
+      "YD-JC-03-D01",
+      [
+        18553,
+        15263,
+        1,
+        1
+      ],
+      "one-original-road-contact-direction-and-turn-unproved",
+      35.56354348205476,
+      [
+        true
+      ]
+    ],
+    [
+      "YD-JC-04-D01",
+      [
+        19313,
+        16826,
+        1,
+        1
+      ],
+      "one-original-road-contact-direction-and-turn-unproved",
+      33.24697145772997,
+      [
+        true
+      ]
+    ],
+    [
+      "YD-JC-05-D01",
+      [
+        17375,
+        18947,
+        1,
+        2
+      ],
+      "two-original-road-contacts-static-candidate",
+      382.0680045089414,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-JC-06-D01",
+      [
+        15896,
+        18558,
+        4,
+        1
+      ],
+      "two-original-road-contacts-static-candidate",
+      458.56200356234393,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-JH-01-D01",
+      [
+        14271,
+        11909,
+        2,
+        1
+      ],
+      "two-original-road-contacts-static-candidate",
+      48.00115739345366,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-JH-02-D01",
+      [
+        12937,
+        11022,
+        1,
+        4
+      ],
+      "two-original-road-contacts-static-candidate",
+      266.8810669685094,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-JH-03-D01",
+      [
+        15637,
+        10919,
+        1,
+        3
+      ],
+      "two-original-road-contacts-static-candidate",
+      393.10985883224953,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-JH-04-D01",
+      [
+        15383,
+        13486,
+        1,
+        2
+      ],
+      "two-original-road-contacts-static-candidate",
+      218.10838045568076,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-JH-05-D01",
+      [
+        13296,
+        13423,
+        1,
+        1
+      ],
+      "one-original-road-contact-direction-and-turn-unproved",
+      97.85377412808924,
+      [
+        true
+      ]
+    ],
+    [
+      "YD-QL-01-D01",
+      [
+        4876,
+        7687,
+        1,
+        2
+      ],
+      "two-original-road-contacts-static-candidate",
+      204.0533401466391,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-QL-02-D01",
+      [
+        3445,
+        6545,
+        2,
+        1
+      ],
+      "two-original-road-contacts-static-candidate",
+      158.63199901379014,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-QL-03-D01",
+      [
+        6222,
+        6815,
+        1,
+        2
+      ],
+      "two-original-road-contacts-static-candidate",
+      160.48369270739008,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-QL-04-D01",
+      [
+        5880,
+        8894,
+        1,
+        3
+      ],
+      "two-original-road-contacts-static-candidate",
+      260.62494337862427,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-QL-05-D01",
+      [
+        3194,
+        8623,
+        1,
+        1
+      ],
+      "one-original-road-contact-direction-and-turn-unproved",
+      143.15922079977943,
+      [
+        true
+      ]
+    ],
+    [
+      "YD-SY-01-D01",
+      [
+        4382,
+        12563,
+        1,
+        1
+      ],
+      "one-original-road-contact-direction-and-turn-unproved",
+      81.88626936862559,
+      [
+        true
+      ]
+    ],
+    [
+      "YD-SY-02-D01",
+      [
+        3020,
+        11340,
+        1,
+        4
+      ],
+      "two-original-road-contacts-static-candidate",
+      365.44163018113363,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-SY-03-D01",
+      [
+        5933,
+        11609,
+        1,
+        3
+      ],
+      "two-original-road-contacts-static-candidate",
+      186.4010759387164,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-SY-04-D01",
+      [
+        5383,
+        14008,
+        1,
+        2
+      ],
+      "two-original-road-contacts-static-candidate",
+      211.4110702517728,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-SY-05-D01",
+      [
+        3349,
+        13746,
+        2,
+        1
+      ],
+      "two-original-road-contacts-static-candidate",
+      118.84490359755068,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-XL-02-D01",
+      [
+        10630,
+        10712,
+        1,
+        2
+      ],
+      "two-original-road-contacts-static-candidate",
+      102.10669800643724,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-XL-03-D01",
+      [
+        8370,
+        10923,
+        1,
+        3
+      ],
+      "two-original-road-contacts-static-candidate",
+      99.04001015302407,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-XL-04-D01",
+      [
+        7925,
+        12687,
+        1,
+        2
+      ],
+      "two-original-road-contacts-static-candidate",
+      162.559125194582,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-XL-06-D01",
+      [
+        11340,
+        12499,
+        1,
+        2
+      ],
+      "two-original-road-contacts-static-candidate",
+      47.27595186773081,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-XL-XLC-YX",
+      [
+        9337,
+        11582,
+        1,
+        1
+      ],
+      "one-original-road-contact-direction-and-turn-unproved",
+      169.7459703334499,
+      [
+        true
+      ]
+    ],
+    [
+      "YD-XL2-01-D01",
+      [
+        7157,
+        16004,
+        2,
+        1
+      ],
+      "two-original-road-contacts-static-candidate",
+      294.4895772537818,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-XL2-02-D01",
+      [
+        5744,
+        15597,
+        1,
+        4
+      ],
+      "two-original-road-contacts-static-candidate",
+      231.08118838408288,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-XL2-03-D01",
+      [
+        8143,
+        14760,
+        2,
+        1
+      ],
+      "two-original-road-contacts-static-candidate",
+      599.8200656122726,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-XL2-04-D01",
+      [
+        8718,
+        17213,
+        1,
+        2
+      ],
+      "two-original-road-contacts-static-candidate",
+      106.57164550198145,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-XL2-05-D01",
+      [
+        6740,
+        16748,
+        1,
+        3
+      ],
+      "two-original-road-contacts-static-candidate",
+      111.73791259510405,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-YJ-01-D01",
+      [
+        2441,
+        4318,
+        1,
+        4
+      ],
+      "two-original-road-contacts-static-candidate",
+      428.0420540087154,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-YJ-02-D01",
+      [
+        3997,
+        3711,
+        1,
+        1
+      ],
+      "one-original-road-contact-direction-and-turn-unproved",
+      81.88626936862559,
+      [
+        true
+      ]
+    ],
+    [
+      "YD-YJ-03-D01",
+      [
+        1518,
+        5701,
+        1,
+        2
+      ],
+      "two-original-road-contacts-static-candidate",
+      318.93967395888524,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-YJ-04-D01",
+      [
+        1208,
+        4248,
+        1,
+        1
+      ],
+      "one-original-road-contact-direction-and-turn-unproved",
+      81.88626936862559,
+      [
+        true
+      ]
+    ],
+    [
+      "YD-YJ-05-D01",
+      [
+        4167,
+        2529,
+        1,
+        1
+      ],
+      "one-original-road-contact-direction-and-turn-unproved",
+      92.05305874874556,
+      [
+        true
+      ]
+    ],
+    [
+      "YD-YL-01-D01",
+      [
+        10270,
+        6778,
+        1,
+        2
+      ],
+      "two-original-road-contacts-static-candidate",
+      104.05769508426563,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-YL-02-D01",
+      [
+        8610,
+        5793,
+        1,
+        1
+      ],
+      "one-original-road-contact-direction-and-turn-unproved",
+      33.24697145772997,
+      [
+        true
+      ]
+    ],
+    [
+      "YD-YL-03-D01",
+      [
+        11823,
+        5845,
+        1,
+        2
+      ],
+      "two-original-road-contacts-static-candidate",
+      127.62135428463547,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-YL-04-D01",
+      [
+        11256,
+        8266,
+        2,
+        1
+      ],
+      "two-original-road-contacts-static-candidate",
+      81.0192021135182,
+      [
+        true,
+        true
+      ]
+    ],
+    [
+      "YD-YL-05-D01",
+      [
+        8706,
+        7903,
+        1,
+        1
+      ],
+      "one-original-road-contact-direction-and-turn-unproved",
+      42.4560434449561,
+      [
+        true
+      ]
+    ]
+  ],
+  "rows": [
+    {
+      "d": "YD-BC-01-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 4551,
+        "landRejected": 1327,
+        "signedBarrierOrAirport": 14,
+        "noOriginalRoadContact": 113,
+        "oneSide": 35,
+        "twoSides": 8,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-BC-02-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 3751,
+        "landRejected": 2042,
+        "signedBarrierOrAirport": 38,
+        "noOriginalRoadContact": 182,
+        "oneSide": 34,
+        "twoSides": 1,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-BC-03-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 2958,
+        "landRejected": 2402,
+        "signedBarrierOrAirport": 46,
+        "noOriginalRoadContact": 571,
+        "oneSide": 63,
+        "twoSides": 8,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-BC-04-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 2842,
+        "landRejected": 2918,
+        "signedBarrierOrAirport": 0,
+        "noOriginalRoadContact": 204,
+        "oneSide": 78,
+        "twoSides": 6,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-CG-01-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 2808,
+        "landRejected": 2580,
+        "signedBarrierOrAirport": 11,
+        "noOriginalRoadContact": 556,
+        "oneSide": 86,
+        "twoSides": 7,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-CG-02-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 3874,
+        "landRejected": 1504,
+        "signedBarrierOrAirport": 0,
+        "noOriginalRoadContact": 624,
+        "oneSide": 43,
+        "twoSides": 3,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-CG-03-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 2872,
+        "landRejected": 2846,
+        "signedBarrierOrAirport": 17,
+        "noOriginalRoadContact": 245,
+        "oneSide": 60,
+        "twoSides": 8,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-CG-04-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 3856,
+        "landRejected": 1811,
+        "signedBarrierOrAirport": 1,
+        "noOriginalRoadContact": 252,
+        "oneSide": 101,
+        "twoSides": 27,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-CG-05-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 2666,
+        "landRejected": 2263,
+        "signedBarrierOrAirport": 0,
+        "noOriginalRoadContact": 990,
+        "oneSide": 121,
+        "twoSides": 8,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-CG-06-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 1664,
+        "landRejected": 3862,
+        "signedBarrierOrAirport": 57,
+        "noOriginalRoadContact": 425,
+        "oneSide": 37,
+        "twoSides": 3,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-FY-01-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 3482,
+        "landRejected": 1900,
+        "signedBarrierOrAirport": 0,
+        "noOriginalRoadContact": 577,
+        "oneSide": 82,
+        "twoSides": 7,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-FY-02-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 2430,
+        "landRejected": 2937,
+        "signedBarrierOrAirport": 0,
+        "noOriginalRoadContact": 583,
+        "oneSide": 85,
+        "twoSides": 13,
+        "routeOptionsChecked": 14
+      },
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "capped": true
+    },
+    {
+      "d": "YD-FY-03-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 3566,
+        "landRejected": 2227,
+        "signedBarrierOrAirport": 0,
+        "noOriginalRoadContact": 208,
+        "oneSide": 45,
+        "twoSides": 2,
+        "routeOptionsChecked": 3
+      },
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "capped": true
+    },
+    {
+      "d": "YD-FY-04-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 2716,
+        "landRejected": 2120,
+        "signedBarrierOrAirport": 0,
+        "noOriginalRoadContact": 1113,
+        "oneSide": 94,
+        "twoSides": 5,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-FY-05-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 2385,
+        "landRejected": 3236,
+        "signedBarrierOrAirport": 17,
+        "noOriginalRoadContact": 335,
+        "oneSide": 69,
+        "twoSides": 6,
+        "routeOptionsChecked": 22
+      },
+      "state": "no-bounded-confirmed-original-road-route-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-HT-01-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 2598,
+        "landRejected": 2787,
+        "signedBarrierOrAirport": 0,
+        "noOriginalRoadContact": 525,
+        "oneSide": 116,
+        "twoSides": 22,
+        "routeOptionsChecked": 17
+      },
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "capped": true
+    },
+    {
+      "d": "YD-HT-02-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 3674,
+        "landRejected": 1962,
+        "signedBarrierOrAirport": 0,
+        "noOriginalRoadContact": 318,
+        "oneSide": 91,
+        "twoSides": 3,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-HT-03-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 1263,
+        "landRejected": 4136,
+        "signedBarrierOrAirport": 0,
+        "noOriginalRoadContact": 573,
+        "oneSide": 74,
+        "twoSides": 2,
+        "routeOptionsChecked": 18
+      },
+      "state": "no-bounded-confirmed-original-road-route-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-HT-04-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 3173,
+        "landRejected": 2400,
+        "signedBarrierOrAirport": 64,
+        "noOriginalRoadContact": 359,
+        "oneSide": 52,
+        "twoSides": 0,
+        "routeOptionsChecked": 1
+      },
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "capped": true
+    },
+    {
+      "d": "YD-HT-05-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 2659,
+        "landRejected": 2966,
+        "signedBarrierOrAirport": 43,
+        "noOriginalRoadContact": 294,
+        "oneSide": 82,
+        "twoSides": 4,
+        "routeOptionsChecked": 2
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-HT-06-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 3390,
+        "landRejected": 1770,
+        "signedBarrierOrAirport": 0,
+        "noOriginalRoadContact": 757,
+        "oneSide": 125,
+        "twoSides": 6,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-JC-01-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 3949,
+        "landRejected": 1309,
+        "signedBarrierOrAirport": 127,
+        "noOriginalRoadContact": 619,
+        "oneSide": 43,
+        "twoSides": 1,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-JC-02-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 2377,
+        "landRejected": 2949,
+        "signedBarrierOrAirport": 0,
+        "noOriginalRoadContact": 623,
+        "oneSide": 90,
+        "twoSides": 9,
+        "routeOptionsChecked": 10
+      },
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "capped": true
+    },
+    {
+      "d": "YD-JC-03-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 3997,
+        "landRejected": 1609,
+        "signedBarrierOrAirport": 0,
+        "noOriginalRoadContact": 391,
+        "oneSide": 50,
+        "twoSides": 1,
+        "routeOptionsChecked": 2
+      },
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "capped": true
+    },
+    {
+      "d": "YD-JC-04-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 3436,
+        "landRejected": 2178,
+        "signedBarrierOrAirport": 0,
+        "noOriginalRoadContact": 307,
+        "oneSide": 123,
+        "twoSides": 4,
+        "routeOptionsChecked": 5
+      },
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "capped": true
+    },
+    {
+      "d": "YD-JC-05-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 3459,
+        "landRejected": 2218,
+        "signedBarrierOrAirport": 37,
+        "noOriginalRoadContact": 299,
+        "oneSide": 33,
+        "twoSides": 2,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-JC-06-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 2545,
+        "landRejected": 1930,
+        "signedBarrierOrAirport": 0,
+        "noOriginalRoadContact": 1442,
+        "oneSide": 127,
+        "twoSides": 4,
+        "routeOptionsChecked": 2
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-JH-01-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 2503,
+        "landRejected": 2473,
+        "signedBarrierOrAirport": 0,
+        "noOriginalRoadContact": 947,
+        "oneSide": 116,
+        "twoSides": 9,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-JH-02-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 3803,
+        "landRejected": 1654,
+        "signedBarrierOrAirport": 0,
+        "noOriginalRoadContact": 482,
+        "oneSide": 102,
+        "twoSides": 7,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-JH-03-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 4257,
+        "landRejected": 1577,
+        "signedBarrierOrAirport": 0,
+        "noOriginalRoadContact": 156,
+        "oneSide": 55,
+        "twoSides": 3,
+        "routeOptionsChecked": 3
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-JH-04-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 4023,
+        "landRejected": 1804,
+        "signedBarrierOrAirport": 16,
+        "noOriginalRoadContact": 166,
+        "oneSide": 36,
+        "twoSides": 3,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-JH-05-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 2192,
+        "landRejected": 3054,
+        "signedBarrierOrAirport": 208,
+        "noOriginalRoadContact": 480,
+        "oneSide": 105,
+        "twoSides": 9,
+        "routeOptionsChecked": 10
+      },
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "capped": true
+    },
+    {
+      "d": "YD-QL-01-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 4664,
+        "landRejected": 1100,
+        "signedBarrierOrAirport": 28,
+        "noOriginalRoadContact": 179,
+        "oneSide": 54,
+        "twoSides": 23,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-QL-02-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 3207,
+        "landRejected": 2276,
+        "signedBarrierOrAirport": 20,
+        "noOriginalRoadContact": 468,
+        "oneSide": 74,
+        "twoSides": 3,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-QL-03-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 4267,
+        "landRejected": 1518,
+        "signedBarrierOrAirport": 10,
+        "noOriginalRoadContact": 175,
+        "oneSide": 63,
+        "twoSides": 15,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-QL-04-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 2711,
+        "landRejected": 2126,
+        "signedBarrierOrAirport": 33,
+        "noOriginalRoadContact": 1101,
+        "oneSide": 72,
+        "twoSides": 5,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-QL-05-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 1567,
+        "landRejected": 3786,
+        "signedBarrierOrAirport": 39,
+        "noOriginalRoadContact": 644,
+        "oneSide": 12,
+        "twoSides": 0,
+        "routeOptionsChecked": 1
+      },
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "capped": false
+    },
+    {
+      "d": "YD-SY-01-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 2295,
+        "landRejected": 3220,
+        "signedBarrierOrAirport": 0,
+        "noOriginalRoadContact": 418,
+        "oneSide": 101,
+        "twoSides": 14,
+        "routeOptionsChecked": 15
+      },
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "capped": true
+    },
+    {
+      "d": "YD-SY-02-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 4199,
+        "landRejected": 1395,
+        "signedBarrierOrAirport": 0,
+        "noOriginalRoadContact": 394,
+        "oneSide": 58,
+        "twoSides": 2,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-SY-03-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 3671,
+        "landRejected": 2084,
+        "signedBarrierOrAirport": 9,
+        "noOriginalRoadContact": 222,
+        "oneSide": 59,
+        "twoSides": 3,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-SY-04-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 3423,
+        "landRejected": 1555,
+        "signedBarrierOrAirport": 0,
+        "noOriginalRoadContact": 945,
+        "oneSide": 106,
+        "twoSides": 19,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-SY-05-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 1551,
+        "landRejected": 4105,
+        "signedBarrierOrAirport": 35,
+        "noOriginalRoadContact": 274,
+        "oneSide": 80,
+        "twoSides": 3,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-XL-02-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 2997,
+        "landRejected": 2694,
+        "signedBarrierOrAirport": 0,
+        "noOriginalRoadContact": 294,
+        "oneSide": 54,
+        "twoSides": 9,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-XL-03-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 4807,
+        "landRejected": 1001,
+        "signedBarrierOrAirport": 0,
+        "noOriginalRoadContact": 169,
+        "oneSide": 69,
+        "twoSides": 2,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-XL-04-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 3425,
+        "landRejected": 2363,
+        "signedBarrierOrAirport": 0,
+        "noOriginalRoadContact": 186,
+        "oneSide": 60,
+        "twoSides": 14,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-XL-05-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 1022,
+        "landRejected": 4518,
+        "signedBarrierOrAirport": 29,
+        "noOriginalRoadContact": 470,
+        "oneSide": 6,
+        "twoSides": 3,
+        "routeOptionsChecked": 9
+      },
+      "state": "no-bounded-confirmed-original-road-route-candidate",
+      "capped": false
+    },
+    {
+      "d": "YD-XL-06-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 2924,
+        "landRejected": 2593,
+        "signedBarrierOrAirport": 97,
+        "noOriginalRoadContact": 337,
+        "oneSide": 84,
+        "twoSides": 13,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-XL-XLC-YX",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 4216,
+        "landRejected": 1777,
+        "signedBarrierOrAirport": 3,
+        "noOriginalRoadContact": 41,
+        "oneSide": 11,
+        "twoSides": 0,
+        "routeOptionsChecked": 1
+      },
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "capped": false
+    },
+    {
+      "d": "YD-XL2-01-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 1820,
+        "landRejected": 3512,
+        "signedBarrierOrAirport": 83,
+        "noOriginalRoadContact": 545,
+        "oneSide": 80,
+        "twoSides": 8,
+        "routeOptionsChecked": 2
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-XL2-02-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 3493,
+        "landRejected": 2217,
+        "signedBarrierOrAirport": 30,
+        "noOriginalRoadContact": 229,
+        "oneSide": 77,
+        "twoSides": 2,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-XL2-03-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 2536,
+        "landRejected": 2463,
+        "signedBarrierOrAirport": 126,
+        "noOriginalRoadContact": 845,
+        "oneSide": 75,
+        "twoSides": 3,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-XL2-04-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 3424,
+        "landRejected": 2116,
+        "signedBarrierOrAirport": 5,
+        "noOriginalRoadContact": 409,
+        "oneSide": 85,
+        "twoSides": 9,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-XL2-05-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 2626,
+        "landRejected": 2192,
+        "signedBarrierOrAirport": 35,
+        "noOriginalRoadContact": 1075,
+        "oneSide": 114,
+        "twoSides": 6,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-YJ-01-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 3328,
+        "landRejected": 1947,
+        "signedBarrierOrAirport": 12,
+        "noOriginalRoadContact": 676,
+        "oneSide": 80,
+        "twoSides": 5,
+        "routeOptionsChecked": 2
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-YJ-02-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 2446,
+        "landRejected": 2862,
+        "signedBarrierOrAirport": 11,
+        "noOriginalRoadContact": 630,
+        "oneSide": 90,
+        "twoSides": 9,
+        "routeOptionsChecked": 10
+      },
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "capped": true
+    },
+    {
+      "d": "YD-YJ-03-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 3637,
+        "landRejected": 1978,
+        "signedBarrierOrAirport": 20,
+        "noOriginalRoadContact": 331,
+        "oneSide": 77,
+        "twoSides": 5,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-YJ-04-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 2957,
+        "landRejected": 2548,
+        "signedBarrierOrAirport": 73,
+        "noOriginalRoadContact": 391,
+        "oneSide": 76,
+        "twoSides": 3,
+        "routeOptionsChecked": 4
+      },
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "capped": true
+    },
+    {
+      "d": "YD-YJ-05-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 1826,
+        "landRejected": 3586,
+        "signedBarrierOrAirport": 0,
+        "noOriginalRoadContact": 553,
+        "oneSide": 68,
+        "twoSides": 15,
+        "routeOptionsChecked": 16
+      },
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "capped": true
+    },
+    {
+      "d": "YD-YL-01-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 4831,
+        "landRejected": 928,
+        "signedBarrierOrAirport": 75,
+        "noOriginalRoadContact": 124,
+        "oneSide": 67,
+        "twoSides": 23,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-YL-02-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 1842,
+        "landRejected": 3481,
+        "signedBarrierOrAirport": 52,
+        "noOriginalRoadContact": 567,
+        "oneSide": 102,
+        "twoSides": 4,
+        "routeOptionsChecked": 5
+      },
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "capped": true
+    },
+    {
+      "d": "YD-YL-03-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 3970,
+        "landRejected": 1741,
+        "signedBarrierOrAirport": 29,
+        "noOriginalRoadContact": 231,
+        "oneSide": 69,
+        "twoSides": 8,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-YL-04-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 2958,
+        "landRejected": 2620,
+        "signedBarrierOrAirport": 14,
+        "noOriginalRoadContact": 376,
+        "oneSide": 77,
+        "twoSides": 3,
+        "routeOptionsChecked": 1
+      },
+      "state": "two-original-road-contacts-static-candidate",
+      "capped": true
+    },
+    {
+      "d": "YD-YL-05-D01",
+      "counts": {
+        "searched": 6048,
+        "oldOrReserved": 1577,
+        "landRejected": 3272,
+        "signedBarrierOrAirport": 253,
+        "noOriginalRoadContact": 911,
+        "oneSide": 35,
+        "twoSides": 0,
+        "routeOptionsChecked": 1
+      },
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "capped": true
+    }
+  ],
+  "sourceOnly": true,
+  "mayActivate": false,
+  "actualLandRights": null,
+  "actualOperatingCapacity": null,
+  "fullProof": {
+    "rawSHA256": "8503e225a5ceab5f6dff3150de4b34e8cdead681d94c7144bddb7ce50b8ebe31",
+    "rawBytes": 362803,
+    "gzipSHA256": "bf9e0a890b4b5406b8a0dbbdba58e44fb4f1590c1e2fd8e097f5f70571a7cf88",
+    "gzipBytes": 65568,
+    "file": "fire-rescue-annex-site-review-v3.json.gzip.b64",
+    "encoding": "base64 gzip UTF8 JSON LF"
+  },
+  "inputRefs": {
+    "institution": {
+      "artifactRef": "83121cbead21d929cde19e61d3c5855aeaf94f0a",
+      "manifest": "development/artifacts/r1256-site-source-reports-secondary-v3/manifest.json",
+      "report": "institution",
+      "rawSHA256": "9ce4db5282026fce427c63f9ea045f9377c4b21479226d102d31b9ed8289bc97"
+    },
+    "school": {
+      "artifactRef": "83121cbead21d929cde19e61d3c5855aeaf94f0a",
+      "manifest": "development/artifacts/r1256-site-source-reports-secondary-v3/manifest.json",
+      "report": "school",
+      "rawV3SHA256": "bdff4923a9834629a2082cf6b00be4ccff8e206ff56baa6fd630227026021b75",
+      "exactMetadataOnly": "JSON.parse(rawV3).geometryGitRef='0aa2aa5ea4ee1c5f0192d77ca75ccc0f35b245c4'; JSON.stringify without LF; all district rows identical.",
+      "rawSHA256": "46f5b4c50fac5d345495e2f1ed42733ecc1b09404bd04d74ee9cf6c4adba81df"
+    },
+    "joint": {
+      "artifactRef": "83121cbead21d929cde19e61d3c5855aeaf94f0a",
+      "manifest": "development/artifacts/r1256-site-source-reports-secondary-v3/manifest.json",
+      "report": "joint",
+      "rawV3SHA256": "b83ccc17674e84569350aa2127875e5e1f8db0faa0ea613dcf0a7e0e885bb035",
+      "exactMetadataOnly": "JSON.parse(rawV3).originalProofDigests.school='46f5b4c50fac5d345495e2f1ed42733ecc1b09404bd04d74ee9cf6c4adba81df'; JSON.stringify without LF; all district rows identical.",
+      "rawSHA256": "f864636a293d58dca3aece3b93f9d335cf586c8468f0b481d3f939af0a3473a4"
+    },
+    "retarget": {
+      "ref": "5984312b6aba005a95471c987eed5b02ac6c075f",
+      "path": "development/map-versioning/rebuild/evidence/two-institution-rail-cover-retarget-proof.json",
+      "rawSHA256": "08fffc04832adc8c495bbe041d0483f00bb6b913c5a941cf21cab1169c514918"
+    },
+    "airport": {
+      "ref": "46a347083229b429dbfcb30d35e2d788cfb8ab0a",
+      "path": "development/map-versioning/rebuild/air/air-campus-rear-site-alternatives-proof.json",
+      "rawSHA256": "3cce75f0b04cba988a6b8def014ba735dca4c64ce47998bb030ea68dd05f3f8d"
+    },
+    "expansion": {
+      "ref": "ad55073ff768d7a8055044f7c6749662d507c341",
+      "path": "development/map-versioning/rebuild/evidence/industrial-designated-expansion-current-v1.json",
+      "rawSHA256": "455159fdfc98a1f57be7e36992f0f909dbe83515245bee1c838fb8202277aa68"
+    },
+    "hospRoad": {
+      "ref": "5c2c1b1b5de87a58f94ce7cbc73fe6965ea53c0e",
+      "path": "development/map-versioning/rebuild/evidence/original-road-hospital-restoration-v1/restoration-proof.json",
+      "rawSHA256": "fc7e106ec83d0ceb2da8caee854979a5d6df4cf03785f596031000da20951a9e"
+    },
+    "industrial": {
+      "ref": "ca614232ff0373e7f7f8001c9fdf6bc66fc1f2d9",
+      "path": "development/map-versioning/rebuild/evidence/industrial-current-rail-reservation-overlay-v1.json",
+      "rawSHA256": "2e278c30332365c5b2a84c9c59531d1d30ce9b00eac913c4c0f48b0a05ceb327"
+    },
+    "remaining": {
+      "ref": "ee582a6763bcdad9bbae2f17d9ba3b749632fced",
+      "path": "development/map-versioning/rebuild/evidence/remaining-institution-site-reservations-v1.json",
+      "rawSHA256": "88ed377760fd337993a499c565fa8f8ddea6df9021a253ba878bd91c939d7a85"
+    },
+    "school612": {
+      "ref": "73b7dab6a135b5c3608b7c5c4ed0993b7bc83735",
+      "path": "development/map-versioning/rebuild/evidence/industrial-school612-projection-v1.json",
+      "rawSHA256": "e73bc7ef47bff0196936b207577d604ba66c8488ffa83f69c227845e33a72619"
+    },
+    "schoolJC": {
+      "ref": "c8b2144a7bfebccf2221b632be2f1d7dc5e5141f",
+      "path": "development/map-versioning/rebuild/school-campus-multiparcel-v7-jc01d01-provisional-q-lock.json",
+      "rawSHA256": "95ba67a983b33a6bac240cbe6163c1c1e96d17adb70a7eed03a9311b78a9d3d1"
+    },
+    "schoolV7": {
+      "ref": "6e9d176b6ccf6f977faa4e953d332929fceb8126",
+      "path": "development/map-versioning/rebuild/evidence/school-multiparcel-v7-provisional-lock-846-observed.json",
+      "rawSHA256": "6bbdfdec3ea53e4fa166e15f795a40e565b96f1abcc607617d8a509a6b8e28d2"
+    },
+    "schoolV7new": {
+      "ref": "1fa096225797e5b97a87463f735f816c41b162e1",
+      "path": "development/map-versioning/rebuild/evidence/school-multiparcel-v7-provisional-lock-1403-union.json",
+      "rawSHA256": "79550ae8bebb070dd9fbaa9d954a3780b88bbe2cedc5d204576e02dc30f339a6"
+    },
+    "priorLock": {
+      "ref": "8f4019912a740d8473a899b5a4006e5f4b4f51bc",
+      "path": "development/map-versioning/rebuild/evidence/fire-annex-v1-provisional-q-lock.json",
+      "rawSHA256": "270f5359502e81ff3bd13769dd037a73219a59188bba4321504cd206a5eb4963"
+    },
+    "shared": {
+      "ref": "83732d22e79d1e58468ac5016ad479ce39f3a28c",
+      "path": "development/map-versioning/rebuild/evidence/shared-industry-current-reservations-v2.json",
+      "rawSHA256": "fff846708f097f9d31de8a435dd2a7018957830d5bf4ca0c419071a204354291"
+    },
+    "station21": {
+      "ref": "61247e895cbde5ac94813dff9f5841796bbf4212",
+      "path": "development/map-versioning/rebuild/evidence/station-protected-institution-signed-path-recheck-v1.json",
+      "rawSHA256": "39e7726b1bf6acc023010555f9b54890613ae0deb9aa19b1b2e175caf5a5f6d4"
+    },
+    "station5": {
+      "ref": "324ceceef098feb515e2805d34c04a7ee094e815",
+      "path": "development/map-versioning/rebuild/evidence/five-city-station-host-annex-review-v1.json",
+      "rawSHA256": "93313ec7d73ed1b0674f41f39663f13a1bb21bf9751b6084315d3d8c2af9e89b"
+    },
+    "station6": {
+      "ref": "1dee0d7eba92cef820353c9716aa34375c27d58d",
+      "path": "development/map-versioning/rebuild/evidence/eight-city-station-host-annex-radius800-v1.json",
+      "rawSHA256": "127be8b804d8c6b0b4ddcc45a03410b231cc6349656addac72eb6dea05a77e09"
+    },
+    "station7": {
+      "ref": "6bd0428e58e4328121b46d9979fa8a0d02485b8b",
+      "path": "development/map-versioning/rebuild/evidence/final-two-city-station-host-annex-2000m-v1.json",
+      "rawSHA256": "299de9a3b57cc10aabbd837fa0e28b2112080e53fe73c38d88dd91015670e96b"
+    },
+    "station8": {
+      "ref": "050d1969bcaa0eb745b3d901fe8e4b5f27bda796",
+      "path": "development/map-versioning/rebuild/evidence/last-city-station-host-own-reservation-v1.json",
+      "rawSHA256": "5dbec5b58b335ca81311bd843181297be163e1890b563fc4b69a23dd16f1e23c"
+    },
+    "refit": {
+      "ref": "3da748e088ee3f6ef9fc47d743ac589314d32d62",
+      "path": "development/map-versioning/rebuild/evidence/fire-rescue-native-vehicle-refit-v1.json.gzip.b64",
+      "encoding": "source accepts base64 gzip and verifies decoded raw",
+      "rawSHA256": "181975f50aacb22c03408dc350fe70d23237f76b24ccfb320ad12e3bbe985a90"
+    }
+  }
+}
