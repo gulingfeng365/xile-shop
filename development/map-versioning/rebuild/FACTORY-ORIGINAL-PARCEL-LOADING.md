@@ -26,3 +26,5 @@
 - sharedOwners / sharedRepair / sharedCurrent: #2472 exact83732d22e79d1e58468ac5016ad479ce39f3a28c, `evidence/shared-industry-rail-contact-owners-v1.json` / `evidence/shared-industry-rail-inner-repair-v1.json` / `evidence/shared-industry-current-reservations-v2.json`。
 
 新逐1385原ID状态证明： `evidence/factory-original-parcel-pinned-intersection-v2.json`。此源模块无任何写入、签图、部署、模拟游戏或权限调用；后续更新需绑定新的精确源证据，不能把此固定快照标为永久实时状态。
+
+**实际静态复算**：Node24.24.0 源语法通过；12州真实Git raw独立按SHA读取，原全量身份投影 SHA `99a48d99ddeb166476d11d5e80b6cb54d0d356de1e01bb04e337ec7608cec941` 1,032,226B；全部真实原raw报告与签图完整运行 exit0，最终状态证明 raw SHA `1988c286e2aeef392c5317a7598a6ad6f3e2b0b8c8c54fbb776026e48312a5c5` 91,729B。四项负测（变更原州raw、以旧V4冒充V5、篡改共享pending proof、原identity重复）全部实际拒绝。非官网功能验收。
