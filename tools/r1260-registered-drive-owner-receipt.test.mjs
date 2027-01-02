@@ -1,0 +1,43 @@
+import{test}from'node:test';import assert from'node:assert/strict';
+import{verifyExactShortRawSegments,createRegisteredDriveRecoveryPreparation}from'../development/society/world63-registered-drive-recovery-owner-r1260.mjs';
+import{replacements,originalPins,stageR1260RegisteredDriveAcceptedOwnerSource}from'./stage-r1260-registered-drive-owner-receipt.mjs';
+const raw=replacements.find(e=>e.name==='worker.js'&&e.after.includes('acceptedRegisteredWrites')).after;
+const brand=raw.slice(raw.indexOf(' const acceptedRegisteredWrites=new WeakMap();'),raw.indexOf(' return {engaged,write,leave,leaveReceipt'));
+const H=new Function("const parse=s=>JSON.parse(s),N=n=>Number.isSafeInteger(n)&&n>=0,txt=s=>typeof s==='string'&&s.length>0,pose=p=>p&&Number.isSafeInteger(p.x)&&Number.isSafeInteger(p.y)&&Number.isFinite(p.angle);"+brand+";return {recordAcceptedRegisteredWrite,takeOriginalAcceptedWrite}")();
+test('only exact actual successful paired result object may correlate one requested frame',()=>{
+ const db={},otherDB={},actor='original',c={cid:'c',generation:1,caravan:JSON.stringify({vehicleParking:{status:'driving'}}),deskEpoch:'original-epoch'};
+ const next={room:'street',vehicle:1,x:3,y:4,seen:12},detail={angle:1,registeredMotion:{key:'private-original',seen:12,pose:{x:3,y:4,angle:1}}};
+ const row={alias:'actual-alias'};
+ H.recordAcceptedRegisteredWrite(db,actor,c,next,detail,row,7);
+ assert.equal(H.takeOriginalAcceptedWrite(db,actor,{...row}),null);
+ const p=H.takeOriginalAcceptedWrite(db,actor,row);assert.equal(p.frameSeq,7);assert.equal(p.seen,12);assert.equal(p.caravan,c.caravan);
+ assert.deepEqual(p.pose,{x:3,y:4,angle:1});assert.equal(p.db,db);assert.equal(H.takeOriginalAcceptedWrite(db,actor,row),null);
+ H.recordAcceptedRegisteredWrite(db,actor,c,next,detail,row,7);assert.equal(H.takeOriginalAcceptedWrite(otherDB,actor,row),null);assert.equal(H.takeOriginalAcceptedWrite(db,actor,row),null);
+ H.recordAcceptedRegisteredWrite(db,actor,c,next,detail,row,7);assert.equal(H.takeOriginalAcceptedWrite(db,'other',row),null);
+ H.recordAcceptedRegisteredWrite(db,actor,c,next,{...detail,registeredMotion:{...detail.registeredMotion,seen:11}},row,7);assert.equal(H.takeOriginalAcceptedWrite(db,actor,row),null);
+ H.recordAcceptedRegisteredWrite(db,actor,c,{...next,x:9},detail,row,7);assert.equal(H.takeOriginalAcceptedWrite(db,actor,row),null);
+ H.recordAcceptedRegisteredWrite(db,actor,c,next,detail,row,null);assert.equal(H.takeOriginalAcceptedWrite(db,actor,row),null);
+ H.recordAcceptedRegisteredWrite(db,actor,c,next,detail,row,0);assert.equal(H.takeOriginalAcceptedWrite(db,actor,row).frameSeq,0);
+});
+test('short raw source validates every real consecutive endpoint; no synthetic source step',()=>{
+ const seen=[],geo={world:{},clearDriveHull:()=>true,sweptDriveGround:(a,b,clear)=>{seen.push([a,b]);return clear(b.x,b.y,b.heading)}},dim=[1,1];
+ const a={x:0,y:0,angle:0},b={x:30,y:0,angle:0},c={x:30,y:20,angle:.1},f={x:70,y:20,angle:.1};
+ let r=verifyExactShortRawSegments(geo,dim,[{seq:1,from:a,to:b},{seq:2,from:b,to:c},{seq:3,from:c,to:f}]);
+ assert.equal(r.length,3);assert.equal(seen.length,3);assert.deepEqual(seen.map(x=>[x[0].x,x[0].y,x[1].x,x[1].y]),[[0,0,30,0],[30,0,30,20],[30,20,70,20]]);
+ assert.deepEqual(r[0].bounds,[-1536,1566,-1536,1536]);
+ assert.equal(verifyExactShortRawSegments(geo,dim,[{seq:1,from:a,to:f}]),null);
+ assert.equal(verifyExactShortRawSegments(geo,dim,[{seq:1,from:a,to:b},{seq:2,from:c,to:f}]),null);
+ assert.equal(verifyExactShortRawSegments(geo,dim,[{seq:2,from:a,to:b}]),null);
+ assert.equal(verifyExactShortRawSegments({...geo,sweptDriveGround:()=>false},dim,[{seq:1,from:a,to:b}]),null);
+ assert.equal(verifyExactShortRawSegments(geo,dim,[{seq:1,from:a,to:{...b,angle:2}}]),null);
+});
+test('actual original closure stays dormant, source contract no movement grant',()=>{
+ assert.equal(replacements.length,5);assert.equal(Object.keys(originalPins).length,3);
+ assert.match(raw,/takeOriginalAcceptedWrite:_xlRegisteredParkingCAS.takeOriginalAcceptedWrite/);
+ assert.match(raw,/committable:false/);assert.match(raw,/original-vehicle-complete-dynamic-coverage-and-atomic-lease-owner/);
+ assert.match(raw,/async function _xlReadAcceptedRegisteredDriveAnchor/);
+ assert.match(replacements.find(e=>e.before.includes('async function write')).after,/receiptFrameSeq=null/);
+ assert.doesNotMatch(raw,/registeredDriveAnchor\s*:/);
+ assert.throws(()=>stageR1260RegisteredDriveAcceptedOwnerSource({}));
+ assert.equal(typeof createRegisteredDriveRecoveryPreparation,'function');
+});
