@@ -1,0 +1,107 @@
+{
+  "kind": "current-phase-wide-first-hour-isolated-evidence-v1",
+  "sourceManifest": "14a52b8fcea05c90ed7c5f77304d81d873c48381b4f79e1aab7601a84435dcfd",
+  "originalClosure": "0e23f5cd78e64744f28455a34177fe66b1cef8e58516b9cd97fad6e4dc9f7aeb",
+  "releaseManifestSha": "33e141b735b1b5c1be410ea363b287b136a6b16c3978610d7cf4e2f88b4506b3",
+  "fromWorldMs": 1805043030409,
+  "throughWorldMs": 1805046630409,
+  "nativeFull": {
+    "districts": 296,
+    "people": 25000000,
+    "wideLanes": 541,
+    "wallMs": 483943,
+    "phaseCounts": {
+      "home": 20425597,
+      "plannedOutbound": 353571,
+      "plannedWork": 1535857,
+      "plannedReturn": 805276,
+      "rest": 0,
+      "plannedStudy": 825976,
+      "seeking": 241838,
+      "retired": 0,
+      "inactive": 0,
+      "unreachable": 0,
+      "plannedShopping": 186071,
+      "plannedLeisure": 625814
+    },
+    "exactPersonMs": 90000000000000,
+    "policyActivations": 10849045,
+    "phaseTransitions": 2344849,
+    "exactPreviouslyVerifiedNarrowParity": true
+  },
+  "native24HourParity": {
+    "people": 333412,
+    "personHours": 8001888,
+    "descriptorRawBytes": 4669968,
+    "descriptorGzipBytes": 185429,
+    "maxLaneCpuMsUnderConcurrentLoad": 9789.294
+  },
+  "controlledColdMaxDistrictCPU": {
+    "people": 2342670,
+    "coldOriginalProofMs": 4358.351,
+    "fourLaneDescriptorCpuMs": 450.109,
+    "fourLaneDecodeCpuMs": 23.259,
+    "oneHourFourLaneCpuMs": 2900.794,
+    "fourHourFourLaneCpuMs": 5408.654,
+    "oneHourMaxLaneCpuMs": 1394.287,
+    "fourHourMaxLaneCpuMs": 1722.919
+  },
+  "workerdGenuineQueue": {
+    "seededDistricts": 1,
+    "limitedFixtureFanout": true,
+    "actualQueueHandler": true,
+    "oneInitialMessage": true,
+    "districtCompleted": 1,
+    "people": 415574,
+    "outputObjects": 30,
+    "wallMs": 22321,
+    "pauseStopsOutput": true,
+    "originalOpeningUnchanged": true
+  },
+  "workerdGenuinePrivateRPC": {
+    "earlierCapExactSourceReleaseManifestSha": "0d70c05985392e45d0cbcb2a3f14405893e4f0a8aaaac23f4725ceb623f19acb",
+    "oneHour": {
+      "through": 1805046630409,
+      "firstDistrictCompleted": true,
+      "largestDistrictLanes": 4,
+      "outputObjects": 46,
+      "wallMs": 32720,
+      "phaseBytes": 689158,
+      "descriptorBytes": 350032
+    },
+    "fourHour": {
+      "through": 1805057430409,
+      "firstDistrictCompleted": true,
+      "largestDistrictLanes": 4,
+      "outputObjects": 46,
+      "wallMs": 59429,
+      "phaseBytes": 689430,
+      "descriptorBytes": 350032
+    },
+    "public404": true
+  },
+  "isolatedQueueInitialWideFanoutFailure": {
+    "districtSeedCount": 16,
+    "reasonObserved": "fixture Workerd fetch socket closed after single initial event; exact underlying resource cause not established; no completion claim",
+    "mitigation": "test-only queue wrapper limited dispatch fanout to single authentic district, actual built queue handler unchanged"
+  },
+  "formalWrites": 0,
+  "actualAttendance": null,
+  "actualWages": null,
+  "actualAssets": null,
+  "streetVisibleCount": null,
+  "productionExecutionByThisEvidence": false,
+  "actualFullWorkerdNotClaimed": true,
+  "workerdQueueTerminalCap": {
+    "actualQueue": true,
+    "actualR2": true,
+    "syntheticDistricts": 296,
+    "preseeded295": true,
+    "oneInitialStart": true,
+    "nationalSequence": 1,
+    "fixtureTarget": 3600001,
+    "events": 4,
+    "wallMs": 6716,
+    "terminalNoRepeat": true
+  }
+}
