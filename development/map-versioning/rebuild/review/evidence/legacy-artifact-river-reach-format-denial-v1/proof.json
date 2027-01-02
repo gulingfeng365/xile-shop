@@ -2,7 +2,7 @@
   "pins": {
     "oldArtifactGitBlob": "859e3018c19dd8f6ac2092ab25de10d55d1941bd",
     "newArtifactGitBlob": "84df734b375da0060e27da2ca6c99971977693b5",
-    "guardGitBlob": "a4b9108a9247edf4564fb6b482fa6b91f82d60c1",
+    "guardGitBlob": "4054d2f8ef3f975f88cede973398be0152432904",
     "mapContractGitBlob": "2ff5b9053a114a3d6d6f7736ae8fe73f1ba37a65",
     "originalManifestGitBlob": "41296f0510a4b977eaa49516deee011c320e8ab1",
     "originalDistrictGitBlob": "cbc9c02ff8d2277e121fac2c047f41e82fa23de3",
@@ -40,7 +40,8 @@
         "/manifest.json",
         "/districts/YD-XL-XLC-YX.json"
       ],
-      "exactOldNewRead": true
+      "exactOldNewRead": true,
+      "legitimateNestedRailSurveyRead": true
     },
     "inMemoryWriterFixture": {
       "originalDistrictRawIncluded": 1,
@@ -75,7 +76,17 @@
       "rehash manifest-waterGeometry",
       "rehash district-row-waterGeometry",
       "direct stationReview-waterProfiles",
-      "direct district-row-summary-riverReachIndex",
+      "direct amendment.railSurvey-waterProfiles",
+      "rehash amendment.railSurvey-waterProfiles",
+      "rehash district-row-summary-housing-waterProfiles-null",
+      "direct manifest.summary-riverReachIndex",
+      "direct manifest.summary.housing-riverReachIndex",
+      "direct manifest.summary.services-riverReachIndex",
+      "direct manifest.summary.streets-riverReachIndex",
+      "direct district.summary-riverReachIndex",
+      "direct district.summary.housing-riverReachIndex",
+      "direct district.summary.services-riverReachIndex",
+      "direct district.summary.streets-riverReachIndex",
       "rehash district-riverReaches",
       "rehash bridge-widthM",
       "direct footways-waterProfiles",
@@ -83,6 +94,7 @@
       "direct bridge-explicitWaterMask",
       "direct metro-waterGeometry",
       "seal-manifest-waterGeometry",
+      "seal-amendment.railSurvey-waterProfiles",
       "seal-district-bridge-widthM",
       "seal-future-minor1",
       "read-future-minor1"
@@ -90,6 +102,8 @@
     "actualRehashedPipelineCases": [
       "rehash manifest-waterGeometry",
       "rehash district-row-waterGeometry",
+      "rehash amendment.railSurvey-waterProfiles",
+      "rehash district-row-summary-housing-waterProfiles-null",
       "rehash district-riverReaches",
       "rehash bridge-widthM"
     ],
