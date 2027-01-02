@@ -1,0 +1,236 @@
+{
+  "status": "V3 source-only draft on exact immutable R1269, now superseded active R1270; no official candidate QA, no deployment or game runtime. Must rebase against actual R1270 after independent review.",
+  "immutableVersion": "ea51a743-e831-458f-bcd1-845c6d0c3cd4",
+  "actual": {
+    "raw": "20d721b6ad40a384e13112f16ec3983052f9c1bfce90c326986dd29dd1617e5d",
+    "candidate": "51cf864888c91295d3935d572d1f12f52097f220bf0e76a568430bcd6d885ca4",
+    "length": 936691,
+    "candidateLength": 952362,
+    "spans": [
+      {
+        "start": 183917,
+        "end": 183937,
+        "beforeSHA": "9c1adcba7c95a9745ac4a268448fe4955d45a7033fdb6587bcc529d15d01b58c",
+        "afterSHA": "d4bdd72e4796bb40d200e82eade740e2fa670bfd9616f5c093ce81dc79a9b439"
+      },
+      {
+        "start": 205178,
+        "end": 205255,
+        "beforeSHA": "9c5dcf5da444cddee55a0e630d6fde671fb7c8a51f0d9098b2828f15b9eb2ee5",
+        "afterSHA": "aa330b2f46d289a39793be413f93a7e690f68db433416e42a7f74e2aaecdbc4c"
+      },
+      {
+        "start": 205561,
+        "end": 205669,
+        "beforeSHA": "34ea62ac0b861041f04c0f00bc7a1934698e54afb2bdeaf93e3a77db91e51220",
+        "afterSHA": "0424a7cd319091b33b7d05d54087808109b8c9fb1aae694c40dbb2a0cae72c4d"
+      },
+      {
+        "start": 205953,
+        "end": 206058,
+        "beforeSHA": "131283847cda9714c80de215f80449692d5ea333d6c969d60bf55a7a7e9f7217",
+        "afterSHA": "90e518e1827b10b5aa414b288b692bacb5d34800032c75d78f2a661993a21dd0"
+      },
+      {
+        "start": 206357,
+        "end": 206515,
+        "beforeSHA": "0ea88ad6e325e66a6a23c8a6862e25b468ddaff2ce8f4bbbd42c1fba3238a05c",
+        "afterSHA": "979e43686c079e296eac98dbe649f238ed9718e676a7329fea9134a4fdc47768"
+      },
+      {
+        "start": 206914,
+        "end": 206964,
+        "beforeSHA": "8e12dbfc2737058656ff5eb2fedf4e10a94add64ba4683fef93528cc297668d7",
+        "afterSHA": "34b0a6b7656ce5ffca00d91efb96a4e81f416237cac8cbf447cbc06377669471"
+      },
+      {
+        "start": 207042,
+        "end": 207128,
+        "beforeSHA": "0fbb29865b3c18f801d76452b36f105fe06375394b2c5c50dfd8c27ca35e1226",
+        "afterSHA": "de477c129d5943f97635f667cfc3301f7255a01a864626c5d4c2bcc9f9bdae0e"
+      },
+      {
+        "start": 250936,
+        "end": 251003,
+        "beforeSHA": "577337fd08920d371c84b87884e210bb3a4ca5dc96713bff5682a7f520b90ccd",
+        "afterSHA": "e50acb1552a32dfb8746d9faac69346336a22d80a5c11a47f018396e375c476b"
+      },
+      {
+        "start": 20205,
+        "end": 20267,
+        "beforeSHA": "c8513e1758520c85cc9c2e249682cb45db84dab101c164cc9cbc3fe2cc04c123",
+        "afterSHA": "81238de671e68d3f2dec51d70382e70e1ad9f78b3253ff85056bed7fb297a7ab"
+      },
+      {
+        "start": 55007,
+        "end": 55077,
+        "beforeSHA": "efdf604ba3c7028037b73866b9cc331c26cba45e5bc4ad63ea3eddc342633a8a",
+        "afterSHA": "07d876c4eb0ac1f3ec19a500d82a44f18ad4e3542ff8849db6ab117ba03a35cc"
+      },
+      {
+        "start": 887674,
+        "end": 887745,
+        "beforeSHA": "e74ab00cf705f772c024368346588c3c82b092109a56d094299371bc94717df6",
+        "afterSHA": "713fc01e69b45d4c21af41127176ac86f30f00495643a9c5b509d36d3afa4eed"
+      },
+      {
+        "start": 224204,
+        "end": 224263,
+        "beforeSHA": "1b01a8a591decf8a729a45915b0018017067c1f3a48a21f784a4ecbecafd681c",
+        "afterSHA": "7e561870e8a6221091618d9bcb840278abb9a98c6e5f5e6110b9452df318ceaa"
+      },
+      {
+        "start": 225969,
+        "end": 226063,
+        "beforeSHA": "56eec1bc9479f4f7bd6e96b083ae858eb19c0b0ecab33b5e1ca929d2e4cec81c",
+        "afterSHA": "cb794cb5cdbe1eae0cd76f12223fd3b594b21b6b312c366f6d024618d6c62a06"
+      },
+      {
+        "start": 226652,
+        "end": 226821,
+        "beforeSHA": "a1bbef759f379f7bf51e99aaa68d23214e0987a5600b59fd23a9eaf2708550c6",
+        "afterSHA": "ae222667f7282e0ecdf8a58043c8b3aae38311e2b061d551ecc4e04459be31b8"
+      },
+      {
+        "start": 312277,
+        "end": 312406,
+        "beforeSHA": "aaf3f7880c559b5aa5ffc627a09062852862a3476c2a176a2001a0fcd37818d3",
+        "afterSHA": "c31098473cf39ce8150aa643bae44c3c8c38e54b8ad506927f5fbd6dbc56522e"
+      },
+      {
+        "start": 323944,
+        "end": 323990,
+        "beforeSHA": "9e7744b9f51c9e9a9891338ad1da6da40ff82973f469eaa6fbdfdf089458dafb",
+        "afterSHA": "87c78b6e10fa2c03f9803f1c4cc96cc531f3b4ac8d3eee532e830bd21c5ac9ad"
+      },
+      {
+        "start": 400223,
+        "end": 400401,
+        "beforeSHA": "1a7746fb8a301e929889962a78601fa0948d4a6bb73d7541eb3953271ce20a94",
+        "afterSHA": "302ac19ea31a9d0422205e7169da9ae2998488e2936c90546bf5954d6fb177c4"
+      }
+    ],
+    "inverse": true,
+    "entry": "10753b7e6c0c617eff7fc684f99f349f794e894531b03012814a5ec8015a77e5"
+  },
+  "actualRetainedStreetsSHA": "085d16ac045cfa7df21faad6b4f7db6fdef6963827af56fd337612b18474719c",
+  "officialParentObserved": [
+    {
+      "at": "22:55–23:00 local",
+      "foot": [
+        8024093,
+        8348116
+      ],
+      "hold": {
+        "foot-contact": 1,
+        "taper-peer": 1,
+        "junction-grant": 1
+      },
+      "blockedByVehicle": true,
+      "manualRetreat": [
+        8023951,
+        8348116
+      ],
+      "manualPathThenReached": [
+        8024384,
+        8348116
+      ],
+      "note": "Parent official QA, not this candidate; first bus cleared after ordinary manual retreat."
+    },
+    {
+      "at": "23:09–23:11 local",
+      "foot": [
+        8028456,
+        8332276
+      ],
+      "hold": {
+        "junction-grant": 3,
+        "peer-sweep": 1
+      },
+      "blockedByVehicle": true,
+      "manualRetreat": [
+        8028456,
+        8332424
+      ],
+      "note": "Parent official QA, truck still in crossing immediately after retreat; no claim clearance."
+    }
+  ],
+  "sourceObserved": [
+    "Mounted city indefinite classified dynamic wait returns before obstruct/replan; existing surveyedZebraExit exact current source already checks same stripe, ≤192u, ≤8u unmarked road, actual terrain/footway and live sweeps.",
+    "Existing manual input stop() replaces path, actual ordinary steerPlannedFoot remains sole movement writer and marks reached point. No direct x/y assignment or ACK changes in helper.",
+    "Current same session scope plus actual society snapshot CID/generation/life and session.pin vs session.map.pin() exact revision/manifest/minor checked. One original route attempt only, prior physically accepted route samples, real same native bank and both halves geometry, current frame sweeps, 30s uninterrupted classified dynamic wait, 350ms actual full crossing clearance. No retry into uncleared queue.",
+    "Only optional stripe reservation is omitted while exact reached true painted bank and same owner: actual pedestrian solid, all traffic gates/collision unchanged. No new authority or formal state.",
+    "V2 native mounted Finder follow with legacy waypoint cleared registers the actual original route/goal; no generic route permission.",
+    "V2 current foreground road draw sequence assigned at start, published after completion. Distinct consecutive fresh frame samples only, maximum age 200ms, gap 250ms, visibility/freeze invalidation. Immediate strict endpoint and whole corridor sweep before release; original escape behavior remains for retreat.",
+    "Private bounded actual visible hull evidence beyond original gameplay near radius 410, coverage limit 570, cap 128, intact scene/life/signed map/viewport/camera. Unknown/clipped/aged/incomplete samples cannot release. No modification of gameplay road body list.",
+    "V3 bounded degraded viewport fallback only after at least 1500ms of distinct consecutive fresh completed observations with actual finite camera/radius geometry insufficient for full crossing; unknown/incomplete/stale/hidden/dropped observations cannot earn credit. Immediate same-frame fresh check at actual original bank. This is not clearance: original route/normal priority/physical guards restored, no direct movement, used stays true even same-owner stride discontinuity. Covered and occupied continues bank hold. Honest status states viewport insufficient.",
+    "V3 full static model margin enumeration only while existing refuge wait or active state, no ordinary walking route per-draw full enumeration; no actor or collision cache and no runtime performance claim."
+  ],
+  "hostedPureSource": {
+    "horizontal": {
+      "retreat": [
+        8023953,
+        8348116
+      ],
+      "goal": [
+        8024280,
+        8348116
+      ],
+      "cases": [
+        "actual native UI follow with null waypoint",
+        "continuous 30s fresh frames",
+        "duplicate/stale/hidden/dropped frame",
+        "no far coverage and clipped viewport/unknown far hull",
+        "long coach outside410 private witness",
+        "strict endpoint despite escape",
+        "distinct complete actual frame resume and aged immediate recheck refusal",
+        "CID-generation/current pin/goal change and path cancellation"
+      ]
+    },
+    "vertical": {
+      "refuge": [
+        8028456,
+        8332426
+      ],
+      "goal": [
+        8028456,
+        8332100
+      ],
+      "persistentHold": true,
+      "actualNativeOwner": true
+    },
+    "taper": {
+      "retreat": [
+        8023979,
+        8348116
+      ],
+      "goal": [
+        8024280,
+        8348116
+      ],
+      "actualNativeOwner": true
+    },
+    "margin": {
+      "allModelDimensionsFinite": true,
+      "aggregateMaximumRoadMargin": 221.29247428973133,
+      "fullCrossing322Coverage": true
+    },
+    "wholeCandidateSyntax": "V8 AsyncFunction parse after removing original line-leading ESM imports/exports; pure source execution with exact mounted callback/draw/collector and original geometry/collision/guide, controlled profiles, not isolated game or official candidate run",
+    "nodeCLI": "V2 independently passed Node source test; V3 four controlled whole-source profiles passed hosted V8, standalone Node updated and awaits fresh execution.",
+    "narrow": {
+      "narrowFallback": true,
+      "retainedGoal": [
+        8024280,
+        8348116
+      ],
+      "used": true,
+      "coveredOccupiedHeld": true,
+      "unknownStaleDroppedHeld": true,
+      "zoomChangeReset": true,
+      "immediateRecheck": true
+    }
+  },
+  "syntax": "Hosted V8 pure syntax compilation of complete candidate after removing actual line-leading ESM imports/exports; exact composer/helper extraction checked. V3 standalone Node test supplied, not yet run by author.",
+  "actualGuideSHA": "efd559063591b59896a14cca501e73af166213fb5e0ee4a3ed2e9bed293ab1fd",
+  "actualTrafficSHA": "c0995d486573e64e4f169438812aff89321e63db914a16f86e05f33162bb2380"
+}
