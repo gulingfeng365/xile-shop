@@ -8,6 +8,9 @@ const originalGuide=leaves.get('city2d-rebuild-guide.js'),originalGame=leaves.ge
 const next=new Map();for(const q of manifest.candidate.leaves){const raw=leaves.get(q.name);if(H(raw)!==q.oldSHA)throw Error('old leaf');let out=raw;for(const[a,b]of manifest.spans[q.name]){if(out.split(a).length!==2)throw Error('anchor');out=out.replace(a,b)}let back=out;for(const[a,b]of [...manifest.spans[q.name]].reverse())back=back.replace(b,a);if(back!==raw||H(out)!==q.sha)throw Error('inverse or new digest');next.set(q.name,out)}
 const candidateGuide=next.get('city2d-rebuild-guide.js'),candidateGame=next.get('city2d-rebuild-game.js');
 
+const oldV2=new Map();for(const[name,edits]of Object.entries(manifest.supersededV2.spans)){let raw=leaves.get(name);for(const[a,b]of edits){if(raw.split(a).length!==2)throw Error('oldV2 anchor');raw=raw.replace(a,b)}if(H(raw)!==manifest.supersededV2.hashes[name])throw Error('wrong prior V2');oldV2.set(name,raw)}
+const v2Guide=oldV2.get('city2d-rebuild-guide.js'),v2Game=oldV2.get('city2d-rebuild-game.js');
+
 import assert from 'node:assert/strict';
 import {SourceTextModule} from 'node:vm';
 const get=(s,a,b)=>{const i=s.indexOf(a),j=b?s.indexOf(b,i):s.length;assert(i>=0&&j>i);return s.slice(i,j).replace(/^export /gm,'')};
@@ -27,16 +30,28 @@ function createOwner(src,settings={}){
  return {guide,session,ui,world,gate,targetGate,point,from,to,line,pin,calls,scope,life,setScene:v=>scene=v,setScope:v=>liveScope=v,setLife:v=>liveLife=v,setGate:v=>liveGate=v,setTarget:v=>liveTarget=v,setConfirm:v=>confirm=v,setFail:v=>fail=v,setClearDelay:v=>clearDelay=v};
 }
 const makeDefault=src=>new Function(get(src,'export function createGuidedMetroDefault','function selector')+';return createGuidedMetroDefault')();
-const shortcut=(src,env)=>{const a=src.indexOf("shortcut=button('station','附近地铁',async()=>{"),b=src.indexOf("    shortcut.id=",a);assert(a>=0&&b>a);const section=src.slice(a,b);return new Function(...Object.keys(env),'let shortcut,gateKey;'+section+';return shortcut').apply(null,Object.values(env))};
-async function fixture(G,B,{wrong=false,confirm=true,hidden=false}={}){
+const controls=(src,env)=>{const a=src.indexOf("shortcut=button('station','附近地铁',async()=>{"),b=src.indexOf("    stopGuide.hidden=",a);assert(a>=0&&b>a);const section=src.slice(a,b);return new Function(...Object.keys(env),'let shortcut,gateKey,lines,selectedGate,connection,shop,stopGuide;'+section+';return {shortcut,lines,connection,shop,stopGuide}').apply(null,Object.values(env))};
+const actualPublic=(src,env)=>new Function(...Object.keys(env),'let gateKey;'+get(src,'    const navigate=async id=>','    const setup=')+';return {navigate,cancelGuide}').apply(null,Object.values(env));
+const externalNavigate=(src,env)=>new Function(...Object.keys(env),'let gateKey;return ({'+get(src,'    navigate:async(...args)=>','    navigationFailure:')+'}).navigate').apply(null,Object.values(env));
+async function fixture(G,B,{wrong=false,confirm=true,hidden=false,event=null}={}){
  const f=createOwner(G);assert(await f.guide.begin('fixture-door'));
  const c=makeDefault(B)();f.setConfirm(confirm);
  const selected=wrong?{...f.gate,exitId:'wrong',entry:{...f.gate.entry,id:'wrong'}}:f.gate;
  let selectedRequest=null,entryCount=0,release;
- if(hidden)f.setClearDelay(new Promise(r=>release=r));
+ if(hidden||event)f.setClearDelay(new Promise(r=>release=r));
  const doInteract=(id,request=null)=>{entryCount++;selectedRequest=request??c.capture(f.guide.plannedMetroDefault?.(f.world.gate(id)));};
- const button=shortcut(B,{nearestGate:selected,active:()=>false,guide:f.guide,ui:f.ui,session:f.session,world:{...f.world,ground:()=>({clear:()=>true}),gate:id=>id==='wrong'?selected:f.world.gate(id)},distance:(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),guidedMetroDefault:c,frameCurrent:()=>true,interact:doInteract,button:(id,label,click)=>click});
- const pending=button();if(hidden){await Promise.resolve();c.cancel();release()}await pending;
+ const uiControls=controls(B,{nearestGate:selected,active:()=>false,guide:f.guide,ui:f.ui,session:f.session,world:{...f.world,ground:()=>({clear:()=>true}),gate:id=>id==='wrong'?selected:f.world.gate(id)},distance:(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),guidedMetroDefault:c,frameCurrent:()=>true,interact:doInteract,interchange:()=>[f.gate,f.targetGate],nearby:()=>{},selector:(id,label,change)=>change,button:(id,label,click)=>click});
+ const pending=uiControls.shortcut();if(hidden||event){for(let i=0;i<12&&!f.calls.some(x=>x[0]==='bookmark'&&x[1]===null);i++)await Promise.resolve();assert(f.calls.some(x=>x[0]==='bookmark'&&x[1]===null),'original clear is awaiting actual bookmark');if(hidden)c.cancel();
+  const env={guide:f.guide,guidedMetroDefault:c};
+  if(event==='stop')uiControls.stopGuide();
+  if(event==='publicCancel')await actualPublic(B,env).cancelGuide();
+  if(event==='publicNavigate')await actualPublic(B,env).navigate('new-target');
+  if(event==='externalNavigate')await externalNavigate(B,env)('new-target');
+  if(event==='line')uiControls.lines(f.to);
+  if(event==='repeat')await uiControls.shortcut();
+  if(event==='directGuideCancel')await f.guide.cancel();
+  if(event==='directGuideBegin')await f.guide.begin('new-target');
+  release();}await pending;
  return {...f,c,selectedRequest,entryCount};
 }
 const current=(f,token)=>f.guide.plannedMetroDefaultCurrent(token)===true;
@@ -71,5 +86,14 @@ p=entered(f);assert.equal(attempt(f,actualOwner,p),null);
 assert.equal(attempt(f,actualOwner,{...p,stage:'platform',status:'platform',blocked:null,toId:'old-stop'}),'choose:'+f.to);
 assert.equal(attempt(f,actualOwner,{...p,stage:'platform',status:'platform',blocked:null,toId:'old-stop'}),null);
 let helper=makeDefault(candidateGame)(),saved=helper.capture(f.selectedRequest.intent);assert.equal(helper.afterClear(saved,{...f.selectedRequest.intent,serial:f.selectedRequest.intent.serial+1,to:'wrong'}),null);
-for(const src of [originalGuide,originalGame,candidateGuide,candidateGame])new SourceTextModule(src);
-console.log(JSON.stringify({sourceOnly:true,actualOriginalShortcutFailureReproduced:true,originalClearPreserved:true,actualShortcutCandidateOneChoose:true,longEntryPolls:120,guards:12,actualInteractReceipt:true,syntax:4}));
+
+// V2 original reviewed defect: explicit cancel while the real server bookmark clear is in flight.
+let blocked=await fixture(v2Guide,v2Game,{event:'stop'});assert(blocked.selectedRequest?.intent?.cleared,'V2 regression reproduced at actual stopGuide callback');
+for(const event of ['stop','publicCancel','publicNavigate','externalNavigate','line','repeat','directGuideCancel','directGuideBegin']){
+ const guarded=await fixture(candidateGuide,candidateGame,{event});
+ assert.equal(guarded.selectedRequest,null,event+' cannot restore canceled intent');
+ assert.equal(guarded.entryCount,1,'original confirmed entrance remains single; no additional write for '+event);
+ assert.deepEqual(guarded.calls,[['bookmark','fixture-door'],['confirm','fixture-door'],['bookmark',null]],'no extra server bookmark for '+event);
+}
+for(const src of [originalGuide,originalGame,v2Guide,v2Game,candidateGuide,candidateGame])new SourceTextModule(src);
+console.log(JSON.stringify({sourceOnly:true,actualOriginalShortcutFailureReproduced:true,originalClearPreserved:true,actualShortcutCandidateOneChoose:true,longEntryPolls:120,guards:20,actualInteractReceipt:true,v2DeferredStopReproduced:true,deferredCallbackCases:8,syntax:6}));
