@@ -1,0 +1,297 @@
+{
+  "sourceOnly": true,
+  "productionWrites": 0,
+  "mayDeploy": false,
+  "pins": {
+    "activeVersion": "4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf",
+    "sourceModule": "world63-statistics-runtime.mjs",
+    "oldSHA": "9ff4f94c1f3d64af8a67ef36780d60ee31776ce26545b0fb9e77d643f40902e7",
+    "newSHA": "804bf77f5fde4cc2fd89052e74771d47c7e8a6842c7ff4039e9f0b34d09b7aed",
+    "oldBytes": 552300,
+    "newBytes": 553595,
+    "inverse": true
+  },
+  "edits": [
+    {
+      "old": " const m=s.modelActivity;if(m?.schema!=='world63-public-closed-model-activity-v1'||m.formal!==false||m.modelOnly!==true||m.actualAssignment!==false||m.readOnly!==true||m.area!==s.area)return null;\n const c=m.counts;if(!c||c.population!==s.cohort.modelPopulation)return null;",
+      "replacement": " const fallback=()=>{const x=s.modelActivityStatus;return x?.schema==='world63-public-closed-model-activity-status-v1'&&x.available===false&&x.formal===false&&x.modelOnly===true&&x.actualAssignment===false&&x.readOnly===true&&x.area===s.area?F(L(\"人口模型 · 封存活动未核验\"),I(\"本次未取得可核验的封存模型活动；不补零，不以基础人口或现役正式活动代替。\",\"fine\")):null};\n const m=s.modelActivity;if(m?.schema!=='world63-public-closed-model-activity-v1'||m.source!=='national-settled-model-v1'||m.formal!==false||m.modelOnly!==true||m.actualAssignment!==false||m.readOnly!==true||m.area!==s.area||!Number.isSafeInteger(m.day)||m.day<1||typeof m.seal!=='string'||!/^[a-f0-9]{64}$/.test(m.seal)||!Number.isSafeInteger(m.throughWorldMs)||m.throughWorldMs<0||!Number.isSafeInteger(m.asOfWorldMs)||m.asOfWorldMs!==s.asOf?.worldMs||m.throughWorldMs>m.asOfWorldMs||m.recordedWorldClockLagMs!==m.asOfWorldMs-m.throughWorldMs||m.modelLagGameMs!==null||m.elapsedClockVerified!==false)return fallback();\n const c=m.counts;if(!c||c.population!==s.cohort?.modelPopulation)return fallback();",
+      "start": 440170,
+      "end": 440444,
+      "unique": true
+    },
+    {
+      "old": "  I(\"第 \"+p(m.day)+\" 模型日 · 封存 \"+String(m.seal).slice(0,12)+\"… · 原记录时间坐标差 \"+A(m.recordedWorldClockLagMs)+\"（非累计经过时长）\",\"fine\"),",
+      "replacement": "  I(\"第 \"+p(m.day)+\" 模型日 · 封存 \"+String(m.seal).slice(0,12)+\"… · 封存截止原记录时间坐标 \"+p(m.throughWorldMs)+\" ms · 原记录时间坐标差 \"+A(m.recordedWorldClockLagMs)+\"（非累计经过时长）\",\"fine\"),\n  I(\"仅展示已经完整封存的模型日；下一模型日的处理进度和完成状态不由本读口提供。\",\"fine\"),",
+      "start": 440483,
+      "end": 440606,
+      "unique": true
+    },
+    {
+      "old": "   report.asOf.elapsedMs>report.asOf.worldMs||!nat(report.cohort?.modelPopulation))return report;\n  try{\n   const h=await readHead(env);",
+      "replacement": "   report.asOf.elapsedMs>report.asOf.worldMs||!nat(report.cohort?.modelPopulation))return report;\n  const unavailable=()=>active()?{...report,modelActivityStatus:{schema:'world63-public-closed-model-activity-status-v1',available:false,formal:false,modelOnly:true,actualAssignment:false,readOnly:true,area:report.area}}:report;\n  try{\n   const h=await readHead(env);",
+      "start": 517437,
+      "end": 517573,
+      "unique": true
+    },
+    {
+      "old": "   if(!active()||!epoch(h?.epochId)||h.epochAt!==report.asOf.worldMs-report.asOf.elapsedMs||h.worldVersion!==report.asOf.version||h.worldMs!==report.asOf.worldMs)return report;",
+      "replacement": "   if(!active()||!epoch(h?.epochId)||h.epochAt!==report.asOf.worldMs-report.asOf.elapsedMs||h.worldVersion!==report.asOf.version||h.worldMs!==report.asOf.worldMs)return unavailable();",
+      "start": 517574,
+      "end": 517750,
+      "unique": true
+    },
+    {
+      "old": "   if(!active()||!snapshot||!equal(await readHead(env),h)||!active())return report;\n   const row=snapshot.rows.get(report.area);if(!row||row.population!==report.cohort.modelPopulation)return report;",
+      "replacement": "   if(!active()||!snapshot||!equal(await readHead(env),h)||!active())return unavailable();\n   const row=snapshot.rows.get(report.area);if(!row||row.population!==report.cohort.modelPopulation)return unavailable();",
+      "start": 518344,
+      "end": 518542,
+      "unique": true
+    },
+    {
+      "old": "  }catch{return report}\n };\n}\n\nreturn {createPublicModelRegionReader};})();",
+      "replacement": "  }catch{return unavailable()}\n };\n}\n\nreturn {createPublicModelRegionReader};})();",
+      "start": 518975,
+      "end": 519050,
+      "unique": true
+    }
+  ],
+  "actualBinding": {
+    "mode": "owner-approved-model-region-v1",
+    "alreadyBoundService": "WORLD63_NATIONAL_LIFE_ECONOMY / NationalLifeEconomy",
+    "publicPopulationRouteExisting": true,
+    "privateRoutineNotEnabled": true,
+    "sameOriginalD1": true
+  },
+  "actualAggregateSource": {
+    "activeSidecar": "ea038977-dd79-47af-a846-40b4ea1308ee",
+    "archiveDay": 12,
+    "nextProgressDay": 13,
+    "nextOffset": 72,
+    "modelPopulation": 25000000,
+    "modelHouseholds": 13227834,
+    "modelWorked": 10710792,
+    "modelOnly": true,
+    "actualAttendance": false,
+    "actualFormalPresence": false,
+    "publicDtoHasNextDayState": false,
+    "proof": "prior immutable #2782 read-only original 296 district closure and report"
+  },
+  "actualCommittedD1Head": {
+    "worldVersion": 8423,
+    "worldMs": 1805556757439,
+    "tick": 125385,
+    "epochId": "national-initial-world.formal.v2",
+    "epochAt": 1802479753842
+  },
+  "scope": "Existing approved public population scope only; no status marker if initial gate inactive, non-population, non-region, or active gate revoked during read; no reason detail/individual data; no changes to actual model read or projection, timers, cache, authority, formal data, settlement, or economic owner pane.",
+  "checks": [
+    {
+      "name": "valid",
+      "pass": true,
+      "reads": 1,
+      "heads": 2,
+      "unknown": false
+    },
+    {
+      "name": "missing",
+      "pass": true,
+      "reads": 1,
+      "heads": 1,
+      "unknown": true
+    },
+    {
+      "name": "reject",
+      "pass": true,
+      "reads": 1,
+      "heads": 1,
+      "unknown": true
+    },
+    {
+      "name": "timeout",
+      "pass": true,
+      "reads": 1,
+      "heads": 1,
+      "unknown": true
+    },
+    {
+      "name": "initialMismatch",
+      "pass": true,
+      "reads": 0,
+      "heads": 1,
+      "unknown": true
+    },
+    {
+      "name": "finalMismatch",
+      "pass": true,
+      "reads": 1,
+      "heads": 2,
+      "unknown": true
+    },
+    {
+      "name": "throwHead",
+      "pass": true,
+      "reads": 0,
+      "heads": 1,
+      "unknown": true
+    },
+    {
+      "name": "revoke",
+      "pass": true,
+      "reads": 1,
+      "heads": 1,
+      "unknown": false
+    },
+    {
+      "name": "wrongScope",
+      "pass": true,
+      "reads": 0,
+      "heads": 0,
+      "unknown": false
+    },
+    {
+      "name": "ownerPage",
+      "pass": true,
+      "reads": 0,
+      "heads": 0,
+      "unknown": false
+    },
+    {
+      "name": "wrongArea",
+      "pass": true,
+      "reads": 0,
+      "heads": 0,
+      "unknown": false
+    },
+    {
+      "name": "badPopulation",
+      "pass": true,
+      "reads": 1,
+      "heads": 2,
+      "unknown": true
+    },
+    {
+      "render": "valid",
+      "pass": true
+    },
+    {
+      "render": "unknown",
+      "pass": true
+    },
+    {
+      "render": "noMarker",
+      "pass": true
+    },
+    {
+      "render": "crossArea",
+      "pass": true
+    },
+    {
+      "render": "trueFormal",
+      "pass": true
+    },
+    {
+      "render": "malformedThrough",
+      "pass": true
+    },
+    {
+      "render": "wrongThrough",
+      "pass": true
+    },
+    {
+      "render": "falseElapsed",
+      "pass": true
+    },
+    {
+      "render": "badDay",
+      "pass": true
+    },
+    {
+      "render": "badSeal",
+      "pass": true
+    }
+  ],
+  "compile": [
+    {
+      "name": "original",
+      "syntax": true,
+      "mode": "V8 compile only exact single ESM export removed"
+    },
+    {
+      "name": "candidate",
+      "syntax": true,
+      "mode": "V8 compile only exact single ESM export removed"
+    },
+    {
+      "name": "combined",
+      "syntax": true,
+      "mode": "V8 compile only exact single ESM export removed"
+    }
+  ],
+  "fullNode": "not available at preparation: attached environment went offline; exact V8 syntax compile only with single module export removed; full Node --check required before composition/release",
+  "mobility2761Disjoint": {
+    "spans": [
+      {
+        "start": 412089,
+        "end": 412162,
+        "unique": true
+      },
+      {
+        "start": 416843,
+        "end": 416911,
+        "unique": true
+      },
+      {
+        "start": 424415,
+        "end": 424513,
+        "unique": true
+      },
+      {
+        "start": 424691,
+        "end": 424893,
+        "unique": true
+      },
+      {
+        "start": 425711,
+        "end": 425967,
+        "unique": true
+      },
+      {
+        "start": 427484,
+        "end": 427739,
+        "unique": true
+      },
+      {
+        "start": 427773,
+        "end": 428091,
+        "unique": true
+      },
+      {
+        "start": 428153,
+        "end": 428205,
+        "unique": true
+      },
+      {
+        "start": 428341,
+        "end": 428621,
+        "unique": true
+      },
+      {
+        "start": 428713,
+        "end": 428763,
+        "unique": true
+      },
+      {
+        "start": 439127,
+        "end": 439368,
+        "unique": true
+      }
+    ],
+    "overlap": 0,
+    "originalAtAll": true,
+    "combinedSHA": "d6854186e65705b3eedc62870f7b8d23ca5580ac1b673c853f94a2367e61fff8",
+    "combinedBytes": 553416,
+    "inverse": true
+  },
+  "optional2765": "stats candidate only; retain other modules of #2765; recombine on actual active independent exact parent, no direct whole old container override",
+  "officialQA": false
+}
