@@ -5,7 +5,7 @@ import {lstatSync,readdirSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {isDeepStrictEqual as same} from 'node:util';
 import {across,deep,national,metre} from '../../../site/city2d-grid.js';
-import {mapFormat,requirePin,expectRevision,buildingPrefix,verifySpec,parkingSpaces} from '../../../site/city2d-map-contract.js';
+import {mapFormat,requirePin,expectRevision,sameRevision,buildingPrefix,verifySpec,parkingSpaces} from '../../../site/city2d-map-contract.js';
 import {contains,overlaps,toFloor,streetRect,verge} from '../../../site/city2d-rebuild-block.js';
 import {openDistrict,readBlock} from '../../../site/city2d-rebuild-district.js';
 import {floorClear} from '../../../site/city2d-rebuild-physics.js';
@@ -28,6 +28,8 @@ import {auditMetro,metroLine} from './metro-plan.mjs';
 import {auditBlock,emptyStats} from './placement.mjs';
 import {rollbackRevision} from './revise.mjs';
 import {stationVerifier} from './station-verify.mjs';
+import {configuredRetentionManifest} from '../../../site/city2d-reviewed-map-gate.js';
+import {RETENTION_FIELD,reviewedRetentionDescriptor,reviewedCompactMask} from '../../../site/city2d-reviewed-retention-contract.js';
 
 const world=name=>JSON.parse(readFileSync(new URL('../../../design/world/'+name,import.meta.url)));
 const ensure=(ok,message)=>{if(!ok)throw Error(message)};
@@ -92,6 +94,9 @@ export function verifyDirectory(root,expectedPin) {
     !(m.amendment&&m.stationReview)&&fields(m.directory,['digest','bytes']),'unexpected manifest fields');
   ensure(same(m.format,mapFormat) && hash(m)===pin.manifestDigest &&
     revision==='xl-map-02-'+hash(body).slice(0,24),'incorrect manifest revision');
+  const configured=configuredRetentionManifest(),streetReview=reviewedRetentionDescriptor(m,pin,configured);
+  if(configured&&sameRevision(pin,configured.pin))ensure(streetReview&&hash(streetReview.descriptor)===configured.descriptorDigest,'missing reviewed compact manifest descriptor');
+  if(streetReview)ensure(configured&&hash(streetReview.descriptor)===configured.descriptorDigest,'unreviewed exact compact manifest descriptor');
   inventory(root,rows);
   const directory=artifact.directory(),places=new Set(),doors=new Set(),lines=new Set();
   ensure(directory.length===296 && hash(directory)===m.directory.digest,'address directory mismatch');
@@ -118,7 +123,7 @@ export function verifyDirectory(root,expectedPin) {
   }
   ensure(places.size===18138 && doors.size===m.sourceSurvey.housing+m.sourceSurvey.services &&
     lines.size===(m.summary.streets.metroLines??0),'national directory totals differ');
-  return {artifact,directory};
+  return streetReview?{artifact,directory,streetReview}:{artifact,directory};
 }
 
 function lineage(root,artifact,parents) {
@@ -397,9 +402,13 @@ function verifyDistrict(shard,ref,input,ctx) {
     ![...land.shapes.values()].some(p=>p.intersects(r))};
   const names=settlements.slice().sort((a,b)=>compare(a.id,b.id));
   const plan=programmes(input,land);
+  const streetRef=ctx.streetReview?.rows.get(ref.id),mask=reviewedCompactMask(shard,ref,streetRef,ctx.streetReview?.descriptor.originalPin);
+  if(mask){const {[RETENTION_FIELD]:discard,...base}=shard;
+    ensure(ctx.retentionOriginalRefs?.get(ref.id)===streetRef.originalDistrictDigest&&hash(mask)===streetRef.compactMaskDigest&&
+      hash(base)===streetRef.baseDigest,'reviewed compact original/base/mask digest differs');}
   ensure(hash(shard)===ref.digest && same(shard.format,mapFormat) && shard.places.length===names.length &&
     fields(shard,['format','district','city','state','legacy','specs','places',...(shard.metro?['metro']:[]),...(shard.footways?['footways']:[]),...(shard.passages?['passages']:[]),
-      ...(shard.shopping?['shopping']:[])]),
+      ...(shard.shopping?['shopping']:[]),...(mask?[RETENTION_FIELD]:[])]),
     'district shape or digest differs');
   const designs=new Map(),stock=new Map();
   for(const spec of shard.specs){
@@ -497,13 +506,15 @@ function verifyDistrict(shard,ref,input,ctx) {
 
 export async function verifyBundle(root,{expectedPin,parents=[],progress,baseRoot}={}) {
   ensure(national && metre===24 && root,'use CITY_NATIONAL=1 and a sealed national bundle');
-  const {artifact,directory}=verifyDirectory(root,expectedPin);
+  const {artifact,directory,streetReview}=verifyDirectory(root,expectedPin);
   const {pin,manifest}=artifact;
+  // Do not bypass the original complete parent chain for reviewed street data.
   const chain=lineage(root,artifact,parents);
+  const retentionOriginalRefs=streetReview?new Map(readArtifact(parents[0],streetReview.descriptor.originalPin).manifest.districts.map(r=>[r.id,r.digest])):null;
   const baseline=baseRoot?regionalBaseline(baseRoot):null;
   const {list,constraints}=await inputs(artifact,directory);
   const counts=newCounts();
-  const ctx={...chain,constraints,counts,expectPassages:!!manifest.summary.streets.passages,
+  const ctx={...chain,streetReview,retentionOriginalRefs,constraints,counts,expectPassages:!!manifest.summary.streets.passages,
     expectShopping:!!manifest.summary.streets.shoppingDoors,interiors:new Map(),occupy:occupiedCells()};
   ctx.station=stationVerifier(chain.original);
   if(ctx.station&&chain.original!==artifact){
