@@ -1,0 +1,106 @@
+{
+  "format": "r1260-source-only-independent-batch-v1",
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "authorizesWrite": false,
+  "originalModuleRosterDigest": "6366e9d34854a1d8f5117d9c4b4c9c9de3d3fd91778de6d3a9986311ed230487",
+  "originalModuleCount": 72,
+  "ordinaryScopeObserved": false,
+  "actualOfficialAcceptance": null,
+  "formalTransaction": null,
+  "variants": [
+    {
+      "id": "drivingOnly",
+      "prs": [
+        2590
+      ],
+      "requiresOrdinaryScope": false,
+      "unchangedRosterEntries": 71,
+      "candidateRosterDigest": "ca805084a52038f5c27344e19a82099edc81045135b3bbea2447e8436fb1a1af",
+      "changed": [
+        {
+          "name": "worker.js",
+          "originalSHA": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+          "candidateSHA": "f9c1b8e34c2e203545c4815d5282063f4a2cea57a72d749e29c8a848861ed352",
+          "originalBytes": 5823946,
+          "candidateBytes": 5824224
+        }
+      ],
+      "fullCandidateArtifactPrepared": false
+    },
+    {
+      "id": "familyOnly",
+      "prs": [
+        2542,
+        2552
+      ],
+      "requiresOrdinaryScope": false,
+      "unchangedRosterEntries": 71,
+      "candidateRosterDigest": "e4364783e15b46031ba43f99ace2575665008f74a6918de583819e09c1726ba3",
+      "changed": [
+        {
+          "name": "formal-household-economy.mjs",
+          "originalSHA": "a8661ac830fca47b806710d0b14f12779f106c72faa8248115b8e348ee55d244",
+          "candidateSHA": "988802e34f4222d720eb730d52956c5ea751bf83c5719f456aac86d6eccdbb96",
+          "originalBytes": 155068,
+          "candidateBytes": 156601
+        }
+      ],
+      "fullCandidateArtifactPrepared": false
+    },
+    {
+      "id": "pickupOnly",
+      "prs": [
+        2586
+      ],
+      "requiresOrdinaryScope": true,
+      "unchangedRosterEntries": 71,
+      "candidateRosterDigest": "4ac327cb2ee98d3a6ff4e3ea6f5e2ff7eab66bf08644598c6f75a87f0e599afa",
+      "changed": [
+        {
+          "name": "worker.js",
+          "originalSHA": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+          "candidateSHA": "47a53f2150fd9d1f90d43504e2ae49038de929c35ee51fdfff768921cea582ee",
+          "originalBytes": 5823946,
+          "candidateBytes": 5826059
+        }
+      ],
+      "fullCandidateArtifactPrepared": false
+    },
+    {
+      "id": "combined",
+      "prs": [
+        2590,
+        2586,
+        2542,
+        2552
+      ],
+      "requiresOrdinaryScope": true,
+      "unchangedRosterEntries": 70,
+      "candidateRosterDigest": "990fa790427ba62e7ac4459c2227cd1063a44ce8d4236a22f169520e7d3e922d",
+      "changed": [
+        {
+          "name": "formal-household-economy.mjs",
+          "originalSHA": "a8661ac830fca47b806710d0b14f12779f106c72faa8248115b8e348ee55d244",
+          "candidateSHA": "988802e34f4222d720eb730d52956c5ea751bf83c5719f456aac86d6eccdbb96",
+          "originalBytes": 155068,
+          "candidateBytes": 156601
+        },
+        {
+          "name": "worker.js",
+          "originalSHA": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+          "candidateSHA": "9d1cf266e0a1e63cbb36f5f88915c26f5e6b1e1adccc89dd32d9b4c0b971fd5c",
+          "originalBytes": 5823946,
+          "candidateBytes": 5826337
+        }
+      ],
+      "fullCandidateArtifactPrepared": false
+    }
+  ],
+  "observedOfficialVersion": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
+  "actualSyntaxCheck": {
+    "allFiveSelectedModuleOutputsPassed": true,
+    "gameRuntimeStarted": false
+  },
+  "observedBindingCount": 91
+}
