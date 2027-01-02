@@ -1,0 +1,486 @@
+{
+  "rawSHA256": "969ea05df843c1faebc517a350c17ec68e38061303de75f31ad35323b5061ec8",
+  "rawBytes": 451669,
+  "gzipSHA256": "e08eda57a78e430fe1055e078e87cde9c767bf6c2bb11e18151114fd9b5ba340",
+  "gzipBytes": 56832,
+  "summary": {
+    "scope": "original-higher-education-707-unassigned-elevated-support-floor-envelope",
+    "pin": {
+      "world": "YD",
+      "major": 1,
+      "minor": 0,
+      "frame": "XL-KM-SE-1",
+      "unitsPerMetre": 24,
+      "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+      "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+    },
+    "pins": {
+      "site/city2d-rebuild-district.js": "006267b3f879071579fecc55171f2b9b16a64b5b0a07ef5149b7cc95f4c8a942",
+      "development/map-versioning/rebuild/rail-yard-site.mjs": "8a52f6df0e90571fa02c6d649b585904ffe374143870ed02696e7ab2a10d1912",
+      "development/map-versioning/rebuild/through-cover.mjs": "36486a3daadccf0ecbd86919b4c127d4afde633e81685929f3a069718e951a7f",
+      "site/city2d-grid.js": "0e557c0ef0b01c1e2603ff207a95dbedd1dcca157d4fc905ba22f7a7f99e46bb",
+      "site/city2d-rebuild-services.js": "1d0afa7cbb589b5f42239b22c0826599acb5a6cd25c2552ce39024cb0765468d",
+      "site/city2d-rebuild-area.js": "3e6bc7934963e2cb68311acb6a39b29f92152516f73c2b894ce6bdf459632fed",
+      "site/city2d-rebuild-physics.js": "da549375f6f5f247389088101fd3bd26faebe20db6011f3e09f197b320482744",
+      "development/map-versioning/rebuild/services.mjs": "28e462c5083ba250aec043a458f8f233e0bed12d48d3bc45da8324cd3af825d1",
+      "development/map-versioning/xl-map-02-d-specialized-programmes.mjs": "c69eca66d2ba0544a4f04db08f58cb00c5f25f91b37f364d0f32074ea03dca25",
+      "development/map-versioning/rebuild/artifact.mjs": "0a297dbbaeefef7ae83933d12893bfb581869ab3e45f076e342727a442a116bf"
+    },
+    "sourceBuildings": 707,
+    "originalDesignSeminarSeats": 155540,
+    "proposedAdditionalGrossM2": 562693.4444444445,
+    "lines": 5500,
+    "paths": 10930,
+    "contacts": 25,
+    "blocked": 0,
+    "contactSites": [
+      {
+        "id": "road-565982472",
+        "district": "YD-BC-02-D01",
+        "contacts": [
+          {
+            "district": "YD-BC-02-D01",
+            "lineId": "xlr-local-xlb-yd-bc-02-main-0001-3gj",
+            "path": "track",
+            "originalTrackSHA": "e3ac6de30f8cfed1558496a6535e0a44d507efa40923307bd46b64c27f58327a",
+            "depthM": 30,
+            "originalMinimumDepthM": 10.8,
+            "proposedMinimumDepthM": 11.4,
+            "depthBelowProposal": false
+          },
+          {
+            "district": "YD-BC-02-D01",
+            "lineId": "xlr-local-xlb-yd-bc-02-main-0001-3gj",
+            "path": "returnTrack",
+            "originalTrackSHA": "b77bfd5ca8126c78898d3502da46f5879246ffcecd4279efc2d3b9769773e9b0",
+            "depthM": 30,
+            "originalMinimumDepthM": 10.8,
+            "proposedMinimumDepthM": 11.4,
+            "depthBelowProposal": false
+          },
+          {
+            "district": "YD-BC-02-D01",
+            "lineId": "xlr-local-xlb-yd-bc-02-main-0001-2ts",
+            "path": "track",
+            "originalTrackSHA": "6d94a4e7acc165319e1bc99dd6e9540d614481f6e3d034ea272c5a5e65d9d202",
+            "depthM": 30,
+            "originalMinimumDepthM": 10.8,
+            "proposedMinimumDepthM": 11.4,
+            "depthBelowProposal": false
+          },
+          {
+            "district": "YD-BC-02-D01",
+            "lineId": "xlr-local-xlb-yd-bc-02-main-0001-2ts",
+            "path": "returnTrack",
+            "originalTrackSHA": "1a7d73376c398994a63a72154a1496bbcb161ff684d7dcf90830fba04961050a",
+            "depthM": 30,
+            "originalMinimumDepthM": 10.8,
+            "proposedMinimumDepthM": 11.4,
+            "depthBelowProposal": false
+          }
+        ]
+      },
+      {
+        "id": "district-34-5",
+        "district": "YD-BC-02-D01",
+        "contacts": [
+          {
+            "district": "YD-BC-02-D01",
+            "lineId": "xlr-local-xlb-yd-bc-02-main-0001-2lx",
+            "path": "track",
+            "originalTrackSHA": "5809d247c3863c3dcd40d60a1a09d17894b4efb50e0764c643851f02186c1c3c",
+            "depthM": 18,
+            "originalMinimumDepthM": 10.8,
+            "proposedMinimumDepthM": 11.4,
+            "depthBelowProposal": false
+          },
+          {
+            "district": "YD-BC-02-D01",
+            "lineId": "xlr-local-xlb-yd-bc-02-main-0001-2lx",
+            "path": "returnTrack",
+            "originalTrackSHA": "ab1df425f4b16da84ee2d7c890aee8c2c0cb2f23902d2decf13f7a0086c33721",
+            "depthM": 18,
+            "originalMinimumDepthM": 10.8,
+            "proposedMinimumDepthM": 11.4,
+            "depthBelowProposal": false
+          },
+          {
+            "district": "YD-BC-02-D01",
+            "lineId": "xlr-local-xlb-yd-bc-02-main-0001-2ts",
+            "path": "track",
+            "originalTrackSHA": "6d94a4e7acc165319e1bc99dd6e9540d614481f6e3d034ea272c5a5e65d9d202",
+            "depthM": 30,
+            "originalMinimumDepthM": 10.8,
+            "proposedMinimumDepthM": 11.4,
+            "depthBelowProposal": false
+          },
+          {
+            "district": "YD-BC-02-D01",
+            "lineId": "xlr-local-xlb-yd-bc-02-main-0001-2ts",
+            "path": "returnTrack",
+            "originalTrackSHA": "1a7d73376c398994a63a72154a1496bbcb161ff684d7dcf90830fba04961050a",
+            "depthM": 30,
+            "originalMinimumDepthM": 10.8,
+            "proposedMinimumDepthM": 11.4,
+            "depthBelowProposal": false
+          }
+        ]
+      },
+      {
+        "id": "road-238791300",
+        "district": "YD-CG-02-D01",
+        "contacts": [
+          {
+            "district": "YD-CG-02-D01",
+            "lineId": "xlr-local-xlb-yd-cg-02-main-0001-b9a",
+            "path": "track",
+            "originalTrackSHA": "320e32f6d5d0567fc4c83bd22ba6f93ac136d688962374bc8a5ba824764ad5d3",
+            "depthM": 18,
+            "originalMinimumDepthM": 10.8,
+            "proposedMinimumDepthM": 11.4,
+            "depthBelowProposal": false
+          },
+          {
+            "district": "YD-CG-02-D01",
+            "lineId": "xlr-local-xlb-yd-cg-02-main-0001-b9a",
+            "path": "returnTrack",
+            "originalTrackSHA": "35d5fe9e067af34accd78acc18089962fa252590b101ac574d7092082e4c12c7",
+            "depthM": 18,
+            "originalMinimumDepthM": 10.8,
+            "proposedMinimumDepthM": 11.4,
+            "depthBelowProposal": false
+          }
+        ]
+      },
+      {
+        "id": "road-238791348",
+        "district": "YD-CG-02-D01",
+        "contacts": [
+          {
+            "district": "YD-CG-02-D01",
+            "lineId": "xlr-local-xlb-yd-cg-02-main-0001-b9a",
+            "path": "track",
+            "originalTrackSHA": "320e32f6d5d0567fc4c83bd22ba6f93ac136d688962374bc8a5ba824764ad5d3",
+            "depthM": 18,
+            "originalMinimumDepthM": 10.8,
+            "proposedMinimumDepthM": 11.4,
+            "depthBelowProposal": false
+          },
+          {
+            "district": "YD-CG-02-D01",
+            "lineId": "xlr-local-xlb-yd-cg-02-main-0001-b9a",
+            "path": "returnTrack",
+            "originalTrackSHA": "35d5fe9e067af34accd78acc18089962fa252590b101ac574d7092082e4c12c7",
+            "depthM": 18,
+            "originalMinimumDepthM": 10.8,
+            "proposedMinimumDepthM": 11.4,
+            "depthBelowProposal": false
+          }
+        ]
+      },
+      {
+        "id": "road-1120443404",
+        "district": "YD-JH-05-D01",
+        "contacts": [
+          {
+            "district": "YD-JH-05-D01",
+            "lineId": "xlr-local-xlb-yd-jh-05-main-0001-19t",
+            "path": "track",
+            "originalTrackSHA": "ae8665e2d29a1650dca58a6b4b2fb21e04f0c36465be2d4d976ddb097685397d",
+            "depthM": 30,
+            "originalMinimumDepthM": 10.8,
+            "proposedMinimumDepthM": 11.4,
+            "depthBelowProposal": false
+          },
+          {
+            "district": "YD-JH-05-D01",
+            "lineId": "xlr-local-xlb-yd-jh-05-main-0001-19t",
+            "path": "returnTrack",
+            "originalTrackSHA": "889d2cc8aa20ce7295b26be87adf691e28a2da64d3943d73e6deaf905e60e5d6",
+            "depthM": 30,
+            "originalMinimumDepthM": 10.8,
+            "proposedMinimumDepthM": 11.4,
+            "depthBelowProposal": false
+          },
+          {
+            "district": "YD-JH-05-D01",
+            "lineId": "xlr-through-59b65ba9822ccc6ffecd",
+            "path": "track",
+            "originalTrackSHA": "849cfa27c2a185d3dfc79fdd29d3754eb17d63e975721c4881787f2d1cc814da",
+            "depthM": 54,
+            "originalMinimumDepthM": 10.8,
+            "proposedMinimumDepthM": 11.4,
+            "depthBelowProposal": false
+          },
+          {
+            "district": "YD-JH-05-D01",
+            "lineId": "xlr-through-59b65ba9822ccc6ffecd",
+            "path": "returnTrack",
+            "originalTrackSHA": "c5f1a486ce5afd4592cec56189764a29bbeb93da831aa16b0f4f7f48c763e730",
+            "depthM": 54,
+            "originalMinimumDepthM": 10.8,
+            "proposedMinimumDepthM": 11.4,
+            "depthBelowProposal": false
+          }
+        ]
+      },
+      {
+        "id": "road-571029688",
+        "district": "YD-QL-03-D01",
+        "contacts": [
+          {
+            "district": "YD-QL-03-D01",
+            "lineId": "xlr-local-xlb-yd-ql-03-main-0001-1dr",
+            "path": "track",
+            "originalTrackSHA": "d20ebe11e6fb7e15040bab7f2ca90d87fa7d9d3f4454ff8b4226c911cbc6225c",
+            "depthM": 66,
+            "originalMinimumDepthM": 10.8,
+            "proposedMinimumDepthM": 11.4,
+            "depthBelowProposal": false
+          },
+          {
+            "district": "YD-QL-03-D01",
+            "lineId": "xlr-local-xlb-yd-ql-03-main-0001-1dr",
+            "path": "returnTrack",
+            "originalTrackSHA": "db2691005a7079da4be1fff8f5d0c6c8865d562dc6859cebddca092ae6bfd277",
+            "depthM": 66,
+            "originalMinimumDepthM": 10.8,
+            "proposedMinimumDepthM": 11.4,
+            "depthBelowProposal": false
+          }
+        ]
+      },
+      {
+        "id": "road-1060267892",
+        "district": "YD-XL-04-D01",
+        "contacts": [
+          {
+            "district": "YD-XL-04-D01",
+            "lineId": "xlr-local-xlb-yd-xl-04-main-0001-cz",
+            "path": "track",
+            "originalTrackSHA": "c90d18e99958c596078d3b6ced44c2a033796f1b38452e9e6ff47ed6e5dbdc00",
+            "depthM": 18,
+            "originalMinimumDepthM": 10.8,
+            "proposedMinimumDepthM": 11.4,
+            "depthBelowProposal": false
+          },
+          {
+            "district": "YD-XL-04-D01",
+            "lineId": "xlr-local-xlb-yd-xl-04-main-0001-cz",
+            "path": "returnTrack",
+            "originalTrackSHA": "a69fd09d9105e08c78048720a6088743961900e80a74b593d35d8a36354bf0dc",
+            "depthM": 18,
+            "originalMinimumDepthM": 10.8,
+            "proposedMinimumDepthM": 11.4,
+            "depthBelowProposal": false
+          }
+        ]
+      },
+      {
+        "id": "road-1335457500",
+        "district": "YD-XL2-01-D01",
+        "contacts": [
+          {
+            "district": "YD-XL2-01-D01",
+            "lineId": "xlt-334489237",
+            "path": "returnTrack",
+            "originalTrackSHA": "2cb31b52f1295547f856968d511244560c6d91940a2cc4922e82beb77f89be9f",
+            "depthM": 18,
+            "originalMinimumDepthM": 10.8,
+            "proposedMinimumDepthM": 11.4,
+            "depthBelowProposal": false
+          }
+        ]
+      },
+      {
+        "id": "district-48-5",
+        "district": "YD-YJ-02-D01",
+        "contacts": [
+          {
+            "district": "YD-YJ-02-D01",
+            "lineId": "xlr-through-1076319f3fa8971a962d",
+            "path": "track",
+            "originalTrackSHA": "4c52b5a7d09ba130714fe5e39fe9738bd5169f4fefa4086919c5734ba7ea4969",
+            "depthM": 66,
+            "originalMinimumDepthM": 10.8,
+            "proposedMinimumDepthM": 11.4,
+            "depthBelowProposal": false
+          }
+        ]
+      },
+      {
+        "id": "road-356720661",
+        "district": "YD-YJ-04-D01",
+        "contacts": [
+          {
+            "district": "YD-YJ-04-D01",
+            "lineId": "xlr-through-fc05338ebdb9b611bd20",
+            "path": "track",
+            "originalTrackSHA": "5a148b9936d00fd2f366543205e4c841a71d3eb7177931975d5d051a739eeb92",
+            "depthM": 30,
+            "originalMinimumDepthM": 10.8,
+            "proposedMinimumDepthM": 11.4,
+            "depthBelowProposal": false
+          },
+          {
+            "district": "YD-YJ-04-D01",
+            "lineId": "xlr-through-fc05338ebdb9b611bd20",
+            "path": "returnTrack",
+            "originalTrackSHA": "e4921f7724bdd48b6417e7a3bd565d8ede1706444e58bda3b938dbf20468a362",
+            "depthM": 30,
+            "originalMinimumDepthM": 10.8,
+            "proposedMinimumDepthM": 11.4,
+            "depthBelowProposal": false
+          }
+        ]
+      },
+      {
+        "id": "road-356970508",
+        "district": "YD-YJ-04-D01",
+        "contacts": [
+          {
+            "district": "YD-YJ-04-D01",
+            "lineId": "xlr-through-fc05338ebdb9b611bd20",
+            "path": "returnTrack",
+            "originalTrackSHA": "e4921f7724bdd48b6417e7a3bd565d8ede1706444e58bda3b938dbf20468a362",
+            "depthM": 30,
+            "originalMinimumDepthM": 10.8,
+            "proposedMinimumDepthM": 11.4,
+            "depthBelowProposal": false
+          }
+        ]
+      }
+    ],
+    "candidates": [
+      {
+        "type": "doctoral-research-institute",
+        "originalBuildingCount": 189,
+        "proposalFloorSHA": "93b9668c948699cf9b365c5e4b9a0e264d2e87b4b49e18011151c0437444e6ba",
+        "measured": {
+          "grossM2": 795.8888888888889,
+          "usableM2": 581.3333333333334,
+          "freeM2": 712.7569444444445,
+          "walkableM2": 568.6423611111111
+        },
+        "reference": [
+          {
+            "purpose": "research-laboratory",
+            "exampleAreaM2": 120,
+            "candidateAreaM2": 145.33333333333334,
+            "candidateKey": "unassigned-support-4-0-0",
+            "basis": "original-D-planning-example-not-legal-standard",
+            "actualFunction": null
+          },
+          {
+            "purpose": "research-workroom",
+            "exampleAreaM2": 85,
+            "candidateAreaM2": 145.33333333333334,
+            "candidateKey": "unassigned-support-4-1-0",
+            "basis": "original-D-planning-example-not-legal-standard",
+            "actualFunction": null
+          },
+          {
+            "purpose": "research-office",
+            "exampleAreaM2": 48,
+            "candidateAreaM2": 145.33333333333334,
+            "candidateKey": "unassigned-support-4-2-0",
+            "basis": "original-D-planning-example-not-legal-standard",
+            "actualFunction": null
+          }
+        ],
+        "fixturePaths": 22
+      },
+      {
+        "type": "university",
+        "originalBuildingCount": 329,
+        "proposalFloorSHA": "d9ea886687e359dbf54f3d819d5fc44b4cafe05f7111a9b9e07727f10188055f",
+        "measured": {
+          "grossM2": 795.8888888888889,
+          "usableM2": 581.3333333333334,
+          "freeM2": 712.7569444444445,
+          "walkableM2": 568.6423611111111
+        },
+        "reference": [
+          {
+            "purpose": "teaching-lab",
+            "exampleAreaM2": 105,
+            "candidateAreaM2": 145.33333333333334,
+            "candidateKey": "unassigned-support-4-0-0",
+            "basis": "original-D-planning-example-not-legal-standard",
+            "actualFunction": null
+          },
+          {
+            "purpose": "student-collaboration",
+            "exampleAreaM2": 80,
+            "candidateAreaM2": 145.33333333333334,
+            "candidateKey": "unassigned-support-4-1-0",
+            "basis": "original-D-planning-example-not-legal-standard",
+            "actualFunction": null
+          },
+          {
+            "purpose": "academic-office",
+            "exampleAreaM2": 70,
+            "candidateAreaM2": 145.33333333333334,
+            "candidateKey": "unassigned-support-4-2-0",
+            "basis": "original-D-planning-example-not-legal-standard",
+            "actualFunction": null
+          }
+        ],
+        "fixturePaths": 22
+      },
+      {
+        "type": "masters-institute",
+        "originalBuildingCount": 189,
+        "proposalFloorSHA": "07ffcc994a7b3367a3a5c45390f116ddf8cf944dcb549e302d822e840e98b873",
+        "measured": {
+          "grossM2": 795.8888888888889,
+          "usableM2": 581.3333333333334,
+          "freeM2": 712.7569444444445,
+          "walkableM2": 568.6423611111111
+        },
+        "reference": [
+          {
+            "purpose": "research-laboratory",
+            "exampleAreaM2": 100,
+            "candidateAreaM2": 145.33333333333334,
+            "candidateKey": "unassigned-support-4-0-0",
+            "basis": "original-D-planning-example-not-legal-standard",
+            "actualFunction": null
+          },
+          {
+            "purpose": "graduate-workroom",
+            "exampleAreaM2": 70,
+            "candidateAreaM2": 145.33333333333334,
+            "candidateKey": "unassigned-support-4-1-0",
+            "basis": "original-D-planning-example-not-legal-standard",
+            "actualFunction": null
+          },
+          {
+            "purpose": "research-office",
+            "exampleAreaM2": 45,
+            "candidateAreaM2": 145.33333333333334,
+            "candidateKey": "unassigned-support-4-2-0",
+            "basis": "original-D-planning-example-not-legal-standard",
+            "actualFunction": null
+          }
+        ],
+        "fixturePaths": 22
+      }
+    ],
+    "sourceOnly": true,
+    "signedMapChanged": false,
+    "mayActivate": false,
+    "authorizesWrite": false,
+    "actualStructureCapacity": null,
+    "actualSkylineAllowance": null,
+    "actualUndergroundRailClearance": null,
+    "actualLandRights": null,
+    "actualConstructionApproval": null,
+    "actualFireEgressApproval": null,
+    "actualAccessibilityApproval": null,
+    "actualEquipmentAssets": null,
+    "actualEducationalProgramme": null,
+    "actualEnrolment": null,
+    "actualOperation": null
+  }
+}
