@@ -68,7 +68,7 @@ export const newCaller=`       const waiting=guided&&(yielding||pedestrianVehicl
        if(waiting&&rebuilt.crossing.wait(path,x,y,performance.now(),tellCrossingWait,waitKind)){`;
 export const oldProgress=`      // This stride moved; only retire the notice owned by this same route.`;
 export const newProgress=`      // A physical stride actually moved; retire this route's hold timers.
-      if(guided)rebuilt.crossing.progress(path);
+      if(guided)rebuilt.crossing.progress?.(path);
       // This stride moved; only retire the notice owned by this same route.`;
 const oldReturn='  return {follow,wait,priority};',newReturn='  return {follow,wait,priority,progress};';
 const oldFoot='function steerPlannedFoot(a,b){',newFoot=trafficWaitHelper+oldFoot;
