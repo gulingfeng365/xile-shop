@@ -285,19 +285,40 @@ function routeThroughOption(route,option){
 }
 function chooseComplete(byKind){
  const kinds=Object.keys(byKind).sort((a,b)=>byKind[a].length-byKind[b].length||a.localeCompare(b));
- let visited=0,selected=null;
+ let visited=0,selected=null,capped=false;
  function step(picked,used,n){
-  if(++visited>25000)return;
+  if(visited>=25000){capped=true;return;}
+  visited++;
   if(n===kinds.length){selected=picked;return;}
   for(const option of byKind[kinds[n]]){
    const use=cells(option.q);
    if(use.some(x=>used.has(x))||picked.some(q=>routeThroughOption(option.walk,q)||routeThroughOption(q.walk,option)))continue;
    step([...picked,option],new Set([...used,...use]),n+1);
-   if(selected)return;
+   if(selected||capped)return;
   }
  }
  step([],new Set(),0);
- return {selected,visited,searchCapped:visited>25000};
+ return {selected,visited,searchCapped:capped};
+}
+
+const totalOptionWalk=o=>Math.max(o.walk.originalForward.distanceM,o.walk.originalReverse.distanceM)+o.walk.proposedConnectorDistanceM;
+function rankOrientationOptions(map,dirty=false,limit=2){return [...map.values()].flatMap(list=>[...list].sort((a,b)=>(dirty?a.softConflicts.length-b.softConflicts.length:0)||totalOptionWalk(a)-totalOptionWalk(b)||a.lot.facing.localeCompare(b.lot.facing)).slice(0,limit));}
+// Fast two-orientation pass may prove existence only. Exhaustion of the
+// geometric candidate iterator is not exhaustion of every orientation.
+// Before authorizing a conflicting unsigned reservation, jointly search
+// ALL previously verified clean orientations, or explicitly report cap.
+export function chooseCleanOrientationCombination(grouped,allExhausted=false){
+ const lists=limit=>Object.fromEntries(Object.entries(grouped).map(([kind,map])=>[kind,rankOrientationOptions(map,false,limit)]));
+ let options=lists(2),result=chooseComplete(options),fullOrientationSearch=false;
+ if(!result.selected&&allExhausted&&Object.values(grouped).every(map=>map.size>0)){
+  // Reuse the initial outcome only when every verified orientation was
+  // already included, so no legal clean candidate is discarded.
+  const full=lists(Infinity);
+  fullOrientationSearch=true;
+  if(Object.keys(full).some(k=>full[k].length!==options[k].length))result=chooseComplete(full);
+  options=full;
+ }
+ return {options,result,fullOrientationSearch};
 }
 
 function verifyAdditionalReservationGeometry(prior,artifact,base){
@@ -648,23 +669,24 @@ export function reviewSchoolMultiparcel({mapRoot=join(root,'development/map-vers
     }
     state.exhausted=state.next===ringPoints.length;
    }
-   const totalWalk=o=>Math.max(o.walk.originalForward.distanceM,o.walk.originalReverse.distanceM)+o.walk.proposedConnectorDistanceM;
-   function ranked(map,dirty=false){return [...map.values()].flatMap(list=>list.sort((a,b)=>(dirty?a.softConflicts.length-b.softConflicts.length:0)||totalWalk(a)-totalWalk(b)||a.lot.facing.localeCompare(b.lot.facing)).slice(0,2));}
-   function cleanLists(){return Object.fromEntries(kinds.map(kind=>[kind,ranked(states[kind].clean)]));}
+   const cleanGroups=()=>Object.fromEntries(kinds.map(kind=>[kind,states[kind].clean]));
+   const allCleanSearchExhausted=()=>kinds.every(k=>states[k].exhausted);
    for(const kind of kinds)collect(kind,maxOptions);
-   let cleanOptions=cleanLists(),cleanCombined=chooseComplete(cleanOptions);
+   let cleanSearch=chooseCleanOrientationCombination(cleanGroups(),allCleanSearchExhausted());
+   let cleanOptions=cleanSearch.options,cleanCombined=cleanSearch.result;
    const provedEmpty=()=>kinds.some(k=>states[k].exhausted&&states[k].clean.size===0);
    if(!cleanCombined.selected&&!provedEmpty()&&kinds.some(k=>!states[k].exhausted)){
     // Continue each original iterator, rather than repeating the initial
     // search. A cap is not proof that no clean combination exists.
     for(const kind of kinds)if(!states[kind].exhausted)collect(kind,32);
-    cleanOptions=cleanLists();cleanCombined=chooseComplete(cleanOptions);
+    cleanSearch=chooseCleanOrientationCombination(cleanGroups(),allCleanSearchExhausted());
+    cleanOptions=cleanSearch.options;cleanCombined=cleanSearch.result;
    }
    const cleanAlternativesExhausted=softFallbackPermitted({anyExhaustedEmpty:provedEmpty(),allCleanSearchExhausted:kinds.every(k=>states[k].exhausted),cleanCombinationSearchCapped:cleanCombined.searchCapped});
    let combined=cleanCombined,softFallback=false,cleanSearchIncomplete=false;
    if(!cleanCombined.selected){
     if(cleanAlternativesExhausted){
-     for(const kind of kinds)byKind[kind]=[...cleanOptions[kind],...ranked(states[kind].dirty,true)];
+     for(const kind of kinds)byKind[kind]=[...cleanOptions[kind],...rankOrientationOptions(states[kind].dirty,true)];
      combined=chooseComplete(byKind);softFallback=!!combined.selected;
     }else cleanSearchIncomplete=true;
    }else Object.assign(byKind,cleanOptions);
@@ -674,7 +696,7 @@ export function reviewSchoolMultiparcel({mapRoot=join(root,'development/map-vers
     unchangedOriginalTeaching:c.source,existingAcademicSeats:c.existingAcademicSeats,additionalAcademicSeats:0,
     sourceDependencyLocators:row.localSignedDependencyLocators,completeNationwideDependencyProof:false,
     searchRadiusCells,maxOptions,designWalkLimitM:limit,componentSearch:stats,combinationVisited:combined.visited,
-    combinationSearchCapped:combined.searchCapped,cleanAlternativesExhausted,cleanSearchIncomplete,cleanCombinationSearchCapped:cleanCombined.searchCapped,
+    combinationSearchCapped:combined.searchCapped,cleanAlternativesExhausted,cleanSearchIncomplete,cleanCombinationSearchCapped:cleanCombined.searchCapped,fullCleanOrientationSearch:cleanSearch.fullOrientationSearch,
     softReservationPreference:'clean-first; fallback only after exhausted original bounded clean search; never legal prohibition',...pendingRights};
    if(!combined.selected){
     geometryBlocked++;progressRow({id,sourceId:lot.id,observed,complete,geometryBlocked,state:'blocked'});rows.push({...baseRow,state:'blocked-no-complete-connected-multiparcel-candidate',
