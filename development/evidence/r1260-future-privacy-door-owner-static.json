@@ -1,0 +1,86 @@
+{
+  "actualOriginalSource": {
+    "code": "signed-privacy-door-registry-and-native-owner-absent",
+    "sourcePin": {
+      "world": "YD",
+      "major": 1,
+      "minor": 0,
+      "frame": "XL-KM-SE-1",
+      "unitsPerMetre": 24,
+      "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+      "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+    },
+    "districts": 296,
+    "actualSourcePins": {
+      "entry": "50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724",
+      "city2d-map-contract.js": "0821aae9c125a36a2cdcf5625e158f5d28e6d90f6062fb78ef2357add1239d14",
+      "city2d-rebuild-services.js": "647dad72c9f36fde371daf0d24e97bf2e004ee4074b1498d3c9a9a00b652f0a9",
+      "city2d-rebuild-interior.js": "7219314ebda9d74df6d0142805c0ea62ecab265e19e0f237f5fb17d9c3279343",
+      "city2d-rebuild-floor.js": "b4385bd5ea55bd8ab7160e3ab1c32cb2f0f5e81766cd084af83b572940157fa3",
+      "city2d-rebuild-session.js": "999851e743676f2434096668991f8e04d6ad48eaacc75ff15594625b64e4dd2a"
+    },
+    "actualSignedPrivacyDoorRecords": 0,
+    "currentRegistryField": false,
+    "currentFixtureIdOwner": false,
+    "currentNativePrivacyDoorStop": false,
+    "formalWriteAuthorized": false,
+    "mayActivate": false,
+    "actualDoorOperation": null,
+    "actualSchoolChildPrivacySafety": null,
+    "ordinaryPositionSyncMustRemainNonBlocking": true
+  },
+  "sourceCandidates": {
+    "school": {
+      "pr": 2680,
+      "exactHead": "85520a7e92d517a758e4c05cd886551734388981",
+      "actualPrivacyDoorOperation": null,
+      "required": true
+    },
+    "office": {
+      "pr": 2673,
+      "exactHead": "31f417df2bb19bbe9a5305e92910208ac45918f5",
+      "actualToiletOperation": null
+    },
+    "renderer": {
+      "pr": 2677,
+      "exactHead": "acc72c16779d16566f4c182d1ee52cf89f57501f",
+      "actualFormalFixtures": 0
+    }
+  },
+  "staticVerification": {
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0,
+    "actualOriginalSourceTests": 1,
+    "pureSchemaOnlyTests": 7,
+    "actualDoorOperation": null,
+    "actualOwnerBinding": null,
+    "realPlayerOrChildRecordsAccessed": false,
+    "egressDirectedCases": {
+      "readableChangedIdentityOrHeadDenied": true,
+      "partialReadableChangedCidDenied": true,
+      "sameCurrentIdentityNewMotionInsideAdvisory": true,
+      "alreadyOutsideDenied": true,
+      "temporaryReadGapOnlyConditionalLocalContinuity": true,
+      "olderMotionOrSameRevisionDifferentReceiptNotCurrent": true,
+      "missingCurrentHeadOnlyConditional": true,
+      "readTimeoutNominalMs": 750,
+      "occupancyAndDoorStateReads": 0
+    }
+  },
+  "futureRequirements": {
+    "schema": "xl-signed-privacy-stall-door-v1",
+    "exactSignedFixtureDoorRegistryRequired": true,
+    "actualNativeCurrentFloorOwnerRequired": true,
+    "actualAtomicDoorCommitOwnerRequired": true,
+    "opaqueLatchableDoorEgressGeometryRequired": true,
+    "otherOccupancyIdentifiersReturned": false,
+    "ordinaryPositionSyncMustRemainNonBlocking": true,
+    "localEmergencyEgressMustNotWaitOnPrivateOccupancy": true,
+    "currentIdentityAndHeadRecheckAfterAsyncFloor": true,
+    "explicitChangedCurrentIdentityOrHeadDenied": true,
+    "readGapNotCurrentAuthority": true
+  },
+  "formalWriteAuthorized": false,
+  "mayActivate": false
+}
