@@ -13804,6 +13804,17 @@ if(rebuilt)rebuilt.bind({
  compass:(name,[x,y])=>{setWaypoint({name,x,y,directionOnly:true});tell('已标出入口方向。')},
 
  invalidate:()=>{lastPaint='';cache.clear();grounds.clear();groundView=''},
+ invalidateDistrict:tiles=>{
+  // The signed same-pin window owns the exact sourceTile witnesses.
+  // Always redraw the composite frame; only equivalent measured rasters
+  // retain their previous bake. Native/unconfirmed/old objects are cleared.
+  lastPaint='';groundView='';
+  const retained=new Set(Array.isArray(tiles)?tiles:[]);
+  for(const store of [cache,grounds])for(const [key,image] of store){
+   const tile=image?.sourceTile;
+   if(!tile||tile.key!==key||!retained.has(tile))store.delete(key);
+  }
+ },
  hold:()=>{clearInput();path=[];nav='';transitGuide?.cancel();if(perspective)closePerspective()},
  // Viewing the public street menu is not a new movement intention.
  pauseStreetMenu:()=>{clearInput();lastAutoNavAdvance=null;if(perspective)closePerspective()},
