@@ -565,32 +565,18 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
       return {credit:0,position,district:lot.district,lot,level:p.floor};
     });
   }
-  // Recompute an authorized target inside the same enclosure. Coordinates
-  // are reusable only when the design is identical. A former bedroom may
-  // have become another flat, a wall or a locked enclosure in the child.
+  // A map revision alone cannot relocate an indoor avatar. Both
+  // independently verified lots must preserve the original physical frame
+  // and today's same access plan at the exact already-reached coordinate.
+  // If not, cancel the candidate revision (not the ordinary position).
   function reenter(scope,old,lot) {
     const {level,point:p}=old.pose;
-    const from=visit(scope,old.lot,level,p);
-    if(!from||level>lot.spec.levels)return null;
-    if(equal(old.lot.spec,lot.spec))return visit(scope,lot,level,p)?p:null;
-    const to=visit(scope,lot,level);
-    if(!to)return null;
-    const a=from.pose().plan,b=to.pose().plan;
-    const inside=r=>contains(r.rect,...p);
-    const rooms=a.rooms.filter(inside);
-    let target;
-    if(rooms.length===1){
-      const r=rooms[0];
-      const fit=b.rooms.filter(q=>q.id===r.id&&q.kind===r.kind&&q.unit===r.unit&&q.slot===r.slot);
-      if(fit.length===1)target=fit[0].point;
-    }else if(!rooms.length){
-      const unit=a.units?.find(inside);
-      if(unit)target=b.units?.find(q=>q.room===unit.room&&q.slot===unit.slot)?.entry;
-      else if(a.auxCore&&same(p,a.auxCore))target=b.auxCore;
-      else if(a.core&&same(p,a.core))target=b.core;
-      else target=level===1?b.entry:b.core;
-    }
-    return point(target)&&to.planTo(...target)&&visit(scope,lot,level,target)?target:null;
+    if(!equal(old.lot,lot)||level>lot.spec.levels)return null;
+    const from=visit(scope,old.lot,level,p),to=visit(scope,lot,level,p);
+    if(!from||!to)return null;
+    const a=from.pose(),b=to.pose();
+    return same([a.x,a.y],p)&&same([b.x,b.y],p)&&equal(a.plan,b.plan)&&
+      equal(a.visibleUnits,b.visibleUnits)?p:null;
   }
 
   // Only createNationalMap supplies these two verified snapshots. Staging
@@ -702,13 +688,12 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
           const stations=gates(from,p);
           const lots=from.at(...p)?.lots.filter(q=>same(q.point,p))??[];
           check(lots.length<=1,'ambiguous-door');
-          let position=p;
+          const position=p;
           if((rail||!stations.length)&&lots.length){
-            // Bind only an exact verified doorstep. A nearby walker keeps
-            // their street coordinate, even if a facade changed direction.
+            // An existing doorstep is a position, not permission to
+            // teleport to a moved facade. Defer that revision instead.
             const {a,b}=door(lots[0].id);
-            check(same(a.point,p),'changed-source-door');
-            if(!rail)position=b.point;
+            check(same(a.point,p)&&same(b.point,p),'changed-source-door');
           }
           check(sameLanding(stations,gates(to,position)),'changed-station');
           validGround(current,to,position,updated,true);
@@ -721,9 +706,9 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
       for(const [scope,{old,lot,position,sourceLocation}] of targets){
         check(valid(scope)&&t.ms>=old.pose.motionMs&&t.revision>=old.revision,'stale-pose');
         const indoor=lot&&reenter(scope,old,lot);
-        if(rail&&lot)check(indoor&&same(indoor,old.pose.point),'changed-rail-interior');
-        const row=prepare(next,old,t,0,indoor??lot?.point??position,old.pose.district,
-          indoor?lot:null,indoor?old.pose.level:null);
+        if(lot)check(indoor&&same(indoor,old.pose.point),'changed-map-interior');
+        const row=prepare(next,old,t,0,indoor??position,old.pose.district,
+          lot??null,lot?old.pose.level:null);
         const historical=sourceLocation??old.sourceLocation;
         if(historical&&row.pose.scene==='street'&&same(historical.point,row.pose.point))
           row.sourceLocation=retainedLocation(row.pose,historical);

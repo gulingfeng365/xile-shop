@@ -1,0 +1,73 @@
+{
+  "kind": "r1260-staged-map-coordinate-preservation-source-only-v1",
+  "official": {
+    "deployment": "028236cb-d356-42a5-9323-7fffa6493ed9",
+    "version": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
+    "module": "world63-map296-runtime.mjs",
+    "original": "bfe1c8b48906de58c6fb66ba8af9b4d4e0bc6a7b6fe08406b57113b202609562",
+    "candidate": "467ac4bd4dbfc0317871037b09aee7a8d5cf5a5577de62337e31aad23625d8bf",
+    "originalBytes": 2212509,
+    "candidateBytes": 2212094,
+    "counts": [
+      1,
+      1,
+      1
+    ],
+    "inverse": true,
+    "patchedSnippets": [
+      {
+        "before": "7ef249779123fe71edbd4c6810d27fce5281c5b8ac2638175aa7796eb2970db6",
+        "after": "d06fbbc5bbb8230ade96245a72e24837ba7b8c904f53081dd88b73e83bbcf321"
+      },
+      {
+        "before": "7a0fffcf60c5601422556d2fff6fa1609373dadcfa2bc985a3235d6be9dbb851",
+        "after": "7e73e26650963399966153d1f5d40f125ed8b40c8c172c6d746fa7e604b8f6c0"
+      },
+      {
+        "before": "474ef9d79cf544675b6c269715699305551cc16118475735b6a1b4cf877c24aa",
+        "after": "ebefff24363710ec6e062d47c3a0ff8d80ef92d60cfc1eeb1dc96295d424ddde"
+      }
+    ]
+  },
+  "anchors": [
+    {
+      "before": "function $(R,Q,J){let{level:z,point:T}=Q.pose,N=Y(R,Q.lot,z,T);if(!N||z>J.spec.levels)return null;if(m0(Q.lot.spec,J.spec))return Y(R,J,z,T)?T:null;let O=Y(R,J,z);if(!O)return null;let V=N.pose().plan,n0=O.pose().plan,W=o0=>X0(o0.rect,...T),_=V.rooms.filter(W),U;if(_.length===1){let o0=_[0],A0=n0.rooms.filter(x0=>x0.id===o0.id&&x0.kind===o0.kind&&x0.unit===o0.unit&&x0.slot===o0.slot);A0.length===1&&(U=A0[0].point)}else if(!_.length){let o0=V.units?.find(W);o0?U=n0.units?.find(A0=>A0.room===o0.room&&A0.slot===o0.slot)?.entry:V.auxCore&&y1(T,V.auxCore)?U=n0.auxCore:V.core&&y1(T,V.core)?U=n0.core:U=z===1?n0.entry:n0.core}return r5(U)&&O.planTo(...U)&&Y(R,J,z,U)?U:null}",
+      "after": "function $(R,Q,J){let{level:z,point:T}=Q.pose;if(!m0(Q.lot,J)||z>J.spec.levels)return null;let N=Y(R,Q.lot,z,T),O=Y(R,J,z,T);if(!N||!O)return null;let V=N.pose(),W=O.pose();return y1([V.x,V.y],T)&&y1([W.x,W.y],T)&&m0(V.plan,W.plan)&&m0(V.visibleUnits,W.visibleUnits)?T:null}"
+    },
+    {
+      "before": "let ce=d5;if((N||!ae.length)&&fr.length){let{a:Q9,b:ur}=T4(fr[0].id);f0(y1(Q9.point,d5),\"changed-source-door\"),N||(ce=ur.point)}",
+      "after": "const ce=d5;if((N||!ae.length)&&fr.length){let{a:Q9,b:ur}=T4(fr[0].id);f0(y1(Q9.point,d5)&&y1(ur.point,d5),\"changed-source-door\")}"
+    },
+    {
+      "before": "let P0=Q0&&$(V0,Y0,Q0);N&&Q0&&f0(P0&&y1(P0,Y0.pose.point),\"changed-rail-interior\"),(()=>{const __row=C(T,Y0,R4,0,P0??Q0?.point??n1,Y0.pose.district,P0?Q0:null,P0?Y0.pose.level:null)",
+      "after": "let P0=Q0&&$(V0,Y0,Q0);Q0&&f0(P0&&y1(P0,Y0.pose.point),\"changed-map-interior\"),(()=>{const __row=C(T,Y0,R4,0,P0??n1,Y0.pose.district,Q0??null,Q0?Y0.pose.level:null)"
+    }
+  ],
+  "sourceBase": {
+    "commit": "51b8483b9921fed55186a0d5fe0baea67e6f06fb",
+    "poseHost": "04a1340ed7bc7840368aa4ed39ff9e09d9102a66",
+    "oldContractTest": "615d524cc0ac6a8005036a777e1fdb7cf73402cb"
+  },
+  "syntaxChecks": {
+    "source": true,
+    "contractTest": true,
+    "staticFixture": true,
+    "wholePacked": false
+  },
+  "sourceSeamFixture": {
+    "passed": 7,
+    "failed": 0,
+    "isolatedGame": false
+  },
+  "signedMapPin": {
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "currentPackedCallerFound": false,
+  "coldMigrationChanged": false,
+  "actualOfficialAcceptance": false,
+  "formalWriteAuthorized": false,
+  "releaseApproved": false,
+  "authorizesWrite": false,
+  "mayActivate": false
+}

@@ -76,8 +76,8 @@ function validRoom(pose,lot) {
   assert(floorClear(lot.spec,floor,pose.point));
 }
 
-test('staged swap preserves exact door, same duplex room and clear feet, but revoked occupants return outside',async()=>{
-  const a=snapshot(pin),b=snapshot(child,{axis:1,design:spec(3)});
+test('staged swap preserves exact accepted coordinates and cancels a changed door or indoor frame',async()=>{
+  const a=snapshot(pin),b=snapshot(child),changed=snapshot(child,{axis:1,design:spec(3)});
   const {host,send,authorized,walkToRoom}=session(a);
   const waiting=host.read(street);
   await walkToRoom(indoor,a.initial);
@@ -85,7 +85,16 @@ test('staged swap preserves exact door, same duplex room and clear feet, but rev
   const p=[a.initial.point[0]+1,a.initial.point[1]];
   await send(nearby,{points:[p]});
   const old=host.read(indoor);
+  await assert.rejects(host.stageMapChange(update(a,changed)),/changed-source-door|changed-map-interior/);
+  assert.deepEqual(host.read(street),waiting);
+  assert.deepEqual(host.read(indoor),old);
+  // A revoked floor is resolved only by the original ordinary owner on its
+  // old map, never as an automatic consequence of staging a replacement.
   authorized.delete(revoked);
+  await assert.rejects(host.stageMapChange(update(a,b)),/changed-map-interior/);
+  assert.deepEqual(host.read(indoor),old);
+  assert.equal(host.read(revoked).scene,'street');
+  assert.deepEqual(host.read(revoked).point,a.initial.point);
   const stage=await host.stageMapChange(update(a,b));
   assert.equal(host.read(street),null);
   assert.equal(host.exportPose(indoor),null);
@@ -95,15 +104,13 @@ test('staged swap preserves exact door, same duplex room and clear feet, but rev
   await assert.rejects(host.stageMapChange(update(a,b)),/map-update-pending/);
   stage.commit();
   stage.commit();stage.cancel();
-  assert.deepEqual(host.read(street).point,b.initial.point);
-  assert.notDeepEqual(waiting.point,b.initial.point);
+  assert.deepEqual(host.read(street).point,waiting.point);
   assert.deepEqual(host.read(fresh).point,b.initial.point);
   assert.equal(host.read(fresh).seq,0);
   assert.deepEqual(host.read(nearby).point,p);
-  assert.equal(host.read(revoked).scene,'street');
-  assert.deepEqual(host.read(revoked).point,b.initial.point);
+  assert.deepEqual(host.read(revoked).point,a.initial.point);
   validRoom(host.read(indoor),b.initial);
-  assert.notDeepEqual(host.read(indoor).point,old.point);
+  assert.deepEqual(host.read(indoor).point,old.point);
   assert.equal(host.exportPose(indoor).mapManifestDigest,child.manifestDigest);
   const fields={pin:child,seq:waiting.seq,points:[b.initial.point]};
   assert.equal((await host.move(street,fields)).reason,'stale-pose');
@@ -114,6 +121,7 @@ test('staged swap preserves exact door, same duplex room and clear feet, but rev
   undo.commit();
   validRoom(host.read(indoor),a.initial);
   assert.deepEqual(host.read(indoor).pin,pin);
+  assert.deepEqual(host.read(indoor).point,old.point);
   assert.equal(host.read(indoor).seq,old.seq+2);
   assert.equal((await host.move(indoor,{pin,seq:old.seq,points:[old.point]})).reason,'stale-pose');
 });
@@ -209,7 +217,7 @@ test('pending input or unverified shards block the swap, but a newly covered rec
 });
 
 const root=process.env.REVISE_ROOT;
-test('real map reader stages a sealed child and restores its parent for residents and waiting pedestrians',
+test('real map reader defers an incompatible sealed child and retains both original resident and doorstep',
   {skip:!root},async t=>{
     const {revise}=await import('./revise.mjs');
     const temp=await mkdtemp(join(tmpdir(),'xl-map-pose-change-'));
@@ -219,13 +227,9 @@ test('real map reader stages a sealed child and restores its parent for resident
     const id='road-597308753',output=join(temp,'amendment');
     const enlarged=housingDesign({type:'detached',perFloor:1,levels:2,householdSize:4,bedsPerUnit:6,grade:3});
     const result=revise({root,expected,output,edits:[{id,district,spec:enlarged,facing:'S'}]});
-    let host,refuse=true;
-    const map=await createNationalMap({read,pin:expected,acceptCandidate:true,stageMapChange:async change=>{
-      const stage=await host.stageMapChange(change);
-      assert.equal(host.read(indoor),null);
-      if(refuse){stage.cancel();throw Error('other owner refused')}
-      return stage;
-    }});
+    let host;
+    const map=await createNationalMap({read,pin:expected,acceptCandidate:true,
+      stageMapChange:change=>host.stageMapChange(change)});
     const initial=await map.locate(id),s=session({initial,view:map.view()});
     host=s.host;
     const old=host.read(street);
@@ -233,27 +237,12 @@ test('real map reader stages a sealed child and restores its parent for resident
     const original=host.read(indoor),snapshots=[];
     map.subscribe('scene',()=>snapshots.push([map.pin(),host.read(indoor),host.read(street)]));
     const apply=()=>map.replace({read:readFrom(output),pin:result.pin},result.changes,expected);
-    await assert.rejects(apply(),/other owner refused/);
+    await assert.rejects(apply(),/changed-source-door|changed-map-interior/);
     assert.deepEqual(map.pin(),expected);
     assert.equal(host.read(indoor),original);
     assert.equal(host.read(street),old);
-    refuse=false;
-    await apply();
-    const lot=await map.locate(id);
-    assert.notDeepEqual(initial.point,lot.point);
-    assert.deepEqual(host.read(street).point,lot.point);
-    validRoom(host.read(indoor),lot);
-    assert.notDeepEqual(host.read(indoor).point,original.point);
-    assert.equal(host.read(indoor).seq,original.seq+1);
-    const undo=result.changes.map(c=>({...c,before:c.after,after:c.before}));
-    await map.replace({read,pin:expected},undo,result.pin);
-    validRoom(host.read(indoor),initial);
-    assert.deepEqual(host.read(street).point,initial.point);
-    assert.equal(host.read(street).seq,old.seq+2);
-    assert.equal(snapshots.length,2);
-    for(const [pin,inside,outside] of snapshots){
-      assert.deepEqual(inside.pin,pin);assert.deepEqual(outside.pin,pin);
-    }
+    assert.deepEqual((await map.locate(id)).point,initial.point);
+    assert.equal(snapshots.length,0);
   });
 
 
