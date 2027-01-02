@@ -215,6 +215,29 @@ export function resolveProceduralSource(map,id) {
   return building(tile,lot);
 }
 
+
+// Re-read the original retained generator, never a caller-supplied map or
+// allocation marker. The builder sends structured clones to its workers;
+// equality here is semantic source verification, not a capability or right.
+let healthcareCatalogueMap, healthcareCatalogueGinkgo;
+export function verifyOriginalUnboundHealthcare(source) {
+  if(source?.use!=='healthcare'||source.settlementId!=null||
+     typeof source.id!=='string')return false;
+  if(!healthcareCatalogueMap){
+    healthcareCatalogueMap=expand(region(simulate(0)),0,()=>{});
+    healthcareCatalogueGinkgo=new Map();
+    for(const tile of healthcareCatalogueMap.tiles.values())for(const lot of tile.lots??[]){
+      if(lot.use==='healthcare'&&!lot.site&&!lot.closed&&lot.firm==null&&lot.plotId?.startsWith('plot-ginkgo-')){
+        if(healthcareCatalogueGinkgo.has(lot.plotId))throw Error('duplicate original healthcare source');
+        healthcareCatalogueGinkgo.set(lot.plotId,{tile,lot});
+      }
+    }
+  }
+  const hit=healthcareCatalogueGinkgo.get(source.id);
+  const original=hit?building(hit.tile,hit.lot):resolveProceduralSource(healthcareCatalogueMap,source.id);
+  return !!original&&original.use==='healthcare'&&original.settlementId==null&&same(Object.keys(source).sort(),Object.keys(original).sort())&&same(source,original);
+}
+
 // Support both the dwelling identifier and the private-layout floor key.
 // A floor key alone is not evidence of any particular room or occupant.
 export function sourceForAddress(map,address,byId=new Map()) {

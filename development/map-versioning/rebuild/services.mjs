@@ -12,6 +12,7 @@ import {measureFloor} from '../../../site/city2d-rebuild-area.js';
 import {serviceFloor,serviceShell} from '../../../site/city2d-rebuild-services.js';
 import {classifyVerifiedSpecialization} from '../xl-map-02-d-specialized-programmes.mjs';
 import {programmeFor} from '../xl-map-02-d-programme.mjs';
+import {verifyOriginalUnboundHealthcare} from './sources.mjs';
 
 // See tools/world/{settlements,ledger}.py. Parks, bus stops and metro markers
 // are external transport / land features and do not generate floor area here.
@@ -206,7 +207,22 @@ function sizeGroup(type, demand, initial, first, max) {
   return {added:total-initial,low,highCount:total?extra%total:0};
 }
 
-export function planServices({district,settlements,services=[]}) {
+function assignServices(services,land,settlements) {
+  const sorted=[...settlements].sort(order);
+  return services.map(source=>{
+    const row=source;
+    if(row.settlementId)return {source:row,allocated:row};
+    let settlementId,best=Infinity;
+    for(const {id} of sorted){
+      const d=land.shapes.get(id).distance2(row.point,best);
+      if(d<best){best=d;settlementId=id}
+      if(!d)break;
+    }
+    return {source:row,allocated:{...row,settlementId}};
+  });
+}
+
+export function planServices({district,settlements,services=[]},land=null) {
   const jobs=sectors.get(district.id);
   if (!national || metre!==24 || jobs?.length!==12 || sum(jobs,n=>n)!==district.jobs ||
       ![district.population,district.schoolSeats,district.clinicVisitsDay].every(count) ||
@@ -235,14 +251,20 @@ export function planServices({district,settlements,services=[]}) {
     if (!groups.has(type)) groups.set(type,[]);
     groups.get(type).push({settlementId:row.id,count:n,legacy});
   }
-  for (const s of [...services].sort(order)) {
+  const allocations=land?assignServices(services,land,settlements):services.map(source=>({source,allocated:source}));
+  for (const {source,allocated:s} of allocations.sort((a,b)=>order(a.allocated,b.allocated))) {
     if (typeof s.id!=='string' || !s.id || seen.has(s.id) || s.district!==district.id ||
         [s.levels,s.accessibleLevels].some(n=>n!=null && (!count(n)||n<1)) ||
         s.point?.length!==2 || !s.point.every(Number.isFinite)) throw Error('invalid original service door');
     seen.add(s.id);
     const row=s.settlementId==null ? nearest(rows,s.point) : byId.get(s.settlementId);
     if (!row) throw Error('wrong original settlement');
-    const type=serviceType(s), bucket=assignedCategory.get(type);
+    // Only this validated, same-district, privately selected polygon target
+    // can preserve the original unbound catalogue semantics. The original
+    // public serviceType classifier and all other allocation paths stay intact.
+    const sourceForType=land&&source.use==='healthcare'&&source.settlementId==null&&s!==source&&
+      s.settlementId!=null&&verifyOriginalUnboundHealthcare(source)?source:s;
+    const type=serviceType(sourceForType), bucket=assignedCategory.get(type);
     const matched=bucket && row.pending[bucket]>0;
     if (matched) { row.pending[bucket]--; credited++; }
     include(type==='school' && !matched ? 'learning-centre' : type,row,1,s);
