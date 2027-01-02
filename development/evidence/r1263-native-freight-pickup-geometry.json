@@ -218,8 +218,53 @@
     "world63-reviewed-park-handoff.mjs": {
       "bytes": 30190,
       "sha": "3b82db957b13af72142a01cddef290fd0bbb06b8f74fae9804123d894fd47510"
+    },
+    "world63-vehicle-water-map-shared.mjs": {
+      "bytes": 442533,
+      "sha": "34c1f055b2a40fce55c7ef2936a298aa1d7cbc55750574f08d9be5b29cb94fcc"
     }
   },
   "originalSourceCommit": "c8fab364ad3578ce7b1b39015c719ab1da1a7d11",
-  "originalSourceOnly": true
+  "originalGeometrySourceModules": [
+    {
+      "path": "site/city2d-rebuild-district.js",
+      "blob": "038032b8fdb946672a01a536eb1f72b895c60387",
+      "rawSHA": "006267b3f879071579fecc55171f2b9b16a64b5b0a07ef5149b7cc95f4c8a942",
+      "bytes": 9363
+    },
+    {
+      "path": "site/city2d-rebuild-block.js",
+      "blob": "1abda6743b78cc5a0a1c58754abd95cfe88b81a8",
+      "rawSHA": "8dff50fb2c198b468118f01e7bc55abb241b9e2f51af06f3f70037d5a0559c98",
+      "bytes": 5614
+    },
+    {
+      "path": "site/city2d-grid.js",
+      "blob": "cddbf6363768f7f649f90759a3458a46eca63b5e",
+      "rawSHA": "0e557c0ef0b01c1e2603ff207a95dbedd1dcca157d4fc905ba22f7a7f99e46bb",
+      "bytes": 2866
+    },
+    {
+      "path": "site/city2d-map-contract.js",
+      "blob": "6c9d434a9d28ccb7e82bd6d67cf9304cc42ac6fb",
+      "rawSHA": "cedcf4f0da3e7f316d9f3e2f7549b773456651338e57c0e6f884446e86665e67",
+      "bytes": 8360
+    },
+    {
+      "path": "site/city2d-nation-data.js",
+      "blob": "c8292050da844932c2e6f6f5bbfe2bc1872494f2",
+      "rawSHA": "f03f315e689ac55a465bfed49b6f756333d48d391833a642e3583d81fc3f2604",
+      "bytes": 202163
+    }
+  ],
+  "originalSourceOnly": true,
+  "nativeWaterHost": {
+    "availableGeometrySource": true,
+    "scopedSignedOriginalGeometry": true,
+    "allocationAuthority": false,
+    "usesNativeBayAxisAndRect": true,
+    "legacyParkingHullAndDoorClassificationCompatible": false,
+    "formalOccupancyProviderInstalled": false,
+    "legacyParkingChooserSupportsNativeBay": false
+  }
 }
