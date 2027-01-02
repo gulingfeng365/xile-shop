@@ -1,0 +1,236 @@
+{
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "before": {
+    "id": "fc71b42b-901e-4ad1-b291-5f174cf463e1",
+    "version": "f48c337a-aeb1-45cc-a763-4f5d706b0f12",
+    "percent": 100,
+    "n": 1,
+    "latest": "f48c337a-aeb1-45cc-a763-4f5d706b0f12"
+  },
+  "after": {
+    "id": "fc71b42b-901e-4ad1-b291-5f174cf463e1",
+    "version": "f48c337a-aeb1-45cc-a763-4f5d706b0f12",
+    "percent": 100,
+    "n": 1,
+    "latest": "f48c337a-aeb1-45cc-a763-4f5d706b0f12"
+  },
+  "beforeMetadata": {
+    "versionId": "f48c337a-aeb1-45cc-a763-4f5d706b0f12",
+    "mainModule": "world63-map296-entry.mjs",
+    "bindingCount": 91,
+    "versionBindingCount": 91,
+    "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "versionBindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+    "scriptEtag": "41ccc48a4cfb20edf2246d8c8a2e66b802e47889f68aec3a0519d6c1c3f33fce",
+    "actualRuntimeCanonicalDigest": "c3dd3f1b57c3e0d5278902ecbcb4289bf81eab7d724dbf99647f58511acb1b26"
+  },
+  "afterMetadataSame": true,
+  "main": "world63-map296-entry.mjs",
+  "bindingCount": 91,
+  "original": {
+    "frame": "41aab0f3546f8e6834bf9b104a7551d912cefad8c20ddd8e430fe6f483c7a2cd",
+    "roster": "8af88c524aa05f9af535ea9f454abcdcee39e3a5b92b2507959fac5196ce8dc1",
+    "framed": 36934586,
+    "entry": "cc50850529d3f17c02a330688256e9c10fa82b9387b2a2fdfa5d308f1261172f",
+    "city": "d63ce990b4809875a7c3fef9ca608f37293476893b789efd9f51a24a9e978a0a",
+    "society": "a478fdc7781b2e2b40e92b65a1efd3a7f6bb3be3a2f85fc3ac5802fe367df6d7"
+  },
+  "result": [
+    {
+      "label": "found",
+      "entry": "a6e326a38877737cf069d506ed77581bfad744d345fc2b5450989a0d7d33ac84",
+      "bytes": 2939212,
+      "assets": [
+        {
+          "name": "city2d-society.js",
+          "old": "a478fdc7781b2e2b40e92b65a1efd3a7f6bb3be3a2f85fc3ac5802fe367df6d7",
+          "new": "c3a33b25b5915577e8ee5e219d9593d2aea30d953114dd07b5eefe2be759b0d1",
+          "bytes": 419375,
+          "packedSHA": "8516035fb60892ee50490609375dd419a9b2cd1493545f0d6585091eaf57d7af"
+        },
+        {
+          "name": "city2d.js",
+          "old": "d63ce990b4809875a7c3fef9ca608f37293476893b789efd9f51a24a9e978a0a",
+          "new": "3dc71606e7566b53139c27b226689518142a97cfbae74ce5d2e240221b837c37",
+          "bytes": 972672,
+          "packedSHA": "5c6871c74486b5d2f52a048f8d6098ca1de0b8760df0886e42fb509a8c0c0168"
+        }
+      ],
+      "inverse": true,
+      "changedSlots": [
+        "/city2d-society.js",
+        "/city2d.js"
+      ],
+      "unchanged": 181,
+      "independentSourceOrdersInverse": true,
+      "frame": "3fd95ff8972955d7c793957ee409256528d428e77bd9cd68d1a2a5116731549d",
+      "roster": "258d5b19969a62469a6ab7646c4a3e2ad7c5db3ebee8545dc33c2ec187b09f71",
+      "framed": 36936866,
+      "outerUnchanged": 71
+    },
+    {
+      "label": "market",
+      "entry": "9cd6867651ace563e386633b2cf10beb7ef9d8f378f44aaf9f11cb24501037e2",
+      "bytes": 2938556,
+      "assets": [
+        {
+          "name": "city2d-society.js",
+          "old": "a478fdc7781b2e2b40e92b65a1efd3a7f6bb3be3a2f85fc3ac5802fe367df6d7",
+          "new": "70d50ebb82a5024f77d286b9440cf419627020a5c5374e4919e8385c229ae642",
+          "bytes": 417383,
+          "packedSHA": "36f2a0a351dec854094bf39ac51011a1306cbb3d51d8e5e3f4e8e53d834d294b"
+        },
+        {
+          "name": "city2d.js",
+          "old": "d63ce990b4809875a7c3fef9ca608f37293476893b789efd9f51a24a9e978a0a",
+          "new": "5922aa252dc7e2cb5a9bbb05adb98910b59a122954a5c9f29b2ab82a6ca9f01a",
+          "bytes": 972673,
+          "packedSHA": "08fb8f4e17a44d032ae359f6181a0e5f65508f30ea65869900f6cb4758abdf3b"
+        }
+      ],
+      "inverse": true,
+      "changedSlots": [
+        "/city2d-society.js",
+        "/city2d.js"
+      ],
+      "unchanged": 181,
+      "independentSourceOrdersInverse": true,
+      "frame": "f1fc429a742ff583d81a20ef66afaf64a6b1a2b1377baeacdb39471ab17629b1",
+      "roster": "2319703485186d08ac0de3cd9926592b0e6b14ee6c3d3e1c000a18e828208d17",
+      "framed": 36936210,
+      "outerUnchanged": 71
+    },
+    {
+      "label": "both",
+      "entry": "db93756b7b140f7c0da8ffbd232909884876a2363be2074df6647a11684faf4f",
+      "bytes": 2940808,
+      "assets": [
+        {
+          "name": "city2d-society.js",
+          "old": "a478fdc7781b2e2b40e92b65a1efd3a7f6bb3be3a2f85fc3ac5802fe367df6d7",
+          "new": "8be5677395b29613f89832b6ca3a87b372b7454ce6a0a20c934042ff2a8be390",
+          "bytes": 423677,
+          "packedSHA": "8f36488c1bd0aea17b0cf4ec299d9af3f82d18203e199cb690194371ae331bf1"
+        },
+        {
+          "name": "city2d.js",
+          "old": "d63ce990b4809875a7c3fef9ca608f37293476893b789efd9f51a24a9e978a0a",
+          "new": "3f215adc21cd5464e444cd1e524d02705b56d95bcf6856ac9718f2cfe93704c9",
+          "bytes": 972671,
+          "packedSHA": "d4e222b186023e600588ba323410d9f5fd6257e767d0eabf8a11b6a5854386c7"
+        }
+      ],
+      "inverse": true,
+      "changedSlots": [
+        "/city2d-society.js",
+        "/city2d.js"
+      ],
+      "unchanged": 181,
+      "independentSourceOrdersInverse": true,
+      "frame": "69d06a23b31d2f391b2fbca5139b462ef885c7b0cb587e923443220baf58faa2",
+      "roster": "49dd1cba50819bb0f2f6754d945126eda2a3544e500c64250c9d15de10cbe78a",
+      "framed": 36938462,
+      "outerUnchanged": 71
+    }
+  ],
+  "sourceHeads": {
+    "found": "9fda5948ead9c64cf78adf9d3d4d77a9d8bb6f13",
+    "market": "9c8ca8bc1e6538f5646c5851eb97edcf4afdbf61",
+    "originalCombined": "84d140de3acc14655b5ee47a83a798cc7edd3d6a"
+  },
+  "staticNode": {
+    "method": "whole Node --input-type=module --check",
+    "count": 12,
+    "allPassed": true,
+    "frozenLocalHashesEqualHosted": true,
+    "checks": [
+      {
+        "label": "original",
+        "name": "entry.mjs",
+        "sha": "cc50850529d3f17c02a330688256e9c10fa82b9387b2a2fdfa5d308f1261172f",
+        "bytes": 2936932,
+        "status": 0
+      },
+      {
+        "label": "original",
+        "name": "city2d-society.js",
+        "sha": "a478fdc7781b2e2b40e92b65a1efd3a7f6bb3be3a2f85fc3ac5802fe367df6d7",
+        "bytes": 413081,
+        "status": 0
+      },
+      {
+        "label": "original",
+        "name": "city2d.js",
+        "sha": "d63ce990b4809875a7c3fef9ca608f37293476893b789efd9f51a24a9e978a0a",
+        "bytes": 972647,
+        "status": 0
+      },
+      {
+        "label": "found",
+        "name": "entry.mjs",
+        "sha": "a6e326a38877737cf069d506ed77581bfad744d345fc2b5450989a0d7d33ac84",
+        "bytes": 2939212,
+        "status": 0
+      },
+      {
+        "label": "found",
+        "name": "city2d-society.js",
+        "sha": "c3a33b25b5915577e8ee5e219d9593d2aea30d953114dd07b5eefe2be759b0d1",
+        "bytes": 419375,
+        "status": 0
+      },
+      {
+        "label": "found",
+        "name": "city2d.js",
+        "sha": "3dc71606e7566b53139c27b226689518142a97cfbae74ce5d2e240221b837c37",
+        "bytes": 972672,
+        "status": 0
+      },
+      {
+        "label": "market",
+        "name": "entry.mjs",
+        "sha": "9cd6867651ace563e386633b2cf10beb7ef9d8f378f44aaf9f11cb24501037e2",
+        "bytes": 2938556,
+        "status": 0
+      },
+      {
+        "label": "market",
+        "name": "city2d-society.js",
+        "sha": "70d50ebb82a5024f77d286b9440cf419627020a5c5374e4919e8385c229ae642",
+        "bytes": 417383,
+        "status": 0
+      },
+      {
+        "label": "market",
+        "name": "city2d.js",
+        "sha": "5922aa252dc7e2cb5a9bbb05adb98910b59a122954a5c9f29b2ab82a6ca9f01a",
+        "bytes": 972673,
+        "status": 0
+      },
+      {
+        "label": "both",
+        "name": "entry.mjs",
+        "sha": "db93756b7b140f7c0da8ffbd232909884876a2363be2074df6647a11684faf4f",
+        "bytes": 2940808,
+        "status": 0
+      },
+      {
+        "label": "both",
+        "name": "city2d-society.js",
+        "sha": "8be5677395b29613f89832b6ca3a87b372b7454ce6a0a20c934042ff2a8be390",
+        "bytes": 423677,
+        "status": 0
+      },
+      {
+        "label": "both",
+        "name": "city2d.js",
+        "sha": "3f215adc21cd5464e444cd1e524d02705b56d95bcf6856ac9718f2cfe93704c9",
+        "bytes": 972671,
+        "status": 0
+      }
+    ]
+  }
+}
