@@ -19,6 +19,10 @@ const scenePaths=new Set(['scene/pose','scene/metro','scene/air','scene/link','s
 // The actual active bundle, release and continuity receipt are supplied by
 // the existing trusted owner active record, never a request or shard.
 const REVIEWED_STREET_RETENTION_MANIFEST=null;
+// No actual same-DB typed route-commit CAS exists yet. Do not activate
+// reviewed geometry from an outer preflight receipt alone.
+const REVIEWED_NATIVE_ROUTE_ATOMIC_FENCE_READY=false;
+export const retentionRuntimeFenceConfigured=()=>REVIEWED_NATIVE_ROUTE_ATOMIC_FENCE_READY;
 const actualOwnerScopes=new WeakMap(),reviewedLeases=new WeakMap();
 const serverHost=typeof window==='undefined'&&typeof document==='undefined';
 const own=(x,k)=>Object.hasOwn(x,k);
@@ -50,7 +54,8 @@ const key=x=>typeof x==='string'&&x.length>0&&x.length<=200;
 const canon=x=>x&&typeof x==='object'?(Array.isArray(x)?x.map(canon):Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])]))):x;
 async function verifiedFormalOriginalMap(current,pin,bundleDigest,q){
   const p=current.formalMapAuthority,h=p?.head,r=p?.receipt;
-  check(p?.originalMapHeadVerified===true&&p.revocationVerified===true&&p.revokedReceiptCount===0&&
+  check(p?.originalMapHeadVerified===true&&p.revocationVerified===true&&p.revokedReceiptCount===0&&p.activeReleaseFenceVerified===true&&
+    p.releaseDigest===current.releaseDigest&&p.bundleDigest===bundleDigest&&equalPin(p.pin,pin)&&
     exactKeys(h,mapHeadKeys)&&h.source==='original-official-signed-map-head-v2'&&
     key(p.originalMapAuthorityActor)&&h.receiptActor===p.originalMapAuthorityActor&&key(h.receiptId)&&sha(h.receiptHash)&&
     key(p.epochId)&&h.epochId===p.epochId&&integer(p.epochAt,0)&&h.epochAt===p.epochAt&&
@@ -69,27 +74,33 @@ async function verifiedFormalOriginalMap(current,pin,bundleDigest,q){
   return h.receiptHash;
 }
 async function activeRecord(pin,bundleDigest,current,origin){
-  if(!expectsRetention(pin,origin))return null;
-  const r=configuredRecord(),q=current?.streetRetention;
+  if(!expectsRetention(pin,origin)||!retentionRuntimeFenceConfigured())return null;
+  const r=configuredRecord(),q=current?.streetRetention,confirmed=current?.confirmedActivation;
   // Exact original approved bundle, release and the actual #32 position
   // fence are separate from the independently verified map authority.
   check(current?.status==='verified-active'&&current.bundleDigest===bundleDigest&&sha(current.releaseDigest)&&
     equalPin(current.pin,r.pin)&&q?.status==='formal-acceptance-verified'&&q.queue===32&&q.positionContinuityFenceVerified===true&&
-    q.descriptorDigest===r.descriptorDigest&&sha(q.positionContinuityDigest)&&sha(q.scopePinDigest)&&
-    q.bundleDigest===bundleDigest&&q.releaseDigest===current.releaseDigest&&equalPin(q.pin,r.pin));
+    q.descriptorDigest===r.descriptorDigest&&sha(q.positionContinuityDigest)&&sha(q.scopePinDigest)&&sha(q.slotDigest)&&sha(q.receiptDigest)&&
+    q.bundleDigest===bundleDigest&&q.releaseDigest===current.releaseDigest&&equalPin(q.pin,r.pin)&&
+    key(current.workerVersion)&&confirmed?.confirmed===true&&confirmed.operationId===q.scopePinDigest&&confirmed.version===current.workerVersion&&
+    confirmed.positionContinuityFenceVerified===true&&confirmed.positionContinuityDigest===q.positionContinuityDigest);
   const formalMapAuthorityReceiptHash=await verifiedFormalOriginalMap(current,pin,bundleDigest,q);
   return Object.freeze({...r,bundleDigest,releaseDigest:current.releaseDigest,
-    positionContinuityDigest:q.positionContinuityDigest,scopePinDigest:q.scopePinDigest,formalMapAuthorityReceiptHash});
+    positionContinuityDigest:q.positionContinuityDigest,scopePinDigest:q.scopePinDigest,formalMapAuthorityReceiptHash,
+    workerVersion:current.workerVersion,slotDigest:q.slotDigest,receiptDigest:q.receiptDigest,operationId:confirmed.operationId});
 }
 function ownerMarker(r){
   return {format:r.format,bundleDigest:r.bundleDigest,releaseDigest:r.releaseDigest,
-    descriptorDigest:r.descriptorDigest,positionContinuityDigest:r.positionContinuityDigest,scopePinDigest:r.scopePinDigest,formalMapAuthorityReceiptHash:r.formalMapAuthorityReceiptHash};
+    descriptorDigest:r.descriptorDigest,positionContinuityDigest:r.positionContinuityDigest,scopePinDigest:r.scopePinDigest,formalMapAuthorityReceiptHash:r.formalMapAuthorityReceiptHash,
+    workerVersion:r.workerVersion,slotDigest:r.slotDigest,receiptDigest:r.receiptDigest,operationId:r.operationId};
 }
 function ownerHeaders(r){
   const h=ownerMarker(r);
   return {'X-Xile-Reviewed-Map-Bundle':h.bundleDigest,'X-Xile-Reviewed-Map-Release':h.releaseDigest,
     'X-Xile-Reviewed-Street-Retention':h.descriptorDigest,'X-Xile-Position-Continuity-Receipt':h.positionContinuityDigest,
-    'X-Xile-Reviewed-Map-Scope':h.scopePinDigest,'X-Xile-Formal-Map-Receipt':h.formalMapAuthorityReceiptHash};
+    'X-Xile-Reviewed-Map-Scope':h.scopePinDigest,'X-Xile-Formal-Map-Receipt':h.formalMapAuthorityReceiptHash,
+    'X-Xile-Reviewed-Worker-Version':h.workerVersion,'X-Xile-Reviewed-Slot':h.slotDigest,
+    'X-Xile-Reviewed-Receipt':h.receiptDigest,'X-Xile-Reviewed-Operation':h.operationId};
 }
 const sameRecord=(a,b)=>a===null&&b===null||!!a&&!!b&&Object.keys(ownerMarker(a)).every(k=>ownerMarker(a)[k]===ownerMarker(b)[k]);
 const mapPath=p=>p==='manifest.json'||p==='directory.json'||/^districts\/YD-[A-Z0-9]+-[A-Z0-9]+-[A-Z0-9]+\.json$/.test(p);
@@ -119,17 +130,18 @@ export async function reviewedServerRetentionLease(handles,env){
 const browserFetch=typeof window!=='undefined'&&typeof window.fetch==='function'?window.fetch.bind(window):null;
 export function reviewedBrowserRetentionLease(){
   const config=configuredRecord();
-  if(!config||!browserFetch||typeof document==='undefined'||typeof location==='undefined'||location.origin!==config.origin)return null;
+  if(!config||!retentionRuntimeFenceConfigured()||!browserFetch||typeof document==='undefined'||typeof location==='undefined'||location.origin!==config.origin)return null;
   const node=document.getElementById('nationalMapBinding');
   if(!node||!document.body.hasAttribute('data-world63-owner-play'))return null;
   let page;try{page=JSON.parse(node.textContent);}catch{return null;}
   const mark=page?.reviewedStreetRetention;
   if(page?.mode!=='approved'||!equalPin(page.pin,config.pin)||page.reviewedManifestDigest!==config.pin.manifestDigest||
-    !exactKeys(mark,['format','bundleDigest','releaseDigest','descriptorDigest','positionContinuityDigest','scopePinDigest','formalMapAuthorityReceiptHash'])||
+    !exactKeys(mark,['format','bundleDigest','releaseDigest','descriptorDigest','positionContinuityDigest','scopePinDigest','formalMapAuthorityReceiptHash','workerVersion','slotDigest','receiptDigest','operationId'])||
     mark.format!==config.format||mark.descriptorDigest!==config.descriptorDigest||
-    ![mark.bundleDigest,mark.releaseDigest,mark.positionContinuityDigest,mark.scopePinDigest,mark.formalMapAuthorityReceiptHash].every(sha))return null;
+    ![mark.bundleDigest,mark.releaseDigest,mark.positionContinuityDigest,mark.scopePinDigest,mark.formalMapAuthorityReceiptHash,mark.slotDigest,mark.receiptDigest,mark.operationId].every(sha)||!key(mark.workerVersion)||mark.operationId!==mark.scopePinDigest)return null;
   const record=Object.freeze({...config,bundleDigest:mark.bundleDigest,releaseDigest:mark.releaseDigest,
-    positionContinuityDigest:mark.positionContinuityDigest,scopePinDigest:mark.scopePinDigest,formalMapAuthorityReceiptHash:mark.formalMapAuthorityReceiptHash});
+    positionContinuityDigest:mark.positionContinuityDigest,scopePinDigest:mark.scopePinDigest,formalMapAuthorityReceiptHash:mark.formalMapAuthorityReceiptHash,
+    workerVersion:mark.workerVersion,slotDigest:mark.slotDigest,receiptDigest:mark.receiptDigest,operationId:mark.operationId});
   const lease=Object.freeze({});
   reviewedLeases.set(lease,{record,async read(path){
     check(mapPath(path)&&location.origin===record.origin&&document.getElementById('nationalMapBinding')===node);
@@ -140,6 +152,7 @@ export function reviewedBrowserRetentionLease(){
   return lease;
 }
 export function reviewedRetentionLeaseRecord(lease){return reviewedLeases.get(lease)?.record??null;}
+export function reviewedRetentionLeaseFingerprint(lease){const record=reviewedRetentionLeaseRecord(lease);return record?JSON.stringify(ownerMarker(record)):null;}
 export function readReviewedRetentionBytes(lease,path,pin){
   const held=reviewedLeases.get(lease);check(held&&equalPin(pin,held.record.pin)&&mapPath(path));
   return held.read(path);
@@ -192,6 +205,8 @@ export async function createReviewedMapAssets({bundle,bundleDigest,origin,readAc
   // The old map uses exactly its previous active release string. A future
   // reviewed map requires a separately verified new owner attestation.
   async function active(env) {
+    const configured=configuredRecord();
+    if(configured&&equalPin(configured.pin,pin)&&(!expectsRetention(pin,origin)||!retentionRuntimeFenceConfigured()))return null;
     const current=await readActive(env);
     if(current===null)return null;
     check(current?.status==='verified-active'&&current.bundleDigest===bundleDigest&&sha(current.releaseDigest));
@@ -228,6 +243,7 @@ export async function createReviewedMapAssets({bundle,bundleDigest,origin,readAc
         });
       check(seen.size===3);
       const retention=expectsRetention(pin,origin)?await retained(env):null;
+      if(expectsRetention(pin,origin))check(retention);
       const config=json({mode:'approved',pin,reviewedManifestDigest:pin.manifestDigest,...(retention?{reviewedStreetRetention:ownerMarker(retention)}:{})});
       const body=text.replace('</head>','<script id="nationalMapBinding" type="application/json">'+config+'</script></head>');
       h.set('Content-Security-Policy',policy(h.get('Content-Security-Policy'),origin+prefix));
