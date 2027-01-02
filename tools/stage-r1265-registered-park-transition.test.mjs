@@ -30,7 +30,7 @@ assert.deepEqual(ok[2].args,ok[1].args);
 const d=start();assert.equal(draft.parkedTransitionWrites(db,d.plan,actor,command,parked(person(),"stopped"),version,true).length,3);
 const legacy=person();delete legacy.caravan.vehicleInstanceId;const l=start(legacy);assert.equal(draft.parkedTransitionWrites(db,l.plan,actor,command,parked(legacy),version,true)[0].args.at(-1),1);
 assert.deepEqual(draft.parkedTransitionWrites(forbidden,c.plan,actor,command,parked(person()),version,false),[]);
-assert.deepEqual(draft.parkedTransitionWrites(forbidden,c.plan,actor,{...command,op:"depart"},parked(person()),version,true),[]);
+assert.deepEqual(draft.parkedTransitionWrites(forbidden,c.plan,actor,{...command,op:"returnCar"},parked(person()),version,true),[]);
 const bad=[()=>draft.parkedTransitionWrites(forbidden,{...c.plan},actor,command,parked(person()),version,true),
  ()=>draft.parkedTransitionWrites(forbidden,c.plan,"other",command,parked(person()),version,true),
  ()=>draft.parkedTransitionWrites(forbidden,c.plan,actor,{...command,request:"other"},parked(person()),version,true),
@@ -44,4 +44,21 @@ const mutated=start();mutated.plan.bounds[0]++;assert.throws(()=>draft.parkedTra
 const epochChanged=start();epochChanged.plan.epoch={id:'national-initial-world.formal.v1',worldMs:2};assert.throws(()=>draft.parkedTransitionWrites(forbidden,epochChanged.plan,actor,command,parked(person()),version,true),/parked transition original staged source changed/);
 assert.throws(()=>draft.parkedTransitionWrites(forbidden,null,actor,command,parked(person()),version,true),/parked transition original staged source changed/);
 assert.equal(prepared.length,9);
-console.log(JSON.stringify({wholeSyntax:2,disabledOriginalFenceExact:true,disabledNoPrepare:true,ordinaryNonParkNoPrepare:true,draftKnownParkAndStopped:2,draftUnknownIdentity:1,rejectedDraft:11,sqlBindArity:true,actualSqlExecuted:false,gameRun:false}));
+const departure={...command,op:"depart",request:"depart-fixture",pickupId:"original-permit-fixture"};
+const departurePerson=(status,angle=.4)=>{const p=person();p.caravan.vehicleParking={status,revision:2,pose:{x:10000,y:10000,angle},pickup:{id:departure.pickupId}};return p};
+const departureSpot={...spot,x:10000,y:10000,angle:.4};
+const driving=(p)=>({...p,caravan:{...p.caravan,vehicleParking:{status:"driving",revision:3,pose:{x:p.caravan.vehicleParking.pose.x,y:p.caravan.vehicleParking.pose.y,angle:Math.atan2(Math.sin(p.caravan.vehicleParking.pose.angle),Math.cos(p.caravan.vehicleParking.pose.angle))}}}});
+for(const status of ["parked","stopped"]){
+ const p=departurePerson(status),prior=old.parkingCommit(actor,departureSpot,p,departure,null),dormant=disabled.parkingCommit(actor,departureSpot,p,departure,null),future=draft.parkingCommit(actor,departureSpot,p,departure,null);
+ assert.deepEqual(prior,dormant);assert.deepEqual(prior,future);
+ assert.deepEqual(disabled.parkedTransitionWrites(forbidden,dormant.plan,actor,departure,driving(p),version,true),[]);
+ const q=draft.parkedTransitionWrites(db,future.plan,actor,departure,driving(p),version,true);assert.equal(q.length,3);assert(q[0].args.includes("depart")&&q[0].args.includes(status)&&q[0].args.includes(departure.pickupId));
+ const x=driving(p);x.caravan.vehicleParking.pose.x++;assert.throws(()=>draft.parkedTransitionWrites(forbidden,future.plan,actor,departure,x,version,true),/parked transition original staged source changed/);
+ const y=driving(p);y.caravan.vehicleParking.pickup={id:departure.pickupId};assert.throws(()=>draft.parkedTransitionWrites(forbidden,future.plan,actor,departure,y,version,true),/parked transition original staged source changed/);
+ assert.throws(()=>draft.parkedTransitionWrites(forbidden,future.plan,actor,{...departure,pickupId:"new"},driving(p),version,true),/parked transition original staged source changed/);
+}
+const resume=departurePerson("driving"),rp=draft.parkingCommit(actor,departureSpot,resume,departure,null);
+assert.deepEqual(draft.parkedTransitionWrites(forbidden,rp.plan,actor,departure,driving(resume),version,true),[]);
+assert.throws(()=>draft.parkingCommit(actor,departureSpot,departurePerson("parked"),{...departure,pickupId:"wrong"},null),/parked transition original scope unavailable/);
+assert.equal(prepared.length,15);
+console.log(JSON.stringify({wholeSyntax:2,disabledOriginalFenceExact:true,disabledNoPrepare:true,ordinaryNonParkNoPrepare:true,draftKnownParkAndStopped:2,draftUnknownIdentity:1,draftStationaryDepart:2,drivingResumeNoMarker:true,rejectedDraft:18,sqlBindArity:true,actualSqlExecuted:false,gameRun:false}));
