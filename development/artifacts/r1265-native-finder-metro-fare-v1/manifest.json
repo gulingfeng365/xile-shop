@@ -172,6 +172,15 @@
     "fullOwnerInverse": true,
     "bothCityOrders": true,
     "independentParentFixtureReuse": true,
-    "officialAcceptance": false
+    "officialAcceptance": false,
+    "nodeStatic": {
+      "version": "v24.24.0",
+      "checks": 17,
+      "actualEntrySHA": "cc50850529d3f17c02a330688256e9c10fa82b9387b2a2fdfa5d308f1261172f",
+      "leafHashesExact": true,
+      "packedHostSyntaxChecked": true,
+      "localGzipNotAssertedSameAsHosted": true,
+      "noGameRuntime": true
+    }
   }
 }
