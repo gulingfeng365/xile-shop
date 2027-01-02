@@ -1,0 +1,777 @@
+{
+  "format": "xl-reviewed-native-route-cas-source-candidate-v2",
+  "sourceOnly": true,
+  "mayActivate": false,
+  "supersedesSourceHead": "3253d76c3ce2340215c2f48a364f570faaf8b757",
+  "originalIntegrationBase": "79052135b83247c6519afdefe25cfb01a5815b93",
+  "latestOriginalInitialBirthSourceMerge": "8d404460d1c3d771b70565fd657677e541939104",
+  "officialCloudflareWorkerVersion": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
+  "sourceFiles": [
+    {
+      "path": "development/map-versioning/rebuild/official/actor.mjs",
+      "base": "77e863d44fc81b74fc21284bbdaedaa504b7d90f",
+      "commit_sha": "a05d3329d53aeb259ed5775e3574ba20bb633316",
+      "content_sha": "ced39e20effe6888091c4d5e51aaa47f2c946e1c"
+    },
+    {
+      "path": "development/map-versioning/rebuild/official/entry.mjs",
+      "base": "b03ae4fc64886cd586795adb9fa3e8ec57593a9c",
+      "commit_sha": "532806d32e2e092a4e185149e9ca5266fe620073",
+      "content_sha": "d0ae00d30a6a408147ac18c43e69bdde2f8b4588"
+    },
+    {
+      "path": "development/map-versioning/rebuild/worker-bundle-map.mjs",
+      "base": "f5ce60f20a1db19a86eee0d0ce5ceb2331725b82",
+      "commit_sha": "deee0f2da22cf61bb5626fcbe63fa176b36290ec",
+      "content_sha": "0b338e8bcb4063ee8b8bd0562a1964bcc598288b"
+    },
+    {
+      "path": "site/city2d-reviewed-map-gate.js",
+      "base": "4c4a00bdce11039c60fc0918f63d6f27da8339dd",
+      "commit_sha": "0b4806783b2c0abc34fe8142fb054425f990398e",
+      "content_sha": "11528f2a520ed45e9240b83b9b43e6dd331e48f3"
+    }
+  ],
+  "sourceSHA256": [
+    {
+      "path": "development/map-versioning/rebuild/official/actor.mjs",
+      "sha256": "028567bf2ec424e307ea7322373ce73a5e044447c907a30ec0adbb0c3a89915c"
+    },
+    {
+      "path": "development/map-versioning/rebuild/official/entry.mjs",
+      "sha256": "ef4ef8ef0d95aa7f07bf58070709c361e87df46af02c026d15cbd412aee929fd"
+    },
+    {
+      "path": "development/map-versioning/rebuild/worker-bundle-map.mjs",
+      "sha256": "6f0cb64f97b089a00a0c598c57e8073235e56bde6aaa465cd1da7aefd0b7c116"
+    },
+    {
+      "path": "site/city2d-reviewed-map-gate.js",
+      "sha256": "2eb7763e8f36e0bb48a2caed6c2443b7b477ac40e820825baa076b96b286f784"
+    },
+    {
+      "path": "original-actor",
+      "sha256": "059579977b4cbc8885973a343b3b0f533070fcb85422482ddc6ed60b33939050"
+    },
+    {
+      "path": "official/journey-revision.mjs",
+      "sha256": "f113c16c25be4cfe30e9caab7205424945bcb758d4a65bc56ec0a7d9a5306d4a"
+    }
+  ],
+  "wholeOriginalActorInverseByteExact": true,
+  "originalActorBytes": 31801,
+  "originalJourneyRevisionBlob": "c8b4374810c1a4b6dbf58aaa5aa7f06a8a13c1f8",
+  "ordinaryAndInProgressSourceClassification": {
+    "scope": "abstract pure source predicate only",
+    "cases": [
+      {
+        "name": "new guide",
+        "expected": "new-guide",
+        "actual": "new-guide",
+        "pass": true
+      },
+      {
+        "name": "clear existing guide",
+        "expected": null,
+        "actual": null,
+        "pass": true
+      },
+      {
+        "name": "new metro entry",
+        "expected": "new-transport",
+        "actual": "new-transport",
+        "pass": true
+      },
+      {
+        "name": "new air",
+        "expected": "new-transport",
+        "actual": "new-transport",
+        "pass": true
+      },
+      {
+        "name": "new link",
+        "expected": "new-transport",
+        "actual": "new-transport",
+        "pass": true
+      },
+      {
+        "name": "idle route child activation",
+        "expected": "idle-route-activation",
+        "actual": "idle-route-activation",
+        "pass": true
+      },
+      {
+        "name": "first ordinary birth",
+        "expected": null,
+        "actual": null,
+        "pass": true
+      },
+      {
+        "name": "ordinary walking",
+        "expected": null,
+        "actual": null,
+        "pass": true
+      },
+      {
+        "name": "registered parking",
+        "expected": null,
+        "actual": null,
+        "pass": true
+      },
+      {
+        "name": "old unpaid metro waits to board",
+        "expected": null,
+        "actual": null,
+        "pass": true
+      },
+      {
+        "name": "old paid metro ride progress",
+        "expected": null,
+        "actual": null,
+        "pass": true
+      },
+      {
+        "name": "old air paid trip progress",
+        "expected": null,
+        "actual": null,
+        "pass": true
+      },
+      {
+        "name": "old rail paid trip progress",
+        "expected": null,
+        "actual": null,
+        "pass": true
+      },
+      {
+        "name": "old metro arrival lands",
+        "expected": null,
+        "actual": null,
+        "pass": true
+      },
+      {
+        "name": "legacy original recovery",
+        "expected": null,
+        "actual": null,
+        "pass": true
+      },
+      {
+        "name": "legacy active state continuation",
+        "expected": null,
+        "actual": null,
+        "pass": true
+      },
+      {
+        "name": "occupied actor",
+        "expected": null,
+        "actual": null,
+        "pass": true
+      },
+      {
+        "name": "unrelated search",
+        "expected": null,
+        "actual": null,
+        "pass": true
+      },
+      {
+        "name": "old saved route child migration",
+        "expected": null,
+        "actual": null,
+        "pass": true
+      },
+      {
+        "name": "old guide unchanged route child activation",
+        "expected": "idle-route-activation",
+        "actual": "idle-route-activation",
+        "pass": true
+      }
+    ],
+    "passed": 20,
+    "actualGameTests": 0
+  },
+  "negativePrivateLease": {
+    "atomicFence": false,
+    "configuredManifest": null,
+    "forgedWitnessRejected": true,
+    "forgedFingerprintRejected": true,
+    "forgedServerLeaseRejected": true
+  },
+  "actualOfficialD1ReadOnly": {
+    "head": [
+      {
+        "results": [
+          {
+            "version": 8422,
+            "format": 2,
+            "formal_map_head_type": null,
+            "possible_owner_keys": 0,
+            "typed_map_receipts": 0
+          }
+        ],
+        "meta": {
+          "rows_read": 8452,
+          "rows_written": 0
+        }
+      }
+    ],
+    "actualSameDBConfirmedQueue32Fence": null,
+    "explainSqlByteIdenticalToV1": true,
+    "actualReexecutedExplainPlans": [
+      {
+        "mode": "guide",
+        "op": "root-insert",
+        "success": true,
+        "rowsWritten": 0,
+        "details": [
+          "SCAN CONSTANT ROW",
+          "SCALAR SUBQUERY 4",
+          "MATERIALIZE e",
+          "MULTI-INDEX OR",
+          "INDEX 1",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "INDEX 2",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "USE TEMP B-TREE FOR ORDER BY",
+          "SEARCH p USING INDEX sqlite_autoindex_society_entities_1 (kind=? AND entity_id=?)",
+          "SEARCH w USING INTEGER PRIMARY KEY (rowid=?)",
+          "CORRELATED SCALAR SUBQUERY 3",
+          "SEARCH revoked USING INDEX sqlite_autoindex_society_receipts_1 (actor=?)",
+          "SCAN e",
+          "SEARCH mr EXISTS USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)"
+        ],
+        "queryDigest": "3956b2e9736da825164c744df4d5371e22544f6815b878e63050d6647a031c5e",
+        "binds": 11
+      },
+      {
+        "mode": "guide",
+        "op": "root-update",
+        "success": true,
+        "rowsWritten": 0,
+        "details": [
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 4",
+          "MATERIALIZE e",
+          "MULTI-INDEX OR",
+          "INDEX 1",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "INDEX 2",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "USE TEMP B-TREE FOR ORDER BY",
+          "SEARCH p USING INDEX sqlite_autoindex_society_entities_1 (kind=? AND entity_id=?)",
+          "SEARCH w USING INTEGER PRIMARY KEY (rowid=?)",
+          "CORRELATED SCALAR SUBQUERY 3",
+          "SEARCH revoked USING INDEX sqlite_autoindex_society_receipts_1 (actor=?)",
+          "SCAN e",
+          "SEARCH mr EXISTS USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)"
+        ],
+        "queryDigest": "2cfa9d8ba99aaa68ab6f9deadd737879ba9077e79f64c4bd85f851728c4ca65e",
+        "binds": 12
+      },
+      {
+        "mode": "guide",
+        "op": "root-read",
+        "success": true,
+        "rowsWritten": 0,
+        "details": [
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 4",
+          "MATERIALIZE e",
+          "MULTI-INDEX OR",
+          "INDEX 1",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "INDEX 2",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "USE TEMP B-TREE FOR ORDER BY",
+          "SEARCH p USING INDEX sqlite_autoindex_society_entities_1 (kind=? AND entity_id=?)",
+          "SEARCH w USING INTEGER PRIMARY KEY (rowid=?)",
+          "CORRELATED SCALAR SUBQUERY 3",
+          "SEARCH revoked USING INDEX sqlite_autoindex_society_receipts_1 (actor=?)",
+          "SCAN e",
+          "SEARCH mr EXISTS USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)"
+        ],
+        "queryDigest": "f0f4b6f986ea2f2dc02b1fe0d545fc28a5b902947dc70315a2bcb1bdd838d4c7",
+        "binds": 11
+      },
+      {
+        "mode": "guide",
+        "op": "child-confirm",
+        "success": true,
+        "rowsWritten": 0,
+        "details": [
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 5",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 6",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 4",
+          "MATERIALIZE e",
+          "MULTI-INDEX OR",
+          "INDEX 1",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "INDEX 2",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "USE TEMP B-TREE FOR ORDER BY",
+          "SEARCH p USING INDEX sqlite_autoindex_society_entities_1 (kind=? AND entity_id=?)",
+          "SEARCH w USING INTEGER PRIMARY KEY (rowid=?)",
+          "CORRELATED SCALAR SUBQUERY 3",
+          "SEARCH revoked USING INDEX sqlite_autoindex_society_receipts_1 (actor=?)",
+          "SCAN e",
+          "SEARCH mr EXISTS USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)"
+        ],
+        "queryDigest": "7b2d0c27a47878aed237ffaa0f407649a9d7f73d110d1790c6f732ef9322f1a0",
+        "binds": 16
+      },
+      {
+        "mode": "guide",
+        "op": "child-insert",
+        "success": true,
+        "rowsWritten": 0,
+        "details": [
+          "SCAN CONSTANT ROW",
+          "SCALAR SUBQUERY 4",
+          "MATERIALIZE e",
+          "MULTI-INDEX OR",
+          "INDEX 1",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "INDEX 2",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "USE TEMP B-TREE FOR ORDER BY",
+          "SEARCH p USING INDEX sqlite_autoindex_society_entities_1 (kind=? AND entity_id=?)",
+          "SEARCH w USING INTEGER PRIMARY KEY (rowid=?)",
+          "CORRELATED SCALAR SUBQUERY 3",
+          "SEARCH revoked USING INDEX sqlite_autoindex_society_receipts_1 (actor=?)",
+          "SCAN e",
+          "SEARCH mr EXISTS USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "SCALAR SUBQUERY 5",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 6",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 7",
+          "SEARCH society_presence USING INDEX sqlite_autoindex_society_presence_1 (actor=?)"
+        ],
+        "queryDigest": "854b90d4450f13a26db1563ad041a52ddbd5be70264e4f31fa58413d56c06d31",
+        "binds": 16
+      },
+      {
+        "mode": "guide",
+        "op": "child-update",
+        "success": true,
+        "rowsWritten": 0,
+        "details": [
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 5",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 6",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 4",
+          "MATERIALIZE e",
+          "MULTI-INDEX OR",
+          "INDEX 1",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "INDEX 2",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "USE TEMP B-TREE FOR ORDER BY",
+          "SEARCH p USING INDEX sqlite_autoindex_society_entities_1 (kind=? AND entity_id=?)",
+          "SEARCH w USING INTEGER PRIMARY KEY (rowid=?)",
+          "CORRELATED SCALAR SUBQUERY 3",
+          "SEARCH revoked USING INDEX sqlite_autoindex_society_receipts_1 (actor=?)",
+          "SCAN e",
+          "SEARCH mr EXISTS USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)"
+        ],
+        "queryDigest": "36a9b2170fa5232ea7bc2bbba36a0e2d0e49d6d5da88c2ace07dc91a7673a331",
+        "binds": 17
+      },
+      {
+        "mode": "guide",
+        "op": "lineage-confirm",
+        "success": true,
+        "rowsWritten": 0,
+        "details": [
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 5",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 6",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 7",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 8",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 4",
+          "MATERIALIZE e",
+          "MULTI-INDEX OR",
+          "INDEX 1",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "INDEX 2",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "USE TEMP B-TREE FOR ORDER BY",
+          "SEARCH p USING INDEX sqlite_autoindex_society_entities_1 (kind=? AND entity_id=?)",
+          "SEARCH w USING INTEGER PRIMARY KEY (rowid=?)",
+          "CORRELATED SCALAR SUBQUERY 3",
+          "SEARCH revoked USING INDEX sqlite_autoindex_society_receipts_1 (actor=?)",
+          "SCAN e",
+          "SEARCH mr EXISTS USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)"
+        ],
+        "queryDigest": "0fa6637756ed94bb219c5427fe49998be8d3367e6a99d8ff2870353bb25576e2",
+        "binds": 21
+      },
+      {
+        "mode": "guide",
+        "op": "lineage-insert",
+        "success": true,
+        "rowsWritten": 0,
+        "details": [
+          "SCAN CONSTANT ROW",
+          "SCALAR SUBQUERY 4",
+          "MATERIALIZE e",
+          "MULTI-INDEX OR",
+          "INDEX 1",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "INDEX 2",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "USE TEMP B-TREE FOR ORDER BY",
+          "SEARCH p USING INDEX sqlite_autoindex_society_entities_1 (kind=? AND entity_id=?)",
+          "SEARCH w USING INTEGER PRIMARY KEY (rowid=?)",
+          "CORRELATED SCALAR SUBQUERY 3",
+          "SEARCH revoked USING INDEX sqlite_autoindex_society_receipts_1 (actor=?)",
+          "SCAN e",
+          "SEARCH mr EXISTS USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "SCALAR SUBQUERY 5",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 6",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 7",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 8",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 9",
+          "SEARCH society_presence USING INDEX sqlite_autoindex_society_presence_1 (actor=?)"
+        ],
+        "queryDigest": "20d4eb8c4413d026d913bf316689c640be9fcff186711ad2b89de82b3b194247",
+        "binds": 21
+      },
+      {
+        "mode": "guide",
+        "op": "lineage-update",
+        "success": true,
+        "rowsWritten": 0,
+        "details": [
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 5",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 6",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 7",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 8",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 4",
+          "MATERIALIZE e",
+          "MULTI-INDEX OR",
+          "INDEX 1",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "INDEX 2",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "USE TEMP B-TREE FOR ORDER BY",
+          "SEARCH p USING INDEX sqlite_autoindex_society_entities_1 (kind=? AND entity_id=?)",
+          "SEARCH w USING INTEGER PRIMARY KEY (rowid=?)",
+          "CORRELATED SCALAR SUBQUERY 3",
+          "SEARCH revoked USING INDEX sqlite_autoindex_society_receipts_1 (actor=?)",
+          "SCAN e",
+          "SEARCH mr EXISTS USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)"
+        ],
+        "queryDigest": "04c6fc44a9d21d03aac524c98fa6b601b79014ce5bf578f84a888bda7a38fd9b",
+        "binds": 21
+      },
+      {
+        "mode": "transport",
+        "op": "root-insert",
+        "success": true,
+        "rowsWritten": 0,
+        "details": [
+          "SCAN CONSTANT ROW",
+          "SCALAR SUBQUERY 5",
+          "MATERIALIZE e",
+          "MULTI-INDEX OR",
+          "INDEX 1",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "INDEX 2",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "USE TEMP B-TREE FOR ORDER BY",
+          "SEARCH p USING INDEX sqlite_autoindex_society_entities_1 (kind=? AND entity_id=?)",
+          "SCALAR SUBQUERY 2",
+          "SEARCH society_presence USING INDEX sqlite_autoindex_society_presence_1 (actor=?)",
+          "SEARCH w USING INTEGER PRIMARY KEY (rowid=?)",
+          "CORRELATED SCALAR SUBQUERY 4",
+          "SEARCH revoked USING INDEX sqlite_autoindex_society_receipts_1 (actor=?)",
+          "SCAN e",
+          "SEARCH mr EXISTS USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)"
+        ],
+        "queryDigest": "22827c61aaa15faafa57a766fd53d332ba4bba5502f750d4ed4102b4fbae90bd",
+        "binds": 11
+      },
+      {
+        "mode": "transport",
+        "op": "root-update",
+        "success": true,
+        "rowsWritten": 0,
+        "details": [
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 5",
+          "MATERIALIZE e",
+          "MULTI-INDEX OR",
+          "INDEX 1",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "INDEX 2",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "USE TEMP B-TREE FOR ORDER BY",
+          "SEARCH p USING INDEX sqlite_autoindex_society_entities_1 (kind=? AND entity_id=?)",
+          "SCALAR SUBQUERY 2",
+          "SEARCH society_presence USING INDEX sqlite_autoindex_society_presence_1 (actor=?)",
+          "SEARCH w USING INTEGER PRIMARY KEY (rowid=?)",
+          "CORRELATED SCALAR SUBQUERY 4",
+          "SEARCH revoked USING INDEX sqlite_autoindex_society_receipts_1 (actor=?)",
+          "SCAN e",
+          "SEARCH mr EXISTS USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)"
+        ],
+        "queryDigest": "308c6bf9708c18afddb22443d89fbbdd3f676509f6519e6140efa86a209c91bd",
+        "binds": 12
+      },
+      {
+        "mode": "transport",
+        "op": "root-read",
+        "success": true,
+        "rowsWritten": 0,
+        "details": [
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 5",
+          "MATERIALIZE e",
+          "MULTI-INDEX OR",
+          "INDEX 1",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "INDEX 2",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "USE TEMP B-TREE FOR ORDER BY",
+          "SEARCH p USING INDEX sqlite_autoindex_society_entities_1 (kind=? AND entity_id=?)",
+          "SCALAR SUBQUERY 2",
+          "SEARCH society_presence USING INDEX sqlite_autoindex_society_presence_1 (actor=?)",
+          "SEARCH w USING INTEGER PRIMARY KEY (rowid=?)",
+          "CORRELATED SCALAR SUBQUERY 4",
+          "SEARCH revoked USING INDEX sqlite_autoindex_society_receipts_1 (actor=?)",
+          "SCAN e",
+          "SEARCH mr EXISTS USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)"
+        ],
+        "queryDigest": "766da845ca2c24453531ca0e449262d9f674724881514d33808a160617799d29",
+        "binds": 11
+      },
+      {
+        "mode": "transport",
+        "op": "child-confirm",
+        "success": true,
+        "rowsWritten": 0,
+        "details": [
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 6",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 7",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 5",
+          "MATERIALIZE e",
+          "MULTI-INDEX OR",
+          "INDEX 1",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "INDEX 2",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "USE TEMP B-TREE FOR ORDER BY",
+          "SEARCH p USING INDEX sqlite_autoindex_society_entities_1 (kind=? AND entity_id=?)",
+          "SCALAR SUBQUERY 2",
+          "SEARCH society_presence USING INDEX sqlite_autoindex_society_presence_1 (actor=?)",
+          "SEARCH w USING INTEGER PRIMARY KEY (rowid=?)",
+          "CORRELATED SCALAR SUBQUERY 4",
+          "SEARCH revoked USING INDEX sqlite_autoindex_society_receipts_1 (actor=?)",
+          "SCAN e",
+          "SEARCH mr EXISTS USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)"
+        ],
+        "queryDigest": "2671a111a97d165d5ce4ddce561ea522baa10d8fc4cf326bcdb81e4b14eab405",
+        "binds": 16
+      },
+      {
+        "mode": "transport",
+        "op": "child-insert",
+        "success": true,
+        "rowsWritten": 0,
+        "details": [
+          "SCAN CONSTANT ROW",
+          "SCALAR SUBQUERY 5",
+          "MATERIALIZE e",
+          "MULTI-INDEX OR",
+          "INDEX 1",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "INDEX 2",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "USE TEMP B-TREE FOR ORDER BY",
+          "SEARCH p USING INDEX sqlite_autoindex_society_entities_1 (kind=? AND entity_id=?)",
+          "SCALAR SUBQUERY 2",
+          "SEARCH society_presence USING INDEX sqlite_autoindex_society_presence_1 (actor=?)",
+          "SEARCH w USING INTEGER PRIMARY KEY (rowid=?)",
+          "CORRELATED SCALAR SUBQUERY 4",
+          "SEARCH revoked USING INDEX sqlite_autoindex_society_receipts_1 (actor=?)",
+          "SCAN e",
+          "SEARCH mr EXISTS USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "SCALAR SUBQUERY 6",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 7",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 8",
+          "SEARCH society_presence USING INDEX sqlite_autoindex_society_presence_1 (actor=?)"
+        ],
+        "queryDigest": "adc8fd3e87663fce0c5cce960decc488676fc7d9ca21740181f5919773790f76",
+        "binds": 16
+      },
+      {
+        "mode": "transport",
+        "op": "child-update",
+        "success": true,
+        "rowsWritten": 0,
+        "details": [
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 6",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 7",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 5",
+          "MATERIALIZE e",
+          "MULTI-INDEX OR",
+          "INDEX 1",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "INDEX 2",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "USE TEMP B-TREE FOR ORDER BY",
+          "SEARCH p USING INDEX sqlite_autoindex_society_entities_1 (kind=? AND entity_id=?)",
+          "SCALAR SUBQUERY 2",
+          "SEARCH society_presence USING INDEX sqlite_autoindex_society_presence_1 (actor=?)",
+          "SEARCH w USING INTEGER PRIMARY KEY (rowid=?)",
+          "CORRELATED SCALAR SUBQUERY 4",
+          "SEARCH revoked USING INDEX sqlite_autoindex_society_receipts_1 (actor=?)",
+          "SCAN e",
+          "SEARCH mr EXISTS USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)"
+        ],
+        "queryDigest": "cc854e59eda3fc8f41be5da688b537e585ab33a05056f19539a815dbfae14f5e",
+        "binds": 17
+      },
+      {
+        "mode": "transport",
+        "op": "lineage-confirm",
+        "success": true,
+        "rowsWritten": 0,
+        "details": [
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 6",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 7",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 8",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 9",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 5",
+          "MATERIALIZE e",
+          "MULTI-INDEX OR",
+          "INDEX 1",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "INDEX 2",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "USE TEMP B-TREE FOR ORDER BY",
+          "SEARCH p USING INDEX sqlite_autoindex_society_entities_1 (kind=? AND entity_id=?)",
+          "SCALAR SUBQUERY 2",
+          "SEARCH society_presence USING INDEX sqlite_autoindex_society_presence_1 (actor=?)",
+          "SEARCH w USING INTEGER PRIMARY KEY (rowid=?)",
+          "CORRELATED SCALAR SUBQUERY 4",
+          "SEARCH revoked USING INDEX sqlite_autoindex_society_receipts_1 (actor=?)",
+          "SCAN e",
+          "SEARCH mr EXISTS USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)"
+        ],
+        "queryDigest": "5c8a15f81884da2a36285bf89769cfd99781d314ca531f91a342ae122cff8418",
+        "binds": 21
+      },
+      {
+        "mode": "transport",
+        "op": "lineage-insert",
+        "success": true,
+        "rowsWritten": 0,
+        "details": [
+          "SCAN CONSTANT ROW",
+          "SCALAR SUBQUERY 5",
+          "MATERIALIZE e",
+          "MULTI-INDEX OR",
+          "INDEX 1",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "INDEX 2",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "USE TEMP B-TREE FOR ORDER BY",
+          "SEARCH p USING INDEX sqlite_autoindex_society_entities_1 (kind=? AND entity_id=?)",
+          "SCALAR SUBQUERY 2",
+          "SEARCH society_presence USING INDEX sqlite_autoindex_society_presence_1 (actor=?)",
+          "SEARCH w USING INTEGER PRIMARY KEY (rowid=?)",
+          "CORRELATED SCALAR SUBQUERY 4",
+          "SEARCH revoked USING INDEX sqlite_autoindex_society_receipts_1 (actor=?)",
+          "SCAN e",
+          "SEARCH mr EXISTS USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "SCALAR SUBQUERY 6",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 7",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 8",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 9",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 10",
+          "SEARCH society_presence USING INDEX sqlite_autoindex_society_presence_1 (actor=?)"
+        ],
+        "queryDigest": "f2ff1f5e1cc7fa37a9235dbc6fc238261d3277fd98e1533d1fbd3a2eb2d4b727",
+        "binds": 21
+      },
+      {
+        "mode": "transport",
+        "op": "lineage-update",
+        "success": true,
+        "rowsWritten": 0,
+        "details": [
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 6",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 7",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 8",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 9",
+          "SEARCH world63_map_journeys_v1 USING PRIMARY KEY (scope=?)",
+          "SCALAR SUBQUERY 5",
+          "MATERIALIZE e",
+          "MULTI-INDEX OR",
+          "INDEX 1",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "INDEX 2",
+          "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+          "USE TEMP B-TREE FOR ORDER BY",
+          "SEARCH p USING INDEX sqlite_autoindex_society_entities_1 (kind=? AND entity_id=?)",
+          "SCALAR SUBQUERY 2",
+          "SEARCH society_presence USING INDEX sqlite_autoindex_society_presence_1 (actor=?)",
+          "SEARCH w USING INTEGER PRIMARY KEY (rowid=?)",
+          "CORRELATED SCALAR SUBQUERY 4",
+          "SEARCH revoked USING INDEX sqlite_autoindex_society_receipts_1 (actor=?)",
+          "SCAN e",
+          "SEARCH mr EXISTS USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)"
+        ],
+        "queryDigest": "b1f57873495d51a25ae9c9d0b864182989c2698a16ecddc02aece996e4d72742",
+        "binds": 21
+      }
+    ],
+    "explainSuccess": 18,
+    "rowsWritten": 0
+  },
+  "limits": [
+    "Only NEW guide, new top-level transport from idle without actual ground movement, or idle route-triggered child activation get the added typed D1 predicate.",
+    "An existing waiting/paid/riding/transferring/arriving or original legacy trip retains the original owner CAS and commerce receipts; not a new route authorization.",
+    "The sole actual original #32 activation/position fence remains absent in the same D1; the fixed literal guard remains false.",
+    "No formal migration, deployment, signed map or gameplay."
+  ]
+}
