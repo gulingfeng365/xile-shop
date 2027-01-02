@@ -1,0 +1,48 @@
+{
+  "status": "source-only-dormant",
+  "originalDraft": {
+    "pr": 2442,
+    "head": "3f8be6da5234b13b4ac1c4fbaa97ee4e22f179e4",
+    "sha": "fda0d91462f06e5f565f364fc9514f553bd8c039062b2de9a0f61c2d3d832ef9"
+  },
+  "candidateSHA": "94eb7cc33c447fe7d48433ce4f58fdc0f54b648f671a51de85d9cca8502c32fe",
+  "formalActualReadOnly": {
+    "activeVersionId": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
+    "activePercent": 100,
+    "typedGateTable": 0,
+    "formalHead": 0,
+    "typedApproval": 0,
+    "typedRevocation": 0,
+    "changes": 0,
+    "changedDb": false
+  },
+  "actualPublicGeometry": {
+    "entrySHA": "50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724",
+    "bundleSHA": "51d012f37a66f9962652b0d46ff57803c99ca1f03818a162815a553ad42056d0",
+    "manifestSHA": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "shardRefs": 296,
+    "authority": false
+  },
+  "pureControlFlow": {
+    "oldGeometryAcceptedProviderAssetActiveRace": true,
+    "newGeometryAllReject": true,
+    "normalGeometryProofOnly": true,
+    "oldFormalTailAcceptedExpiryRollbackProviderRace": true,
+    "newFormalTailAllReject": true,
+    "normalPureSentinel": true,
+    "syntax": true
+  },
+  "nativeActualToken": "gM p() is sync, returns exact releaseDigest/null; h() sync active tuple",
+  "notClaimed": [
+    "actual station approval",
+    "actual typed D1 authority",
+    "actual signed release owner",
+    "real receipt",
+    "game runtime or official QA",
+    "activation",
+    "deployment"
+  ],
+  "sourcePinsUnchanged": true,
+  "formalWrites": 0,
+  "productionWrites": 0
+}
