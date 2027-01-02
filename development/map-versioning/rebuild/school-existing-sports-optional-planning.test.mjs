@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {createHash} from 'node:crypto';import {gunzipSync} from 'node:zlib';import test from 'node:test';
+import {reviewSchoolSportsOptionalLongDistancePlanning,reviewNoLongerHighConcentrationAlternativePlanning} from './school-existing-sports-optional-planning.mjs';
+const prefix='./development/map-versioning/rebuild/evidence/',input=readFileSync(prefix+'school-sports-170-32-targeted-v1/input-original-proof.json.gz.b64','utf8'),delta=readFileSync(prefix+'school-sports-170-32-targeted-v1/result-original-route-delta.json.gz.b64','utf8'),optional=readFileSync(prefix+'school-sports-optional-planning-v1/optional-335-longer-distance-source-only.json.gz.b64','utf8');
+const sha=x=>createHash('sha256').update(x).digest('hex');
+export let verifiedPareto;
+await test('actual original 335 optional suggestions do not enlarge verified access scope',()=>{
+ const gz=Buffer.from(optional,'base64'),raw=gunzipSync(gz);assert.equal(sha(gz),'929c20ec7ac36036a1c68a0a258c4d5a4dacf4a3d4bc0b8eca90ef6566e3ca8f');assert.equal(sha(raw),'e3115a4051b0542b542a5fb90157dd3b8d61ad108dfafa2ad7141e9e2299ee82');const r=JSON.parse(raw);
+ assert.equal(r.originalUnresolved335,335);assert.equal(r.verifiedSharedThresholdUnchangedM,1200);assert.equal(r.optionalPlanningLowerBoundThresholdM,2000);assert.equal(r.actualNewVerifiedLinks,0);assert.equal(r.actualNewRouteSearches,0);assert.equal(r.optionalStates['observed-forward-over-1200m-within-2000m-unverified-share'],158);assert.equal(r.optionalStates['only-original-typed-gym-lower-bound-within-2000m'],139);assert.equal(r.optionalStates['no-same-settlement-gym-within-2000m-lower-bound'],38);
+ assert.ok(r.rows.every(x=>x.actualNewVerifiedSharedLink===false&&x.actualReverseRouteVerified===null&&x.actualFacilityOpening===null&&x.actualSharedSchoolAccess===null&&x.mayActivate===false));
+ assert.throws(()=>reviewSchoolSportsOptionalLongDistancePlanning('not-original',delta,()=>{throw Error('must not open') }),/exact original sports proof/);
+});
+await test('three already verified no-longer alternatives attain national 29 maximum without longer walks or changing actual rights',()=>{
+ const r=reviewNoLongerHighConcentrationAlternativePlanning(input,delta);verifiedPareto=r;assert.equal(r.oldNationalMax,32);assert.equal(r.otherExistingNationalMax,29);assert.equal(r.allNoLongerAlternatives.length,4);assert.equal(r.minimumPossibleMovesLowerBound,3);assert.equal(r.proposedMinimalNoLongerMoves.length,3);assert.equal(r.achievesLowerBound,true);assert.equal(r.nationalHypotheticalMaxAfter,29);assert.equal(r.originalOwnerHypotheticalLinksAfter,29);assert.equal(r.hypotheticalLinkTotal,2674);assert.equal(r.actualAllocation,null);assert.equal(r.actualNewRouteSearches,0);assert.ok(r.proposedMinimalNoLongerMoves.every(x=>x.alternativeForwardM<=x.priorForwardM&&x.alternativeReverseM<=x.priorReverseM&&x.mayActivate===false));
+ assert.throws(()=>reviewNoLongerHighConcentrationAlternativePlanning(input+' ',delta),/exact original sports target/);
+});
