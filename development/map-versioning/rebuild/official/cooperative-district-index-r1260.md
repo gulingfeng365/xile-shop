@@ -1,0 +1,17 @@
+# Original signed district index cooperative browser scheduling (R1260 source-only)
+
+The original current R1260 browser reader already verifies immutable signed bytes and yields during sealing, but `openDistrict` scans the entire district's serial/door/bucket ledger synchronously. In an actual read-only native source sample, XLC-YX was 1,431,961 bytes and 19,149 block records; initial original synchronous indexing took 84.26 ms and later repeats took 22–25 ms on this cloud CPU. Other current signed districts also exceeded a nominal frame budget. This is source CPU evidence, not a measured browser freeze or FPS.
+
+The original exact validation and view construction are now one shared index iterator. Existing synchronous server/Worker callers consume it synchronously and receive the same complete result and the same errors. Browser callers use the same iterator and the **existing official reader nextTurn scheduler**, checking admission every 32 block records against a 6 ms budget. A chunk (and initial header/spec validation, garbage collection, etc.) is synchronous and may overrun. No district or original reviewed retention mask is registered or cached before the entire iterator validates and returns the complete view. Digest/manifest/directory/owner/lease/retention checks are unchanged. Pending reads still use the original exact reader and original revision fence. JSON.parse is still synchronous; this does not claim the complete map-read path is sliced or that total latency improves.
+
+Actual original signed current map `306a19c7…`, largest twelve districts: every original, new synchronous and new cooperative index validates the complete actual shard, and 576 exact geometry, door, block-slot, district metadata, cache and lazy order comparisons passed. Twelve deliberately invalid parser/scheduler and no-partial-view cases passed. The latest read-only static XLC-YX sample yielded five times (maximum observed slice 6.62 ms); maximum observed across all twelve was 7.05 ms. Total CPU and wall durations varied substantially, including machine scheduling and GC; no FPS, browser timing or overall speedup claim.
+
+The actual standalone five-leaf parse and exact inverse pins are in the proof. Browser dependency versions must be recomputed from the **actual integrated** district → map-reader → session → game → city normal/retry chain (1/1/1/2). Git canonical source is split; only original district and canonical reviewed map reader core are changed. No new production route, authorization, storage, signed map or official state was changed.
+
+Static source-only reproduction:
+```
+node development/map-versioning/rebuild/official/cooperative-district-index-r1260.static.mjs
+CITY_NATIONAL=1 node development/map-versioning/rebuild/official/cooperative-district-index-r1260.real-static.mjs <actual-native-geometry-dir> <signed-map-root>
+```
+
+The second test reads the original signed current district bytes and exact R1260 native source roster, applies only the reviewed candidate anchors in memory, and compares original/native parser results. No game engine or alternate environment is launched. Official acceptance still requires deployment under existing release authorization, then real current-site camera movement/new district loading, unchanged verified addresses and loading status, responsiveness of ordinary input, and actual failure/rollback behavior. Do not infer official acceptance from these source checks.

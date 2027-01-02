@@ -1,0 +1,291 @@
+{
+  "schema": "r1260-original-signed-district-index-cooperative-source-v1",
+  "sourceBase": "a24aca76612c184ed603acd53b611dfccef852e8",
+  "sourceOnly": true,
+  "officialGameplayAcceptance": false,
+  "actualStandalonePacked": {
+    "district": {
+      "before": "9d3e0755a941236031eaa4da96b0ae7c948f920c1e8fb976d00fef834652dc29",
+      "after": "e9a4eae483d0c0c68f6a145eafdc7bee71c2048b916a54927e0bd283907236e1",
+      "beforeBytes": 9429,
+      "afterBytes": 10669,
+      "syntax": true,
+      "inverse": true,
+      "anchors": 4
+    },
+    "reader": {
+      "before": "a4c3833550b895a07a6ebf6428983f7c082565c5cd84ed6268de1df087eb287a",
+      "after": "5c398708af4c3c3432a2bcb294523c63c0fb5cc528c67030103ee922f6fae6bd",
+      "beforeBytes": 12357,
+      "afterBytes": 12543,
+      "syntax": true,
+      "inverse": true,
+      "anchors": 3
+    },
+    "session": {
+      "before": "999851e743676f2434096668991f8e04d6ad48eaacc75ff15594625b64e4dd2a",
+      "after": "16abf665b0f6f9232afb69c3e122d547a5d428a3594c295282b22f37cc5fd875",
+      "beforeBytes": 166028,
+      "afterBytes": 166068,
+      "syntax": true,
+      "inverse": true,
+      "anchors": 1
+    },
+    "game": {
+      "before": "8d21bc55d8717b7514c4202f2e4bfbaf771ae2ee0ac0a5bc25fe0021f6f5b6c7",
+      "after": "4ccbc8aae51e05cc6c5b54582dc8916f7287fd60d647f4b133440307dccc54ab",
+      "beforeBytes": 61617,
+      "afterBytes": 61657,
+      "syntax": true,
+      "inverse": true,
+      "anchors": 1
+    },
+    "city": {
+      "before": "acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156",
+      "after": "ce15b6a74bdb6291a868f1b4b6e6478690c82a2f8528eeb897850aefab6a9a2d",
+      "beforeBytes": 961404,
+      "afterBytes": 961484,
+      "syntax": true,
+      "inverse": true,
+      "anchors": 1
+    },
+    "cache": {
+      "reader": {
+        "old": "city2d-rebuild-district.js?v=w63owner3-nation296",
+        "new": "city2d-rebuild-district.js?v=w63owner3-nation296-cooperative-district-index-e9a4eae483d0",
+        "count": 1
+      },
+      "session": {
+        "old": "city2d-map-reader.js?v=w63owner3-nation296",
+        "new": "city2d-map-reader.js?v=w63owner3-nation296-cooperative-district-index-5c398708af4c",
+        "count": 1
+      },
+      "game": {
+        "old": "city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-signed-walk-apron-828a277a3bab-walk-failure-74a2b133fc7e-sliced-walk-799c4d30632d-cold-final-20253da6126d-signed-building-vertical-v1",
+        "new": "city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-signed-walk-apron-828a277a3bab-walk-failure-74a2b133fc7e-sliced-walk-799c4d30632d-cold-final-20253da6126d-signed-building-vertical-v1-cooperative-district-index-16abf665b0f6",
+        "count": 1
+      },
+      "city": {
+        "old": "city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-driver-art-v1-curb-status-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-street-order-6a11b972e8f1-park-confirmed-read-7e92fb8316f4-signed-walk-apron-53a1dc648aa8-walk-failure-03b6ea2c6be8-sliced-walk-033754a989f9-cold-final-9bfec6e4c95a-service-floor-104209c632a0-signed-building-vertical-v1",
+        "new": "city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-driver-art-v1-curb-status-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-street-order-6a11b972e8f1-park-confirmed-read-7e92fb8316f4-signed-walk-apron-53a1dc648aa8-walk-failure-03b6ea2c6be8-sliced-walk-033754a989f9-cold-final-9bfec6e4c95a-service-floor-104209c632a0-signed-building-vertical-v1-cooperative-district-index-4ccbc8aae51e",
+        "count": 2
+      }
+    }
+  },
+  "districtPairs": [
+    [
+      "export function openDistrict(shard,{cacheLimit=128,seal=value=>value}={}) {",
+      "// The original serial/door/bucket validation has one shared iterator.\n// Only the browser may pause between chunks; no partial district view\n// exists until every original validation has completed.\nfunction* indexDistrict(shard,{cacheLimit=128,seal=value=>value}={}) {"
+    ],
+    [
+      "  const buckets=new Map(),legacy=new Map(),places=new Map(),cache=new Map();\n  for(const place of shard.places) {",
+      "  const buckets=new Map(),legacy=new Map(),places=new Map(),cache=new Map();\n  let indexed=0;\n  for(const place of shard.places) {"
+    ],
+    [
+      "        buckets.get(key).push(entry);\n      }\n    }\n    if(serial-1!==place.highWater)",
+      "        buckets.get(key).push(entry);\n      }\n      if(++indexed%32===0)yield;\n    }\n    if(serial-1!==place.highWater)"
+    ],
+    [
+      "    *blocks(){for(const place of shard.places)for(const r of place.blocks)yield open({place,r})}\n  });\n}",
+      "    *blocks(){for(const place of shard.places)for(const r of place.blocks)yield open({place,r})}\n  });\n}\n\n// Server/Worker and existing synchronous callers retain the original\n// single complete result and precisely the same validation failures.\nexport function openDistrict(shard,options={}){\n  const index=indexDistrict(shard,options);\n  for(let step=index.next();;step=index.next())if(step.done)return step.value;\n}\n\n// The official browser's existing read scheduler supplies nextTurn.\n// A chunk is synchronous (including original header/spec checks), so a\n// single chunk or host GC can exceed 6 ms. Do not start another chunk\n// after the admission deadline without giving the browser a turn.\nexport async function openDistrictAsync(shard,{nextTurn,...options}={}){\n  if(typeof nextTurn!=='function')throw Error('invalid district index scheduler');\n  const index=indexDistrict(shard,options);\n  let until=performance.now()+6;\n  for(let step=index.next();;step=index.next()){\n    if(step.done)return step.value;\n    if(performance.now()>=until){await nextTurn();until=performance.now()+6;}\n  }\n}"
+    ]
+  ],
+  "actualReaderPairs": [
+    [
+      "import {openDistrict} from './city2d-rebuild-district.js?v=w63owner3-nation296';",
+      "import {openDistrict,openDistrictAsync} from './city2d-rebuild-district.js?v=w63owner3-nation296';"
+    ],
+    [
+      "        return store(id,openDistrict(sealed,{cacheLimit:cacheBlocks,seal:immutable}));",
+      "        const indexOptions={cacheLimit:cacheBlocks,seal:immutable};\n        const view=ui?await openDistrictAsync(sealed,{...indexOptions,nextTurn}):openDistrict(sealed,indexOptions);\n        return store(id,view);"
+    ]
+  ],
+  "gitCanonicalReaderPairs": [
+    [
+      "import {openDistrict} from './city2d-rebuild-district.js';",
+      "import {openDistrict,openDistrictAsync} from './city2d-rebuild-district.js';"
+    ],
+    [
+      "        const view=openDistrict(sealed,{cacheLimit:cacheBlocks,seal:immutable});",
+      "        const indexOptions={cacheLimit:cacheBlocks,seal:immutable};\n        const view=ui?await openDistrictAsync(sealed,{...indexOptions,nextTurn}):openDistrict(sealed,indexOptions);"
+    ]
+  ],
+  "actualNativeGeometry": {
+    "staticOnly": true,
+    "actualSignedManifest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "districts": 12,
+    "comparisons": 576,
+    "negativeCases": 12,
+    "actual": [
+      {
+        "district": "YD-XL-XLC-YX",
+        "bytes": 1431961,
+        "blocks": 19149,
+        "specs": 244,
+        "parseMs": 90.505876,
+        "oldSyncMs": 358.30065400000007,
+        "newSyncMs": 46.86204600000008,
+        "asyncTotalMs": 39.05356299999994,
+        "yields": 5,
+        "maxObservedSliceMs": 6.62232199999994,
+        "sampleRecords": 9
+      },
+      {
+        "district": "YD-XL-XLC-NW",
+        "bytes": 873716,
+        "blocks": 8038,
+        "specs": 197,
+        "parseMs": 25.33352000000002,
+        "oldSyncMs": 27.504543000000012,
+        "newSyncMs": 41.667667999999935,
+        "asyncTotalMs": 50.876574000000005,
+        "yields": 6,
+        "maxObservedSliceMs": 7.033224999999902,
+        "sampleRecords": 9
+      },
+      {
+        "district": "YD-CG-01-D01",
+        "bytes": 736073,
+        "blocks": 9313,
+        "specs": 209,
+        "parseMs": 28.93325700000014,
+        "oldSyncMs": 67.818624,
+        "newSyncMs": 9.656844000000092,
+        "asyncTotalMs": 25.902123999999958,
+        "yields": 2,
+        "maxObservedSliceMs": 6.095855000000029,
+        "sampleRecords": 9
+      },
+      {
+        "district": "YD-XL-XLC-SQ",
+        "bytes": 720330,
+        "blocks": 7583,
+        "specs": 154,
+        "parseMs": 13.897057000000132,
+        "oldSyncMs": 14.287170999999944,
+        "newSyncMs": 8.47843399999988,
+        "asyncTotalMs": 56.64216499999998,
+        "yields": 2,
+        "maxObservedSliceMs": 6.2043670000000475,
+        "sampleRecords": 9
+      },
+      {
+        "district": "YD-HT-01-D01",
+        "bytes": 719920,
+        "blocks": 9129,
+        "specs": 206,
+        "parseMs": 13.879571000000169,
+        "oldSyncMs": 14.112976000000117,
+        "newSyncMs": 30.126714999999876,
+        "asyncTotalMs": 64.42363299999988,
+        "yields": 10,
+        "maxObservedSliceMs": 7.047221000000036,
+        "sampleRecords": 9
+      },
+      {
+        "district": "YD-XL-03-D02",
+        "bytes": 717060,
+        "blocks": 3303,
+        "specs": 152,
+        "parseMs": 17.30942899999991,
+        "oldSyncMs": 27.382620000000088,
+        "newSyncMs": 8.6444019999999,
+        "asyncTotalMs": 3.574429000000009,
+        "yields": 0,
+        "maxObservedSliceMs": 3.5730670000000373,
+        "sampleRecords": 9
+      },
+      {
+        "district": "YD-XL-XLC-D05",
+        "bytes": 691770,
+        "blocks": 5804,
+        "specs": 201,
+        "parseMs": 15.98691900000017,
+        "oldSyncMs": 35.24376300000017,
+        "newSyncMs": 37.131100999999944,
+        "asyncTotalMs": 25.03517499999998,
+        "yields": 2,
+        "maxObservedSliceMs": 6.103116,
+        "sampleRecords": 9
+      },
+      {
+        "district": "YD-FY-02-D01",
+        "bytes": 657637,
+        "blocks": 3304,
+        "specs": 193,
+        "parseMs": 6.022225000000162,
+        "oldSyncMs": 2.81030799999985,
+        "newSyncMs": 2.748344999999972,
+        "asyncTotalMs": 3.1257289999998648,
+        "yields": 0,
+        "maxObservedSliceMs": 3.1242769999998927,
+        "sampleRecords": 9
+      },
+      {
+        "district": "YD-JH-01-D01",
+        "bytes": 638105,
+        "blocks": 7200,
+        "specs": 230,
+        "parseMs": 9.588071000000127,
+        "oldSyncMs": 31.61186799999996,
+        "newSyncMs": 9.466930000000048,
+        "asyncTotalMs": 9.751900999999862,
+        "yields": 1,
+        "maxObservedSliceMs": 6.0924049999998715,
+        "sampleRecords": 9
+      },
+      {
+        "district": "YD-JH-04-D03",
+        "bytes": 594740,
+        "blocks": 2888,
+        "specs": 156,
+        "parseMs": 5.452493999999888,
+        "oldSyncMs": 4.507902999999942,
+        "newSyncMs": 3.5313149999999496,
+        "asyncTotalMs": 32.965549999999894,
+        "yields": 1,
+        "maxObservedSliceMs": 6.306569999999965,
+        "sampleRecords": 9
+      },
+      {
+        "district": "YD-YJ-02-D01",
+        "bytes": 594384,
+        "blocks": 2865,
+        "specs": 204,
+        "parseMs": 5.895236000000068,
+        "oldSyncMs": 6.886316000000079,
+        "newSyncMs": 7.841286999999966,
+        "asyncTotalMs": 5.137112999999999,
+        "yields": 0,
+        "maxObservedSliceMs": 5.1348189999998795,
+        "sampleRecords": 9
+      },
+      {
+        "district": "YD-HT-02-D03",
+        "bytes": 593886,
+        "blocks": 3063,
+        "specs": 160,
+        "parseMs": 9.871553999999833,
+        "oldSyncMs": 7.176629000000048,
+        "newSyncMs": 4.830434999999852,
+        "asyncTotalMs": 3.6529160000000047,
+        "yields": 0,
+        "maxObservedSliceMs": 3.6507630000000972,
+        "sampleRecords": 9
+      }
+    ]
+  },
+  "sourceOrderingSeams": 6,
+  "policy": {
+    "browserOnlyCooperative": true,
+    "sharedOriginalSyncValidator": true,
+    "chunkBlocks": 32,
+    "admissionDeadlineMs": 6,
+    "nonInterruptibleChunk": true,
+    "partialViewNeverStored": true,
+    "reviewedOwnerLeaseUnchanged": true,
+    "rawDigestAndDirectoryValidationUnchanged": true,
+    "syncJSONParseUnchanged": true,
+    "performanceClaim": null
+  }
+}

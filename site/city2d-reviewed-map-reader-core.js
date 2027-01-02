@@ -1,6 +1,6 @@
 import {national,pixelsPerKm} from './city2d-grid.js';
 import {districtAtKm} from './city2d-district-infill-geography.js';
-import {openDistrict} from './city2d-rebuild-district.js';
+import {openDistrict,openDistrictAsync} from './city2d-rebuild-district.js';
 import {expectRevision,requirePin,requireId,buildingPrefix,sameRevision} from './city2d-map-contract.js';
 import {createMapUpdates,mapUpdate} from './city2d-map-updates.js';
 import {reviewedRetentionLeaseRecord,readReviewedRetentionBytes,reviewedBrowserRetentionLease,configuredRetentionManifest} from './city2d-reviewed-map-gate.js';
@@ -174,7 +174,8 @@ async function readSnapshot({pin:given,read,limit=6,cacheBlocks=128,acceptCandid
         }
         const sealed=ui?await sealDownloaded(raw):immutable(raw);
         if(ui)await nextTurn();
-        const view=openDistrict(sealed,{cacheLimit:cacheBlocks,seal:immutable});
+        const indexOptions={cacheLimit:cacheBlocks,seal:immutable};
+        const view=ui?await openDistrictAsync(sealed,{...indexOptions,nextTurn}):openDistrict(sealed,indexOptions);
         if(reviewedOwner)viewRetention.set(view,{lease:ownerLease,masks:Object.freeze(mask?[mask]:[])});
         return store(id,view);
       }).finally(()=>pending.delete(id));
