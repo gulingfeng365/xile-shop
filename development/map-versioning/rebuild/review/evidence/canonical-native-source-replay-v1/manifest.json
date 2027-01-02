@@ -1,0 +1,69 @@
+{
+  "kind": "canonical-source-replay-not-map-publication",
+  "sourceOnly": true,
+  "signedMap": false,
+  "mayActivate": false,
+  "authorizesWrite": false,
+  "sha": "130a70a0f825dc4fef82237ce1b9984dd977665c3db4f39be1754c7f308b33a8",
+  "bytes": 507228,
+  "proof": "5c5bc49461d5f300937f0aee80397520ea9170dae2e40a3823e32b4b932a266e",
+  "proofBytes": 1612650,
+  "totals": {
+    "counts": {
+      "newLandChecked": 564,
+      "stationRecords": 14007,
+      "buildings": 4936772,
+      "oldDoors": 79582,
+      "newDoors": 4857190,
+      "originalBlocks": 664597,
+      "newBlocks": 664626,
+      "oldAudited": 535,
+      "newAudited": 564,
+      "stationOwnersChecked": 0
+    },
+    "appendSpecs": 377,
+    "legacy": 22,
+    "place": 274,
+    "stationChanges": 0,
+    "programChanges": 536,
+    "maskTargets": 638,
+    "landFailures": [],
+    "areaTotals": {
+      "housing": {
+        "footprintM2": 587853494.4999998,
+        "grossM2": 1951614121.1666675,
+        "usableM2": 1162533279.3333335,
+        "freeM2": 1374592694.611112,
+        "walkableM2": 1017758022.0555546
+      },
+      "services": {
+        "footprintM2": 72086411.75000001,
+        "grossM2": 195557821.61111116,
+        "usableM2": 138784536.83333328,
+        "freeM2": 163232554.64930567,
+        "walkableM2": 114232072.47222224
+      }
+    },
+    "parking": 10587088
+  },
+  "topology": {
+    "rowsSHA": "7ffe76646659d4be035c86a57d595cee28ae2c870a980fc171ebdcc02d48829a",
+    "rawBytes": 60341,
+    "changedDistricts": 263,
+    "withOriginalFootwaySource": 173
+  },
+  "actualSourceRootRef": "2ee823912e114c67c91294bf5dbee12d2ea968e2",
+  "nationalSummaryFiles": [
+    "national-measured-ledger-part-00.gzip.b64",
+    "national-measured-ledger-part-01.gzip.b64",
+    "national-measured-ledger-part-02.gzip.b64",
+    "national-measured-ledger-part-03.gzip.b64"
+  ],
+  "decode": "concatenate base64 text ignoring newlines, decode base64, then gunzip",
+  "fullRawReproducibleFromPinnedInputs": true,
+  "actualFullPublisherSummary": null,
+  "actualRouteAuthority": null,
+  "actualMapRights": null,
+  "actualMapApproval": null,
+  "actualOfficialAcceptance": null
+}
