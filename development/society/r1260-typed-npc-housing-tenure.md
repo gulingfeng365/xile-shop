@@ -7,3 +7,9 @@
 仓库 `world63-initialized-household-housing-link.mjs` 原仅people/npcs native binding；保留其真正已核原入住成功支路，增加typed匹配地址引用为保全未核实，不将其当新空房或直接称当前正式租客已入住。old native oneRight必须typed冲突为0；新字段 currentVerifiedTypedRenterHolders=null（不是零或全部正式租客统计）。原typed NPC租赁合同、同源租金、合法家庭occupancy owner和真实新签图来源仍待独立的正式专项；不改价格、账本、钱包、合同、身份、角色、地图、时钟或权限。原有owner-rural rights private endpoint无新路由或新披露主体，均为原受权地址聚合统计、没有个体IDs或明细。
 
 现有真实正式 D1 EXPLAIN dummy 2147 opcodes/0r0w；实际当前完整packed owner Node --check0/逆向相同原SHA；仓库源两文件语法检查，独立纯分类断言10类并核无新public赋权，非游戏运行环境。历史隔离workerd fixtures不作为当前验收；本候选未实际官网启用，不部署，不进行任何写入。
+
+## V2 审查修复
+
+仅语法符合road/unit不足以判明位置。只有与本次经原owner核验的完整市场地址（door/floor整数1–999/home/room/unit/city）精确一致才从全局待核引用计数排除；其他包括不在本次分片者保守阻本次新空房/新报价，不冒称全国不存在匹配。异常引用按door、legacy unit、home的整楼前缀独立保护实际分片中所有可能关联地址；相互矛盾的字段不会相互抵消。旧原生合法持有人没有明确typed地址冲突时，不因全局待定位引用撤销既有核验结果；另返回不确定性数量及标记。原明确局部冲突继续保护双方参考，原权利不被删除。
+
+真实官方D1只读常量CTE、没有任何正式对象、fixture表或写入：五类无效楼层(-1)、矛盾地址、完整精确地址、仅语法/分片未核地址、scalar，全部符合预期，0 writes；真实完整 SQL EXPLAIN 2214 opcodes/0r0w。完整现役原owner逆回同b608…，candidate Node --check 0 SHA799d6283…。不安装、不正式写，不宣称官网验收。
