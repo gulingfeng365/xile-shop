@@ -1,0 +1,53 @@
+{
+  "status": "source-only; not official QA/pack/deployment",
+  "immutableVersion": "f48c337a-aeb1-45cc-a763-4f5d706b0f12",
+  "main": "world63-map296-entry.mjs",
+  "actual": {
+    "entry": "cc50850529d3f17c02a330688256e9c10fa82b9387b2a2fdfa5d308f1261172f",
+    "city": "d63ce990b4809875a7c3fef9ca608f37293476893b789efd9f51a24a9e978a0a",
+    "society": "a478fdc7781b2e2b40e92b65a1efd3a7f6bb3be3a2f85fc3ac5802fe367df6d7",
+    "stride": "817c8c83e976067b59f355ec0253dae4be62b546295da5c5e64f990596342dd9",
+    "i": 432466,
+    "unique": true,
+    "from": "stride.stopPending?'停止同步中':",
+    "to": "stride.stopPending?'跑步结束确认中':",
+    "beforeHash": "60dd902bc1595898587dc5b6a3534b685afe79a751b98ccf800ea7cc72355493",
+    "afterHash": "db2cc3ad1257b2f2b3b756d3a49583874c78076b132e9e9ce4aedc398e0392c8",
+    "candidate": "bf8014dd4c62f8fc47fbb2229103171dd7e43a6d678291bca785df33d8dbdbc2",
+    "inverse": true,
+    "expr": "const label=(stride.ownerReadPending?'运动状态核实中':stride.stopPending?'停止同步中':stride.winded?'放慢脚步':!stride.canRun?'需要休养':sprintCaption?'跑步':'恢复')+' · 耐力 '+level.toFixed(1)+'%';"
+  },
+  "sourceObservations": [
+    "city2d-stride-sync.js confirming() = stop&&now()>=graceEnd, non-immediate stop grace 120ms; genuine stop ACK clears stop",
+    "city2d-society.js stopping() branch returns canRun:false during confirming; source comment says ordinary walking remains available",
+    "Existing HUD ambiguous about motion/position. Candidate changes exactly one text literal, not the stop or display order"
+  ],
+  "actualHostedPureCaptionProjections": [
+    [
+      "运动状态核实中 · 耐力 58.0%",
+      "运动状态核实中 · 耐力 58.0%"
+    ],
+    [
+      "停止同步中 · 耐力 58.0%",
+      "跑步结束确认中 · 耐力 58.0%"
+    ],
+    [
+      "放慢脚步 · 耐力 58.0%",
+      "放慢脚步 · 耐力 58.0%"
+    ],
+    [
+      "需要休养 · 耐力 58.0%",
+      "需要休养 · 耐力 58.0%"
+    ],
+    [
+      "恢复 · 耐力 58.0%",
+      "恢复 · 耐力 58.0%"
+    ],
+    [
+      "跑步 · 耐力 58.0%",
+      "跑步 · 耐力 58.0%"
+    ]
+  ],
+  "standaloneNodeCLI": "provided, not executed",
+  "officialObservation": "Parent QA6 observed run/stop caption alternate and recover while route progressed; no causal claim about particular network or turn events."
+}
