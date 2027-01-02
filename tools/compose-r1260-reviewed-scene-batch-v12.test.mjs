@@ -1,0 +1,24 @@
+import assert from'node:assert/strict';import{readFileSync}from'node:fs';import{gunzipSync}from'node:zlib';import{createHash}from'node:crypto';import{prepareR1260ReviewedSceneV12}from'./compose-r1260-reviewed-scene-batch-v12.mjs';
+// Pure source/packed verification. No game or Worker execution.
+const dir=process.argv[2];if(!dir)throw Error('exact actual R1260 and reviewed V11 source fixture directory required');
+const r=f=>readFileSync(dir+'/'+f),s=f=>r(f).toString(),sha=x=>createHash('sha256').update(x).digest('hex'),v11EvidenceBytes=r('r1260-reviewed-scene-v11-evidence.json'),v11=JSON.parse(v11EvidenceBytes),v11ChangesById=Object.fromEntries(v11.variants.map(q=>[q.id,Object.fromEntries(q.changed.map(j=>[j.name,s('v11-'+q.id+'-'+j.name)]))]));
+const input={rosterBytes:r('r1260-official-module-roster.json'),v11EvidenceBytes,v11ChangesById},o=prepareR1260ReviewedSceneV12(input);assert.equal(o.variants.length,2);assert.equal(o.evidence.authorizesWrite,false);const[a,b]=o.variants;
+assert.equal(a.evidence.packedSHA,'7ce8b2df0298861e4cc195700d705c2be2ddcd88305cc5894acfeb5b14791f27');assert.equal(b.evidence.packedSHA,'e3f5e4ef506368feac9d393b1eb92505aad71dd0d0a6e243af5511817ac4f456');
+assert.equal(a.evidence.candidateRosterDigest,'b37c4c4b62a380de57fc2d0407022411b8f018b1e91e01aadc16631a43efc2d5');assert.equal(b.evidence.candidateRosterDigest,'765758f9968658f037b2d5cb3c5fddd9427997a82e83c2f4e077953571f6b3bf');
+const unpack=e=>new Map([...e.matchAll(/"(\/[^"\n]+\.(?:js|mjs|css|html))":"([A-Za-z0-9+/=]+)"/g)].flatMap(m=>{try{return[[m[1],gunzipSync(Buffer.from(m[2],'base64')).toString()]]}catch{return[]}}));const actual=unpack(s('r1260-current-modern-entry.mjs'));assert.equal(actual.size,186);const en='world63-map296-entry.mjs';
+for(const q of o.variants){
+ const prior=v11.variants.find(v=>v.candidateRosterDigest===q.evidence.sourceBaseV11);assert.ok(prior);
+ assert.equal(q.evidence.changed.length,10);assert.ok(q.evidence.completePackedInverse);assert.equal(q.evidence.mayDeploy,false);assert.equal(q.evidence.officialGameplayAcceptance,false);
+ assert.equal(q.evidence.originalColdUnknownOwnerReceiptMissing,true);assert.equal(q.evidence.registeredDrivingMovingTailMissing,true);assert.equal(q.evidence.formalNewWageOwnerStillMissing,true);
+ for(const [n,raw] of Object.entries(q.changes))if(n!==en)assert.equal(raw,v11ChangesById[prior.id][n]);
+ assert.equal(sha(q.leaves.pocket),'6a262d27795589ee68f32e8a8bd531bee32db2400e1d6aac975502fd91aff6b7');assert.equal(sha(q.leaves.hud),'60d8487672ca88feac60cddbfb64dde029dc2b91a97754335e1fde49941f2cd8');
+ assert.ok(q.leaves.pocket.includes("if(posting===token&&same(n))syncCallReadControl()"));assert.ok(q.leaves.pocket.includes("choice.disabled=!!posting||!!pendingCall()||!data||data.paused||!same();"));assert.equal(q.evidence.policeReceiptRead.readOnly,true);
+ assert.ok(q.leaves.hud.includes('compact&&tallPortrait===true&&width>=344&&height>=440'));assert.equal(q.evidence.tallPortraitStick.actualTouchAcceptance,false);assert.equal(q.evidence.tallPortraitStick.noSamePixelGainClaim,true);
+ const current=unpack(q.changes[en]),previous=unpack(v11ChangesById[prior.id][en]);assert.equal(current.size,186);assert.equal(previous.size,186);const changed=[...current].filter(([n,x])=>x!==actual.get(n)).map(([n])=>n);assert.equal(changed.length,25);
+ for(const [n,x]of current)if(n!=='/city2d-pocket.js'&&n!=='/city2d-map-hud.js'){let inverse=x.split(q.evidence.tag).join(prior.tag);if(n==='/city2d.js'){for(const child of ['city2d-pocket.js','city2d-map-hud.js']){const p="'./"+child+"?v=";const a=inverse.indexOf(p),end=inverse.indexOf("'",a+p.length);assert.ok(a>=0&&inverse.lastIndexOf(p)===a);assert.ok(inverse.slice(a,end).endsWith('-'+prior.tag));inverse=inverse.slice(0,end-prior.tag.length-1)+inverse.slice(end);}}assert.equal(inverse,previous.get(n));}
+ let imports=0,tagged=0,missing=[];for(const[k,x]of current)for(const leaf of changed){const name=leaf.slice(1).replaceAll('.','\\.');const re=new RegExp('(?:from\\s*|import\\s*\\(\\s*|import\\s*)[\'\"](?:\\./)?'+name+'(?:\\?[^\'\"]*)?[\'\"]','g');for(const m of x.matchAll(re)){imports++;if(m[0].includes(q.evidence.tag))tagged++;else missing.push([k,leaf,m[0]])}}
+ assert.equal(imports,30);assert.equal(tagged,29);assert.equal(q.evidence.edges.length,27);assert.deepEqual(missing,[['/city2d-society.js','/city2d-employment.js',"from './city2d-employment.js?v=w63owner2-r149-pr71-g10fc-exam-v1-new-wage-unverified-190a1d4179e2'"]]);
+ for(const n of [2718,2719])assert.ok(q.prs.includes(n));for(const n of [2656,2658,2662,2666,2674,2675,2681,2684,2686,2688,2692,2698,2713,2715,2716,2717])assert.ok(!q.prs.includes(n));
+}
+assert.ok(!a.prs.includes(2667)&&b.prs.includes(2667));assert.throws(()=>prepareR1260ReviewedSceneV12({...input,v11EvidenceBytes:Buffer.from('{}')}));
+console.log('V12 exact 72 modules/10 replacements, only pocket/HUD semantics, 186 assets/25 changed/29 common imports, no game or write.');
