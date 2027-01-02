@@ -9,6 +9,7 @@ import {drawRebuildExterior} from './city2d-rebuild-exterior.js?v=mixed-walkway-
 import {housingSlots} from './city2d-rebuild-housing.js';
 import {bayId,sameRevision} from './city2d-map-contract.js';
 import {nativeProjection,hallId,hallName} from './city2d-rebuild-native.js';
+import {combineRebuildDistricts} from './city2d-reviewed-map-reader-core.js';
 
 const extents=districtScenePolygons.map(([id,,type,coords])=>{
   const parts=type==='Polygon'?[coords]:coords;
@@ -31,46 +32,7 @@ export function districtWindow(x,y) {
   const rect=expanded([column(x)*840,streetTop(streetRow(y)),840,720],840*9);
   return extents.filter(p=>p.boxes.some(b=>overlaps(b,rect))).map(p=>p.id).sort();
 }
-export function combineRebuildDistricts(districts) {
-  const gates=new Map(),links=[],lines=[],access=[],terminals=[];
-  const footways={roads:[],bridges:[],transfers:[]};
-  const passages=[],regional=[],shops=new Map(),yards=[];
-  for(const view of districts){
-    yards.push(...(view.metro?.yards??[]));
-    if(view.footways)for(const k of Object.keys(footways))footways[k].push(...view.footways[k]);
-    for(const line of view.metro?.lines??[]){
-      lines.push(line);
-      for(const station of line.stations)for(const entry of [station,...(station.exits??[])])
-        gates.set(entry.id,{stationId:station.id,lineId:line.id,exitId:entry.id,line,station,entry});
-    }
-    for(const passage of view.passages??[]){
-      passages.push(passage);
-      for(const entry of passage.ends)gates.set(entry.id,{lineId:passage.id,stationId:entry.id,
-        exitId:entry.id,passage,station:entry,entry});
-    }
-    for(const [id,index] of view.shopping?.doors??[]){
-      const [lineId,entryId,exitId,destination]=view.shopping.routes[index];
-      shops.set(id,{lineId,entryId,exitId,destination});
-    }
-    for(const [id,destination] of view.shopping?.walks??[]){
-      if(shops.has(id))throw Error('conflicting shop direction');
-      shops.set(id,{lineId:null,destination});
-    }
-    regional.push(...(view.metro?.regional??[]));
-    links.push(...(view.metro?.links??[]));
-    access.push(...(view.metro?.access??[]));
-    terminals.push(...(view.metro?.terminals??[]));
-  }
-  return Object.freeze({
-    districts:new Set(districts.map(view=>view.district)),
-    at(x,y){
-      for(const district of districts){const b=district.at(x,y);if(b)return b}
-      return null;
-    },
-    around:box=>districts.flatMap(d=>d.around(box)),
-    metro:{gates,links,lines,access,terminals,regional,yards},footways,passages,shops
-  });
-}
+export {combineRebuildDistricts};
 function nativeLot(b,x,y,city) {
   const [u,v,w,h]=b.rect,{spec:s}=b,source=b.source??{};
   // Older visual styles use a numeric variation seed. Never use it as the

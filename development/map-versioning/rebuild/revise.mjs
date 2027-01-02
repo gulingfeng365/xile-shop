@@ -14,6 +14,8 @@ import {floorClear} from '../../../site/city2d-rebuild-physics.js';
 import {streetId} from '../../../site/city2d-rebuild-streets.js';
 import {districtPath,encode,hash,prepareDirectory,put,railSurvey,readArtifact,seal,sha} from './artifact.mjs';
 import {reviewedRailDistricts} from './rail-amendment.mjs';
+import {configuredRetentionManifest} from '../../../site/city2d-reviewed-map-gate.js';
+import {RETENTION_FIELD,reviewedRetentionDescriptor,reviewedCompactMask,reviewedRetentionInvalidations} from '../../../site/city2d-reviewed-retention-contract.js';
 import {nationalIndex} from './build.mjs';
 import {housingDesign} from './housing-design.mjs';
 import {landIndex,siteConstraints} from './land.mjs';
@@ -259,6 +261,7 @@ function directoryIndex(parent,base) {
 }
 
 function prepare(parent,edits) {
+  assert(!parent.manifest.amendment||!Object.hasOwn(parent.manifest.amendment,RETENTION_FIELD),'reviewed retention generation requires explicit new owner replay');
   const {base,regions}=nationalIndex();
   const hydrology=world('hydrology.json'),transport=world('transport-network.json');
   const {revision,summary,status,format,amendment,stationReview,...body}=parent.manifest;
@@ -355,6 +358,42 @@ export function revise({root,expected,output,edits}={}) {
   } finally {rmSync(temporary,{recursive:true,force:true})}
 }
 
+// Extend the existing replay only AFTER prepare(parent,normalize(edits))
+// has reconstructed legitimate base geometry, summary and original change
+// records. The signed review field is not a substitute for building edits,
+// an owner receipt, a raw map source, or the actual parent chain.
+function replayReviewedRetention(child,parent,body){
+ const link=child.manifest.amendment;
+ if(!Object.hasOwn(link,RETENTION_FIELD))return;
+ const configured=configuredRetentionManifest(),review=reviewedRetentionDescriptor(child.manifest,child.pin,configured);
+ assert(configured&&review&&hash(review.descriptor)===configured.descriptorDigest,'reviewed retention owner manifest not configured');
+ expectRevision(review.descriptor.originalPin,parent.pin);
+ // The first reviewed attachment is against an original parent without
+ // a compact field. A later mask generation requires its own reviewed
+ // continuity/replay contract, not automatic retention of an older scope.
+ assert(!parent.manifest.amendment||!Object.hasOwn(parent.manifest.amendment,RETENTION_FIELD),'reviewed retention parent already has a mask generation');
+ const refs=new Map(child.manifest.districts.map(r=>[r.id,r])),baseRefs=new Map(body.districts.map(r=>[r.id,r])),parentRefs=new Map(parent.manifest.districts.map(r=>[r.id,r])),dirty=new Set(body.amendment.dirty);
+ const changed=new Set(body.amendment.changes.map(c=>c.kind+'/'+c.id)),additional=[];
+ for(const [id,row] of review.rows){
+   const base=baseRefs.get(id),ref=refs.get(id),old=parentRefs.get(id);
+   assert(base&&ref&&old&&dirty.has(id)&&base.digest===row.baseDigest&&old.digest===row.originalDistrictDigest&&
+     same({...ref,digest:base.digest,bytes:base.bytes},base),'reviewed retention cannot replace original geometry/dirty replay '+id);
+   const shard=child.district(id),mask=reviewedCompactMask(shard,ref,row,review.descriptor.originalPin),{[RETENTION_FIELD]:removed,...without}=shard;
+   const baseBytes=encode(without),fullBytes=encode(shard);
+   assert(mask&&hash(mask)===row.compactMaskDigest&&sha(baseBytes)===base.digest&&baseBytes.length===base.bytes&&
+     sha(fullBytes)===ref.digest&&fullBytes.length===ref.bytes,'exact reviewed compact/base/full raw mismatch '+id);
+   // The canonical existing geometry replay was proved separately above.
+   // Deterministic STREET invalidations only extend that exact public scope.
+   for(const change of reviewedRetentionInvalidations(mask)){
+     const key=change.kind+'/'+change.id;
+     assert(!changed.has(key),'duplicate original reviewed street invalidation');
+     changed.add(key);additional.push(change);
+   }
+ }
+ body.districts=body.districts.map(ref=>review.rows.has(ref.id)?{...ref,digest:refs.get(ref.id).digest,bytes:refs.get(ref.id).bytes}:ref);
+ body.amendment={...body.amendment,changes:[...body.amendment.changes,...additional],[RETENTION_FIELD]:review.descriptor};
+}
+
 // Reconstruct the patch, including invalidation extents, from the two trusted
 // pins. A caller cannot substitute a matching revision label or undo a sibling.
 // No file is written. The owner can publish the event after validating saves.
@@ -363,6 +402,7 @@ export function rollbackRevision({root,expected,parentRoot,parentPin}={}) {
   const link=child.manifest.amendment;
   expectRevision(link?.parent,parent.pin);
   const {body}=prepare(parent,normalize(link.edits));
+  replayReviewedRetention(child,parent,body);
   const {format,status,revision,summary,...actual}=child.manifest;
   assert(same(actual,body),'revision does not replay against this parent');
   verified(parentRoot,parent.pin);

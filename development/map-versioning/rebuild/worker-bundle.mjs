@@ -9,8 +9,9 @@ import {fileURLToPath} from 'node:url';
 import {join,resolve,sep} from 'node:path';
 import {gunzipSync,gzipSync} from 'node:zlib';
 import {national} from '../../../site/city2d-grid.js';
-import {expectRevision,requirePin} from '../../../site/city2d-map-contract.js';
-import {openMapSnapshot} from '../../../site/city2d-map-reader.js';
+import {expectRevision,requirePin,sameRevision} from '../../../site/city2d-map-contract.js';
+import {openMapSnapshot,openReviewedArtifactSnapshot} from '../../../site/city2d-map-reader.js';
+import {configuredRetentionManifest} from '../../../site/city2d-reviewed-map-gate.js';
 import {encode,hash,prepareDirectory,put,sha} from './artifact.mjs';
 import {verifyDirectory} from './verify-bundle.mjs';
 
@@ -142,7 +143,8 @@ async function measureMap(root,expected,copyTo) {
   };
   // Original game reader independently verifies file lengths and digests
   // and checks that every permanent door and settlement belongs to its shard.
-  const view=await openMapSnapshot({pin,read,acceptCandidate:true,limit:1});
+  const configured=configuredRetentionManifest(),readArtifactView=configured&&sameRevision(configured.pin,pin)?openReviewedArtifactSnapshot:openMapSnapshot;
+  const view=await readArtifactView({pin,read,acceptCandidate:true,limit:1});
   for(const ref of manifest.districts)await view.district(ref.id,pin);
   check(resources.length===298&&new Set(resources.map(r=>r.path)).size===298,'incomplete national map');
   const pinBytes=plain(join(root,'pin.json'));
