@@ -21,6 +21,29 @@ export function assertModernUploadEnvelope(metadata,moduleNames,bundle){
  return Object.freeze({sourceOnly:true,releaseAuthorized:false,officialQa:false,mainModule:modernMain,revision,entryScript:scripts[0]});
 }
 
+
+// The older script versions endpoint omits main_module; always provide the
+// sanitized response from the immutable modern Workers version resource.
+const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(x);
+export function assertCloudActiveModernVersion({expectedVersion,deployment,modernVersion}={}){
+ must(uuid(expectedVersion)&&uuid(deployment?.id),'exact expected version and actual deployment required');
+ const active=deployment.versions;
+ must(Array.isArray(active)&&active.length===1&&active[0].version_id===expectedVersion&&active[0].percentage===100,
+  'actual single 100% deployment must match expected version');
+ must(modernVersion?.id===expectedVersion&&modernVersion.main_module===modernMain,
+  'immutable modern version main_module missing, mismatched or legacy');
+ return Object.freeze({verifiedVersion:expectedVersion,verifiedMain:modernMain,deployment:deployment.id,
+  sourceOnly:true,officialQa:false,releaseAuthorized:false});
+}
+export function assertCloudSourceProvenance({expectedVersion,deployment,modernVersion,latestVersion,latestVersionAfter,sourceVersion,sourceMethod}={}){
+ const proof=assertCloudActiveModernVersion({expectedVersion,deployment,modernVersion});
+ must(uuid(latestVersion?.id)&&sourceVersion===expectedVersion,'exact source and latest version IDs required; source must match active baseline');
+ must(sourceMethod==='immutable-version-modules'||sourceMethod==='latest-content-v2','recognized exact source retrieval method required');
+ if(sourceMethod==='latest-content-v2')must(latestVersion.id===expectedVersion&&latestVersionAfter?.id===expectedVersion,
+  'active/latest mismatch: content/v2 must be bracketed by matching latest IDs; prefer immutable active-version modules');
+ return Object.freeze({...proof,exactSourceVersion:sourceVersion,sourceMethod,latestVersion:latestVersion.id});
+}
+
 // The publisher must collect these facts from the actual authorized official
 // response/DOM and active deployment, not manufacture them from this function.
 // A successful route check is NOT gameplay acceptance or release authorization.
@@ -45,9 +68,10 @@ export function assertOfficialModernEntry(uploadProof,evidence){
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{
   const [mode,input]=process.argv.slice(2);
-  must(['upload','official-entry'].includes(mode)&&input,'usage: node tools/verify-modern-national-release.mjs upload|official-entry <evidence.json>');
+  must(['upload','official-entry','cloud-active','cloud-source'].includes(mode)&&input,'usage: node tools/verify-modern-national-release.mjs upload|official-entry|cloud-active|cloud-source <evidence.json>');
   const data=JSON.parse(readFileSync(input,'utf8'));
-  const upload=assertModernUploadEnvelope(data.metadata,data.moduleNames,data.bundle);
-  console.log(JSON.stringify(mode==='upload'?upload:assertOfficialModernEntry(upload,data.evidence),null,2));
+  if(mode==='cloud-active'||mode==='cloud-source')console.log(JSON.stringify(mode==='cloud-active'?assertCloudActiveModernVersion(data):assertCloudSourceProvenance(data),null,2));
+  else {const upload=assertModernUploadEnvelope(data.metadata,data.moduleNames,data.bundle);
+    console.log(JSON.stringify(mode==='upload'?upload:assertOfficialModernEntry(upload,data.evidence),null,2));}
  }catch(error){console.error(error.message);process.exitCode=1}
 }
