@@ -1,0 +1,30 @@
+{
+  "parent": "R1263",
+  "entrySHA": "966e99f1a78de84164177093fc330a9c35dd4b3dfe7743fa3710810f727e8a6d",
+  "callerSHA": "02dd2e8a3ebf209637fd3c46b90d58193a3c058d77b45a9bf2f1ecd92c8d7e72",
+  "leaf": "/city2d-formal-local-scene-overlay.js",
+  "oldSHA": "d95724bdc1a6383d5739ea76f3541961cd0f21d985dc2989cc6566851362acd7",
+  "newSHA": "815c955241ecc1d60c80f64806da352dbffae9f5fd154fec22827eac136f6261",
+  "edit": {
+    "at": 20593,
+    "end": 20619,
+    "old": "(readout?' · '+readout:'')",
+    "new": "(readout?' · '+readout:' · 附近原正式运动位置回执核验 未核验（附加来源未返回，不证明当前现役地图在场、已绘制、到岗或出行） · 现役地图正式当期在场 未核验')",
+    "oldSHA": "b5581e5ecf7ade7c957be5dcd228a5f0b0e5efea9f0e0dfc865df9cb928f98da",
+    "newSHA": "cde2e0f56c50c56bdeac38f5a4d01b9f294b6cc7f9b3f818b3ae05bc18a754ab"
+  },
+  "checks": {
+    "oldMissing": true,
+    "unknown": true,
+    "validUnchanged": true,
+    "malformed": true,
+    "inactive": true,
+    "notReady": true,
+    "inverse": true,
+    "syntax": true
+  },
+  "observed": "Official daily popup reads formalSceneReadout.textContent; optional readout absent after valid base scene is permitted by original authority; fallback reports unknown without extra read",
+  "officialAcceptance": false,
+  "scope": "source only; no DB, identity, authorization, or activity mutation",
+  "edge": "./city2d-formal-local-scene-overlay.js?v=r602-diagnostic-15e697980cda-g10scene1132-c91cfe28cf9f-g10probe-2623a848425c-compact-activity-v1-current-activity-scene-v1-seal-stable-v2-viewport-65f84c999ecc-r1262-readonly-scene-route-clock-a-v1"
+}
