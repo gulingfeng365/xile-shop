@@ -1,0 +1,1058 @@
+{
+  "types": [
+    {
+      "type": "civic",
+      "buildings": 2349,
+      "footprintM2": 906452.9999999931,
+      "grossM2": 2920021.222222235,
+      "usableM2": 1841650,
+      "designCapacity": 11745,
+      "capacityUnit": "service-counters",
+      "minLevels": 1,
+      "maxLevels": 33,
+      "levels": {
+        "1": 832,
+        "2": 1309,
+        "3": 1,
+        "4": 24,
+        "6": 1,
+        "7": 1,
+        "8": 2,
+        "12": 7,
+        "13": 7,
+        "14": 6,
+        "15": 6,
+        "16": 9,
+        "17": 12,
+        "18": 13,
+        "19": 11,
+        "20": 8,
+        "21": 10,
+        "22": 3,
+        "23": 6,
+        "24": 4,
+        "25": 9,
+        "26": 17,
+        "27": 10,
+        "28": 5,
+        "29": 9,
+        "30": 7,
+        "31": 11,
+        "32": 7,
+        "33": 2
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 0
+    },
+    {
+      "type": "clinic",
+      "buildings": 9377,
+      "footprintM2": 2249438.1111111324,
+      "grossM2": 3641273.444444463,
+      "usableM2": 1964635.3333333265,
+      "designCapacity": 562620,
+      "capacityUnit": "visits-per-day",
+      "minLevels": 1,
+      "maxLevels": 32,
+      "levels": {
+        "1": 7961,
+        "2": 235,
+        "3": 1012,
+        "4": 1,
+        "5": 2,
+        "8": 2,
+        "12": 2,
+        "13": 7,
+        "14": 9,
+        "15": 4,
+        "16": 13,
+        "17": 9,
+        "18": 8,
+        "19": 12,
+        "20": 6,
+        "21": 5,
+        "22": 6,
+        "23": 7,
+        "24": 6,
+        "25": 10,
+        "26": 10,
+        "27": 8,
+        "28": 11,
+        "29": 5,
+        "30": 5,
+        "31": 15,
+        "32": 6
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 0
+    },
+    {
+      "type": "clinical-lab",
+      "buildings": 19,
+      "footprintM2": 7331.888888888889,
+      "grossM2": 21995.666666666668,
+      "usableM2": 13870,
+      "designCapacity": 95,
+      "capacityUnit": "service-counters",
+      "minLevels": 3,
+      "maxLevels": 3,
+      "levels": {
+        "3": 19
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 19
+    },
+    {
+      "type": "community-police-service",
+      "buildings": 63,
+      "footprintM2": 24311.000000000025,
+      "grossM2": 72932.99999999997,
+      "usableM2": 45990,
+      "designCapacity": 315,
+      "capacityUnit": "service-counters",
+      "minLevels": 3,
+      "maxLevels": 3,
+      "levels": {
+        "3": 63
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 63,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 63
+    },
+    {
+      "type": "construction-service",
+      "buildings": 63,
+      "footprintM2": 25297.999999999967,
+      "grossM2": 75893.99999999999,
+      "usableM2": 48436.50000000004,
+      "designCapacity": 2079,
+      "capacityUnit": "workstations",
+      "minLevels": 3,
+      "maxLevels": 3,
+      "levels": {
+        "3": 63
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 63
+    },
+    {
+      "type": "culture",
+      "buildings": 1472,
+      "footprintM2": 1104327.1111111129,
+      "grossM2": 2215406.2222222253,
+      "usableM2": 1610130,
+      "designCapacity": 238464,
+      "capacityUnit": "audience-seats",
+      "minLevels": 2,
+      "maxLevels": 3,
+      "levels": {
+        "2": 1463,
+        "3": 9
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 1472
+    },
+    {
+      "type": "doctoral-research-institute",
+      "buildings": 189,
+      "footprintM2": 150423.00000000003,
+      "grossM2": 451269.00000000006,
+      "usableM2": 326844,
+      "designCapacity": 41580,
+      "capacityUnit": "seminar-seats",
+      "minLevels": 3,
+      "maxLevels": 3,
+      "levels": {
+        "3": 189
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 189
+    },
+    {
+      "type": "finance-service",
+      "buildings": 83,
+      "footprintM2": 32028.777777777803,
+      "grossM2": 120011.44444444455,
+      "usableM2": 75718,
+      "designCapacity": 332,
+      "capacityUnit": "service-counters",
+      "minLevels": 2,
+      "maxLevels": 4,
+      "levels": {
+        "2": 1,
+        "3": 19,
+        "4": 63
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 83
+    },
+    {
+      "type": "fire-rescue-public-service",
+      "buildings": 63,
+      "footprintM2": 45109.750000000044,
+      "grossM2": 90219.50000000009,
+      "usableM2": 60480,
+      "designCapacity": 378,
+      "capacityUnit": "vehicle-bays",
+      "minLevels": 2,
+      "maxLevels": 2,
+      "levels": {
+        "2": 63
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 63
+    },
+    {
+      "type": "food-retail-production",
+      "buildings": 77,
+      "footprintM2": 22629.44444444446,
+      "grossM2": 46728.33333333337,
+      "usableM2": 27194,
+      "designCapacity": 616,
+      "capacityUnit": "visitor-places",
+      "minLevels": 2,
+      "maxLevels": 3,
+      "levels": {
+        "2": 72,
+        "3": 5
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 77,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 77
+    },
+    {
+      "type": "freight-dispatch",
+      "buildings": 31,
+      "footprintM2": 12189.027777777781,
+      "grossM2": 45610.55555555556,
+      "usableM2": 27840,
+      "designCapacity": 812,
+      "capacityUnit": "workstations",
+      "minLevels": 2,
+      "maxLevels": 17,
+      "levels": {
+        "2": 10,
+        "3": 18,
+        "12": 1,
+        "13": 1,
+        "17": 1
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 31
+    },
+    {
+      "type": "industrial-support",
+      "buildings": 22,
+      "footprintM2": 11946.611111111111,
+      "grossM2": 44528.277777777774,
+      "usableM2": 27552,
+      "designCapacity": 574,
+      "capacityUnit": "workstations",
+      "minLevels": 3,
+      "maxLevels": 19,
+      "levels": {
+        "3": 21,
+        "19": 1
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 22
+    },
+    {
+      "type": "institutional-assembly",
+      "buildings": 1,
+      "footprintM2": 385.8888888888889,
+      "grossM2": 771.7777777777778,
+      "usableM2": 486,
+      "designCapacity": 5,
+      "capacityUnit": "service-counters",
+      "minLevels": 2,
+      "maxLevels": 2,
+      "levels": {
+        "2": 1
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 1
+    },
+    {
+      "type": "institutional-government",
+      "buildings": 1,
+      "footprintM2": 385.8888888888889,
+      "grossM2": 771.7777777777778,
+      "usableM2": 486,
+      "designCapacity": 5,
+      "capacityUnit": "service-counters",
+      "minLevels": 2,
+      "maxLevels": 2,
+      "levels": {
+        "2": 1
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 1
+    },
+    {
+      "type": "institutional-president",
+      "buildings": 1,
+      "footprintM2": 385.8888888888889,
+      "grossM2": 771.7777777777778,
+      "usableM2": 486,
+      "designCapacity": 5,
+      "capacityUnit": "service-counters",
+      "minLevels": 2,
+      "maxLevels": 2,
+      "levels": {
+        "2": 1
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 1
+    },
+    {
+      "type": "judicial-public-service",
+      "buildings": 63,
+      "footprintM2": 24311.000000000025,
+      "grossM2": 72932.99999999997,
+      "usableM2": 45990,
+      "designCapacity": 315,
+      "capacityUnit": "service-counters",
+      "minLevels": 3,
+      "maxLevels": 3,
+      "levels": {
+        "3": 63
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 63,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 63
+    },
+    {
+      "type": "kindergarten",
+      "buildings": 20,
+      "footprintM2": 8031.111111111111,
+      "grossM2": 28912,
+      "usableM2": 18433.333333333336,
+      "designCapacity": 720,
+      "capacityUnit": "child-places",
+      "minLevels": 3,
+      "maxLevels": 15,
+      "levels": {
+        "3": 19,
+        "15": 1
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 20
+    },
+    {
+      "type": "learning-centre",
+      "buildings": 469,
+      "footprintM2": 191925.22222222196,
+      "grossM2": 1194928.888888889,
+      "usableM2": 762467.9999999997,
+      "designCapacity": 28140,
+      "capacityUnit": "pupil-seats",
+      "minLevels": 2,
+      "maxLevels": 32,
+      "levels": {
+        "2": 1,
+        "3": 387,
+        "6": 1,
+        "12": 1,
+        "13": 4,
+        "14": 1,
+        "15": 5,
+        "16": 6,
+        "17": 5,
+        "18": 5,
+        "19": 7,
+        "20": 1,
+        "21": 4,
+        "22": 4,
+        "23": 3,
+        "24": 3,
+        "25": 6,
+        "26": 6,
+        "27": 3,
+        "28": 4,
+        "29": 4,
+        "30": 4,
+        "31": 2,
+        "32": 2
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 469
+    },
+    {
+      "type": "lodging",
+      "buildings": 52,
+      "footprintM2": 16062.222222222219,
+      "grossM2": 40464.444444444445,
+      "usableM2": 23713.333333333343,
+      "designCapacity": 624,
+      "capacityUnit": "guest-beds",
+      "minLevels": 2,
+      "maxLevels": 3,
+      "levels": {
+        "2": 25,
+        "3": 27
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 52
+    },
+    {
+      "type": "masters-institute",
+      "buildings": 189,
+      "footprintM2": 150423.00000000003,
+      "grossM2": 451269.00000000006,
+      "usableM2": 326844,
+      "designCapacity": 41580,
+      "capacityUnit": "seminar-seats",
+      "minLevels": 3,
+      "maxLevels": 3,
+      "levels": {
+        "3": 189
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 189,
+      "unverifiedRoomCorrespondence": 189
+    },
+    {
+      "type": "media-cultural-service",
+      "buildings": 63,
+      "footprintM2": 27482.000000000022,
+      "grossM2": 82446.00000000001,
+      "usableM2": 53728.500000000044,
+      "designCapacity": 1764,
+      "capacityUnit": "workstations",
+      "minLevels": 3,
+      "maxLevels": 3,
+      "levels": {
+        "3": 63
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 63
+    },
+    {
+      "type": "municipal-service",
+      "buildings": 63,
+      "footprintM2": 24311.000000000025,
+      "grossM2": 72932.99999999997,
+      "usableM2": 45990,
+      "designCapacity": 315,
+      "capacityUnit": "service-counters",
+      "minLevels": 3,
+      "maxLevels": 3,
+      "levels": {
+        "3": 63
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 63,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 63
+    },
+    {
+      "type": "office",
+      "buildings": 42898,
+      "footprintM2": 27635844.888889045,
+      "grossM2": 76656002.22222222,
+      "usableM2": 53440711.3333333,
+      "designCapacity": 3365502,
+      "capacityUnit": "workstations",
+      "minLevels": 2,
+      "maxLevels": 35,
+      "levels": {
+        "2": 36156,
+        "3": 4552,
+        "4": 453,
+        "5": 175,
+        "6": 125,
+        "7": 66,
+        "8": 42,
+        "9": 49,
+        "10": 56,
+        "11": 36,
+        "12": 50,
+        "13": 32,
+        "14": 53,
+        "15": 56,
+        "16": 71,
+        "17": 48,
+        "18": 54,
+        "19": 74,
+        "20": 39,
+        "21": 28,
+        "22": 31,
+        "23": 26,
+        "24": 17,
+        "25": 81,
+        "26": 74,
+        "27": 75,
+        "28": 68,
+        "29": 72,
+        "30": 80,
+        "31": 70,
+        "32": 75,
+        "33": 9,
+        "34": 2,
+        "35": 3
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 0
+    },
+    {
+      "type": "pharmacy",
+      "buildings": 16,
+      "footprintM2": 6174.222222222223,
+      "grossM2": 18522.666666666668,
+      "usableM2": 11680,
+      "designCapacity": 80,
+      "capacityUnit": "service-counters",
+      "minLevels": 3,
+      "maxLevels": 3,
+      "levels": {
+        "3": 16
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 16
+    },
+    {
+      "type": "postal-service",
+      "buildings": 1,
+      "footprintM2": 385.8888888888889,
+      "grossM2": 771.7777777777778,
+      "usableM2": 486,
+      "designCapacity": 5,
+      "capacityUnit": "service-counters",
+      "minLevels": 2,
+      "maxLevels": 2,
+      "levels": {
+        "2": 1
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 1
+    },
+    {
+      "type": "produce-market-agricultural-service",
+      "buildings": 118,
+      "footprintM2": 75143.05555555563,
+      "grossM2": 168116.66666666683,
+      "usableM2": 115455,
+      "designCapacity": 2832,
+      "capacityUnit": "stalls",
+      "minLevels": 2,
+      "maxLevels": 16,
+      "levels": {
+        "2": 103,
+        "3": 14,
+        "16": 1
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 118
+    },
+    {
+      "type": "public-library",
+      "buildings": 15,
+      "footprintM2": 8458.333333333334,
+      "grossM2": 33833.33333333333,
+      "usableM2": 23339.999999999996,
+      "designCapacity": 1710,
+      "capacityUnit": "reading-seats",
+      "minLevels": 2,
+      "maxLevels": 15,
+      "levels": {
+        "2": 8,
+        "3": 5,
+        "14": 1,
+        "15": 1
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 15
+    },
+    {
+      "type": "public-reception",
+      "buildings": 63,
+      "footprintM2": 24311.000000000025,
+      "grossM2": 48622.00000000005,
+      "usableM2": 30618,
+      "designCapacity": 315,
+      "capacityUnit": "service-counters",
+      "minLevels": 2,
+      "maxLevels": 2,
+      "levels": {
+        "2": 63
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 63
+    },
+    {
+      "type": "research-centre",
+      "buildings": 4,
+      "footprintM2": 2255.5555555555557,
+      "grossM2": 6766.666666666667,
+      "usableM2": 4645.333333333333,
+      "designCapacity": 176,
+      "capacityUnit": "workstations",
+      "minLevels": 3,
+      "maxLevels": 3,
+      "levels": {
+        "3": 4
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 4
+    },
+    {
+      "type": "sewer",
+      "buildings": 744,
+      "footprintM2": 324549.33333333355,
+      "grossM2": 324549.33333333355,
+      "usableM2": 210924,
+      "designCapacity": 8928,
+      "capacityUnit": "equipment-bays",
+      "minLevels": 1,
+      "maxLevels": 1,
+      "levels": {
+        "1": 744
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 744
+    },
+    {
+      "type": "shop",
+      "buildings": 27106,
+      "footprintM2": 5360964.444444483,
+      "grossM2": 7675162.222222259,
+      "usableM2": 3880700,
+      "designCapacity": 325272,
+      "capacityUnit": "visitor-places",
+      "minLevels": 1,
+      "maxLevels": 33,
+      "levels": {
+        "1": 19114,
+        "2": 7795,
+        "3": 17,
+        "5": 1,
+        "6": 3,
+        "7": 1,
+        "8": 2,
+        "12": 4,
+        "13": 8,
+        "14": 1,
+        "15": 6,
+        "16": 5,
+        "17": 8,
+        "18": 9,
+        "19": 8,
+        "20": 13,
+        "21": 7,
+        "22": 7,
+        "23": 9,
+        "24": 6,
+        "25": 13,
+        "26": 10,
+        "27": 15,
+        "28": 6,
+        "29": 10,
+        "30": 13,
+        "31": 12,
+        "32": 1,
+        "33": 2
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 0
+    },
+    {
+      "type": "sports",
+      "buildings": 1574,
+      "footprintM2": 2329213.9444444403,
+      "grossM2": 2329213.9444444403,
+      "usableM2": 1819544,
+      "designCapacity": 62960,
+      "capacityUnit": "training-places",
+      "minLevels": 1,
+      "maxLevels": 1,
+      "levels": {
+        "1": 1574
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 1574
+    },
+    {
+      "type": "substation",
+      "buildings": 1302,
+      "footprintM2": 567961.3333333342,
+      "grossM2": 567961.3333333342,
+      "usableM2": 369117,
+      "designCapacity": 15624,
+      "capacityUnit": "equipment-bays",
+      "minLevels": 1,
+      "maxLevels": 1,
+      "levels": {
+        "1": 1302
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 1302
+    },
+    {
+      "type": "supermarket",
+      "buildings": 2371,
+      "footprintM2": 1559656.9722222195,
+      "grossM2": 1559656.9722222195,
+      "usableM2": 1071692,
+      "designCapacity": 132776,
+      "capacityUnit": "visitor-places",
+      "minLevels": 1,
+      "maxLevels": 1,
+      "levels": {
+        "1": 2371
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 2371,
+      "missingDedicatedRoom": 2371,
+      "unverifiedRoomCorrespondence": 0
+    },
+    {
+      "type": "telecom",
+      "buildings": 12863,
+      "footprintM2": 1788314.3055555553,
+      "grossM2": 1788314.3055555553,
+      "usableM2": 823232,
+      "designCapacity": 51452,
+      "capacityUnit": "equipment-bays",
+      "minLevels": 1,
+      "maxLevels": 1,
+      "levels": {
+        "1": 12863
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 12863
+    },
+    {
+      "type": "university",
+      "buildings": 329,
+      "footprintM2": 261847.44444444418,
+      "grossM2": 785542.3333333338,
+      "usableM2": 568950.6666666669,
+      "designCapacity": 72380,
+      "capacityUnit": "seminar-seats",
+      "minLevels": 3,
+      "maxLevels": 3,
+      "levels": {
+        "3": 329
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 329,
+      "unverifiedRoomCorrespondence": 329
+    },
+    {
+      "type": "vocational-school",
+      "buildings": 315,
+      "footprintM2": 226345.00000000015,
+      "grossM2": 679035,
+      "usableM2": 487620,
+      "designCapacity": 37800,
+      "capacityUnit": "training-stations",
+      "minLevels": 3,
+      "maxLevels": 3,
+      "levels": {
+        "3": 315
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 315,
+      "unverifiedRoomCorrespondence": 315
+    },
+    {
+      "type": "water-works",
+      "buildings": 502,
+      "footprintM2": 218983.55555555524,
+      "grossM2": 218983.55555555524,
+      "usableM2": 142317,
+      "designCapacity": 6024,
+      "capacityUnit": "equipment-bays",
+      "minLevels": 1,
+      "maxLevels": 1,
+      "levels": {
+        "1": 502
+      },
+      "belowSchedulePlate": 0,
+      "belowRoomReference": 0,
+      "missingDedicatedRoom": 0,
+      "unverifiedRoomCorrespondence": 502
+    }
+  ],
+  "fireSummary": {
+    "stations": 63,
+    "designBays": 378,
+    "originalDirectGarageOpenings": 0,
+    "newLocalApertureCandidates": 252,
+    "straightLanesBlockedByOriginalProtectedGeometry": 378,
+    "allStraightScreensUnobstructed": 0,
+    "physicalVehicleAccessProved": 0
+  },
+  "total": 104951,
+  "profiles": 197,
+  "other": [
+    {
+      "id": "road-906968059",
+      "district": "YD-XL-03-D01",
+      "type": "lodging",
+      "door": [
+        6986052,
+        7829944
+      ],
+      "rect": [
+        6986076,
+        7829666,
+        320,
+        556
+      ],
+      "levels": 2,
+      "plateM2": 308.8888888888889,
+      "exampleFloorM2": [
+        201,
+        153
+      ],
+      "belowExampleEnvelope": false,
+      "sourceKind": "original city2 authored lodging-labelled frontage",
+      "actualOperatingCapacity": null,
+      "actualRoomProgrammeCompleteness": null
+    },
+    {
+      "id": "road-906968055",
+      "district": "YD-XL-03-D01",
+      "type": "lodging",
+      "door": [
+        6987348,
+        7829360
+      ],
+      "rect": [
+        6987004,
+        7829082,
+        320,
+        556
+      ],
+      "levels": 2,
+      "plateM2": 308.8888888888889,
+      "exampleFloorM2": [
+        201,
+        153
+      ],
+      "belowExampleEnvelope": false,
+      "sourceKind": "original city2 authored lodging-labelled frontage",
+      "actualOperatingCapacity": null,
+      "actualRoomProgrammeCompleteness": null
+    },
+    {
+      "id": "road-907051367",
+      "district": "YD-XL-03-D01",
+      "type": "lodging",
+      "door": [
+        6987348,
+        7829944
+      ],
+      "rect": [
+        6987004,
+        7829666,
+        320,
+        556
+      ],
+      "levels": 2,
+      "plateM2": 308.8888888888889,
+      "exampleFloorM2": [
+        201,
+        153
+      ],
+      "belowExampleEnvelope": false,
+      "sourceKind": "original city2 authored lodging-labelled frontage",
+      "actualOperatingCapacity": null,
+      "actualRoomProgrammeCompleteness": null
+    },
+    {
+      "id": "road-907134687",
+      "district": "YD-XL-03-D01",
+      "type": "lodging",
+      "door": [
+        7006212,
+        7842320
+      ],
+      "rect": [
+        7006236,
+        7842042,
+        320,
+        556
+      ],
+      "levels": 2,
+      "plateM2": 308.8888888888889,
+      "exampleFloorM2": [
+        201,
+        153
+      ],
+      "belowExampleEnvelope": false,
+      "sourceKind": "original city2 authored lodging-labelled frontage",
+      "actualOperatingCapacity": null,
+      "actualRoomProgrammeCompleteness": null
+    },
+    {
+      "id": "road-907051379",
+      "district": "YD-XL-03-D01",
+      "type": "lodging",
+      "door": [
+        7007508,
+        7841736
+      ],
+      "rect": [
+        7007164,
+        7841458,
+        320,
+        556
+      ],
+      "levels": 2,
+      "plateM2": 308.8888888888889,
+      "exampleFloorM2": [
+        201,
+        153
+      ],
+      "belowExampleEnvelope": false,
+      "sourceKind": "original city2 authored lodging-labelled frontage",
+      "actualOperatingCapacity": null,
+      "actualRoomProgrammeCompleteness": null
+    },
+    {
+      "id": "road-907134691",
+      "district": "YD-XL-03-D01",
+      "type": "lodging",
+      "door": [
+        7007508,
+        7842320
+      ],
+      "rect": [
+        7007164,
+        7842042,
+        320,
+        556
+      ],
+      "levels": 2,
+      "plateM2": 308.8888888888889,
+      "exampleFloorM2": [
+        201,
+        153
+      ],
+      "belowExampleEnvelope": false,
+      "sourceKind": "original city2 authored lodging-labelled frontage",
+      "actualOperatingCapacity": null,
+      "actualRoomProgrammeCompleteness": null
+    },
+    {
+      "id": "plot-ginkgo-006",
+      "district": "YD-XL-XLC-YX",
+      "type": "postal-service",
+      "door": [
+        7848732,
+        8336750
+      ],
+      "rect": [
+        7848756,
+        8336448,
+        368,
+        604
+      ],
+      "levels": 2,
+      "plateM2": 385.8888888888889,
+      "exampleFloorM2": [
+        256,
+        133
+      ],
+      "belowExampleEnvelope": false,
+      "sourceKind": "original authored postal plot",
+      "actualOperatingCapacity": null,
+      "actualRoomProgrammeCompleteness": null
+    }
+  ],
+  "fireDigest": "2e9f01cf0471dda8a08024f65bef7bfdacc7ba6b4ccd6fbfbf4ae351c64fc03f",
+  "profilesDigest": "2d68526efae422d2cd61b3aa74d4f99ff7d43b0397881eefabb9e235758a42bc",
+  "districtDigest": "85b7f86b9a0221ee005617baaacd45b59e4eda600fea5a23e41032211449fee7",
+  "sourceOnly": true,
+  "signedMapChanged": false,
+  "authorizesWrite": false,
+  "mayActivate": false,
+  "actualOperatingCapacity": null,
+  "actualLegalCompliance": null,
+  "actualLandRights": null,
+  "priorNationalAudit": {
+    "ref": "d07dfe665be336a580dd6c2dffddb3d18b9a97a5",
+    "path": "development/evidence/r1256-national-facility-site-scale.json",
+    "rawSHA256": "b371aa830b217575cb6bde7eda29c96d470f0aa02720a3b3d2c974826b201287",
+    "typesMatched": 38,
+    "buildingAndUnitCapacityMatched": true,
+    "maximumAreaSumDifferenceM2": 4.172325134277344e-7,
+    "remainingBuildings": 104951,
+    "otherOwnerBuildingsExcluded": 20637
+  },
+  "full": {
+    "rawBytes": 691006,
+    "rawSHA256": "ef299fefe5d40994fc9ea67df87077ee9f4ba779bd56b0402a3035cc0ca59e5d",
+    "gzipBytes": 61098,
+    "gzipSHA256": "996263d99ee8e6916ed928b9c482693e0f729782c64656681da8e080a36a1b40",
+    "encoding": "base64(gzip(UTF8 JSON with trailing LF))",
+    "file": "public-commercial-scale-v1.json.gzip.b64"
+  }
+}
