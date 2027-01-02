@@ -26,5 +26,5 @@ export function stageR1263FormalMotionReceiptObservation(raw){
  let source=raw;for(const[a,b]of edits){if(source.split(a).length!==2)throw Error('unique original owner anchor');source=source.replace(a,()=>b)}
  let inverse=source;for(const[a,b]of edits.slice().reverse()){if(inverse.split(b).length!==2)throw Error('unique inverse anchor');inverse=inverse.replace(b,()=>a)}
  if(inverse!==raw||sha(source)!==candidateFormalMotionRuntime)throw Error('exact candidate or inverse mismatch');
- return Object.freeze({source,sourceOnly:true,mayDeploy:false,coverageComplete:false,mayPublishWatermark:false,formalWrites:0});
+ return Object.freeze({source,sourceOnly:true,historicalOnly:true,currentVerified:false,mayConsumeAsCurrent:false,mayDeploy:false,coverageComplete:false,mayPublishWatermark:false,formalWrites:0});
 }

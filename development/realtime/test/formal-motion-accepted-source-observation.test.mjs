@@ -26,19 +26,24 @@ async function runContract(assert){
  ck(await take(result,other)===null,'cross DB');
  ck(await take(result,db,'wrong')===null,'cross actor');
  ck(await take(result,db,'uid',{...q})===null,'cross context');
- const token=await take();ck(token?.actualAcceptedReceipt===true&&token.mayPublishWatermark===false&&token.coverageComplete===false&&token.committable===false,'private observation');
+ const token=await take();ck(token?.actualAcceptedReceipt===true&&token.mayPublishWatermark===false&&token.coverageComplete===false&&token.committable===false&&token.historicalOnly===true&&token.currentVerified===false&&token.mayConsumeAsCurrent===false,'private historical observation');
  ck(await take()===null,'one use accepted');ck(!capture(),'same result may not recapture');
  ck(o.takePrivateObservation(db,'uid',q,{...token},auth)===null,'copied token');
- ck(o.takePrivateObservation(db,'uid',q,token,auth)?.complete===false,'private raw pair read only');
+ const historical=o.takePrivateObservation(db,'uid',q,token,auth);ck(historical?.complete===false&&historical.historicalOnly===true&&historical.currentVerified===false&&historical.mayConsumeAsCurrent===false&&historical.head===undefined&&historical.historicalHead?.seq===4,'private historical raw pair only');
  ck(o.takePrivateObservation(db,'uid',q,token,auth)===null,'one use token');
  fresh();ck(capture(),'second');readH={...h,seq:5};ck(await take()===null,'superseded');readH=h;
  fresh();ck(capture(),'third');live={...live,generation:3};ck(await take()===null,'live life change');live={...live,generation:2};
  fresh();ck(capture(),'fourth');now=3001;ck(await take()===null,'expired');now=1000;
  fresh();ck(capture(),'fifth');now=999;ck(await take()===null,'rollback');now=1000;
  fresh();ck(capture(),'sixth');q.worldVersion=6;ck(await take()===null,'scope changed');q.worldVersion=5;
+ fresh();ck(capture(),'seventh');const advanced=await take();readH={...h,seq:5};const pastHead=o.takePrivateObservation(db,'uid',q,advanced,auth);ck(pastHead?.historicalOnly===true&&pastHead.currentVerified===false&&pastHead.mayConsumeAsCurrent===false&&pastHead.head===undefined&&pastHead.historicalHead.seq===4,'head advancement after take never current');readH=h;
+ fresh();ck(capture(),'eighth');const revoked=await take();live=null;const pastLife=o.takePrivateObservation(db,'uid',q,revoked,auth);ck(pastLife?.historicalOnly===true&&pastLife.currentVerified===false&&pastLife.mayConsumeAsCurrent===false&&pastLife.mayPublishWatermark===false,'live eligibility revoked after take never current');
+ fresh();live={uid:'uid',cid:'cid',generation:2,epochId:'epoch',epochAt:1,version:5,processedMs:99};let readCount=0;const race=createOriginalFormalMotionReceiptObserver({authority:auth,readHead:async()=>{if(++readCount===2)live=null;return h},readReceipt:async()=>r,verifyLive:async()=>live,now:()=>now});ck(race.capture(db,q,p,r,h,result,hash,true,auth),'ninth');const raced=await race.take(db,'uid',q,result,auth);ck(raced?.historicalOnly===true&&raced.mayConsumeAsCurrent===false,'eligibility changes in last head await never current');ck(race.takePrivateObservation(db,'uid',q,raced,auth)?.currentVerified===false,'final-read race raw history not current');
+ fresh();ck(capture(),'tenth');q.topologyRevision='changed';ck(await take()===null,'optional topology revision context changed');delete q.topologyRevision;
+ fresh();ck(capture(),'eleventh');const changedStatic=await take();q.staticHash='changed';ck(o.takePrivateObservation(db,'uid',q,changedStatic,auth)===null,'optional static fence changed');delete q.staticHash;
  return n;
 }
-test('pure original owner receipt observer contract, not formal data',async()=>assert.equal(await runContract((v,m)=>assert.ok(v,m)),28));
+test('pure original owner receipt observer contract, not formal data',async()=>assert.equal(await runContract((v,m)=>assert.ok(v,m)),39));
 test('exact actual runtime insertion, inverse, source-only',{skip:!process.env.XL_R1263_FORMAL_MOTION_RUNTIME},()=>{
  const raw=readFileSync(process.env.XL_R1263_FORMAL_MOTION_RUNTIME,'utf8'),s=stageR1263FormalMotionReceiptObservation(raw);
  assert.equal(Buffer.byteLength(s.source),57037);assert.equal(s.coverageComplete,false);assert.equal(s.mayPublishWatermark,false);assert.equal(s.mayDeploy,false);

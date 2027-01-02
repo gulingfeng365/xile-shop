@@ -5,7 +5,7 @@ const same=(a,b,keys)=>keys.every(k=>Object.is(a?.[k],b?.[k]));
 const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isSafeInteger);
 const receiptKeys=['epoch_id','epoch_at','subject_kind','subject_key','cid','generation','request_id','expected_seq','kind','world_version','world_ms','real_ms','topology_hash','x0','y0','x','y','source_receipt','payload_hash'];
 const headKeys=['epoch_id','epoch_at','subject_kind','subject_key','cid','generation','seq','world_version','world_ms','real_ms','topology_hash','x','y','last_request'];
-const qKeys=['epochId','epochAt','worldVersion','worldMs','processedMs','nowMs','topologyHash','actorCid','actorGeneration'];
+const qKeys=['epochId','epochAt','worldVersion','worldMs','processedMs','nowMs','topologyHash','topologyRevision','mapDigest','staticRevision','staticHash','motionMs','actorCid','actorGeneration'];
 const snapshot=(x,keys)=>Object.freeze(Object.fromEntries(keys.map(k=>[k,x[k]])));
 export function exactAcceptedFormalMotionPair(q,p,r,h,fingerprint){
  if(!q||!p||!r||!h||p.kind!=='player'||!K(p.id)||!K(p.cid)||!N(p.generation,1)||!K(p.requestId)||!N(p.expectedSeq)||!['hold','walk'].includes(p.operation)||!point(p.from)||!point(p.to)||!K(p.sourceReceipt)||!H(fingerprint)||
@@ -37,17 +37,19 @@ export function createOriginalFormalMotionReceiptObserver({authority,readHead,re
    // A final original read cannot prove a complete region or historical dynamic
    // collision coverage. A future original producer must hold a whole-source
    // interval fence and coordinate the native lease/watermark guards atomically.
-   const token=Object.freeze({source:'private-original-formal-motion-accepted-observation-v1',sourceOnly:true,category:'formal-motion',actualAcceptedReceipt:true,coverageComplete:false,dynamicCoverageVerified:false,committable:false,mayPublishWatermark:false,writes:0});
+   const token=Object.freeze({source:'private-original-formal-motion-accepted-historical-observation-v2',sourceOnly:true,category:'formal-motion',actualAcceptedReceipt:true,historicalOnly:true,currentVerified:false,mayConsumeAsCurrent:false,nativeMapVerified:false,staticFenceVerified:false,coverageComplete:false,dynamicCoverageVerified:false,committable:false,mayPublishWatermark:false,writes:0});
    observations.set(token,{db,uid,q,q0:c.q0,r:c.r,h:c.h,at:latest});
    return token;
   }catch{return null}
  }
- // Private downstream review only. Never serialized to a player or assigned as a
- // world coordinate. A successor must use the real motion and source owners.
+ // Historical inspection only: no read sequence can lock a current head, live
+ // identity, or source/static fence through this synchronous inspection. Naming
+ // the pair historical prevents any consumer from treating it as current.
+ // Never serialized to a player or assigned as a world coordinate.
  function takePrivateObservation(db,uid,q,token,auth){
   if(auth!==authority)return null;const c=observations.get(token);if(!c||c.db!==db||c.uid!==uid||c.q!==q)return null;
   observations.delete(token);
-  const t=now();return same(q,c.q0,qKeys)&&N(t,c.at)&&t-c.r.real_ms<=2000?Object.freeze({receipt:c.r,head:c.h,complete:false,committable:false}):null;
+  const t=now();return same(q,c.q0,qKeys)&&N(t,c.at)&&t-c.r.real_ms<=2000?Object.freeze({receipt:c.r,historicalHead:c.h,historicalOnly:true,currentVerified:false,mayConsumeAsCurrent:false,nativeMapVerified:false,staticFenceVerified:false,coverageComplete:false,dynamicCoverageVerified:false,mayPublishWatermark:false,complete:false,committable:false}):null;
  }
  return Object.freeze({capture,take,takePrivateObservation});
 }
