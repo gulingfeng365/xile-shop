@@ -1,0 +1,280 @@
+{
+  "actualActiveVersion": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
+  "actualSource": "active official original Worker/module content GET, original main module exact root source",
+  "worker": {
+    "source": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+    "candidate": "84c41453bc576357b936ab59320f5302e9a74b416f2ac5f22e87eaf8f577062c",
+    "sourceLen": 5813319,
+    "candidateLen": 5814395,
+    "start": 2378614,
+    "end": 2378721,
+    "beforeSHA": "d75378887937e7e73dcacbb159bc49a3394aa882faea5c1afda430bab4ea25f6",
+    "afterSHA": "c5403e0553cdbb91aba5361832587b427eef5b7583582d54ddec276b46d9cf3b",
+    "inverse": true,
+    "wholeSyntax": 0
+  },
+  "owner": {
+    "source": "3b82db957b13af72142a01cddef290fd0bbb06b8f74fae9804123d894fd47510",
+    "candidate": "2f4239e978649cd2da78f91fba126624d878125ca2032806fbb7fbb455d2ca8a",
+    "sourceLen": 30190,
+    "candidateLen": 35286,
+    "start": 8648,
+    "end": 8737,
+    "beforeSHA": "7bf77a250a81b3a7258e0a894f325b09349b30305f137ab40c7583dff8817d7e",
+    "afterSHA": "41364133f1a41f04f947f1c77c40ba92edaf1fa977f5c3d762c66f28cde5af68",
+    "inverse": true
+  },
+  "actualOriginalMapOwnerContract": "world63-map296-runtime.mjs actual parkingCheckpoint and sg original active-release private openActor provider; map key/current signed pin/scene owner; actual nativePositionObservation only starts from same actual signed foot, original title and actual car geometry, current private paired presence",
+  "actualUnderlyingSchema": "original XILE_DB society_presence/o/outfits/entities and world63_map_journeys_v1 current own primary keys",
+  "actualFormalD1ExplainOnly": {
+    "ok": true,
+    "plan": [
+      "SCAN CONSTANT ROW",
+      "SCALAR SUBQUERY 3",
+      "SEARCH o USING INDEX sqlite_autoindex_society_outfits_1 (actor=?)",
+      "SCALAR SUBQUERY 2",
+      "CO-ROUTINE epoch",
+      "MULTI-INDEX OR",
+      "INDEX 1",
+      "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+      "INDEX 2",
+      "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+      "USE TEMP B-TREE FOR ORDER BY",
+      "SCAN epoch",
+      "SEARCH j USING PRIMARY KEY (scope=?)",
+      "SEARCH r USING INDEX sqlite_autoindex_society_entities_1 (kind=? AND entity_id=?)",
+      "SEARCH p USING INDEX sqlite_autoindex_society_presence_1 (actor=?)"
+    ],
+    "onlyExplain": true
+  },
+  "actualExistingAnonymousNativeCarCount": 1,
+  "actualExistingAnonymousNativeNonRentalCount": 0,
+  "actualSourceOwnerNoUUIDFabrication": true,
+  "rootExistingWorkerExactComposition": [
+    {
+      "path": "r1260-wage-driving-pickup-all-worker.mjs",
+      "prior": "d231737771e62c284fcfd1280a6cdf23adcf1029117a5286ea137b6925d5294f",
+      "candidate": "c1d22f70ce862538391719df3ce8a0db6248634f02394a8ef4ede8dc07ff6c18",
+      "at": 2382222,
+      "len": 5817659,
+      "syntax": 0,
+      "exactInverse": true
+    },
+    {
+      "path": "r1260-wage-driving-expiry-read-worker.mjs",
+      "prior": "0cb8430c7dadd831845eda3975d6434c268284da6e4eb18d4a547ee5ee93cb7b",
+      "candidate": "d2a11aa5ffaf52906bae84887d7ac7921e9eb5192ac6941f89270216dbd318b7",
+      "at": 2380109,
+      "len": 5815546,
+      "syntax": 0,
+      "exactInverse": true
+    }
+  ],
+  "composerSHA256": "02c9ec6c7c68faa2efa3131635630c1979daded8b944b62f4700b01ae5d124b6",
+  "testSHA256": "196c28a30d8dbcfb0dadfb17ea0a94cd59d828e603130299fe9837ecc8e07da6",
+  "pureSourceTests": {
+    "count": 32,
+    "cases": [
+      {
+        "label": "existing active legacy title, real current map with original seq zero",
+        "want": true
+      },
+      {
+        "label": "actual paired owner title/map/presence predicates and SQL original scope",
+        "want": true
+      },
+      {
+        "label": "missing real owner",
+        "want": false
+      },
+      {
+        "label": "owner unavailable",
+        "want": false
+      },
+      {
+        "label": "missing native owner current map",
+        "want": false
+      },
+      {
+        "label": "wrong current role",
+        "want": false
+      },
+      {
+        "label": "wrong current generation",
+        "want": false
+      },
+      {
+        "label": "bad map owner key",
+        "want": false
+      },
+      {
+        "label": "bad current map scope",
+        "want": false
+      },
+      {
+        "label": "different true map pin",
+        "want": false
+      },
+      {
+        "label": "current transit active",
+        "want": false
+      },
+      {
+        "label": "wrong official epoch",
+        "want": false
+      },
+      {
+        "label": "future epoch",
+        "want": false
+      },
+      {
+        "label": "current body expired car",
+        "want": false
+      },
+      {
+        "label": "current body damaged car",
+        "want": false
+      },
+      {
+        "label": "current original wet recovery",
+        "want": false
+      },
+      {
+        "label": "current original recovered but not departure",
+        "want": false
+      },
+      {
+        "label": "current formal parked not legacy",
+        "want": false
+      },
+      {
+        "label": "valid already existing instance remains original title",
+        "want": true
+      },
+      {
+        "label": "real paired actual occupied legacy return rejects",
+        "want": [
+          1,
+          1,
+          false,
+          true
+        ]
+      },
+      {
+        "label": "clear original own legacy sale retains dynamic commit fence",
+        "want": [
+          1,
+          1,
+          true,
+          false
+        ]
+      },
+      {
+        "label": "missing original proof keeps old flow",
+        "want": [
+          1,
+          0,
+          false,
+          false
+        ]
+      },
+      {
+        "label": "unavailable read keeps original old scope",
+        "want": [
+          1,
+          1,
+          false,
+          false
+        ]
+      },
+      {
+        "label": "already normally formal parked unchanged",
+        "want": [
+          0,
+          0,
+          false,
+          false
+        ]
+      },
+      {
+        "label": "expired rental original return preserved",
+        "want": [
+          0,
+          0,
+          false,
+          false
+        ]
+      },
+      {
+        "label": "damaged original recovery preserved",
+        "want": [
+          0,
+          0,
+          false,
+          false
+        ]
+      },
+      {
+        "label": "wet original recovery preserved",
+        "want": [
+          0,
+          0,
+          false,
+          false
+        ]
+      },
+      {
+        "label": "wrong original plate still old refusal",
+        "want": [
+          0,
+          0,
+          false,
+          false
+        ]
+      },
+      {
+        "label": "existing ride still old refusal",
+        "want": [
+          0,
+          0,
+          false,
+          false
+        ]
+      },
+      {
+        "label": "rental sale still old refusal",
+        "want": [
+          0,
+          0,
+          false,
+          false
+        ]
+      },
+      {
+        "label": "own car return still old refusal",
+        "want": [
+          0,
+          0,
+          false,
+          false
+        ]
+      },
+      {
+        "label": "service does not touch transfer fence",
+        "want": [
+          0,
+          0,
+          false,
+          false
+        ]
+      }
+    ],
+    "pureSourceOnly": true
+  },
+  "wholeStandaloneOwnerAndWorkerSyntaxExitCode": 0,
+  "sourceOnly": true,
+  "officialQA": false,
+  "actualTransaction": false,
+  "actualFormalWrite": false,
+  "mayDeploy": false
+}
