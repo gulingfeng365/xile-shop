@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';import {readFileSync,writeFileSync} from 'node:fs';
+import {stageRouteTotalLabel,parentGuideSha} from './stage-r1262-route-total-label.mjs';
+const input=process.argv[2];if(!input)throw Error('Supply exact actual guide leaf path');
+const text=readFileSync(input,'utf8'),r=stageRouteTotalLabel(text);
+assert.equal(r.parent,parentGuideSha);assert.equal(r.anchors,3);
+assert.equal((r.source.match(/规划全程约/g)||[]).length,2);
+assert.equal((r.source.match(/规划步行共约/g)||[]).length,1);
+assert.equal(r.source.includes("message:'步行到'+g.entry.name+' · '+walkLabel(route.distanceM)"),false);
+assert.throws(()=>stageRouteTotalLabel(text+'\n'));assert.throws(()=>stageRouteTotalLabel(r.source));
+assert.equal(r.formalWrites,0);assert.equal(r.mayDeploy,false);
+if(process.argv[3])writeFileSync(process.argv[3],r.source);
+console.log(JSON.stringify({...r,source:undefined},null,2));
