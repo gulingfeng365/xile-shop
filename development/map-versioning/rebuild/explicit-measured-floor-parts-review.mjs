@@ -49,7 +49,55 @@ function verifyPlan({old,plan,shape,wallOpening,native,sp}){
  for(const r of plan.rooms.slice(oldRooms.length)){const t=oldRooms.find(q=>q.id===r.parent);assert.ok(t);assert.ok(route(newSpec,a,t.door,r.door)&&route(newSpec,a,r.door,r.point));checks.newOwnRoomPaths++;}
  return {originalNativeArea:before,nativeBoundingArea:nativeBounding,actualPhysicalArea:{...nativeBounding,grossM2:shape.physicalGrossM2},outsideM2:shape.outsideM2,checks};
 }
-export async function auditOriginalExplicitMeasuredPartsPublisher({mapRoot,entry,nativeDir,lodgingBytes,telecomBytes}){
+
+const draftSchema='explicit-measured-owner-review-draft-v1';
+const draftAuthority=()=>({actualMapSigning:null,actualBuildingRegistration:null,actualRoomRights:null,actualOperations:null,actualPublisherCAS:null,formalWriteAuthorized:false,mayActivate:false,sourceOnly:true});
+function futureTypedDraft(caseCache,draftRows){
+ const cases=[...caseCache.entries()].map(([originalSpecDigest,c])=>{
+  assert.equal(sha(JSON.stringify(c.originalSpec)),originalSpecDigest);
+  const record={originalSpecDigest,originalSpec:c.originalSpec,originalLevelCount:c.input.originalLevels,physicalFootprintM2:c.shape.physicalFootprintM2,physicalGrossM2:c.shape.physicalGrossM2,levels:c.floors.map((f,i)=>{
+   const p=c.prepared[i];return {level:f.level,originalLocalRect:c.shape.originalRect,physicalPartsInOriginalLocalFrame:f.parts,oldLocalOffset:f.offset,boundingProxy:f.bounding,outsideCollisionMasks:f.masks,actualPhysicalArea:f.actualPhysicalArea,boundingProxyGrossM2:f.boundingGrossM2,originalPlan:p.old,prospectivePlan:p.plan,oldWallPartition:p.wallOpening??null,legacyLocalOffsetRequiresFutureOwner:true,...draftAuthority()};
+  }),...draftAuthority()};
+  const recordSHA256=sha(JSON.stringify(record));return {...record,recordSHA256};
+ });
+ const byCase=new Map(cases.map(c=>[c.originalSpecDigest,c]));assert.equal(byCase.size,cases.length);
+ const rows=draftRows.map(x=>{const c=byCase.get(x.originalSpecDigest);assert.ok(c);assert.equal(c.levels.length,x.world.length);const record={...x,caseSHA256:c.recordSHA256,physicalFootprintM2:c.physicalFootprintM2,physicalGrossM2:c.physicalGrossM2,...draftAuthority()};return {...record,recordSHA256:sha(JSON.stringify(record))};});
+ assert.equal(new Set(rows.map(r=>r.id)).size,68);
+ const body={schema:draftSchema,sourcePin:expectedSchoolSourcePin,actualEntryPin,caseCount:cases.length,originalBuildingCount:rows.length,worldFloorCount:rows.reduce((n,r)=>n+r.world.length,0),cases,rows,...draftAuthority()};
+ return {body,bodySHA256:sha(JSON.stringify(body)),...draftAuthority()};
+}
+export function verifyFutureTypedReviewDraft(draft,expectedBodySHA256){
+ assert.equal(typeof expectedBodySHA256,'string');assert.match(expectedBodySHA256,/^[0-9a-f]{64}$/);
+ assert.equal(draft?.bodySHA256,expectedBodySHA256);assert.equal(sha(JSON.stringify(draft.body)),expectedBodySHA256,'typed draft body mismatch');
+ const auth=draftAuthority();for(const [key,value] of Object.entries(auth)){assert.equal(draft[key],value);assert.equal(draft.body[key],value);}
+ const b=draft.body;assert.equal(b.schema,draftSchema);assert.deepEqual(b.sourcePin,expectedSchoolSourcePin);assert.equal(b.actualEntryPin,actualEntryPin);
+ assert.equal(b.caseCount,b.cases.length);assert.equal(b.originalBuildingCount,b.rows.length);assert.equal(b.rows.length,68);assert.equal(b.worldFloorCount,140);
+ const checkRecord=x=>{const {recordSHA256,...record}=x;assert.equal(sha(JSON.stringify(record)),recordSHA256);for(const [key,value] of Object.entries(auth))assert.equal(x[key],value);};
+ const cases=new Map(b.cases.map(x=>{checkRecord(x);assert.equal(sha(JSON.stringify(x.originalSpec)),x.originalSpecDigest);assert.equal(x.levels.length,x.originalLevelCount);assert.equal(x.levels.length,x.originalSpec.levels);let gross=0;
+ for(const f of x.levels){for(const [key,value] of Object.entries(auth))assert.equal(f[key],value);assert.ok(f.prospectivePlan.rooms.length>=f.originalPlan.rooms.length);assert.equal(new Set(f.prospectivePlan.rooms.map(r=>r.id)).size,f.prospectivePlan.rooms.length);assert.ok(f.prospectivePlan.rooms.slice(f.originalPlan.rooms.length).every(r=>r.id.startsWith('draft-')));gross+=f.actualPhysicalArea.grossM2;}
+ assert.ok(close(gross,x.physicalGrossM2));return [x.originalSpecDigest,x];}));assert.equal(cases.size,b.caseCount);
+ const ids=new Set();let floorCount=0;for(const row of b.rows){checkRecord(row);assert.ok(!ids.has(row.id));ids.add(row.id);const c=cases.get(row.originalSpecDigest);assert.ok(c);assert.equal(row.caseSHA256,c.recordSHA256);assert.equal(row.world.length,c.levels.length);assert.equal(row.physicalFootprintM2,c.physicalFootprintM2);assert.equal(row.physicalGrossM2,c.physicalGrossM2);assert.ok(['N','S','E','W'].includes(row.originalFacing));assert.ok(row.originalRect.length===4&&row.world[0].worldPhysicalFootprintParts.length>=1);assert.deepEqual(row.world[0].worldPhysicalFootprintParts[0],row.originalRect);for(const [i,f] of row.world.entries()){assert.equal(f.level,i+1);assert.deepEqual(f.oldLocalOffset,c.levels[i].oldLocalOffset);assert.ok(f.worldPhysicalFootprintParts.length===c.levels[i].physicalPartsInOriginalLocalFrame.length);assert.equal(f.originalDoorWorldInvariant,true);floorCount++;}}
+ assert.equal(floorCount,b.worldFloorCount);return {bodySHA256:expectedBodySHA256,originalBuildings:ids.size,actualWorldFloors:floorCount,caseCount:cases.size,...draftAuthority()};
+}
+
+export function verifyExplicitTypedDraftComposition(draft,expectedBodySHA256,compositionRaw){
+ const draftReceipt=verifyFutureTypedReviewDraft(draft,expectedBodySHA256);
+ const sourceSHA256='d140d3975d4291840c9dd73b256f2774e3eddceb102c3ae8d7090c4170b02af3';assert.ok(Buffer.isBuffer(compositionRaw));assert.equal(sha(compositionRaw),sourceSHA256,'exact reviewed composition required');
+ const v=JSON.parse(compositionRaw);assert.deepEqual(v.sourcePin,expectedSchoolSourcePin);assert.equal(v.formalWriteAuthorized,false);assert.equal(v.mayActivate,false);
+ const rows=new Map(v.rows.map(r=>[r.district+'|'+r.id,r]));assert.equal(rows.size,v.rows.length);
+ const cases=new Map(draft.body.cases.map(c=>[c.originalSpecDigest,c]));let matches=0;
+ for(const r of draft.body.rows){const c=rows.get(r.district+'|'+r.id),spec=cases.get(r.originalSpecDigest);assert.ok(c&&spec,'same original owner required');
+  assert.equal(c.mode,'spatially-compatible-with-specified-unsigned-base-and-source-union');assert.equal(c.errors.length,0);
+  const physical=r.world[0].worldPhysicalFootprintParts;assert.equal(physical.length,c.proposedPhysicalParts.length);assert.ok(physical.every((p,i)=>near(p,c.proposedPhysicalParts[i])),'same original selected physical parts');
+  const a=c.proposedCountedOnce,usable=spec.levels.reduce((n,f)=>n+f.actualPhysicalArea.usableM2,0);
+  assert.ok(close(a.footprintM2,r.physicalFootprintM2)&&close(a.grossM2,r.physicalGrossM2)&&close(a.usableM2,usable),'same selected gross/usable/footprint');
+  matches++;
+ }
+ assert.equal(matches,68);return {...draftReceipt,compositionRawSHA256:sourceSHA256,compositionExactOriginalOwnerMatches:matches,separateAreaContribution:false,...draftAuthority()};
+}
+
+export async function auditOriginalExplicitMeasuredPartsPublisher({mapRoot,entry,nativeDir,lodgingBytes,telecomBytes,emitFutureTypedDraft=false}){
+ assert.equal(typeof emitFutureTypedDraft,'boolean');
  assert.equal(typeof entry,'string');assert.equal(sha(entry),actualEntryPin);for(const [file,digest] of Object.entries(actualNativePins))assert.equal(sha(fs.readFileSync(resolve(nativeDir,file))),digest,'actual R1260 native '+file);
  const names=Object.keys(actualFloorPins),raw=Object.fromEntries(names.map(n=>{
   if(n==='city2d-grid.js'||n==='city2d-nation-data.js')return [n,fs.readFileSync(resolve(nativeDir,n),'utf8')];
@@ -76,7 +124,7 @@ export async function auditOriginalExplicitMeasuredPartsPublisher({mapRoot,entry
  const lodgingSHA='91505b1a77688be8360c53dc6cafc581a2695f2bc198f7140267c5bc47533d81',telecomSHA='3fefdc171e3aaf291abd32a8bb90b5c43c0bf2ff14e5851b10e3454c71533ae7';
  assert.ok(lodgingBytes instanceof Uint8Array&&sha(lodgingBytes)===lodgingSHA,'exact reviewed lodging source candidate required');assert.ok(telecomBytes instanceof Uint8Array&&sha(telecomBytes)===telecomSHA,'exact reviewed telecom source candidate required');
  const lodging=JSON.parse(lodgingBytes),telecom=JSON.parse(telecomBytes);assert.deepEqual(lodging.sourcePin,expectedSchoolSourcePin);assert.deepEqual(telecom.sourcePin,expectedSchoolSourcePin);assert.equal(lodging.formalWriteAuthorized,false);assert.equal(lodging.mayActivate,false);assert.equal(telecom.formalWriteAuthorized,false);assert.equal(telecom.mayActivate,false);
- const {verifySpec,verifyLot}=await import(toURI('city2d-map-contract.js')),native={measureFloor,floorClear,planRoute},ctx=openVerifiedSchoolBoundaryContext(mapRoot),caseCache=new Map(),rows=[],negative={},negativeReasons={};
+ const {verifySpec,verifyLot}=await import(toURI('city2d-map-contract.js')),native={measureFloor,floorClear,planRoute},ctx=openVerifiedSchoolBoundaryContext(mapRoot),caseCache=new Map(),rows=[],draftRows=[],negative={},negativeReasons={};
  const rejected=(key,fn)=>{try{fn();}catch(e){negative[key]=true;if(key==='recentred_v1_lot')negativeReasons[key]=String(e.message).slice(0,120);return;}throw Error('unsafe geometry accepted '+key);};
  function getOriginal(q){const sh=ctx.artifact.district(q.district),p=sh.places.find(p=>p.id===q.settlement);assert.ok(p);const rec=p.blocks.find(r=>near(r.slice(0,5),q.originalBlock));assert.ok(rec);const lot=readBlock(sh,p,rec).lots.find(l=>l.id===q.id);assert.ok(lot);assert.equal(sha(JSON.stringify(lot.spec)),q.originalSpecDigest);assert.deepEqual(lot.rect,q.oldFootprint);assert.deepEqual(lot.parcel,q.oldParcel);assert.deepEqual(lot.point,q.oldDoor);assert.deepEqual(lot.threshold,q.oldThreshold);assert.deepEqual(lot.approach,q.oldApproach);assert.deepEqual(lot.bays,q.oldBays);assert.ok(verifyLot(lot));return lot;}
  function lodgingCase(sp,concept){
@@ -112,7 +160,7 @@ export async function auditOriginalExplicitMeasuredPartsPublisher({mapRoot,entry
   }return result;
  }
  for(const [kind,proof]of [['lodging',lodging],['telecom',telecom]])for(const q of proof.rows){if(!q.proposal)continue;const lot=getOriginal(q),key=q.originalSpecDigest;let c=caseCache.get(key);if(!c){
-   const p=kind==='lodging'?lodgingCase(lot.spec,lodging.specFloorConcepts.find(f=>f.originalSpecDigest===key)):telecomCase(lot.spec,telecom.floorConcept),r=runCase(lot.spec,p);c={...p,...r};caseCache.set(key,c);
+   const p=kind==='lodging'?lodgingCase(lot.spec,lodging.specFloorConcepts.find(f=>f.originalSpecDigest===key)):telecomCase(lot.spec,telecom.floorConcept),r=runCase(lot.spec,p);c={...p,...r,originalSpec:lot.spec};caseCache.set(key,c);
    const clone=()=>structuredClone(c.input);
    if(kind==='telecom'){
     rejected('bounding_gross_as_physical',()=>{const x=clone();x.levels[0].claimedPhysicalGrossM2=x.levels[0].claimedBoundingGrossM2;validateExplicitMeasuredPartsShape(x);});
@@ -130,8 +178,8 @@ export async function auditOriginalExplicitMeasuredPartsPublisher({mapRoot,entry
    rejected('duplicate_room_ID_'+kind,()=>{const p=structuredClone(c.prepared[0]);p.plan.rooms.push({...p.plan.rooms[0]});verifyPlan({...p,shape:c.shape.floors[0],native,sp:lot.spec});});
    if(kind==='lodging')rejected('unsupported_upper_measured_part',()=>{const x=clone();x.levels[1].parts[1]=[0,-96,lot.spec.frontage,96];validateExplicitMeasuredPartsShape(x);});
   }
-  const world=verifyWorld(lot,q,c);rows.push({kind,district:q.district,id:q.id,originalSpecDigest:key,originalDoor:lot.point,originalThreshold:lot.threshold,originalParcel:lot.parcel,originalBays:lot.bays,world,originalFootprintM2:lot.rect[2]*lot.rect[3]/576,originalGrossM2:lot.spec.grossM2,physicalFootprintM2:c.shape.physicalFootprintM2,physicalGrossM2:c.shape.physicalGrossM2,candidateAddedFootprintM2:c.shape.physicalFootprintM2-lot.rect[2]*lot.rect[3]/576,candidateAddedGrossM2:c.shape.physicalGrossM2-lot.spec.grossM2,v1SpecAccepts:c.v1SpecAccepts,v1NativeFloorAccepts:c.v1NativeFloorAccepts,actualNewSignedRoomIDs:null,actualNewRights:null,actualPublisherAuthorization:null,formalWriteAuthorized:false,mayActivate:false});
+  const world=verifyWorld(lot,q,c);if(emitFutureTypedDraft)draftRows.push({kind,district:q.district,id:q.id,originalSpecDigest:key,originalRect:lot.rect,originalFacing:lot.facing,originalPlotId:lot.plotId??null,originalDoor:lot.point,originalThreshold:lot.threshold,originalApproach:lot.approach,originalParcel:lot.parcel,originalBays:lot.bays,world});rows.push({kind,district:q.district,id:q.id,originalSpecDigest:key,originalDoor:lot.point,originalThreshold:lot.threshold,originalParcel:lot.parcel,originalBays:lot.bays,world,originalFootprintM2:lot.rect[2]*lot.rect[3]/576,originalGrossM2:lot.spec.grossM2,physicalFootprintM2:c.shape.physicalFootprintM2,physicalGrossM2:c.shape.physicalGrossM2,candidateAddedFootprintM2:c.shape.physicalFootprintM2-lot.rect[2]*lot.rect[3]/576,candidateAddedGrossM2:c.shape.physicalGrossM2-lot.spec.grossM2,v1SpecAccepts:c.v1SpecAccepts,v1NativeFloorAccepts:c.v1NativeFloorAccepts,actualNewSignedRoomIDs:null,actualNewRights:null,actualPublisherAuthorization:null,formalWriteAuthorized:false,mayActivate:false});
  }
  assert.equal(rows.length,68);assert.equal(new Set(rows.map(r=>r.id)).size,68);assert.equal(rows.filter(r=>r.kind==='lodging').length,48);assert.equal(rows.filter(r=>r.kind==='telecom').length,20);
- return {sourcePin:expectedSchoolSourcePin,actualEntryPin,lodgingRawSHA256:lodgingSHA,telecomRawSHA256:telecomSHA,summary:{originalBuildings:68,lodging:48,telecom:20,actualCandidateSpecPatterns:caseCache.size,actualFloorCount:rows.reduce((n,r)=>n+r.world.length,0),actualPhysicalPartRectangles:rows.reduce((n,r)=>n+r.world.reduce((a,f)=>a+f.worldPhysicalFootprintParts.length,0),0),actualWorldOldPoints:rows.reduce((n,r)=>n+r.world.reduce((a,f)=>a+f.oldWorldPointCount,0),0),originalFootprintM2:rows.reduce((n,r)=>n+r.originalFootprintM2,0),originalGrossM2:rows.reduce((n,r)=>n+r.originalGrossM2,0),physicalFootprintM2:rows.reduce((n,r)=>n+r.physicalFootprintM2,0),physicalGrossM2:rows.reduce((n,r)=>n+r.physicalGrossM2,0),candidateAddedFootprintM2:rows.reduce((n,r)=>n+r.candidateAddedFootprintM2,0),candidateAddedGrossM2:rows.reduce((n,r)=>n+r.candidateAddedGrossM2,0),v1SpecRejected:rows.filter(r=>!r.v1SpecAccepts).length,v1NativeGeometryRejected:rows.filter(r=>!r.v1NativeFloorAccepts).length,negativeChecks:Object.keys(negative).length,formalWriteAuthorized:false,mayActivate:false},negative,negativeReasons,rows,specCases:[...caseCache].map(([key,c])=>({key,shape:c.shape,floors:c.floors,v1SpecAccepts:c.v1SpecAccepts,v1NativeFloorAccepts:c.v1NativeFloorAccepts})),actualTypedPublisherCAS:null,actualGeometrySigning:null,actualNewRoomRights:null,formalWriteAuthorized:false,mayActivate:false};
+ return {sourcePin:expectedSchoolSourcePin,actualEntryPin,lodgingRawSHA256:lodgingSHA,telecomRawSHA256:telecomSHA,summary:{originalBuildings:68,lodging:48,telecom:20,actualCandidateSpecPatterns:caseCache.size,actualFloorCount:rows.reduce((n,r)=>n+r.world.length,0),actualPhysicalPartRectangles:rows.reduce((n,r)=>n+r.world.reduce((a,f)=>a+f.worldPhysicalFootprintParts.length,0),0),actualWorldOldPoints:rows.reduce((n,r)=>n+r.world.reduce((a,f)=>a+f.oldWorldPointCount,0),0),originalFootprintM2:rows.reduce((n,r)=>n+r.originalFootprintM2,0),originalGrossM2:rows.reduce((n,r)=>n+r.originalGrossM2,0),physicalFootprintM2:rows.reduce((n,r)=>n+r.physicalFootprintM2,0),physicalGrossM2:rows.reduce((n,r)=>n+r.physicalGrossM2,0),candidateAddedFootprintM2:rows.reduce((n,r)=>n+r.candidateAddedFootprintM2,0),candidateAddedGrossM2:rows.reduce((n,r)=>n+r.candidateAddedGrossM2,0),v1SpecRejected:rows.filter(r=>!r.v1SpecAccepts).length,v1NativeGeometryRejected:rows.filter(r=>!r.v1NativeFloorAccepts).length,negativeChecks:Object.keys(negative).length,formalWriteAuthorized:false,mayActivate:false},negative,negativeReasons,rows,specCases:[...caseCache].map(([key,c])=>({key,shape:c.shape,floors:c.floors,v1SpecAccepts:c.v1SpecAccepts,v1NativeFloorAccepts:c.v1NativeFloorAccepts})),actualTypedPublisherCAS:null,actualGeometrySigning:null,actualNewRoomRights:null,formalWriteAuthorized:false,mayActivate:false,...(emitFutureTypedDraft?{futureTypedDraft:futureTypedDraft(caseCache,draftRows)}:{})};
 }
