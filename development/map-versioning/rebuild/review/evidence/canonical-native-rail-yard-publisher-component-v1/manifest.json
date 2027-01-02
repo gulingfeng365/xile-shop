@@ -1,0 +1,508 @@
+{
+  "format": "canonical-native-rail-yard-component-national-source-proof-v1",
+  "sourceOnly": true,
+  "signedMap": false,
+  "mayActivate": false,
+  "authorizesWrite": false,
+  "actualMapApproval": null,
+  "actualRailAuthority": null,
+  "actualSurfaceRouteAuthority": null,
+  "fullPublisherRouteLedger": null,
+  "actualOfficialTravel": null,
+  "fullSweptClearanceVerified": null,
+  "rawSHA": "95e24ccdfc227686b5f0eb40190c1a0c6d53215010420bbd926d784408d92ef4",
+  "rawBytes": 1576246,
+  "totals": {
+    "districts": 296,
+    "topologyDistricts": 263,
+    "nativeYardRefs": 4965,
+    "exactFinalRawYards": 2448,
+    "maskedBaseNativeYards": 2517,
+    "pendingOtherRefs": 1078,
+    "nativeRailLines": 5439,
+    "oldCoverDeficits": 191,
+    "currentCoverDeficits": 190,
+    "newOrWorseCover": 0,
+    "topologyRailLines": 4971,
+    "topologyOldCoverDeficits": 174,
+    "topologyCurrentCoverDeficits": 173
+  },
+  "allPending": {
+    "metro/city": 11,
+    "metro/lines": 70,
+    "metro/regional": 826,
+    "footways/bridges": 127,
+    "passages/records": 18,
+    "footways/pairs": 17,
+    "footways/transfers": 7,
+    "metro/terminals": 2
+  },
+  "stateRows": [
+    {
+      "state": "YD-BC",
+      "n": 20,
+      "refs": 304
+    },
+    {
+      "state": "YD-CG",
+      "n": 27,
+      "refs": 627
+    },
+    {
+      "state": "YD-FY",
+      "n": 24,
+      "refs": 505
+    },
+    {
+      "state": "YD-HT",
+      "n": 27,
+      "refs": 607
+    },
+    {
+      "state": "YD-JC",
+      "n": 27,
+      "refs": 549
+    },
+    {
+      "state": "YD-JH",
+      "n": 24,
+      "refs": 543
+    },
+    {
+      "state": "YD-QL",
+      "n": 24,
+      "refs": 489
+    },
+    {
+      "state": "YD-SY",
+      "n": 24,
+      "refs": 381
+    },
+    {
+      "state": "YD-XL",
+      "n": 27,
+      "refs": 729
+    },
+    {
+      "state": "YD-XL2",
+      "n": 24,
+      "refs": 365
+    },
+    {
+      "state": "YD-YJ",
+      "n": 24,
+      "refs": 465
+    },
+    {
+      "state": "YD-YL",
+      "n": 24,
+      "refs": 479
+    }
+  ],
+  "sourceRefs": {
+    "priorOwner": "35b373e2a4747c639080519fd6b3e29f42831e76",
+    "priorStateBase": "ca17200257188a7c3718ec8b8f307df834363104",
+    "currentOwnerAndReplacement": "334f4decf2b66608139807bd26bf104015885a5c",
+    "nativeYards": "a21888ea19d9ad04b8e63d0a4d12bfc0199d41b3",
+    "nativeCover": "8e8e0e1ec82795d3150d4aea514f100109aa6517",
+    "canonicalMeasuredAndTopologyNational": "4564353c0cd8b7b1ba45cad2496f9c68818d4cb8",
+    "prospectiveCompact": "840fce92d480027675fa903f1125011f04c01d18"
+  },
+  "states": [
+    {
+      "state": "YD-BC",
+      "rawSHA": "c9cb69d22365dcc26b65c802c3cee297abd5de49f660ebfaa0075704aee1f6c6",
+      "rawBytes": 87342,
+      "gzipSHA": "137fccef91fe199998df7a7ece02dd41afdddcb74fc888c89b065e7eee248bf8",
+      "counts": {
+        "districts": 20,
+        "topologyDistricts": 16,
+        "nativeYardRefs": 243,
+        "exactFinalRawYards": 83,
+        "maskedBaseNativeYards": 160,
+        "pendingOtherRefs": 61,
+        "nativeRailLines": 284,
+        "oldCoverDeficits": 13,
+        "currentCoverDeficits": 13,
+        "newOrWorseCover": 0,
+        "topologyRailLines": 243,
+        "topologyOldCoverDeficits": 13,
+        "topologyCurrentCoverDeficits": 13
+      },
+      "pendingGroups": {
+        "metro/city": 1,
+        "metro/lines": 8,
+        "metro/regional": 30,
+        "footways/bridges": 21,
+        "passages/records": 1
+      },
+      "path": "YD-BC.json.gzip.b64",
+      "base64Length": 29340
+    },
+    {
+      "state": "YD-CG",
+      "rawSHA": "acedd07fa2cf9270a62b04f9ee0bdcdb0fcacab555cdcf72ade89428d93a30e7",
+      "rawBytes": 156541,
+      "gzipSHA": "baff4e0b8c3fafd9368f408070f4c170afbb430aea1ee927a7ca980b85881bde",
+      "counts": {
+        "districts": 27,
+        "topologyDistricts": 26,
+        "nativeYardRefs": 507,
+        "exactFinalRawYards": 255,
+        "maskedBaseNativeYards": 252,
+        "pendingOtherRefs": 120,
+        "nativeRailLines": 522,
+        "oldCoverDeficits": 18,
+        "currentCoverDeficits": 18,
+        "newOrWorseCover": 0,
+        "topologyRailLines": 508,
+        "topologyOldCoverDeficits": 17,
+        "topologyCurrentCoverDeficits": 17
+      },
+      "pendingGroups": {
+        "footways/bridges": 15,
+        "footways/pairs": 1,
+        "metro/city": 1,
+        "metro/lines": 8,
+        "metro/regional": 89,
+        "passages/records": 4,
+        "footways/transfers": 2
+      },
+      "path": "YD-CG.json.gzip.b64",
+      "base64Length": 51704
+    },
+    {
+      "state": "YD-FY",
+      "rawSHA": "d6c1fa9d4822160b52f45c91f4829bf568fdae288caa79132f89dfe1be74902f",
+      "rawBytes": 128924,
+      "gzipSHA": "6c148fe90c9e36727b8e2b0cbdb3b6213e09e0f6502fa1e076be33272170ff4f",
+      "counts": {
+        "districts": 24,
+        "topologyDistricts": 23,
+        "nativeYardRefs": 408,
+        "exactFinalRawYards": 223,
+        "maskedBaseNativeYards": 185,
+        "pendingOtherRefs": 97,
+        "nativeRailLines": 422,
+        "oldCoverDeficits": 12,
+        "currentCoverDeficits": 12,
+        "newOrWorseCover": 0,
+        "topologyRailLines": 409,
+        "topologyOldCoverDeficits": 11,
+        "topologyCurrentCoverDeficits": 11
+      },
+      "pendingGroups": {
+        "metro/city": 1,
+        "metro/lines": 4,
+        "metro/regional": 92
+      },
+      "path": "YD-FY.json.gzip.b64",
+      "base64Length": 42872
+    },
+    {
+      "state": "YD-HT",
+      "rawSHA": "b55d1ce570e1b15d1e730f72557091b2924a18aa45e41a35d5e78e586b3cfd43",
+      "rawBytes": 155905,
+      "gzipSHA": "c5e2c981522817ef2ab38f6f74ceebaf312ef411e514cf4dbb4113a8d7b015aa",
+      "counts": {
+        "districts": 27,
+        "topologyDistricts": 26,
+        "nativeYardRefs": 509,
+        "exactFinalRawYards": 324,
+        "maskedBaseNativeYards": 185,
+        "pendingOtherRefs": 98,
+        "nativeRailLines": 522,
+        "oldCoverDeficits": 23,
+        "currentCoverDeficits": 23,
+        "newOrWorseCover": 0,
+        "topologyRailLines": 510,
+        "topologyOldCoverDeficits": 23,
+        "topologyCurrentCoverDeficits": 23
+      },
+      "pendingGroups": {
+        "metro/city": 1,
+        "metro/regional": 80,
+        "footways/bridges": 9,
+        "footways/transfers": 1,
+        "passages/records": 3,
+        "metro/lines": 4
+      },
+      "path": "YD-HT.json.gzip.b64",
+      "base64Length": 50760
+    },
+    {
+      "state": "YD-JC",
+      "rawSHA": "b6b06cbbe9fa76c6830472409c7bbd35772aa8c1dba590aabd7c572694f993f7",
+      "rawBytes": 147370,
+      "gzipSHA": "3dcfaffb29d446987c1c199d2784e0434a9d788a35cc117ed6441256ce083177",
+      "counts": {
+        "districts": 27,
+        "topologyDistricts": 25,
+        "nativeYardRefs": 485,
+        "exactFinalRawYards": 236,
+        "maskedBaseNativeYards": 249,
+        "pendingOtherRefs": 64,
+        "nativeRailLines": 514,
+        "oldCoverDeficits": 20,
+        "currentCoverDeficits": 20,
+        "newOrWorseCover": 0,
+        "topologyRailLines": 485,
+        "topologyOldCoverDeficits": 18,
+        "topologyCurrentCoverDeficits": 18
+      },
+      "pendingGroups": {
+        "metro/city": 1,
+        "metro/lines": 4,
+        "metro/regional": 55,
+        "footways/pairs": 1,
+        "footways/bridges": 3
+      },
+      "path": "YD-JC.json.gzip.b64",
+      "base64Length": 47464
+    },
+    {
+      "state": "YD-JH",
+      "rawSHA": "3a08503ffafb2985874510f7f45a4c4a3d9900c35130d56cc1f835fbadaf61c4",
+      "rawBytes": 134640,
+      "gzipSHA": "0b6fdd94472b69f884ae67f27b3a6c94b257bf9a22a5d3ea2b2fbb43b8818c3d",
+      "counts": {
+        "districts": 24,
+        "topologyDistricts": 22,
+        "nativeYardRefs": 440,
+        "exactFinalRawYards": 240,
+        "maskedBaseNativeYards": 200,
+        "pendingOtherRefs": 103,
+        "nativeRailLines": 453,
+        "oldCoverDeficits": 9,
+        "currentCoverDeficits": 8,
+        "newOrWorseCover": 0,
+        "topologyRailLines": 441,
+        "topologyOldCoverDeficits": 9,
+        "topologyCurrentCoverDeficits": 8
+      },
+      "pendingGroups": {
+        "metro/city": 1,
+        "metro/lines": 7,
+        "footways/transfers": 1,
+        "metro/regional": 85,
+        "passages/records": 1,
+        "footways/pairs": 1,
+        "footways/bridges": 7
+      },
+      "path": "YD-JH.json.gzip.b64",
+      "base64Length": 44640
+    },
+    {
+      "state": "YD-QL",
+      "rawSHA": "5d17a4fab6d12737a2d7f4518ba06278e727c2e5c1237ea99154b02261725775",
+      "rawBytes": 124875,
+      "gzipSHA": "c1422f45b7cf216e0120071b22c565de901f76b628d9e6ab048e8a5c2cc316fc",
+      "counts": {
+        "districts": 24,
+        "topologyDistricts": 20,
+        "nativeYardRefs": 389,
+        "exactFinalRawYards": 116,
+        "maskedBaseNativeYards": 273,
+        "pendingOtherRefs": 100,
+        "nativeRailLines": 433,
+        "oldCoverDeficits": 9,
+        "currentCoverDeficits": 9,
+        "newOrWorseCover": 0,
+        "topologyRailLines": 389,
+        "topologyOldCoverDeficits": 9,
+        "topologyCurrentCoverDeficits": 9
+      },
+      "pendingGroups": {
+        "metro/city": 1,
+        "metro/lines": 6,
+        "metro/regional": 76,
+        "footways/bridges": 14,
+        "footways/pairs": 3
+      },
+      "path": "YD-QL.json.gzip.b64",
+      "base64Length": 41752
+    },
+    {
+      "state": "YD-SY",
+      "rawSHA": "1fa56947621a4b5e2f9f0d3f811f4743a3f47d960a3b4fd5fb0d42c77392dc69",
+      "rawBytes": 108193,
+      "gzipSHA": "fc9a7195c36e67438aeb53b18ef7de9a0c5b199ab4330ffe9be033681339b558",
+      "counts": {
+        "districts": 24,
+        "topologyDistricts": 21,
+        "nativeYardRefs": 327,
+        "exactFinalRawYards": 119,
+        "maskedBaseNativeYards": 208,
+        "pendingOtherRefs": 54,
+        "nativeRailLines": 388,
+        "oldCoverDeficits": 7,
+        "currentCoverDeficits": 7,
+        "newOrWorseCover": 0,
+        "topologyRailLines": 327,
+        "topologyOldCoverDeficits": 7,
+        "topologyCurrentCoverDeficits": 7
+      },
+      "pendingGroups": {
+        "footways/bridges": 14,
+        "metro/regional": 36,
+        "metro/lines": 2,
+        "footways/pairs": 1,
+        "passages/records": 1
+      },
+      "path": "YD-SY.json.gzip.b64",
+      "base64Length": 35916
+    },
+    {
+      "state": "YD-XL",
+      "rawSHA": "50753b3fb660458fe03f38e66de205c5b1e33e997588c6696512cac5ca7e5f63",
+      "rawBytes": 177265,
+      "gzipSHA": "b236c3a6a4b53e734cd2a47ee9b8933426cb76b7a4d102a48a3350b4cc9848b6",
+      "counts": {
+        "districts": 27,
+        "topologyDistricts": 25,
+        "nativeYardRefs": 622,
+        "exactFinalRawYards": 366,
+        "maskedBaseNativeYards": 256,
+        "pendingOtherRefs": 107,
+        "nativeRailLines": 647,
+        "oldCoverDeficits": 19,
+        "currentCoverDeficits": 19,
+        "newOrWorseCover": 0,
+        "topologyRailLines": 623,
+        "topologyOldCoverDeficits": 18,
+        "topologyCurrentCoverDeficits": 18
+      },
+      "pendingGroups": {
+        "metro/regional": 57,
+        "metro/lines": 6,
+        "footways/bridges": 29,
+        "footways/pairs": 6,
+        "metro/terminals": 2,
+        "passages/records": 4,
+        "footways/transfers": 2,
+        "metro/city": 1
+      },
+      "path": "YD-XL.json.gzip.b64",
+      "base64Length": 57356
+    },
+    {
+      "state": "YD-XL2",
+      "rawSHA": "b7249fd17f20bf1969869f2c17297acdd6a726e8170e6c9645dce5f7c0b39088",
+      "rawBytes": 107384,
+      "gzipSHA": "93a0361f8e003406ea8f95ee0428b1a168fbb43cdb504363057f4a25046c461e",
+      "counts": {
+        "districts": 24,
+        "topologyDistricts": 20,
+        "nativeYardRefs": 312,
+        "exactFinalRawYards": 104,
+        "maskedBaseNativeYards": 208,
+        "pendingOtherRefs": 53,
+        "nativeRailLines": 381,
+        "oldCoverDeficits": 17,
+        "currentCoverDeficits": 17,
+        "newOrWorseCover": 0,
+        "topologyRailLines": 312,
+        "topologyOldCoverDeficits": 13,
+        "topologyCurrentCoverDeficits": 13
+      },
+      "pendingGroups": {
+        "metro/city": 1,
+        "metro/lines": 8,
+        "metro/regional": 32,
+        "footways/bridges": 9,
+        "footways/pairs": 1,
+        "footways/transfers": 1,
+        "passages/records": 1
+      },
+      "path": "YD-XL2.json.gzip.b64",
+      "base64Length": 35592
+    },
+    {
+      "state": "YD-YJ",
+      "rawSHA": "c3c9b37ef9ff04edf2d5a286c2451e80ca5bb8d79c4508878b995187c1c4f821",
+      "rawBytes": 122252,
+      "gzipSHA": "d09334f94276ab8a6c65d75d49f72f3dd8c4eb12fae37745d2960387ed4b9cef",
+      "counts": {
+        "districts": 24,
+        "topologyDistricts": 20,
+        "nativeYardRefs": 359,
+        "exactFinalRawYards": 222,
+        "maskedBaseNativeYards": 137,
+        "pendingOtherRefs": 106,
+        "nativeRailLines": 418,
+        "oldCoverDeficits": 22,
+        "currentCoverDeficits": 22,
+        "newOrWorseCover": 0,
+        "topologyRailLines": 359,
+        "topologyOldCoverDeficits": 16,
+        "topologyCurrentCoverDeficits": 16
+      },
+      "pendingGroups": {
+        "footways/pairs": 1,
+        "metro/city": 1,
+        "metro/lines": 7,
+        "metro/regional": 95,
+        "passages/records": 2
+      },
+      "path": "YD-YJ.json.gzip.b64",
+      "base64Length": 41052
+    },
+    {
+      "state": "YD-YL",
+      "rawSHA": "fed199774c0f056dbdd407406b7ae3b710cfd01dd35f5d95c6b7d7b03f24bcd7",
+      "rawBytes": 124081,
+      "gzipSHA": "42ecc5ac0e1914e54d3452ef42a2a8d97c6f54d7f1c11a85c10eb264cb99d8e1",
+      "counts": {
+        "districts": 24,
+        "topologyDistricts": 19,
+        "nativeYardRefs": 364,
+        "exactFinalRawYards": 160,
+        "maskedBaseNativeYards": 204,
+        "pendingOtherRefs": 115,
+        "nativeRailLines": 455,
+        "oldCoverDeficits": 22,
+        "currentCoverDeficits": 22,
+        "newOrWorseCover": 0,
+        "topologyRailLines": 365,
+        "topologyOldCoverDeficits": 20,
+        "topologyCurrentCoverDeficits": 20
+      },
+      "pendingGroups": {
+        "footways/bridges": 6,
+        "metro/city": 1,
+        "metro/lines": 6,
+        "metro/regional": 99,
+        "footways/pairs": 2,
+        "passages/records": 1
+      },
+      "path": "YD-YL.json.gzip.b64",
+      "base64Length": 41812
+    }
+  ],
+  "actualReplay": {
+    "method": "Memory-only exact source function inspectCanonicalRailYardState executed for all 12 real prior state gzip inputs; exact final owner state raw hash checked for every state. Verified all 12 output gzip and raw SHA then directly called same private finishNationalSource function for complete 296 national result. Final source prepare global line uniqueness and four targeted actual negative guards rerun on real BC state. No games or external state writes.",
+    "targetedChecks": {
+      "state": "YD-BC",
+      "actualPositiveRawSHA": "c9cb69d22365dcc26b65c802c3cee297abd5de49f660ebfaa0075704aee1f6c6",
+      "actualNationalCoverOriginalIDsUnique": true,
+      "negatives": [
+        {
+          "name": "invented original rail authority",
+          "refused": true
+        },
+        {
+          "name": "changed historic state gzip",
+          "refused": true
+        },
+        {
+          "name": "wrong state source",
+          "refused": true
+        },
+        {
+          "name": "missing cover owner source",
+          "refused": true
+        }
+      ]
+    }
+  }
+}
