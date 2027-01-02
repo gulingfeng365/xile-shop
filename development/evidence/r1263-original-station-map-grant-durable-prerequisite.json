@@ -55,12 +55,29 @@
     "exact real expiry",
     "exact world expiry",
     "before epoch",
-    "null"
+    "null",
+    "nonprimitive epoch without coercion",
+    "accessor without invocation",
+    "symbol key",
+    "foreign prototype",
+    "boxed epoch",
+    "nonprimitive other without coercion"
   ],
   "sqlReviewOnly": true,
   "sqlExecution": false,
   "ddlExecuted": false,
   "actualWrites": 0,
   "officialRuntime": false,
-  "release": false
+  "release": false,
+  "primitiveSnapshotReview": {
+    "sourceBlob": "ee3758124b70132b0636c301e74219028e88c974",
+    "staticChecks": 18,
+    "passed": 18,
+    "accessorInvocations": 0,
+    "coercionInvocations": 0,
+    "providerReady": false,
+    "authorizes": false,
+    "schemaUnchanged": true,
+    "sqlExecution": false
+  }
 }
