@@ -1,0 +1,225 @@
+{
+  "ok": true,
+  "negatives": 10,
+  "evidence": {
+    "kind": "current-signed-freight-static-geometry-review",
+    "pin": {
+      "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+      "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+      "district": "YD-XL-XLC-YX",
+      "districtRaw": "6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7",
+      "city": 0,
+      "door": "district-0-8",
+      "model": 1
+    },
+    "door": {
+      "point": [
+        7955868,
+        8346634
+      ],
+      "threshold": [
+        7955844,
+        8346634
+      ],
+      "sidewalk": [
+        7955904,
+        8346634
+      ],
+      "rect": [
+        7955248,
+        8346188,
+        596,
+        892
+      ],
+      "parcel": [
+        7955154,
+        8346164,
+        726,
+        940
+      ],
+      "approach": [
+        7955844,
+        8346610,
+        36,
+        48
+      ]
+    },
+    "candidates": [
+      {
+        "id": "bay/district-0-8/1",
+        "buildingId": "district-0-8",
+        "district": "YD-XL-XLC-YX",
+        "rect": [
+          7955928,
+          8346658,
+          60,
+          132
+        ],
+        "point": [
+          7955958,
+          8346724
+        ],
+        "occupied": null,
+        "assignedTo": null,
+        "vertical": true,
+        "heading": 1.5707963267948966,
+        "dimensionalFit": true,
+        "clearDriveHullVerified": false,
+        "legalSideDoorVerified": false,
+        "formalPickup": false
+      },
+      {
+        "id": "bay/district-0-8/2",
+        "buildingId": "district-0-8",
+        "district": "YD-XL-XLC-YX",
+        "rect": [
+          7955928,
+          8346478,
+          60,
+          132
+        ],
+        "point": [
+          7955958,
+          8346544
+        ],
+        "occupied": null,
+        "assignedTo": null,
+        "vertical": true,
+        "heading": 1.5707963267948966,
+        "dimensionalFit": true,
+        "clearDriveHullVerified": false,
+        "legalSideDoorVerified": false,
+        "formalPickup": false
+      },
+      {
+        "id": "bay/district-0-8/3",
+        "buildingId": "district-0-8",
+        "district": "YD-XL-XLC-YX",
+        "rect": [
+          7955928,
+          8346802,
+          60,
+          132
+        ],
+        "point": [
+          7955958,
+          8346868
+        ],
+        "occupied": null,
+        "assignedTo": null,
+        "vertical": true,
+        "heading": 1.5707963267948966,
+        "dimensionalFit": true,
+        "clearDriveHullVerified": false,
+        "legalSideDoorVerified": false,
+        "formalPickup": false
+      },
+      {
+        "id": "bay/district-0-8/4",
+        "buildingId": "district-0-8",
+        "district": "YD-XL-XLC-YX",
+        "rect": [
+          7955928,
+          8346334,
+          60,
+          132
+        ],
+        "point": [
+          7955958,
+          8346400
+        ],
+        "occupied": null,
+        "assignedTo": null,
+        "vertical": true,
+        "heading": 1.5707963267948966,
+        "dimensionalFit": true,
+        "clearDriveHullVerified": false,
+        "legalSideDoorVerified": false,
+        "formalPickup": false
+      },
+      {
+        "id": "bay/district-0-8/5",
+        "buildingId": "district-0-8",
+        "district": "YD-XL-XLC-YX",
+        "rect": [
+          7955928,
+          8346946,
+          60,
+          132
+        ],
+        "point": [
+          7955958,
+          8347012
+        ],
+        "occupied": null,
+        "assignedTo": null,
+        "vertical": true,
+        "heading": 1.5707963267948966,
+        "dimensionalFit": true,
+        "clearDriveHullVerified": false,
+        "legalSideDoorVerified": false,
+        "formalPickup": false
+      },
+      {
+        "id": "bay/district-0-8/6",
+        "buildingId": "district-0-8",
+        "district": "YD-XL-XLC-YX",
+        "rect": [
+          7955928,
+          8346190,
+          60,
+          132
+        ],
+        "point": [
+          7955958,
+          8346256
+        ],
+        "occupied": null,
+        "assignedTo": null,
+        "vertical": true,
+        "heading": 1.5707963267948966,
+        "dimensionalFit": true,
+        "clearDriveHullVerified": false,
+        "legalSideDoorVerified": false,
+        "formalPickup": false
+      }
+    ],
+    "ownerPrerequisites": [
+      "private original active signed map owner must open exact current district and original stable freight door; bind actual release/pin, epoch and actor life",
+      "original vehicle title/lease/model/condition and eligibility must be resolved by existing authorized owner, not from client or static artifact",
+      "same current native street geometry for original hull and legal side-door/approach checks; old 3x3 horizontal selector not interchangeable",
+      "private authoritative occupancy, reserved allocation and unlocated-car coverage under same transactional revision; missing record is not vacant",
+      "original prepare/pickup/depart/park and position CAS/receipt owners must consume the same native geometry and revalidate before durable commitment"
+    ],
+    "originalOwnerInstalledForNativePickup": false,
+    "occupancyVerified": false,
+    "committable": false,
+    "locationAssignment": null,
+    "formalPickup": null,
+    "writes": 0
+  },
+  "immutableOriginalModules": {
+    "pop-formal-local-scene-runtime.mjs": {
+      "bytes": 1233026,
+      "sha": "568f2bc297ed72c471f320a2c0914d1baf818746b04bda90efb41f13267e414a"
+    },
+    "world63-map296-runtime.mjs": {
+      "bytes": 2212509,
+      "sha": "bfe1c8b48906de58c6fb66ba8af9b4d4e0bc6a7b6fe08406b57113b202609562"
+    },
+    "vehicle-parking-runtime.mjs": {
+      "bytes": 990575,
+      "sha": "651649fe98336be5f6d1fb426c64adb7973b8f9d85644098711dce681a25bc1a"
+    },
+    "rescue-depot-bays-runtime.mjs": {
+      "bytes": 312386,
+      "sha": "e4c50765ba2120abed0fc952b2285ca7ec9eb2ce05c95412030c2823076df412"
+    },
+    "world63-reviewed-park-handoff.mjs": {
+      "bytes": 30190,
+      "sha": "3b82db957b13af72142a01cddef290fd0bbb06b8f74fae9804123d894fd47510"
+    }
+  },
+  "originalSourceCommit": "c8fab364ad3578ce7b1b39015c719ab1da1a7d11",
+  "originalSourceOnly": true
+}
