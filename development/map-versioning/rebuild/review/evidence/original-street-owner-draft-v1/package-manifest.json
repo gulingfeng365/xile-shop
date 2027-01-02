@@ -1,0 +1,53 @@
+{
+  "format": "xl-source-only-original-street-owner-draft-package-v1",
+  "sourceOnly": true,
+  "mayActivate": false,
+  "signedMap": null,
+  "actualRoadAuthority": null,
+  "inventorySHA": "94fe40a91ad693e5f3e2c3f1eb464f0468817021b0d811097e7b25b7ad6542d4",
+  "originalManifestSHA": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+  "counts": {
+    "districts": 137,
+    "targets": 638,
+    "historicalUnchanged": 463,
+    "newDelta": 175,
+    "districtSeamFailures": 0
+  },
+  "rowsDigest": "de646b81713f02289c63f17876fe75e9f5436bf7c6bdeaecf244d7b171a9db19",
+  "rawSHA": "32541ded274c57efeda5014d97cfc3e6178ee6ce98a14f894e2cabb352d214a1",
+  "gzipSHA": "36dfddb7964beac7de9afe63694e122f41b745e7d3e4b9d708d5d5e3ad923fe5",
+  "rawBytes": 10761127,
+  "base64Length": 1192168,
+  "files": [
+    {
+      "path": "development/map-versioning/rebuild/prepare-original-street-owner-draft.mjs",
+      "blob": "05c7802a6f861452f77de77483baeba024968021",
+      "bytes": 28487,
+      "commit": "7491f6ae0a5998e2ff8f9aabbd62a4f53e5bb4cd"
+    },
+    {
+      "path": "development/map-versioning/rebuild/review/evidence/original-street-owner-draft-v1/certificate-package.json.gzip.b64.part-1",
+      "blob": "a78ca667ea0fbc41d86d70d82af21592de6818cf",
+      "bytes": 300001,
+      "commit": "c32a46f757c38127b2e28b83d8b295e233a566be"
+    },
+    {
+      "path": "development/map-versioning/rebuild/review/evidence/original-street-owner-draft-v1/certificate-package.json.gzip.b64.part-2",
+      "blob": "d597702fd81edff3549b3652424974e996af6d11",
+      "bytes": 300001,
+      "commit": "8862e14a2706be4ad6937ed9e3f4c8f497932830"
+    },
+    {
+      "path": "development/map-versioning/rebuild/review/evidence/original-street-owner-draft-v1/certificate-package.json.gzip.b64.part-3",
+      "blob": "2d2cd231393af40c6c93179baf9638c867af9f38",
+      "bytes": 300001,
+      "commit": "822caf91fc66a6e787122ee10c2427f7601f6d56"
+    },
+    {
+      "path": "development/map-versioning/rebuild/review/evidence/original-street-owner-draft-v1/certificate-package.json.gzip.b64.part-4",
+      "blob": "422fb46f97401119b0a44ce4ac713b2a206aac90",
+      "bytes": 292169,
+      "commit": "b239aa5951036cabf46500dfb0992742fd231643"
+    }
+  ]
+}
