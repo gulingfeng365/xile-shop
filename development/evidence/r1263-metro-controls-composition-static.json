@@ -1,0 +1,47 @@
+{
+  "sourceOnly": true,
+  "actualVersion": "4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf",
+  "main": "world63-map296-entry.mjs",
+  "original": {
+    "frame": "0843209e075692f6a96fe5f8f8e969cea3edea4022af8ca88448997867d180b8",
+    "roster": "db7a96fab6c53d1f5af8e9b3bd9b5913ecac8d0fbda40cbd89716934363ea158",
+    "framed": 36913936
+  },
+  "candidate": {
+    "frame": "73a5a79f56e57f1c19fb9d792bf4f8b1480a4fada8fe02aed2ceabf1f1a04739",
+    "roster": "ed265d62d28acfd8e4df7da80d7a427739a558c92568b76328b30926292b4f75",
+    "framed": 36914200,
+    "changed": [
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2918220,
+        "sha": "97bfa10ab5fec2efbf004d31c6417a27f3ee62b41e2ce29e47a7f829d587240f"
+      }
+    ]
+  },
+  "leaves": [
+    {
+      "name": "city2d.js",
+      "before": "02dd2e8a3ebf209637fd3c46b90d58193a3c058d77b45a9bf2f1ecd92c8d7e72",
+      "after": "e4283a476f6c75e897aa456d9df00313d64be65b5e4821805b9ba71077a9d73f",
+      "beforeBytes": 961683,
+      "afterBytes": 961753,
+      "gzip": "7bc625d0e2be297c35ef6b5f339b974f5e795bede07bb1dd324be2882be474b8"
+    },
+    {
+      "name": "city2d-rebuild-game.js",
+      "before": "83cbdab21d525d946aaac36b752a3dd55779897c3cde37277b28381f4a901f3b",
+      "after": "b01c649c25c65eff7d23498810dfaba580da6b8cf7eba84505c7deb28c0a8557",
+      "beforeBytes": 61802,
+      "afterBytes": 62241,
+      "gzip": "c416b4a331d17224e2017e3b549e1e37488d8ba2f74c0eeb85adafe273e35c3a"
+    }
+  ],
+  "refs": [
+    {
+      "name": "city2d.js",
+      "count": 2
+    }
+  ],
+  "packedAssets": 181
+}
