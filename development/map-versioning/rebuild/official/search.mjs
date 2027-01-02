@@ -50,6 +50,9 @@ export function serverDoorSearch({view,rows,readDistrict}){
   const directory=[{id,places:shard.places.map(p=>p.id),doors:shard.legacy.map(r=>r[0])}];
   if(shard.district!==id||shard.places.some(p=>view.districtFor(buildingPrefix(p.id)+'1')!==id)||
    directory[0].doors.some(d=>view.districtFor(d)!==id))throw Error('district directory changed');
+  // Another request may have completed the same signed shard during our own read.
+  // Reuse only its completed in-memory index, never a cross-request I/O promise.
+  if(hot.has(id))return hot.get(id);
   const index=createDistrictDoorSearch({pin:view.pin,manifest:view.manifest,directory:()=>directory,
     district:key=>key===id?shard:null},[id]);
   if(hot.size>=2)hot.delete(hot.keys().next().value);

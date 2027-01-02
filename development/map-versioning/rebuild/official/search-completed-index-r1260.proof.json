@@ -1,0 +1,52 @@
+{
+  "status": "source-only",
+  "activeVersion": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
+  "activeModule": {
+    "name": "world63-map296-runtime.mjs",
+    "sha": "bfe1c8b48906de58c6fb66ba8af9b4d4e0bc6a7b6fe08406b57113b202609562",
+    "bytes": 2212509
+  },
+  "candidate": {
+    "sha": "6489bcaf2098a2a0d1aea3f70c4d3da8dc079daa15684a2091e27fbe79082dd9",
+    "bytes": 2212537,
+    "inverse": true
+  },
+  "originalCanonicalBlob": "99a5a3418c3d3717fd93412727a72ecb8ec2f128",
+  "sourceBase": "bf22843cd43496a21332dbe045d223c023d6951f",
+  "platformBoundary": "No cross-request pending I/O promises. Every concurrent cache miss retains original asset read, byte count, SHA and directory verification. Only the completed validated same-view pure index can be reused immediately before build.",
+  "officialSource": "https://developers.cloudflare.com/workers/observability/errors/#cannot-perform-io-on-behalf-of-a-different-request",
+  "runtimeEvidence": "Read-only Cloudflare active content/v2 exact full-module SHA, unique splice and bytewise inverse. Node syntax canonical and stage scripts. No Worker/game execution; no measured request latency or network saving.",
+  "staticTest": {
+    "originalBuilds": 2,
+    "candidateBuilds": 1,
+    "originalReads": 2,
+    "candidateReads": 2,
+    "resultRows": [
+      1,
+      1
+    ],
+    "resultSHA": "669aad12bce5f6b28f2e8f20fd32ec59515758e5626516a0ea79895608a61ce0",
+    "manifestSHA": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "districts": [
+      [
+        "YD-XL-XLC-YX",
+        "6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7"
+      ],
+      [
+        "YD-FY-01-D01",
+        "e1c731dd449b27735e5c85d2054ce2e7a19356ca2121f4fe386d2d5593593cae"
+      ],
+      [
+        "YD-QL-01-D01",
+        "89ec4585e6542fc9b03bdf60f198a27eab5a1e4df3e71e025e40d9b89fbb9c35"
+      ]
+    ],
+    "checks": [
+      "same-view distinct query results exact",
+      "bad directory despite completed cache rejects",
+      "distinct owner cache independent",
+      "read failure retries",
+      "two-entry FIFO"
+    ]
+  }
+}
