@@ -1,0 +1,27 @@
+import {createHash} from 'node:crypto';
+import {isDeepStrictEqual as same} from 'node:util';
+const sha=b=>createHash('sha256').update(b).digest('hex');
+const ck=(b,m)=>{if(!b)throw Error(m);};
+const PIN=Object.freeze({base:'834864ccffb141da3cb89f34d35af7344c136ee78ebfda15b6d802124377e94e',hosts:'ba9c6e0b415f7a49a29c15af57259bff9e5bf3abddfeada5533dce5e13a01733',hostProof:'552a91e951b0e88d1a34cddc37c2a67ec04838d706183f529591e2bf67dc14c1',railProof:'08fffc04832adc8c495bbe041d0483f00bb6b913c5a941cf21cab1169c514918'});
+const changed=Object.freeze({'YD-FY-01-D01':{candidate:'11a7ecc07be8654770b4f14306d182adda18669f37cfaefe7fb29dd7d46daca3',review:'ef035fa891141d6bdac451a4509982a165334671e56a3fc9fc78f0e4760ff6ba'},'YD-XL-03-D02':{candidate:'6af0281e00d0baab109870231a036504f71e6206622f4cd8315dad8a202fc421',review:'3df1e3b7de4873cca0c0c655d12fb4c44c6546f664b0f600e1bc77522c59ccfe'}});
+export function inspectNationalInstitutionHostRailOverlay({sourceManifestBytes,baseInventoryBytes,hostInventoryBytes,hostProofBytes,railProofBytes,readOriginal,readBaseCandidate,readHostCandidate,readRailComposed,readComposedNativeReview}){
+ for(const [b,key] of [[baseInventoryBytes,'base'],[hostInventoryBytes,'hosts'],[hostProofBytes,'hostProof'],[railProofBytes,'railProof']])ck(sha(b)===PIN[key],'wrong exact source '+key);
+ const base=JSON.parse(baseInventoryBytes),host=JSON.parse(hostInventoryBytes),hp=JSON.parse(hostProofBytes),rp=JSON.parse(railProofBytes),manifest=JSON.parse(sourceManifestBytes);
+ ck(sha(sourceManifestBytes)===base.parentPin.manifestDigest&&same(base.parentPin,host.parentPin)&&same(host.parentPin,hp.parentPin)&&same(host.parentPin,rp.pin),'parent source was not the exact signed original');
+ ck(host.sourceOnly===true&&host.signedMap===false&&host.mayActivate===false&&host.authorizesWrite===false&&hp.sourceOnly===true&&rp.sourceOnly===true&&hp.signedMap===false&&rp.signedMap===false,'unsafe overlay authority');
+ ck(base.rows.length===296&&host.rows.length===296&&manifest.districts.length===296&&hp.rows.length===7&&hp.counts.restoredOriginalGates===16&&hp.counts.restoredOriginalHosts===13,'unexpected national scope');
+ const origin=new Map(base.rows.map(x=>[x.district,x])),byHost=new Map(host.rows.map(x=>[x.district,x])),changedHosts=new Map(hp.rows.map(x=>[x.district,x]));ck(origin.size===296&&byHost.size===296&&changedHosts.size===7,'duplicate source identities');
+ const rows=[],admittedOverlay=[];let verifiedOriginalBytes=0,verifiedPriorBytes=0,verifiedCurrentBytes=0,exactOriginalUnchanged=0;
+ for(const d of manifest.districts){const b=origin.get(d.id),h=byHost.get(d.id),hd=changedHosts.get(d.id),cr=changed[d.id];ck(b&&h&&b.originalDigest===d.digest&&h.originalDigest===d.digest,'bad original district binding');origin.delete(d.id);byHost.delete(d.id);
+  const raw=readOriginal(d.id);ck(sha(raw)===d.digest&&raw.length===d.bytes,'invalid signed parent raw '+d.id);verifiedOriginalBytes+=raw.length;
+  const old=b.unsignedCandidateDigest===d.digest?raw:readBaseCandidate(d.id);ck(sha(old)===b.unsignedCandidateDigest,'invalid prior candidate raw '+d.id);verifiedPriorBytes+=old.length;
+  let now=old,row={...h};
+  if(hd){const next=readHostCandidate(d.id);ck(sha(next)===hd.candidateDigest&&next.length===hd.candidateBytes&&h.unsignedCandidateDigest===hd.candidateDigest&&hd.priorCandidateDigest===b.unsignedCandidateDigest,'actual restored host bytes mismatch '+d.id);now=next;changedHosts.delete(d.id);}else ck(same(b,h),'unrelated district inventory changed '+d.id);
+  if(cr){const candidate=readRailComposed(d.id),proof=readComposedNativeReview(d.id);ck(sha(candidate)===cr.candidate&&sha(proof)===cr.review,'wrong composed candidate or independent native review '+d.id);const rev=JSON.parse(proof);ck(rev.candidateDigest===cr.candidate&&rev.previousDigest===d.digest&&rev.sourceOnly===true&&rev.mayActivate===false,'native review incorrectly bound');row={...h,hostCandidateDigest:h.unsignedCandidateDigest,hostReviewDigest:h.reviewDigest,unsignedCandidateDigest:cr.candidate,reviewDigest:cr.review,source:'exact rail correction and original host preservation where applicable'};now=candidate;}
+  ck(sha(now)===row.unsignedCandidateDigest,'final exact candidate mismatch');verifiedCurrentBytes+=now.length;
+  if(hd||cr){const x=JSON.parse(now),y=JSON.parse(raw);ck(same(x.metro,y.metro)&&same(x.footways,y.footways)&&same(x.shopping,y.shopping),'original route records changed '+d.id);admittedOverlay.push(d.id);}if(row.unsignedCandidateDigest===d.digest)exactOriginalUnchanged++;
+  rows.push(row);
+ }
+ ck(!origin.size&&!byHost.size&&!changedHosts.size&&admittedOverlay.length===8,'incorrect overlay district set');
+ return {kind:'unsigned-institution-host-rail-overlay-not-map',parentPin:base.parentPin,sourcePins:PIN,counts:{districts:296,actualOverlayDistricts:8,unchangedPriorRows:288,retainedPriorInstitutionExpansionReferences:600,restoredOriginalHosts:13,restoredOriginalGates:16,railRetargetedOriginalBlocks:2,exactOriginalUnchanged},verifiedOriginalBytes,verifiedPriorBytes,verifiedCurrentBytes,modifiedDistricts:admittedOverlay,rows,sourceOnly:true,signedMap:false,mayActivate:false,formalWriteAuthorized:false,actualLandRights:null,actualMigrationApproval:null,actualRoadAccess:null,actualOperatingCapacity:null,actualStationOperatingService:null,actualCompleteRouteReview:false,unresolved:['remaining original road swept volume conflicts and route graph proofs','native owner/authorized private save, parcel, station and title approval','actual official site acceptance and signed map']};
+}
