@@ -1,0 +1,54 @@
+{
+  "schema": "original-culture-exhibition-source-evidence-v1",
+  "dependentPriorPR": 2628,
+  "dependentPriorExactHead": "6d1275ee9d0277290c6e05f03795d4b381a2d198",
+  "dependentPriorRawSha256": "76ac35c4e39d9de26d37305da7ff5beedc8b7c9d2393282f3af6b193f15de8d2",
+  "originalSourceRows": 1472,
+  "nativeExactSpecProfilesReconstructed": 2,
+  "originalExhibitionRoomsBySourceBinding": 2944,
+  "originalCounterFixturesRetainedBySourceBinding": 5888,
+  "prospectiveDisplayFixturesBySourceBinding": 11776,
+  "actualNewCapacity": 0,
+  "actualExhibitionOpening": null,
+  "actualExhibitInventory": null,
+  "actualPlacement": null,
+  "formalWriteAuthorized": false,
+  "mayActivate": false,
+  "source": {
+    "path": "development/map-versioning/rebuild/culture-native-exhibition-candidate.mjs",
+    "blob": "715aa0f8a275f25bb9edd3c92cd88bad0def6f34",
+    "bytes": 5628,
+    "commit": "820772983158cc83696d4e364ea5a80076623e54"
+  },
+  "test": {
+    "path": "development/map-versioning/rebuild/culture-native-exhibition-candidate.test.mjs",
+    "blob": "f56e7fc5214563d3fdd9218b0381d9516cfe5723",
+    "bytes": 2927,
+    "commit": "66830f7b268c151b16f103abb8b631be675442f8"
+  },
+  "staticTests": {
+    "passed": 2,
+    "total": 2,
+    "actualOriginalSignedSource": true,
+    "gameRuntimeUsed": false
+  },
+  "encoding": "Concatenate parts in listed order, base64 decode once, gunzip once, parse exact JSON",
+  "rawSha256": "8f8b68d51d3f5495032fd69f729c0ec04b48b94fff163465ba22e0622f5a67c4",
+  "rawBytes": 992896,
+  "gzipSha256": "0806cd62955712772b1d9ec77b6ca642e84f7123b7a7504ba54908bf6377c42e",
+  "gzipBytes": 48278,
+  "parts": [
+    {
+      "path": "development/map-versioning/rebuild/evidence/culture-native-exhibition-1472-v1/part-000.b64",
+      "blob": "4b859fbd4aab387d0164e1f93fb6369a8f838701",
+      "bytes": 40000,
+      "commit": "f4ac1a403a4dfbf2175e93db455724dcd5ab0ef2"
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/culture-native-exhibition-1472-v1/part-001.b64",
+      "blob": "e1101533aeb17bde95f226853fb736299c9f06c3",
+      "bytes": 24372,
+      "commit": "7001b3c569355fc3dd0901aa6806029115473c15"
+    }
+  ]
+}
