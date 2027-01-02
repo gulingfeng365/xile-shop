@@ -1,0 +1,5322 @@
+{
+  "format": "river-width-hierarchy-and-xlc-survey-v1",
+  "parent": {
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "district": "YD-XL-XLC-YX",
+    "districtGitBlob": "cbc9c02ff8d2277e121fac2c047f41e82fa23de3",
+    "archive": "c8fab364ad3578ce7b1b39015c719ab1da1a7d11",
+    "unitsPerMetre": 24
+  },
+  "pins": {
+    "site/city2d-grid.js": "cddbf6363768f7f649f90759a3458a46eca63b5e",
+    "site/city2d-nation-data.js": "c8292050da844932c2e6f6f5bbfe2bc1872494f2",
+    "site/city2d-rebuild-block.js": "1abda6743b78cc5a0a1c58754abd95cfe88b81a8",
+    "site/city2d-map-contract.js": "6c9d434a9d28ccb7e82bd6d67cf9304cc42ac6fb",
+    "site/city2d-rebuild-district.js": "038032b8fdb946672a01a536eb1f72b895c60387",
+    "site/city2d-rebuild-links.js": "73d576b09d22847eebc304777494d5bb4fbeec43",
+    "development/map-versioning/rebuild/land.mjs": "be81f6fe8e48e2a28406b4cd0070d0001243c286",
+    "design/world/hydrology.json": "8374371304adf501e50b0afcd20ce9f7cb36a301",
+    "design/world/transport-network.json": "4c38cf1481960e09790fe822dea7aa81b6e0383d"
+  },
+  "actualLocalBridgeOwner": {
+    "priorVisualProof": "39aa44a37c1907eb1248873df84b8d5d1310f541",
+    "runtimeLinksSha256": "ab5ecb787887583286ddda6d1c6264d4ba2ddc7c44ec9a145270931d3a315ec8",
+    "actualWetBandWidthU": 101.49004705995321,
+    "nominalSource": "channelHalf=2*metre",
+    "actualBands": 48,
+    "bridgeDeckRect": [
+      8030640,
+      8324180,
+      360,
+      1080
+    ]
+  },
+  "evaluation": {
+    "national": {
+      "rivers": [
+        {
+          "id": "R0",
+          "name": "青木河",
+          "downstream": "sea",
+          "segments": 7,
+          "lengthKm": 467.90440504492733,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        },
+        {
+          "id": "R0.1",
+          "name": "青木河1支流",
+          "downstream": "R0",
+          "segments": 2,
+          "lengthKm": 49.27464415150682,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        },
+        {
+          "id": "R0.2",
+          "name": "青木河2支流",
+          "downstream": "R0",
+          "segments": 2,
+          "lengthKm": 58.279782032790045,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        },
+        {
+          "id": "R0.3",
+          "name": "青木河3支流",
+          "downstream": "R0",
+          "segments": 2,
+          "lengthKm": 60.14252356767936,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        },
+        {
+          "id": "R0.4",
+          "name": "青木河4支流",
+          "downstream": "R0",
+          "segments": 2,
+          "lengthKm": 62.08065233108966,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        },
+        {
+          "id": "R0.5",
+          "name": "青木河5支流",
+          "downstream": "R0",
+          "segments": 2,
+          "lengthKm": 64.086940130351,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        },
+        {
+          "id": "R0.6",
+          "name": "青木河6支流",
+          "downstream": "R0",
+          "segments": 2,
+          "lengthKm": 66.155035942876,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        },
+        {
+          "id": "R1",
+          "name": "银杏江",
+          "downstream": "sea",
+          "segments": 9,
+          "lengthKm": 654.9220503392442,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        },
+        {
+          "id": "R1.1",
+          "name": "银杏江1支流",
+          "downstream": "R1",
+          "segments": 2,
+          "lengthKm": 56.50067730145959,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        },
+        {
+          "id": "R1.2",
+          "name": "银杏江2支流",
+          "downstream": "R1",
+          "segments": 2,
+          "lengthKm": 58.279782032790095,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        },
+        {
+          "id": "R1.3",
+          "name": "银杏江3支流",
+          "downstream": "R1",
+          "segments": 2,
+          "lengthKm": 60.14252356767936,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        },
+        {
+          "id": "R1.4",
+          "name": "银杏江4支流",
+          "downstream": "R1",
+          "segments": 2,
+          "lengthKm": 62.08065233108965,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        },
+        {
+          "id": "R1.5",
+          "name": "银杏江5支流",
+          "downstream": "R1",
+          "segments": 2,
+          "lengthKm": 64.08694013035098,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        },
+        {
+          "id": "R1.6",
+          "name": "银杏江6支流",
+          "downstream": "R1",
+          "segments": 2,
+          "lengthKm": 66.155035942876,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        },
+        {
+          "id": "R1.7",
+          "name": "银杏江7支流",
+          "downstream": "R1",
+          "segments": 2,
+          "lengthKm": 66.15503594287598,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        },
+        {
+          "id": "R1.8",
+          "name": "银杏江8支流",
+          "downstream": "R1",
+          "segments": 2,
+          "lengthKm": 66.155035942876,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        },
+        {
+          "id": "R2",
+          "name": "霁川",
+          "downstream": "sea",
+          "segments": 9,
+          "lengthKm": 641.1425515568735,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        },
+        {
+          "id": "R2.1",
+          "name": "霁川1支流",
+          "downstream": "R2",
+          "segments": 2,
+          "lengthKm": 56.50067730145958,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        },
+        {
+          "id": "R2.2",
+          "name": "霁川2支流",
+          "downstream": "R2",
+          "segments": 2,
+          "lengthKm": 58.27978203279009,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        },
+        {
+          "id": "R2.3",
+          "name": "霁川3支流",
+          "downstream": "R2",
+          "segments": 2,
+          "lengthKm": 60.142523567679376,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        },
+        {
+          "id": "R2.4",
+          "name": "霁川4支流",
+          "downstream": "R2",
+          "segments": 2,
+          "lengthKm": 62.08065233108965,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        },
+        {
+          "id": "R2.5",
+          "name": "霁川5支流",
+          "downstream": "R2",
+          "segments": 2,
+          "lengthKm": 64.08694013035098,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        },
+        {
+          "id": "R2.6",
+          "name": "霁川6支流",
+          "downstream": "R2",
+          "segments": 2,
+          "lengthKm": 66.155035942876,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        },
+        {
+          "id": "R2.7",
+          "name": "霁川7支流",
+          "downstream": "R2",
+          "segments": 2,
+          "lengthKm": 66.155035942876,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        },
+        {
+          "id": "R2.8",
+          "name": "霁川8支流",
+          "downstream": "R2",
+          "segments": 2,
+          "lengthKm": 66.15503594287598,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        },
+        {
+          "id": "R3",
+          "name": "寒水河",
+          "downstream": "sea",
+          "segments": 5,
+          "lengthKm": 447.21637858420695,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        },
+        {
+          "id": "R3.1",
+          "name": "寒水河1支流",
+          "downstream": "R3",
+          "segments": 2,
+          "lengthKm": 56.50067730145958,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        },
+        {
+          "id": "R3.2",
+          "name": "寒水河2支流",
+          "downstream": "R3",
+          "segments": 2,
+          "lengthKm": 58.27978203279009,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        },
+        {
+          "id": "R3.3",
+          "name": "寒水河3支流",
+          "downstream": "R3",
+          "segments": 2,
+          "lengthKm": 60.142523567679405,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        },
+        {
+          "id": "R3.4",
+          "name": "寒水河4支流",
+          "downstream": "R3",
+          "segments": 2,
+          "lengthKm": 62.08065233108964,
+          "sourceWidthM": null,
+          "localBridgeWetNominalM": 4,
+          "planningReserveM": 20
+        }
+      ],
+      "riverCount": 30,
+      "majorCount": 4,
+      "tributaryCount": 26,
+      "segmentCount": 82,
+      "totalLengthKm": 3807.3199652985595,
+      "lakes": [
+        [
+          "镜湖",
+          510.226586,
+          374.326923,
+          11.746224,
+          5.871795,
+          "构造湖"
+        ],
+        [
+          "松泽湖",
+          289.250755,
+          319.278846,
+          4.404834,
+          2.935897,
+          "堰塞湖"
+        ],
+        [
+          "雪松天池",
+          540.326284,
+          178.355769,
+          2.202417,
+          1.467949,
+          "火山口湖"
+        ],
+        [
+          "玉沙盐湖",
+          275.302115,
+          470.477564,
+          3.670695,
+          1.467949,
+          "盐湖"
+        ],
+        [
+          "石阶水库",
+          368.537764,
+          222.394231,
+          5.873112,
+          2.201923,
+          "水库"
+        ]
+      ],
+      "actualNationalAssignedWidths": null
+    },
+    "local": {
+      "bridge": {
+        "edge": [
+          9560,
+          11561,
+          1
+        ],
+        "water": "银杏江",
+        "channel": [
+          [
+            8016797.592,
+            8384923.08
+          ],
+          [
+            8404422.959999999,
+            6746692.296000001
+          ]
+        ]
+      },
+      "origin": [
+        8030949.920378376,
+        8325110.740744815
+      ],
+      "tangent": [
+        0.23025452153099513,
+        -0.9731304410584086
+      ],
+      "normal": [
+        0.9731304410584086,
+        0.23025452153099513
+      ],
+      "blocks": 174,
+      "features": 11836,
+      "normalWetM": 4,
+      "horizontalWetM": 4.110445867513372,
+      "conservativeHorizontalBandM": 4.2287519608262905,
+      "crossing": [
+        {
+          "edge": [
+            9559,
+            11561,
+            0
+          ],
+          "a": [
+            8029980,
+            8324360
+          ],
+          "b": [
+            8030820,
+            8324360
+          ],
+          "bridge": true,
+          "normalM": [
+            -46.53002069131784,
+            -12.470455254273531
+          ],
+          "projectedSpanM": 34.059565437044306
+        },
+        {
+          "edge": [
+            9560,
+            11561,
+            0
+          ],
+          "a": [
+            8030820,
+            8324360
+          ],
+          "b": [
+            8031660,
+            8324360
+          ],
+          "bridge": true,
+          "normalM": [
+            -12.470455254273531,
+            21.58911018277077
+          ],
+          "projectedSpanM": 34.059565437044306
+        },
+        {
+          "edge": [
+            9560,
+            11561,
+            1
+          ],
+          "a": [
+            8030820,
+            8324360
+          ],
+          "b": [
+            8030820,
+            8325080
+          ],
+          "bridge": true,
+          "normalM": [
+            -12.470455254273531,
+            -5.562819608343677
+          ],
+          "projectedSpanM": 6.9076356459298545
+        }
+      ],
+      "results": [
+        {
+          "widthM": 4,
+          "offsetM": 0,
+          "lengthM": 1000,
+          "counts": {},
+          "examples": {},
+          "roadEdges": [
+            {
+              "edge": [
+                9560,
+                11561,
+                0
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8031660,
+                8324360
+              ],
+              "bridge": true
+            }
+          ],
+          "railTracks": [],
+          "regionalRouteAxes": [
+            {
+              "id": "T0287",
+              "mode": "普通公路",
+              "index": 4,
+              "a": [
+                8026582.6128,
+                8317091.0232
+              ],
+              "b": [
+                8038061.7312,
+                8326061.7312
+              ]
+            }
+          ]
+        },
+        {
+          "widthM": 12,
+          "offsetM": 0,
+          "lengthM": 1000,
+          "counts": {},
+          "examples": {},
+          "roadEdges": [
+            {
+              "edge": [
+                9560,
+                11561,
+                0
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8031660,
+                8324360
+              ],
+              "bridge": true
+            },
+            {
+              "edge": [
+                9560,
+                11561,
+                1
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8030820,
+                8325080
+              ],
+              "bridge": true
+            }
+          ],
+          "railTracks": [],
+          "regionalRouteAxes": [
+            {
+              "id": "T0287",
+              "mode": "普通公路",
+              "index": 4,
+              "a": [
+                8026582.6128,
+                8317091.0232
+              ],
+              "b": [
+                8038061.7312,
+                8326061.7312
+              ]
+            }
+          ]
+        },
+        {
+          "widthM": 20,
+          "offsetM": 0,
+          "lengthM": 1000,
+          "counts": {},
+          "examples": {},
+          "roadEdges": [
+            {
+              "edge": [
+                9560,
+                11561,
+                0
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8031660,
+                8324360
+              ],
+              "bridge": true
+            },
+            {
+              "edge": [
+                9560,
+                11561,
+                1
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8030820,
+                8325080
+              ],
+              "bridge": true
+            }
+          ],
+          "railTracks": [],
+          "regionalRouteAxes": [
+            {
+              "id": "T0287",
+              "mode": "普通公路",
+              "index": 4,
+              "a": [
+                8026582.6128,
+                8317091.0232
+              ],
+              "b": [
+                8038061.7312,
+                8326061.7312
+              ]
+            }
+          ]
+        },
+        {
+          "widthM": 24,
+          "offsetM": 0,
+          "lengthM": 1000,
+          "counts": {},
+          "examples": {},
+          "roadEdges": [
+            {
+              "edge": [
+                9560,
+                11561,
+                0
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8031660,
+                8324360
+              ],
+              "bridge": true
+            },
+            {
+              "edge": [
+                9560,
+                11561,
+                1
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8030820,
+                8325080
+              ],
+              "bridge": true
+            }
+          ],
+          "railTracks": [],
+          "regionalRouteAxes": [
+            {
+              "id": "T0287",
+              "mode": "普通公路",
+              "index": 4,
+              "a": [
+                8026582.6128,
+                8317091.0232
+              ],
+              "b": [
+                8038061.7312,
+                8326061.7312
+              ]
+            }
+          ]
+        },
+        {
+          "widthM": 28,
+          "offsetM": 0,
+          "lengthM": 1000,
+          "counts": {},
+          "examples": {},
+          "roadEdges": [
+            {
+              "edge": [
+                9559,
+                11561,
+                0
+              ],
+              "a": [
+                8029980,
+                8324360
+              ],
+              "b": [
+                8030820,
+                8324360
+              ],
+              "bridge": true
+            },
+            {
+              "edge": [
+                9560,
+                11561,
+                0
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8031660,
+                8324360
+              ],
+              "bridge": true
+            },
+            {
+              "edge": [
+                9560,
+                11561,
+                1
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8030820,
+                8325080
+              ],
+              "bridge": true
+            }
+          ],
+          "railTracks": [],
+          "regionalRouteAxes": [
+            {
+              "id": "T0287",
+              "mode": "普通公路",
+              "index": 4,
+              "a": [
+                8026582.6128,
+                8317091.0232
+              ],
+              "b": [
+                8038061.7312,
+                8326061.7312
+              ]
+            }
+          ]
+        },
+        {
+          "widthM": 30,
+          "offsetM": 0,
+          "lengthM": 1000,
+          "counts": {},
+          "examples": {},
+          "roadEdges": [
+            {
+              "edge": [
+                9559,
+                11561,
+                0
+              ],
+              "a": [
+                8029980,
+                8324360
+              ],
+              "b": [
+                8030820,
+                8324360
+              ],
+              "bridge": true
+            },
+            {
+              "edge": [
+                9560,
+                11561,
+                0
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8031660,
+                8324360
+              ],
+              "bridge": true
+            },
+            {
+              "edge": [
+                9560,
+                11561,
+                1
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8030820,
+                8325080
+              ],
+              "bridge": true
+            }
+          ],
+          "railTracks": [],
+          "regionalRouteAxes": [
+            {
+              "id": "T0287",
+              "mode": "普通公路",
+              "index": 4,
+              "a": [
+                8026582.6128,
+                8317091.0232
+              ],
+              "b": [
+                8038061.7312,
+                8326061.7312
+              ]
+            }
+          ]
+        },
+        {
+          "widthM": 32,
+          "offsetM": 0,
+          "lengthM": 1000,
+          "counts": {
+            "roads": 2
+          },
+          "examples": {
+            "roads": [
+              {
+                "kind": "roads",
+                "id": "9559:11570:104086:0",
+                "r": [
+                  8029980,
+                  8330840,
+                  1680,
+                  72
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9559:11570:104086:2",
+                "r": [
+                  8029980,
+                  8330840,
+                  72,
+                  2160
+                ]
+              }
+            ]
+          },
+          "roadEdges": [
+            {
+              "edge": [
+                9559,
+                11561,
+                0
+              ],
+              "a": [
+                8029980,
+                8324360
+              ],
+              "b": [
+                8030820,
+                8324360
+              ],
+              "bridge": true
+            },
+            {
+              "edge": [
+                9560,
+                11561,
+                0
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8031660,
+                8324360
+              ],
+              "bridge": true
+            },
+            {
+              "edge": [
+                9560,
+                11561,
+                1
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8030820,
+                8325080
+              ],
+              "bridge": true
+            }
+          ],
+          "railTracks": [],
+          "regionalRouteAxes": [
+            {
+              "id": "T0287",
+              "mode": "普通公路",
+              "index": 4,
+              "a": [
+                8026582.6128,
+                8317091.0232
+              ],
+              "b": [
+                8038061.7312,
+                8326061.7312
+              ]
+            }
+          ]
+        },
+        {
+          "widthM": 34,
+          "offsetM": 0,
+          "lengthM": 1000,
+          "counts": {
+            "roads": 2,
+            "crossings": 1
+          },
+          "examples": {
+            "roads": [
+              {
+                "kind": "roads",
+                "id": "9559:11570:104086:0",
+                "r": [
+                  8029980,
+                  8330840,
+                  1680,
+                  72
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9559:11570:104086:2",
+                "r": [
+                  8029980,
+                  8330840,
+                  72,
+                  2160
+                ]
+              }
+            ],
+            "crossings": [
+              {
+                "kind": "crossings",
+                "id": "9559:11570:104086:4",
+                "r": [
+                  8029980,
+                  8330972,
+                  72,
+                  48
+                ]
+              }
+            ]
+          },
+          "roadEdges": [
+            {
+              "edge": [
+                9559,
+                11561,
+                0
+              ],
+              "a": [
+                8029980,
+                8324360
+              ],
+              "b": [
+                8030820,
+                8324360
+              ],
+              "bridge": true
+            },
+            {
+              "edge": [
+                9560,
+                11561,
+                0
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8031660,
+                8324360
+              ],
+              "bridge": true
+            },
+            {
+              "edge": [
+                9560,
+                11561,
+                1
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8030820,
+                8325080
+              ],
+              "bridge": true
+            }
+          ],
+          "railTracks": [],
+          "regionalRouteAxes": [
+            {
+              "id": "T0287",
+              "mode": "普通公路",
+              "index": 4,
+              "a": [
+                8026582.6128,
+                8317091.0232
+              ],
+              "b": [
+                8038061.7312,
+                8326061.7312
+              ]
+            }
+          ]
+        },
+        {
+          "widthM": 36,
+          "offsetM": 0,
+          "lengthM": 1000,
+          "counts": {
+            "roads": 2,
+            "crossings": 1
+          },
+          "examples": {
+            "roads": [
+              {
+                "kind": "roads",
+                "id": "9559:11570:104086:0",
+                "r": [
+                  8029980,
+                  8330840,
+                  1680,
+                  72
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9559:11570:104086:2",
+                "r": [
+                  8029980,
+                  8330840,
+                  72,
+                  2160
+                ]
+              }
+            ],
+            "crossings": [
+              {
+                "kind": "crossings",
+                "id": "9559:11570:104086:4",
+                "r": [
+                  8029980,
+                  8330972,
+                  72,
+                  48
+                ]
+              }
+            ]
+          },
+          "roadEdges": [
+            {
+              "edge": [
+                9559,
+                11561,
+                0
+              ],
+              "a": [
+                8029980,
+                8324360
+              ],
+              "b": [
+                8030820,
+                8324360
+              ],
+              "bridge": true
+            },
+            {
+              "edge": [
+                9560,
+                11561,
+                0
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8031660,
+                8324360
+              ],
+              "bridge": true
+            },
+            {
+              "edge": [
+                9560,
+                11561,
+                1
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8030820,
+                8325080
+              ],
+              "bridge": true
+            }
+          ],
+          "railTracks": [],
+          "regionalRouteAxes": [
+            {
+              "id": "T0287",
+              "mode": "普通公路",
+              "index": 4,
+              "a": [
+                8026582.6128,
+                8317091.0232
+              ],
+              "b": [
+                8038061.7312,
+                8326061.7312
+              ]
+            }
+          ]
+        },
+        {
+          "widthM": 38,
+          "offsetM": 0,
+          "lengthM": 1000,
+          "counts": {
+            "roads": 2,
+            "crossings": 1
+          },
+          "examples": {
+            "roads": [
+              {
+                "kind": "roads",
+                "id": "9559:11570:104086:0",
+                "r": [
+                  8029980,
+                  8330840,
+                  1680,
+                  72
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9559:11570:104086:2",
+                "r": [
+                  8029980,
+                  8330840,
+                  72,
+                  2160
+                ]
+              }
+            ],
+            "crossings": [
+              {
+                "kind": "crossings",
+                "id": "9559:11570:104086:4",
+                "r": [
+                  8029980,
+                  8330972,
+                  72,
+                  48
+                ]
+              }
+            ]
+          },
+          "roadEdges": [
+            {
+              "edge": [
+                9559,
+                11561,
+                0
+              ],
+              "a": [
+                8029980,
+                8324360
+              ],
+              "b": [
+                8030820,
+                8324360
+              ],
+              "bridge": true
+            },
+            {
+              "edge": [
+                9560,
+                11561,
+                0
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8031660,
+                8324360
+              ],
+              "bridge": true
+            },
+            {
+              "edge": [
+                9560,
+                11561,
+                1
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8030820,
+                8325080
+              ],
+              "bridge": true
+            }
+          ],
+          "railTracks": [],
+          "regionalRouteAxes": [
+            {
+              "id": "T0287",
+              "mode": "普通公路",
+              "index": 4,
+              "a": [
+                8026582.6128,
+                8317091.0232
+              ],
+              "b": [
+                8038061.7312,
+                8326061.7312
+              ]
+            }
+          ]
+        },
+        {
+          "widthM": 40,
+          "offsetM": 0,
+          "lengthM": 1000,
+          "counts": {
+            "roads": 2,
+            "crossings": 1,
+            "aprons": 1
+          },
+          "examples": {
+            "roads": [
+              {
+                "kind": "roads",
+                "id": "9559:11570:104086:0",
+                "r": [
+                  8029980,
+                  8330840,
+                  1680,
+                  72
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9559:11570:104086:2",
+                "r": [
+                  8029980,
+                  8330840,
+                  72,
+                  2160
+                ]
+              }
+            ],
+            "crossings": [
+              {
+                "kind": "crossings",
+                "id": "9559:11570:104086:4",
+                "r": [
+                  8029980,
+                  8330972,
+                  72,
+                  48
+                ]
+              }
+            ],
+            "aprons": [
+              {
+                "kind": "aprons",
+                "id": "9559:11570:104086:4",
+                "r": [
+                  8030052,
+                  8330972,
+                  60,
+                  48
+                ]
+              }
+            ]
+          },
+          "roadEdges": [
+            {
+              "edge": [
+                9559,
+                11561,
+                0
+              ],
+              "a": [
+                8029980,
+                8324360
+              ],
+              "b": [
+                8030820,
+                8324360
+              ],
+              "bridge": true
+            },
+            {
+              "edge": [
+                9560,
+                11561,
+                0
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8031660,
+                8324360
+              ],
+              "bridge": true
+            },
+            {
+              "edge": [
+                9560,
+                11561,
+                1
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8030820,
+                8325080
+              ],
+              "bridge": true
+            }
+          ],
+          "railTracks": [],
+          "regionalRouteAxes": [
+            {
+              "id": "T0287",
+              "mode": "普通公路",
+              "index": 4,
+              "a": [
+                8026582.6128,
+                8317091.0232
+              ],
+              "b": [
+                8038061.7312,
+                8326061.7312
+              ]
+            }
+          ]
+        },
+        {
+          "widthM": 50,
+          "offsetM": 0,
+          "lengthM": 1000,
+          "counts": {
+            "roads": 4,
+            "crossings": 3,
+            "parcel": 1,
+            "bay": 3,
+            "walks": 2,
+            "aprons": 2
+          },
+          "examples": {
+            "roads": [
+              {
+                "kind": "roads",
+                "id": "9561:11561:108939:0",
+                "r": [
+                  8031660,
+                  8324360,
+                  1680,
+                  72
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9561:11561:108939:2",
+                "r": [
+                  8031660,
+                  8324360,
+                  72,
+                  2160
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9559:11570:104086:0",
+                "r": [
+                  8029980,
+                  8330840,
+                  1680,
+                  72
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9559:11570:104086:2",
+                "r": [
+                  8029980,
+                  8330840,
+                  72,
+                  2160
+                ]
+              }
+            ],
+            "crossings": [
+              {
+                "kind": "crossings",
+                "id": "9561:11561:108939:4",
+                "r": [
+                  8031660,
+                  8324492,
+                  72,
+                  48
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9559:11570:104086:0",
+                "r": [
+                  8030112,
+                  8330840,
+                  48,
+                  72
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9559:11570:104086:4",
+                "r": [
+                  8029980,
+                  8330972,
+                  72,
+                  48
+                ]
+              }
+            ],
+            "parcel": [
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-28ba",
+                "r": [
+                  8030160,
+                  8331044,
+                  660,
+                  318
+                ]
+              }
+            ],
+            "bay": [
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-28ba:1",
+                "r": [
+                  8030052,
+                  8331227,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-28ba:2",
+                "r": [
+                  8030052,
+                  8331047,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-28bb:2",
+                "r": [
+                  8030052,
+                  8331445,
+                  60,
+                  132
+                ]
+              }
+            ],
+            "walks": [
+              {
+                "kind": "walks",
+                "id": "9559:11570:104086:0",
+                "r": [
+                  8030112,
+                  8330972,
+                  1416,
+                  48
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9559:11570:104086:2",
+                "r": [
+                  8030112,
+                  8330972,
+                  48,
+                  1896
+                ]
+              }
+            ],
+            "aprons": [
+              {
+                "kind": "aprons",
+                "id": "9559:11570:104086:0",
+                "r": [
+                  8030112,
+                  8330912,
+                  48,
+                  60
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9559:11570:104086:4",
+                "r": [
+                  8030052,
+                  8330972,
+                  60,
+                  48
+                ]
+              }
+            ]
+          },
+          "roadEdges": [
+            {
+              "edge": [
+                9559,
+                11561,
+                0
+              ],
+              "a": [
+                8029980,
+                8324360
+              ],
+              "b": [
+                8030820,
+                8324360
+              ],
+              "bridge": true
+            },
+            {
+              "edge": [
+                9560,
+                11561,
+                0
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8031660,
+                8324360
+              ],
+              "bridge": true
+            },
+            {
+              "edge": [
+                9560,
+                11561,
+                1
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8030820,
+                8325080
+              ],
+              "bridge": true
+            }
+          ],
+          "railTracks": [],
+          "regionalRouteAxes": [
+            {
+              "id": "T0287",
+              "mode": "普通公路",
+              "index": 4,
+              "a": [
+                8026582.6128,
+                8317091.0232
+              ],
+              "b": [
+                8038061.7312,
+                8326061.7312
+              ]
+            }
+          ]
+        },
+        {
+          "widthM": 60,
+          "offsetM": 0,
+          "lengthM": 1000,
+          "counts": {
+            "roads": 6,
+            "crossings": 5,
+            "aprons": 5,
+            "bay": 9,
+            "walks": 4,
+            "building": 2,
+            "parcel": 2,
+            "approach": 1
+          },
+          "examples": {
+            "roads": [
+              {
+                "kind": "roads",
+                "id": "9557:11561:102884:1",
+                "r": [
+                  8028300,
+                  8326448,
+                  1680,
+                  72
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9557:11561:102884:3",
+                "r": [
+                  8029908,
+                  8324360,
+                  72,
+                  2160
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9561:11561:108939:0",
+                "r": [
+                  8031660,
+                  8324360,
+                  1680,
+                  72
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9561:11561:108939:2",
+                "r": [
+                  8031660,
+                  8324360,
+                  72,
+                  2160
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9559:11570:104086:0",
+                "r": [
+                  8029980,
+                  8330840,
+                  1680,
+                  72
+                ]
+              }
+            ],
+            "crossings": [
+              {
+                "kind": "crossings",
+                "id": "9557:11561:102884:7",
+                "r": [
+                  8029908,
+                  8326340,
+                  72,
+                  48
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9561:11561:108939:0",
+                "r": [
+                  8031792,
+                  8324360,
+                  48,
+                  72
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9561:11561:108939:4",
+                "r": [
+                  8031660,
+                  8324492,
+                  72,
+                  48
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9559:11570:104086:0",
+                "r": [
+                  8030112,
+                  8330840,
+                  48,
+                  72
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9559:11570:104086:4",
+                "r": [
+                  8029980,
+                  8330972,
+                  72,
+                  48
+                ]
+              }
+            ],
+            "aprons": [
+              {
+                "kind": "aprons",
+                "id": "9557:11561:102884:7",
+                "r": [
+                  8029848,
+                  8326340,
+                  60,
+                  48
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9561:11561:108939:0",
+                "r": [
+                  8031792,
+                  8324432,
+                  48,
+                  60
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9561:11561:108939:4",
+                "r": [
+                  8031732,
+                  8324492,
+                  60,
+                  48
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9559:11570:104086:0",
+                "r": [
+                  8030112,
+                  8330912,
+                  48,
+                  60
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9559:11570:104086:4",
+                "r": [
+                  8030052,
+                  8330972,
+                  60,
+                  48
+                ]
+              }
+            ],
+            "bay": [
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-2c23:1",
+                "r": [
+                  8031732,
+                  8324748.5,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-2c23:2",
+                "r": [
+                  8031732,
+                  8324568.5,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-2c24:2",
+                "r": [
+                  8031732,
+                  8324890,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-28ba:1",
+                "r": [
+                  8030052,
+                  8331227,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-28ba:2",
+                "r": [
+                  8030052,
+                  8331047,
+                  60,
+                  132
+                ]
+              }
+            ],
+            "walks": [
+              {
+                "kind": "walks",
+                "id": "9561:11561:108939:0",
+                "r": [
+                  8031792,
+                  8324492,
+                  1416,
+                  48
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9561:11561:108939:2",
+                "r": [
+                  8031792,
+                  8324492,
+                  48,
+                  1896
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9559:11570:104086:0",
+                "r": [
+                  8030112,
+                  8330972,
+                  1416,
+                  48
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9559:11570:104086:2",
+                "r": [
+                  8030112,
+                  8330972,
+                  48,
+                  1896
+                ]
+              }
+            ],
+            "building": [
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-28ba",
+                "r": [
+                  8030196,
+                  8331067,
+                  220,
+                  272
+                ]
+              },
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-28bb",
+                "r": [
+                  8030196,
+                  8331377,
+                  400,
+                  448
+                ]
+              }
+            ],
+            "parcel": [
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-28ba",
+                "r": [
+                  8030160,
+                  8331044,
+                  660,
+                  318
+                ]
+              },
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-28bb",
+                "r": [
+                  8030160,
+                  8331362,
+                  660,
+                  478
+                ]
+              }
+            ],
+            "approach": [
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-28ba",
+                "r": [
+                  8030160,
+                  8331179,
+                  36,
+                  48
+                ]
+              }
+            ]
+          },
+          "roadEdges": [
+            {
+              "edge": [
+                9559,
+                11561,
+                0
+              ],
+              "a": [
+                8029980,
+                8324360
+              ],
+              "b": [
+                8030820,
+                8324360
+              ],
+              "bridge": true
+            },
+            {
+              "edge": [
+                9560,
+                11561,
+                0
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8031660,
+                8324360
+              ],
+              "bridge": true
+            },
+            {
+              "edge": [
+                9560,
+                11561,
+                1
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8030820,
+                8325080
+              ],
+              "bridge": true
+            }
+          ],
+          "railTracks": [],
+          "regionalRouteAxes": [
+            {
+              "id": "T0287",
+              "mode": "普通公路",
+              "index": 4,
+              "a": [
+                8026582.6128,
+                8317091.0232
+              ],
+              "b": [
+                8038061.7312,
+                8326061.7312
+              ]
+            }
+          ]
+        },
+        {
+          "widthM": 80,
+          "offsetM": 0,
+          "lengthM": 1000,
+          "counts": {
+            "bay": 26,
+            "building": 9,
+            "parcel": 10,
+            "approach": 10,
+            "roads": 11,
+            "walks": 9,
+            "crossings": 10,
+            "aprons": 9
+          },
+          "examples": {
+            "bay": [
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-27e1:1",
+                "r": [
+                  8029848,
+                  8325463.5,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-27e1:2",
+                "r": [
+                  8029848,
+                  8325283.5,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-27e2:1",
+                "r": [
+                  8029848,
+                  8325862,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-27e2:2",
+                "r": [
+                  8029848,
+                  8325682,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-27e3:1",
+                "r": [
+                  8029848,
+                  8326180.5,
+                  60,
+                  132
+                ]
+              }
+            ],
+            "building": [
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-27e2",
+                "r": [
+                  8029536,
+                  8325698,
+                  228,
+                  280
+                ]
+              },
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-27e3",
+                "r": [
+                  8029536,
+                  8326016.5,
+                  228,
+                  280
+                ]
+              },
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-2c23",
+                "r": [
+                  8031876,
+                  8324588.5,
+                  220,
+                  272
+                ]
+              },
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-2c24",
+                "r": [
+                  8031876,
+                  8324910,
+                  220,
+                  272
+                ]
+              },
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-2c25",
+                "r": [
+                  8031876,
+                  8325223.5,
+                  376,
+                  432
+                ]
+              }
+            ],
+            "parcel": [
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-27e2",
+                "r": [
+                  8029148,
+                  8325679,
+                  652,
+                  318
+                ]
+              },
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-27e3",
+                "r": [
+                  8029148,
+                  8325997,
+                  652,
+                  319
+                ]
+              },
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-2c23",
+                "r": [
+                  8031840,
+                  8324564,
+                  660,
+                  321
+                ]
+              },
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-2c24",
+                "r": [
+                  8031840,
+                  8324885,
+                  660,
+                  322
+                ]
+              },
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-2c25",
+                "r": [
+                  8031840,
+                  8325207,
+                  660,
+                  465
+                ]
+              }
+            ],
+            "approach": [
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-27e2",
+                "r": [
+                  8029764,
+                  8325814,
+                  36,
+                  48
+                ]
+              },
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-27e3",
+                "r": [
+                  8029764,
+                  8326132.5,
+                  36,
+                  48
+                ]
+              },
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-2c23",
+                "r": [
+                  8031840,
+                  8324700.5,
+                  36,
+                  48
+                ]
+              },
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-2c24",
+                "r": [
+                  8031840,
+                  8325022,
+                  36,
+                  48
+                ]
+              },
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-2c25",
+                "r": [
+                  8031840,
+                  8325415.5,
+                  36,
+                  48
+                ]
+              }
+            ],
+            "roads": [
+              {
+                "kind": "roads",
+                "id": "9557:11561:102884:1",
+                "r": [
+                  8028300,
+                  8326448,
+                  1680,
+                  72
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9557:11561:102884:3",
+                "r": [
+                  8029908,
+                  8324360,
+                  72,
+                  2160
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9561:11561:108939:0",
+                "r": [
+                  8031660,
+                  8324360,
+                  1680,
+                  72
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9561:11561:108939:2",
+                "r": [
+                  8031660,
+                  8324360,
+                  72,
+                  2160
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9555:11570:98058:1",
+                "r": [
+                  8026620,
+                  8332928,
+                  1680,
+                  72
+                ]
+              }
+            ],
+            "walks": [
+              {
+                "kind": "walks",
+                "id": "9557:11561:102884:1",
+                "r": [
+                  8028432,
+                  8326340,
+                  1416,
+                  48
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9557:11561:102884:3",
+                "r": [
+                  8029800,
+                  8324492,
+                  48,
+                  1896
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9561:11561:108939:0",
+                "r": [
+                  8031792,
+                  8324492,
+                  1416,
+                  48
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9561:11561:108939:2",
+                "r": [
+                  8031792,
+                  8324492,
+                  48,
+                  1896
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9555:11570:98058:1",
+                "r": [
+                  8026752,
+                  8332820,
+                  1416,
+                  48
+                ]
+              }
+            ],
+            "crossings": [
+              {
+                "kind": "crossings",
+                "id": "9557:11561:102884:3",
+                "r": [
+                  8029800,
+                  8326448,
+                  48,
+                  72
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9557:11561:102884:7",
+                "r": [
+                  8029908,
+                  8326340,
+                  72,
+                  48
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9561:11561:108939:0",
+                "r": [
+                  8031792,
+                  8324360,
+                  48,
+                  72
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9561:11561:108939:4",
+                "r": [
+                  8031660,
+                  8324492,
+                  72,
+                  48
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9555:11570:98058:3",
+                "r": [
+                  8028120,
+                  8332928,
+                  48,
+                  72
+                ]
+              }
+            ],
+            "aprons": [
+              {
+                "kind": "aprons",
+                "id": "9557:11561:102884:3",
+                "r": [
+                  8029800,
+                  8326388,
+                  48,
+                  60
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9557:11561:102884:7",
+                "r": [
+                  8029848,
+                  8326340,
+                  60,
+                  48
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9561:11561:108939:0",
+                "r": [
+                  8031792,
+                  8324432,
+                  48,
+                  60
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9561:11561:108939:4",
+                "r": [
+                  8031732,
+                  8324492,
+                  60,
+                  48
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9555:11570:98058:3",
+                "r": [
+                  8028120,
+                  8332868,
+                  48,
+                  60
+                ]
+              }
+            ]
+          },
+          "roadEdges": [
+            {
+              "edge": [
+                9559,
+                11561,
+                0
+              ],
+              "a": [
+                8029980,
+                8324360
+              ],
+              "b": [
+                8030820,
+                8324360
+              ],
+              "bridge": true
+            },
+            {
+              "edge": [
+                9560,
+                11561,
+                0
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8031660,
+                8324360
+              ],
+              "bridge": true
+            },
+            {
+              "edge": [
+                9560,
+                11561,
+                1
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8030820,
+                8325080
+              ],
+              "bridge": true
+            }
+          ],
+          "railTracks": [],
+          "regionalRouteAxes": [
+            {
+              "id": "T0287",
+              "mode": "普通公路",
+              "index": 4,
+              "a": [
+                8026582.6128,
+                8317091.0232
+              ],
+              "b": [
+                8038061.7312,
+                8326061.7312
+              ]
+            }
+          ]
+        },
+        {
+          "widthM": 40,
+          "offsetM": -100,
+          "lengthM": 1000,
+          "counts": {
+            "parcel": 69,
+            "building": 52,
+            "approach": 36,
+            "bay": 88,
+            "roads": 38,
+            "walks": 35,
+            "crossings": 38,
+            "aprons": 37
+          },
+          "examples": {
+            "parcel": [
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-2dsb",
+                "r": [
+                  8030160,
+                  8312369,
+                  680,
+                  987
+                ]
+              },
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-2dse",
+                "r": [
+                  8030840,
+                  8312480,
+                  640,
+                  366
+                ]
+              },
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-2dsf",
+                "r": [
+                  8030840,
+                  8312846,
+                  640,
+                  510
+                ]
+              },
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-29vz",
+                "r": [
+                  8029120,
+                  8316689,
+                  680,
+                  987
+                ]
+              },
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-2c8h",
+                "r": [
+                  8030160,
+                  8315924,
+                  660,
+                  465
+                ]
+              }
+            ],
+            "building": [
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-2dsf",
+                "r": [
+                  8031068,
+                  8312885,
+                  376,
+                  432
+                ]
+              },
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-29vz",
+                "r": [
+                  8029348,
+                  8316736.5,
+                  416,
+                  892
+                ]
+              },
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-2c8h",
+                "r": [
+                  8030196,
+                  8315940.5,
+                  376,
+                  432
+                ]
+              },
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-2c8i",
+                "r": [
+                  8030196,
+                  8316414,
+                  220,
+                  272
+                ]
+              },
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-2c8j",
+                "r": [
+                  8030196,
+                  8316735.5,
+                  220,
+                  272
+                ]
+              }
+            ],
+            "approach": [
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-2dsf",
+                "r": [
+                  8031444,
+                  8313077,
+                  36,
+                  48
+                ]
+              },
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-2c8h",
+                "r": [
+                  8030160,
+                  8316132.5,
+                  36,
+                  48
+                ]
+              },
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-2c8i",
+                "r": [
+                  8030160,
+                  8316526,
+                  36,
+                  48
+                ]
+              },
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-2c8j",
+                "r": [
+                  8030160,
+                  8316847.5,
+                  36,
+                  48
+                ]
+              },
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-2c8k",
+                "r": [
+                  8030160,
+                  8317169,
+                  36,
+                  48
+                ]
+              }
+            ],
+            "bay": [
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-2dsf:1",
+                "r": [
+                  8031528,
+                  8313125,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-2dsf:2",
+                "r": [
+                  8031528,
+                  8312945,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-29vz:1",
+                "r": [
+                  8029848,
+                  8317206.5,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-29vz:2",
+                "r": [
+                  8029848,
+                  8317026.5,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-29vz:3",
+                "r": [
+                  8029848,
+                  8317350.5,
+                  60,
+                  132
+                ]
+              }
+            ],
+            "roads": [
+              {
+                "kind": "roads",
+                "id": "9559:11543:111177:1",
+                "r": [
+                  8029980,
+                  8313488,
+                  1680,
+                  72
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9559:11543:111177:3",
+                "r": [
+                  8031588,
+                  8311400,
+                  72,
+                  2160
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9557:11549:106121:1",
+                "r": [
+                  8028300,
+                  8317808,
+                  1680,
+                  72
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9557:11549:106121:3",
+                "r": [
+                  8029908,
+                  8315720,
+                  72,
+                  2160
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9559:11549:109169:0",
+                "r": [
+                  8029980,
+                  8315720,
+                  1680,
+                  72
+                ]
+              }
+            ],
+            "walks": [
+              {
+                "kind": "walks",
+                "id": "9559:11543:111177:1",
+                "r": [
+                  8030112,
+                  8313380,
+                  1416,
+                  48
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9559:11543:111177:3",
+                "r": [
+                  8031480,
+                  8311532,
+                  48,
+                  1896
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9557:11549:106121:1",
+                "r": [
+                  8028432,
+                  8317700,
+                  1416,
+                  48
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9557:11549:106121:3",
+                "r": [
+                  8029800,
+                  8315852,
+                  48,
+                  1896
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9559:11549:109169:0",
+                "r": [
+                  8030112,
+                  8315852,
+                  1416,
+                  48
+                ]
+              }
+            ],
+            "crossings": [
+              {
+                "kind": "crossings",
+                "id": "9559:11543:111177:3",
+                "r": [
+                  8031480,
+                  8313488,
+                  48,
+                  72
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9559:11543:111177:7",
+                "r": [
+                  8031588,
+                  8313380,
+                  72,
+                  48
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9557:11549:106121:3",
+                "r": [
+                  8029800,
+                  8317808,
+                  48,
+                  72
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9557:11549:106121:7",
+                "r": [
+                  8029908,
+                  8317700,
+                  72,
+                  48
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9559:11549:109169:2",
+                "r": [
+                  8030112,
+                  8317808,
+                  48,
+                  72
+                ]
+              }
+            ],
+            "aprons": [
+              {
+                "kind": "aprons",
+                "id": "9559:11543:111177:3",
+                "r": [
+                  8031480,
+                  8313428,
+                  48,
+                  60
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9559:11543:111177:7",
+                "r": [
+                  8031528,
+                  8313380,
+                  60,
+                  48
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9557:11549:106121:3",
+                "r": [
+                  8029800,
+                  8317748,
+                  48,
+                  60
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9557:11549:106121:7",
+                "r": [
+                  8029848,
+                  8317700,
+                  60,
+                  48
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9559:11549:109169:2",
+                "r": [
+                  8030112,
+                  8317748,
+                  48,
+                  60
+                ]
+              }
+            ]
+          },
+          "roadEdges": [],
+          "railTracks": [],
+          "regionalRouteAxes": [
+            {
+              "id": "T0287",
+              "mode": "普通公路",
+              "index": 4,
+              "a": [
+                8026582.6128,
+                8317091.0232
+              ],
+              "b": [
+                8038061.7312,
+                8326061.7312
+              ]
+            }
+          ]
+        },
+        {
+          "widthM": 40,
+          "offsetM": -50,
+          "lengthM": 1000,
+          "counts": {
+            "building": 20,
+            "parcel": 24,
+            "approach": 19,
+            "bay": 48,
+            "roads": 17,
+            "walks": 15,
+            "crossings": 19,
+            "aprons": 19
+          },
+          "examples": {
+            "building": [
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-2c8m",
+                "r": [
+                  8031224,
+                  8315971,
+                  220,
+                  272
+                ]
+              },
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-2c8n",
+                "r": [
+                  8031224,
+                  8316337,
+                  220,
+                  272
+                ]
+              },
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-2c8o",
+                "r": [
+                  8031068,
+                  8316695,
+                  376,
+                  432
+                ]
+              },
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-2c8p",
+                "r": [
+                  8031068,
+                  8317205,
+                  376,
+                  432
+                ]
+              },
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-27xb",
+                "r": [
+                  8029364,
+                  8322419,
+                  400,
+                  448
+                ]
+              }
+            ],
+            "parcel": [
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-2c8m",
+                "r": [
+                  8030820,
+                  8315924,
+                  660,
+                  366
+                ]
+              },
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-2c8n",
+                "r": [
+                  8030820,
+                  8316290,
+                  660,
+                  366
+                ]
+              },
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-2c8o",
+                "r": [
+                  8030820,
+                  8316656,
+                  660,
+                  510
+                ]
+              },
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-2c8p",
+                "r": [
+                  8030820,
+                  8317166,
+                  660,
+                  510
+                ]
+              },
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-27xb",
+                "r": [
+                  8029148,
+                  8322404,
+                  652,
+                  478
+                ]
+              }
+            ],
+            "approach": [
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-2c8m",
+                "r": [
+                  8031444,
+                  8316083,
+                  36,
+                  48
+                ]
+              },
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-2c8n",
+                "r": [
+                  8031444,
+                  8316449,
+                  36,
+                  48
+                ]
+              },
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-2c8o",
+                "r": [
+                  8031444,
+                  8316887,
+                  36,
+                  48
+                ]
+              },
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-2c8p",
+                "r": [
+                  8031444,
+                  8317397,
+                  36,
+                  48
+                ]
+              },
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-27xc",
+                "r": [
+                  8029764,
+                  8323017,
+                  36,
+                  48
+                ]
+              }
+            ],
+            "bay": [
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-2c8m:1",
+                "r": [
+                  8031528,
+                  8316131,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-2c8m:2",
+                "r": [
+                  8031528,
+                  8315951,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-2c8n:1",
+                "r": [
+                  8031528,
+                  8316497,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-2c8n:2",
+                "r": [
+                  8031528,
+                  8316317,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-2c8o:1",
+                "r": [
+                  8031528,
+                  8316935,
+                  60,
+                  132
+                ]
+              }
+            ],
+            "roads": [
+              {
+                "kind": "roads",
+                "id": "9559:11549:109169:0",
+                "r": [
+                  8029980,
+                  8315720,
+                  1680,
+                  72
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9559:11549:109169:1",
+                "r": [
+                  8029980,
+                  8317808,
+                  1680,
+                  72
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9559:11549:109169:3",
+                "r": [
+                  8031588,
+                  8315720,
+                  72,
+                  2160
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9559:11546:110121:1",
+                "r": [
+                  8029980,
+                  8315648,
+                  1680,
+                  72
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9559:11546:110121:3",
+                "r": [
+                  8031588,
+                  8313560,
+                  72,
+                  2160
+                ]
+              }
+            ],
+            "walks": [
+              {
+                "kind": "walks",
+                "id": "9559:11549:109169:0",
+                "r": [
+                  8030112,
+                  8315852,
+                  1416,
+                  48
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9559:11549:109169:1",
+                "r": [
+                  8030112,
+                  8317700,
+                  1416,
+                  48
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9559:11549:109169:3",
+                "r": [
+                  8031480,
+                  8315852,
+                  48,
+                  1896
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9559:11546:110121:1",
+                "r": [
+                  8030112,
+                  8315540,
+                  1416,
+                  48
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9559:11546:110121:3",
+                "r": [
+                  8031480,
+                  8313692,
+                  48,
+                  1896
+                ]
+              }
+            ],
+            "crossings": [
+              {
+                "kind": "crossings",
+                "id": "9559:11549:109169:1",
+                "r": [
+                  8031480,
+                  8315720,
+                  48,
+                  72
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9559:11549:109169:3",
+                "r": [
+                  8031480,
+                  8317808,
+                  48,
+                  72
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9559:11549:109169:6",
+                "r": [
+                  8031588,
+                  8315852,
+                  72,
+                  48
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9559:11549:109169:7",
+                "r": [
+                  8031588,
+                  8317700,
+                  72,
+                  48
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9559:11546:110121:3",
+                "r": [
+                  8031480,
+                  8315648,
+                  48,
+                  72
+                ]
+              }
+            ],
+            "aprons": [
+              {
+                "kind": "aprons",
+                "id": "9559:11549:109169:1",
+                "r": [
+                  8031480,
+                  8315792,
+                  48,
+                  60
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9559:11549:109169:3",
+                "r": [
+                  8031480,
+                  8317748,
+                  48,
+                  60
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9559:11549:109169:6",
+                "r": [
+                  8031528,
+                  8315852,
+                  60,
+                  48
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9559:11549:109169:7",
+                "r": [
+                  8031528,
+                  8317700,
+                  60,
+                  48
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9559:11546:110121:3",
+                "r": [
+                  8031480,
+                  8315588,
+                  48,
+                  60
+                ]
+              }
+            ]
+          },
+          "roadEdges": [
+            {
+              "edge": [
+                9559,
+                11561,
+                0
+              ],
+              "a": [
+                8029980,
+                8324360
+              ],
+              "b": [
+                8030820,
+                8324360
+              ],
+              "bridge": true
+            }
+          ],
+          "railTracks": [],
+          "regionalRouteAxes": [
+            {
+              "id": "T0287",
+              "mode": "普通公路",
+              "index": 4,
+              "a": [
+                8026582.6128,
+                8317091.0232
+              ],
+              "b": [
+                8038061.7312,
+                8326061.7312
+              ]
+            }
+          ]
+        },
+        {
+          "widthM": 40,
+          "offsetM": -25,
+          "lengthM": 1000,
+          "counts": {
+            "roads": 6,
+            "crossings": 6,
+            "aprons": 5,
+            "bay": 14,
+            "building": 4,
+            "parcel": 4,
+            "approach": 4,
+            "walks": 4
+          },
+          "examples": {
+            "roads": [
+              {
+                "kind": "roads",
+                "id": "9559:11549:109169:1",
+                "r": [
+                  8029980,
+                  8317808,
+                  1680,
+                  72
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9559:11549:109169:3",
+                "r": [
+                  8031588,
+                  8315720,
+                  72,
+                  2160
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9557:11561:102884:1",
+                "r": [
+                  8028300,
+                  8326448,
+                  1680,
+                  72
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9557:11561:102884:3",
+                "r": [
+                  8029908,
+                  8324360,
+                  72,
+                  2160
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9555:11570:98058:1",
+                "r": [
+                  8026620,
+                  8332928,
+                  1680,
+                  72
+                ]
+              }
+            ],
+            "crossings": [
+              {
+                "kind": "crossings",
+                "id": "9559:11549:109169:7",
+                "r": [
+                  8031588,
+                  8317700,
+                  72,
+                  48
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9557:11561:102884:3",
+                "r": [
+                  8029800,
+                  8326448,
+                  48,
+                  72
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9557:11561:102884:6",
+                "r": [
+                  8029908,
+                  8324492,
+                  72,
+                  48
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9557:11561:102884:7",
+                "r": [
+                  8029908,
+                  8326340,
+                  72,
+                  48
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9555:11570:98058:3",
+                "r": [
+                  8028120,
+                  8332928,
+                  48,
+                  72
+                ]
+              }
+            ],
+            "aprons": [
+              {
+                "kind": "aprons",
+                "id": "9559:11549:109169:7",
+                "r": [
+                  8031528,
+                  8317700,
+                  60,
+                  48
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9557:11561:102884:3",
+                "r": [
+                  8029800,
+                  8326388,
+                  48,
+                  60
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9557:11561:102884:7",
+                "r": [
+                  8029848,
+                  8326340,
+                  60,
+                  48
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9555:11570:98058:3",
+                "r": [
+                  8028120,
+                  8332868,
+                  48,
+                  60
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9555:11570:98058:7",
+                "r": [
+                  8028168,
+                  8332820,
+                  60,
+                  48
+                ]
+              }
+            ],
+            "bay": [
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-27dz:1",
+                "r": [
+                  8029848,
+                  8324747,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-27e0:1",
+                "r": [
+                  8029848,
+                  8325065,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-27e0:2",
+                "r": [
+                  8029848,
+                  8324885,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-27e1:1",
+                "r": [
+                  8029848,
+                  8325463.5,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-27e1:2",
+                "r": [
+                  8029848,
+                  8325283.5,
+                  60,
+                  132
+                ]
+              }
+            ],
+            "building": [
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-27e1",
+                "r": [
+                  8029364,
+                  8325215.5,
+                  400,
+                  448
+                ]
+              },
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-27e2",
+                "r": [
+                  8029536,
+                  8325698,
+                  228,
+                  280
+                ]
+              },
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-27e3",
+                "r": [
+                  8029536,
+                  8326016.5,
+                  228,
+                  280
+                ]
+              },
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-23o1",
+                "r": [
+                  8027684,
+                  8332327,
+                  400,
+                  448
+                ]
+              }
+            ],
+            "parcel": [
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-27e1",
+                "r": [
+                  8029148,
+                  8325200,
+                  652,
+                  479
+                ]
+              },
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-27e2",
+                "r": [
+                  8029148,
+                  8325679,
+                  652,
+                  318
+                ]
+              },
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-27e3",
+                "r": [
+                  8029148,
+                  8325997,
+                  652,
+                  319
+                ]
+              },
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-23o1",
+                "r": [
+                  8027452,
+                  8332306,
+                  668,
+                  490
+                ]
+              }
+            ],
+            "approach": [
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-27e1",
+                "r": [
+                  8029764,
+                  8325415.5,
+                  36,
+                  48
+                ]
+              },
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-27e2",
+                "r": [
+                  8029764,
+                  8325814,
+                  36,
+                  48
+                ]
+              },
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-27e3",
+                "r": [
+                  8029764,
+                  8326132.5,
+                  36,
+                  48
+                ]
+              },
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-23o1",
+                "r": [
+                  8028084,
+                  8332527,
+                  36,
+                  48
+                ]
+              }
+            ],
+            "walks": [
+              {
+                "kind": "walks",
+                "id": "9557:11561:102884:1",
+                "r": [
+                  8028432,
+                  8326340,
+                  1416,
+                  48
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9557:11561:102884:3",
+                "r": [
+                  8029800,
+                  8324492,
+                  48,
+                  1896
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9555:11570:98058:1",
+                "r": [
+                  8026752,
+                  8332820,
+                  1416,
+                  48
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9555:11570:98058:3",
+                "r": [
+                  8028120,
+                  8330972,
+                  48,
+                  1896
+                ]
+              }
+            ]
+          },
+          "roadEdges": [
+            {
+              "edge": [
+                9559,
+                11561,
+                0
+              ],
+              "a": [
+                8029980,
+                8324360
+              ],
+              "b": [
+                8030820,
+                8324360
+              ],
+              "bridge": true
+            },
+            {
+              "edge": [
+                9560,
+                11561,
+                0
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8031660,
+                8324360
+              ],
+              "bridge": true
+            },
+            {
+              "edge": [
+                9560,
+                11561,
+                1
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8030820,
+                8325080
+              ],
+              "bridge": true
+            }
+          ],
+          "railTracks": [],
+          "regionalRouteAxes": [
+            {
+              "id": "T0287",
+              "mode": "普通公路",
+              "index": 4,
+              "a": [
+                8026582.6128,
+                8317091.0232
+              ],
+              "b": [
+                8038061.7312,
+                8326061.7312
+              ]
+            }
+          ]
+        },
+        {
+          "widthM": 40,
+          "offsetM": 25,
+          "lengthM": 1000,
+          "counts": {
+            "roads": 10,
+            "crossings": 10,
+            "building": 9,
+            "parcel": 10,
+            "approach": 9,
+            "bay": 22,
+            "walks": 7,
+            "aprons": 9
+          },
+          "examples": {
+            "roads": [
+              {
+                "kind": "roads",
+                "id": "9561:11564:108259:0",
+                "r": [
+                  8031660,
+                  8326520,
+                  1680,
+                  72
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9561:11564:108259:2",
+                "r": [
+                  8031660,
+                  8326520,
+                  72,
+                  2160
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9561:11561:108939:0",
+                "r": [
+                  8031660,
+                  8324360,
+                  1680,
+                  72
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9561:11561:108939:1",
+                "r": [
+                  8031660,
+                  8326448,
+                  1680,
+                  72
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9561:11561:108939:2",
+                "r": [
+                  8031660,
+                  8324360,
+                  72,
+                  2160
+                ]
+              }
+            ],
+            "crossings": [
+              {
+                "kind": "crossings",
+                "id": "9561:11564:108259:4",
+                "r": [
+                  8031660,
+                  8326652,
+                  72,
+                  48
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9561:11561:108939:0",
+                "r": [
+                  8031792,
+                  8324360,
+                  48,
+                  72
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9561:11561:108939:4",
+                "r": [
+                  8031660,
+                  8324492,
+                  72,
+                  48
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9561:11561:108939:5",
+                "r": [
+                  8031660,
+                  8326340,
+                  72,
+                  48
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9559:11573:103605:0",
+                "r": [
+                  8030112,
+                  8333000,
+                  48,
+                  72
+                ]
+              }
+            ],
+            "building": [
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-2c23",
+                "r": [
+                  8031876,
+                  8324588.5,
+                  220,
+                  272
+                ]
+              },
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-2c24",
+                "r": [
+                  8031876,
+                  8324910,
+                  220,
+                  272
+                ]
+              },
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-2c25",
+                "r": [
+                  8031876,
+                  8325223.5,
+                  376,
+                  432
+                ]
+              },
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-2c26",
+                "r": [
+                  8031876,
+                  8325697,
+                  220,
+                  272
+                ]
+              },
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-28ba",
+                "r": [
+                  8030196,
+                  8331067,
+                  220,
+                  272
+                ]
+              }
+            ],
+            "parcel": [
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-2c23",
+                "r": [
+                  8031840,
+                  8324564,
+                  660,
+                  321
+                ]
+              },
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-2c24",
+                "r": [
+                  8031840,
+                  8324885,
+                  660,
+                  322
+                ]
+              },
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-2c25",
+                "r": [
+                  8031840,
+                  8325207,
+                  660,
+                  465
+                ]
+              },
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-2c26",
+                "r": [
+                  8031840,
+                  8325672,
+                  660,
+                  322
+                ]
+              },
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-2c27",
+                "r": [
+                  8031840,
+                  8325994,
+                  660,
+                  322
+                ]
+              }
+            ],
+            "approach": [
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-2c23",
+                "r": [
+                  8031840,
+                  8324700.5,
+                  36,
+                  48
+                ]
+              },
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-2c24",
+                "r": [
+                  8031840,
+                  8325022,
+                  36,
+                  48
+                ]
+              },
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-2c25",
+                "r": [
+                  8031840,
+                  8325415.5,
+                  36,
+                  48
+                ]
+              },
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-2c26",
+                "r": [
+                  8031840,
+                  8325809,
+                  36,
+                  48
+                ]
+              },
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-28ba",
+                "r": [
+                  8030160,
+                  8331179,
+                  36,
+                  48
+                ]
+              }
+            ],
+            "bay": [
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-2c23:1",
+                "r": [
+                  8031732,
+                  8324748.5,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-2c23:2",
+                "r": [
+                  8031732,
+                  8324568.5,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-2c24:1",
+                "r": [
+                  8031732,
+                  8325070,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-2c24:2",
+                "r": [
+                  8031732,
+                  8324890,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-2c25:1",
+                "r": [
+                  8031732,
+                  8325463.5,
+                  60,
+                  132
+                ]
+              }
+            ],
+            "walks": [
+              {
+                "kind": "walks",
+                "id": "9561:11561:108939:0",
+                "r": [
+                  8031792,
+                  8324492,
+                  1416,
+                  48
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9561:11561:108939:2",
+                "r": [
+                  8031792,
+                  8324492,
+                  48,
+                  1896
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9559:11573:103605:0",
+                "r": [
+                  8030112,
+                  8333132,
+                  1416,
+                  48
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9559:11573:103605:2",
+                "r": [
+                  8030112,
+                  8333132,
+                  48,
+                  1896
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9559:11570:104086:0",
+                "r": [
+                  8030112,
+                  8330972,
+                  1416,
+                  48
+                ]
+              }
+            ],
+            "aprons": [
+              {
+                "kind": "aprons",
+                "id": "9561:11561:108939:0",
+                "r": [
+                  8031792,
+                  8324432,
+                  48,
+                  60
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9561:11561:108939:4",
+                "r": [
+                  8031732,
+                  8324492,
+                  60,
+                  48
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9561:11561:108939:5",
+                "r": [
+                  8031732,
+                  8326340,
+                  60,
+                  48
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9559:11573:103605:0",
+                "r": [
+                  8030112,
+                  8333072,
+                  48,
+                  60
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9559:11573:103605:4",
+                "r": [
+                  8030052,
+                  8333132,
+                  60,
+                  48
+                ]
+              }
+            ]
+          },
+          "roadEdges": [
+            {
+              "edge": [
+                9560,
+                11561,
+                0
+              ],
+              "a": [
+                8030820,
+                8324360
+              ],
+              "b": [
+                8031660,
+                8324360
+              ],
+              "bridge": true
+            }
+          ],
+          "railTracks": [],
+          "regionalRouteAxes": [
+            {
+              "id": "T0287",
+              "mode": "普通公路",
+              "index": 4,
+              "a": [
+                8026582.6128,
+                8317091.0232
+              ],
+              "b": [
+                8038061.7312,
+                8326061.7312
+              ]
+            }
+          ]
+        },
+        {
+          "widthM": 40,
+          "offsetM": 50,
+          "lengthM": 1000,
+          "counts": {
+            "bay": 43,
+            "roads": 16,
+            "walks": 16,
+            "crossings": 16,
+            "aprons": 17,
+            "building": 23,
+            "parcel": 31,
+            "approach": 20
+          },
+          "examples": {
+            "bay": [
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-2b2v:4",
+                "r": [
+                  8031732,
+                  8329053,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-2b2v:6",
+                "r": [
+                  8031732,
+                  8328909,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-2bj7:1",
+                "r": [
+                  8031732,
+                  8326908.5,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-2bj7:2",
+                "r": [
+                  8031732,
+                  8326728.5,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-2bj8:1",
+                "r": [
+                  8031732,
+                  8327230,
+                  60,
+                  132
+                ]
+              }
+            ],
+            "roads": [
+              {
+                "kind": "roads",
+                "id": "9561:11567:107671:0",
+                "r": [
+                  8031660,
+                  8328680,
+                  1680,
+                  72
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9561:11567:107671:2",
+                "r": [
+                  8031660,
+                  8328680,
+                  72,
+                  2160
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9561:11564:108259:0",
+                "r": [
+                  8031660,
+                  8326520,
+                  1680,
+                  72
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9561:11564:108259:1",
+                "r": [
+                  8031660,
+                  8328608,
+                  1680,
+                  72
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9561:11564:108259:2",
+                "r": [
+                  8031660,
+                  8326520,
+                  72,
+                  2160
+                ]
+              }
+            ],
+            "walks": [
+              {
+                "kind": "walks",
+                "id": "9561:11567:107671:0",
+                "r": [
+                  8031792,
+                  8328812,
+                  1416,
+                  48
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9561:11567:107671:2",
+                "r": [
+                  8031792,
+                  8328812,
+                  48,
+                  1896
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9561:11564:108259:0",
+                "r": [
+                  8031792,
+                  8326652,
+                  1416,
+                  48
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9561:11564:108259:1",
+                "r": [
+                  8031792,
+                  8328500,
+                  1416,
+                  48
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9561:11564:108259:2",
+                "r": [
+                  8031792,
+                  8326652,
+                  48,
+                  1896
+                ]
+              }
+            ],
+            "crossings": [
+              {
+                "kind": "crossings",
+                "id": "9561:11567:107671:0",
+                "r": [
+                  8031792,
+                  8328680,
+                  48,
+                  72
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9561:11567:107671:4",
+                "r": [
+                  8031660,
+                  8328812,
+                  72,
+                  48
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9561:11564:108259:0",
+                "r": [
+                  8031792,
+                  8326520,
+                  48,
+                  72
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9561:11564:108259:2",
+                "r": [
+                  8031792,
+                  8328608,
+                  48,
+                  72
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9561:11564:108259:4",
+                "r": [
+                  8031660,
+                  8326652,
+                  72,
+                  48
+                ]
+              }
+            ],
+            "aprons": [
+              {
+                "kind": "aprons",
+                "id": "9561:11567:107671:0",
+                "r": [
+                  8031792,
+                  8328752,
+                  48,
+                  60
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9561:11567:107671:4",
+                "r": [
+                  8031732,
+                  8328812,
+                  60,
+                  48
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9561:11564:108259:0",
+                "r": [
+                  8031792,
+                  8326592,
+                  48,
+                  60
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9561:11564:108259:2",
+                "r": [
+                  8031792,
+                  8328548,
+                  48,
+                  60
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9561:11564:108259:4",
+                "r": [
+                  8031732,
+                  8326652,
+                  60,
+                  48
+                ]
+              }
+            ],
+            "building": [
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-2bj7",
+                "r": [
+                  8031876,
+                  8326748.5,
+                  220,
+                  272
+                ]
+              },
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-2bj8",
+                "r": [
+                  8031876,
+                  8327070,
+                  220,
+                  272
+                ]
+              },
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-2bj9",
+                "r": [
+                  8031876,
+                  8327383.5,
+                  376,
+                  432
+                ]
+              },
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-2bja",
+                "r": [
+                  8031876,
+                  8327857,
+                  220,
+                  272
+                ]
+              },
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-2bjb",
+                "r": [
+                  8031876,
+                  8328179,
+                  220,
+                  272
+                ]
+              }
+            ],
+            "parcel": [
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-2bj7",
+                "r": [
+                  8031840,
+                  8326724,
+                  640,
+                  321
+                ]
+              },
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-2bj8",
+                "r": [
+                  8031840,
+                  8327045,
+                  640,
+                  322
+                ]
+              },
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-2bj9",
+                "r": [
+                  8031840,
+                  8327367,
+                  640,
+                  465
+                ]
+              },
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-2bja",
+                "r": [
+                  8031840,
+                  8327832,
+                  640,
+                  322
+                ]
+              },
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-2bjb",
+                "r": [
+                  8031840,
+                  8328154,
+                  640,
+                  322
+                ]
+              }
+            ],
+            "approach": [
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-2bj7",
+                "r": [
+                  8031840,
+                  8326860.5,
+                  36,
+                  48
+                ]
+              },
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-2bj8",
+                "r": [
+                  8031840,
+                  8327182,
+                  36,
+                  48
+                ]
+              },
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-2bj9",
+                "r": [
+                  8031840,
+                  8327575.5,
+                  36,
+                  48
+                ]
+              },
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-2bja",
+                "r": [
+                  8031840,
+                  8327969,
+                  36,
+                  48
+                ]
+              },
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-2bjb",
+                "r": [
+                  8031840,
+                  8328291,
+                  36,
+                  48
+                ]
+              }
+            ]
+          },
+          "roadEdges": [],
+          "railTracks": [],
+          "regionalRouteAxes": [
+            {
+              "id": "T0287",
+              "mode": "普通公路",
+              "index": 4,
+              "a": [
+                8026582.6128,
+                8317091.0232
+              ],
+              "b": [
+                8038061.7312,
+                8326061.7312
+              ]
+            }
+          ]
+        },
+        {
+          "widthM": 40,
+          "offsetM": 100,
+          "lengthM": 1000,
+          "counts": {
+            "building": 36,
+            "parcel": 51,
+            "approach": 28,
+            "bay": 68,
+            "roads": 28,
+            "walks": 29,
+            "crossings": 28,
+            "aprons": 30
+          },
+          "examples": {
+            "building": [
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-2b2v",
+                "r": [
+                  8031876,
+                  8328907,
+                  416,
+                  892
+                ]
+              },
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-2b2w",
+                "r": [
+                  8031876,
+                  8329853.5,
+                  220,
+                  272
+                ]
+              },
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-2b2x",
+                "r": [
+                  8031876,
+                  8330180.5,
+                  376,
+                  432
+                ]
+              },
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-2b2y",
+                "r": [
+                  8032904,
+                  8328908.5,
+                  220,
+                  272
+                ]
+              },
+              {
+                "kind": "building",
+                "id": "xlb-yd-xl-xlc-main-0001-2b2z",
+                "r": [
+                  8032748,
+                  8329222,
+                  376,
+                  432
+                ]
+              }
+            ],
+            "parcel": [
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-2b2v",
+                "r": [
+                  8031840,
+                  8328884,
+                  680,
+                  938
+                ]
+              },
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-2b2w",
+                "r": [
+                  8031840,
+                  8329822,
+                  680,
+                  335
+                ]
+              },
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-2b2x",
+                "r": [
+                  8031840,
+                  8330157,
+                  680,
+                  479
+                ]
+              },
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-2b2y",
+                "r": [
+                  8032520,
+                  8328884,
+                  640,
+                  321
+                ]
+              },
+              {
+                "kind": "parcel",
+                "id": "xlb-yd-xl-xlc-main-0001-2b2z",
+                "r": [
+                  8032520,
+                  8329205,
+                  640,
+                  466
+                ]
+              }
+            ],
+            "approach": [
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-2b2w",
+                "r": [
+                  8031840,
+                  8329965.5,
+                  36,
+                  48
+                ]
+              },
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-2b2x",
+                "r": [
+                  8031840,
+                  8330372.5,
+                  36,
+                  48
+                ]
+              },
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-2bjc",
+                "r": [
+                  8033124,
+                  8327169,
+                  36,
+                  48
+                ]
+              },
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-2bjd",
+                "r": [
+                  8033124,
+                  8327805.5,
+                  36,
+                  48
+                ]
+              },
+              {
+                "kind": "approach",
+                "id": "xlb-yd-xl-xlc-main-0001-2bje",
+                "r": [
+                  8033124,
+                  8328212.5,
+                  36,
+                  48
+                ]
+              }
+            ],
+            "bay": [
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-2b2w:1",
+                "r": [
+                  8031732,
+                  8330013.5,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-2b2w:2",
+                "r": [
+                  8031732,
+                  8329833.5,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-2b2x:1",
+                "r": [
+                  8031732,
+                  8330420.5,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-2b2x:2",
+                "r": [
+                  8031732,
+                  8330240.5,
+                  60,
+                  132
+                ]
+              },
+              {
+                "kind": "bay",
+                "id": "xlb-yd-xl-xlc-main-0001-2bjc:1",
+                "r": [
+                  8033208,
+                  8327217,
+                  60,
+                  132
+                ]
+              }
+            ],
+            "roads": [
+              {
+                "kind": "roads",
+                "id": "9561:11567:107671:0",
+                "r": [
+                  8031660,
+                  8328680,
+                  1680,
+                  72
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9561:11567:107671:1",
+                "r": [
+                  8031660,
+                  8330768,
+                  1680,
+                  72
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9561:11567:107671:2",
+                "r": [
+                  8031660,
+                  8328680,
+                  72,
+                  2160
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9561:11564:108259:0",
+                "r": [
+                  8031660,
+                  8326520,
+                  1680,
+                  72
+                ]
+              },
+              {
+                "kind": "roads",
+                "id": "9561:11564:108259:1",
+                "r": [
+                  8031660,
+                  8328608,
+                  1680,
+                  72
+                ]
+              }
+            ],
+            "walks": [
+              {
+                "kind": "walks",
+                "id": "9561:11567:107671:0",
+                "r": [
+                  8031792,
+                  8328812,
+                  1416,
+                  48
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9561:11567:107671:1",
+                "r": [
+                  8031792,
+                  8330660,
+                  1416,
+                  48
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9561:11567:107671:2",
+                "r": [
+                  8031792,
+                  8328812,
+                  48,
+                  1896
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9561:11564:108259:0",
+                "r": [
+                  8031792,
+                  8326652,
+                  1416,
+                  48
+                ]
+              },
+              {
+                "kind": "walks",
+                "id": "9561:11564:108259:1",
+                "r": [
+                  8031792,
+                  8328500,
+                  1416,
+                  48
+                ]
+              }
+            ],
+            "crossings": [
+              {
+                "kind": "crossings",
+                "id": "9561:11567:107671:2",
+                "r": [
+                  8031792,
+                  8330768,
+                  48,
+                  72
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9561:11567:107671:5",
+                "r": [
+                  8031660,
+                  8330660,
+                  72,
+                  48
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9561:11564:108259:1",
+                "r": [
+                  8033160,
+                  8326520,
+                  48,
+                  72
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9561:11564:108259:6",
+                "r": [
+                  8033268,
+                  8326652,
+                  72,
+                  48
+                ]
+              },
+              {
+                "kind": "crossings",
+                "id": "9561:11561:108939:1",
+                "r": [
+                  8033160,
+                  8324360,
+                  48,
+                  72
+                ]
+              }
+            ],
+            "aprons": [
+              {
+                "kind": "aprons",
+                "id": "9561:11567:107671:2",
+                "r": [
+                  8031792,
+                  8330708,
+                  48,
+                  60
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9561:11567:107671:5",
+                "r": [
+                  8031732,
+                  8330660,
+                  60,
+                  48
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9561:11564:108259:1",
+                "r": [
+                  8033160,
+                  8326592,
+                  48,
+                  60
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9561:11564:108259:6",
+                "r": [
+                  8033208,
+                  8326652,
+                  60,
+                  48
+                ]
+              },
+              {
+                "kind": "aprons",
+                "id": "9561:11561:108939:1",
+                "r": [
+                  8033160,
+                  8324432,
+                  48,
+                  60
+                ]
+              }
+            ]
+          },
+          "roadEdges": [],
+          "railTracks": [],
+          "regionalRouteAxes": [
+            {
+              "id": "T0287",
+              "mode": "普通公路",
+              "index": 4,
+              "a": [
+                8026582.6128,
+                8317091.0232
+              ],
+              "b": [
+                8038061.7312,
+                8326061.7312
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "formalWriteAuthorized": false,
+    "mayActivate": false,
+    "landAuthority": null,
+    "projectSurveyAuthority": null,
+    "actualOperationalWater": null
+  },
+  "designHierarchy": {
+    "status": "proposed-not-source-water-width",
+    "smallArtificialDrainageCanalM": [
+      4,
+      8
+    ],
+    "localTributaryM": [
+      12,
+      30
+    ],
+    "majorUrbanReachM": [
+      30,
+      80
+    ],
+    "majorLowerReachM": [
+      80,
+      200
+    ],
+    "bankPlanningBufferM": {
+      "eachSideMinimumConcept": 5,
+      "notAConstructionStandard": true
+    },
+    "xlcPreferred": {
+      "waterM": 30,
+      "bankPerSideM": 5,
+      "totalCorridorM": 40,
+      "axisOffsetM": 0,
+      "alternatives": [
+        20,
+        40
+      ],
+      "fullSiteRights": null,
+      "fullWaterOwner": null,
+      "roadOwnerApproval": null
+    },
+    "explicitlyNotAuthority": true
+  }
+}
