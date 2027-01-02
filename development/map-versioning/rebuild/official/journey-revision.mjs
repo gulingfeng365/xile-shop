@@ -96,7 +96,36 @@ async function resume(view,parent,pin,actor,ground,transit){
  return {...transit,pin,seq:transit.seq+1,saved:next};
 }
 
-export function journeyRevision(view,ownerGuard,onHold=code=>console.warn('national journey preserved',code),original){
+// The only absent-parent insert consumers are the original private
+// first-position owners. A child row with no ancestors must remember
+// that initial native CAS; ordinary future saves need no old presence
+// heartbeat or original motion re-read.
+const firstSourceKinds=new Set(['formal-motion','legacy-presence','enrolled-birth']);
+const exactKeys=(value,keys)=>value&&Object.keys(value).length===keys.length&&keys.every(k=>Object.hasOwn(value,k));
+function validFirstSource(marker){
+ return exactKeys(marker,['kind','digest'])&&firstSourceKinds.has(marker.kind)&&
+  typeof marker.digest==='string'&&/^[a-f0-9]{64}$/.test(marker.digest);
+}
+async function firstSourceCheckpoint(kind,ownerArgs,journey,key,priorKey,child,origin){
+ if(!firstSourceKinds.has(kind)||ownerArgs.length!==8)return null;
+ let proof;
+ try{proof=JSON.parse(ownerArgs[1])}catch{return null}
+ const field=kind==='formal-motion'?'formalMotion':kind==='enrolled-birth'?'birthProof':'seen';
+ if(!exactKeys(proof,['revision','point',field])||!seq(proof.revision)||
+  !Array.isArray(proof.point)||proof.point.length!==2||
+  !proof.point.every(n=>Number.isSafeInteger(n)&&n>=0)||
+  (kind==='legacy-presence'?!seq(proof.seen):typeof proof[field]!=='string'||!proof[field]))return null;
+ const pose=journey?.ground?.pose;
+ if(pose?.scene!=='street'||pose.seq!==1||!same(pose.point,proof.point)||journey.transit?.saved!==null||
+  journey.transit.seq!==0||journey.guide!==null||journey.air||journey.link||journey.metroMeter)return null;
+ // This digest never leaves the original private journal. Its only
+ // writer is the selected original first-source SQL CAS below.
+ return {...origin,firstSource:{kind,digest:await digest(JSON.stringify(
+  ['world63-map-first-native-source-v1',kind,key,priorKey,child,origin,ownerArgs,pose.point]))}};
+}
+
+export function journeyRevision(view,ownerGuard,onHold=code=>console.warn('national journey preserved',code),original,initialKind=null){
+ check(initialKind===null||firstSourceKinds.has(initialKind));
  const review=view.manifest?.stationReview;
  if(review===undefined)return null;
  const pin=requirePin(view.pin),parent=requirePin(review?.parent);
@@ -146,12 +175,18 @@ export function journeyRevision(view,ownerGuard,onHold=code=>console.warn('natio
    ancestor=pair.ancestorSeq??0;
    check(seq(ancestor)&&(!ancestor||pair.ancestorRevision===lineage.revision)&&
     (ancestor>0?typeof pair.ancestorState==='string':pair.ancestorState==null));
-   if(!prior)hold('unverified-parent-scope');
-   if(ancestor)valid(JSON.parse(pair.ancestorState),key,lineage);
-   const previous=JSON.parse(pair.previousState);
-   valid(previous,priorKey,parent);
-   const checkpoint={pin:lineage,seq:ancestor,digest:ancestor?await digest(pair.ancestorState):null};
-   if(prior<=ancestor||!same(previous.parentCheckpoint,checkpoint))hold('ancestor-progress-changed');
+   if(!prior){
+    // Real absence at both original generations, not a malformed zero
+    // row. Existing older accepted positions cannot be skipped.
+    if(ancestor||pair.ancestorRevision!=null||pair.previous!=null||
+      pair.previousSeq!=null||pair.previousState!=null)hold('unverified-parent-scope');
+   }else{
+    if(ancestor)valid(JSON.parse(pair.ancestorState),key,lineage);
+    const previous=JSON.parse(pair.previousState);
+    valid(previous,priorKey,parent);
+    const checkpoint={pin:lineage,seq:ancestor,digest:ancestor?await digest(pair.ancestorState):null};
+    if(prior<=ancestor||!same(previous.parentCheckpoint,checkpoint))hold('ancestor-progress-changed');
+   }
   }
   function appendAncestor(args){
    if(!lineage)return;
@@ -159,10 +194,21 @@ export function journeyRevision(view,ownerGuard,onHold=code=>console.warn('natio
    check(args.length===17);
    args.push(key,lineage.revision,pair.ancestorState,ancestor);
   }
-  const origin={pin:parent,seq:prior,digest:prior?await digest(pair.previousState):null};
+  let origin={pin:parent,seq:prior,digest:prior?await digest(pair.previousState):null};
+  const absentLineage=!!lineage&&!prior;
+  const requiresOriginalFirst=absentLineage&&!current;
+  if(requiresOriginalFirst&&(pair.currentRevision!=null||pair.currentSeq!=null||pair.currentState!=null))
+   hold('unverified-child-scope');
   let data=null,moved=false;
   if(current){
    const {parentCheckpoint,...record}=JSON.parse(pair.currentState);
+   if(absentLineage){
+    // The original owner must have committed an explicit first-source
+    // checkpoint when both ancestors were absent. This is not a fresh
+    // placement, and subsequent saves retain it unchanged.
+    if(!validFirstSource(parentCheckpoint?.firstSource))hold('unverified-first-source');
+    origin={...origin,firstSource:parentCheckpoint.firstSource};
+   }
    if(current<=prior||!same(parentCheckpoint,origin))hold('parent-progress-changed');
    valid(record,child,pin);
    data=record;
@@ -213,8 +259,18 @@ export function journeyRevision(view,ownerGuard,onHold=code=>console.warn('natio
   // No mutation until the normal scene reader has verified ground, private
   // access, current clock, active transit and the action. A first GET also
   // pins the validated migration exactly once, even with no player input.
-  return {key:child,version,data,migrate:!!prior&&!current,async finish(ownerArgs,journey,post=null){
+  return {key:child,version,data,migrate:!!prior&&!current,requiresOriginalFirst,async finish(ownerArgs,journey,post=null){
    expectRevision(view.pin,pin);
+   let checkpoint=origin;
+   if(requiresOriginalFirst){
+    // A normal actor, commerce, transport or unknown source cannot
+    // promote absence to an initial position. Only the specialized
+    // owner uses its original exact SQL witness and original point.
+    if(vehicle||post||!journey)return false;
+    checkpoint=await firstSourceCheckpoint(initialKind,ownerArgs,journey,key,priorKey,child,origin);
+    if(!checkpoint)return false;
+    moved=true;
+   }
    const args=[...ownerArgs,priorKey,parent.revision,pair.previousState,prior,child,pin.revision];
    if(current)args.push(current,pair.currentState);
    if(!journey){
@@ -222,7 +278,7 @@ export function journeyRevision(view,ownerGuard,onHold=code=>console.warn('natio
     appendAncestor(args);
     return (await db.prepare(sql.confirm).bind(...args).first())?.seq===current;
    }
-   const state={...journey,scope:child,parentCheckpoint:origin};
+   const state={...journey,scope:child,parentCheckpoint:checkpoint};
    valid(state,child,pin);
    const json=JSON.stringify(state);
    check(json.length<=65536);
