@@ -1,0 +1,2810 @@
+{
+  "scope": "original-vocational-315-source-native-programme-fit",
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "pins": {
+    "site/city2d-grid.js": "0e557c0ef0b01c1e2603ff207a95dbedd1dcca157d4fc905ba22f7a7f99e46bb",
+    "site/city2d-rebuild-services.js": "1d0afa7cbb589b5f42239b22c0826599acb5a6cd25c2552ce39024cb0765468d",
+    "site/city2d-rebuild-area.js": "3e6bc7934963e2cb68311acb6a39b29f92152516f73c2b894ce6bdf459632fed",
+    "site/city2d-rebuild-physics.js": "da549375f6f5f247389088101fd3bd26faebe20db6011f3e09f197b320482744",
+    "development/map-versioning/rebuild/services.mjs": "28e462c5083ba250aec043a458f8f233e0bed12d48d3bc45da8324cd3af825d1",
+    "development/map-versioning/xl-map-02-d-specialized-programmes.mjs": "c69eca66d2ba0544a4f04db08f58cb00c5f25f91b37f364d0f32074ea03dca25",
+    "development/map-versioning/rebuild/artifact.mjs": "0a297dbbaeefef7ae83933d12893bfb581869ab3e45f076e342727a442a116bf"
+  },
+  "priorNationalReportSHA256": "ef299fefe5d40994fc9ea67df87077ee9f4ba779bd56b0402a3035cc0ca59e5d",
+  "sourceBuildings": 315,
+  "designTrainingStations": 37800,
+  "candidates": [
+    {
+      "sourceProfileSHA": "224f2e02cc4026ac1c1f2de701a4799d80ae8e0c33f1a81fe45fc28e2177f100",
+      "originalBuildingCount": 315,
+      "candidate": {
+        "spec": {
+          "kind": "service",
+          "type": "vocational-school",
+          "label": "职业学校",
+          "use": "education",
+          "frontage": 892,
+          "depth": 464,
+          "levels": 3,
+          "programLevels": 3,
+          "capacity": {
+            "unit": "training-stations",
+            "amount": 120,
+            "label": "实训位"
+          },
+          "grossM2": 2155.6666666666665,
+          "usableM2": 1548,
+          "freeM2": 1865.0503472222224,
+          "walkableM2": 1381.9618055555557,
+          "beds": null,
+          "workstations": null,
+          "operatingCapacity": null
+        },
+        "oldUpperFloorSHA": "45fce66fd1954ccea8795917e6145a1e6ba742205b6eafd029ee2f628082a98b",
+        "candidateUpperFloorSHA": "45fce66fd1954ccea8795917e6145a1e6ba742205b6eafd029ee2f628082a98b",
+        "levels": [
+          {
+            "level": 1,
+            "roomId": "1-0-0",
+            "originalRoomKind": "training",
+            "originalRoomAreaM2": 129.33333333333334,
+            "candidateUse": "technical-teaching-workshop",
+            "referenceAreaM2": 104,
+            "referenceBasis": "original-D-planning-example-not-legal-standard",
+            "candidateDesignMarkers": [
+              {
+                "kind": "equipment",
+                "room": "1-0-0",
+                "rect": [
+                  126,
+                  70,
+                  56,
+                  38
+                ]
+              },
+              {
+                "kind": "equipment",
+                "room": "1-0-0",
+                "rect": [
+                  218,
+                  70,
+                  56,
+                  38
+                ]
+              }
+            ],
+            "markerScope": "generic light-workshop plan markers; not machinery or operating qualified training",
+            "originalFloorSHA": "011c2aac58b38bf54959604b1948d9414b0271719d7b828df859a97dd5e5ee4e",
+            "candidateFloorSHA": "208b61eb73d542549436f06a63b96edeb32509f2c95ca849fb2fba3f49db820d",
+            "candidateFloor": {
+              "entry": [
+                446,
+                440
+              ],
+              "core": [
+                446,
+                174
+              ],
+              "walls": [
+                [
+                  0,
+                  0,
+                  892,
+                  6
+                ],
+                [
+                  0,
+                  6,
+                  6,
+                  452
+                ],
+                [
+                  886,
+                  6,
+                  6,
+                  452
+                ],
+                [
+                  0,
+                  458,
+                  422,
+                  6
+                ],
+                [
+                  470,
+                  458,
+                  422,
+                  6
+                ],
+                [
+                  394,
+                  6,
+                  4,
+                  196
+                ],
+                [
+                  6,
+                  198,
+                  176,
+                  4
+                ],
+                [
+                  218,
+                  198,
+                  176,
+                  4
+                ],
+                [
+                  494,
+                  6,
+                  4,
+                  196
+                ],
+                [
+                  498,
+                  198,
+                  176,
+                  4
+                ],
+                [
+                  710,
+                  198,
+                  176,
+                  4
+                ],
+                [
+                  394,
+                  262,
+                  4,
+                  196
+                ],
+                [
+                  6,
+                  262,
+                  176,
+                  4
+                ],
+                [
+                  218,
+                  262,
+                  176,
+                  4
+                ],
+                [
+                  494,
+                  262,
+                  4,
+                  196
+                ],
+                [
+                  498,
+                  262,
+                  78,
+                  4
+                ],
+                [
+                  690,
+                  266,
+                  4,
+                  192
+                ],
+                [
+                  612,
+                  262,
+                  160,
+                  4
+                ],
+                [
+                  808,
+                  262,
+                  78,
+                  4
+                ]
+              ],
+              "fixtures": [
+                {
+                  "kind": "stairs",
+                  "rect": [
+                    400,
+                    6,
+                    48,
+                    144
+                  ]
+                },
+                {
+                  "kind": "lift",
+                  "rect": [
+                    452,
+                    6,
+                    40,
+                    46
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-0-0",
+                  "rect": [
+                    12,
+                    158,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-0-0",
+                  "rect": [
+                    372,
+                    158,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-0-0",
+                  "rect": [
+                    52,
+                    158,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-0-0",
+                  "rect": [
+                    332,
+                    158,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-0-0",
+                  "rect": [
+                    12,
+                    132,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-0-0",
+                  "rect": [
+                    372,
+                    132,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-0-0",
+                  "rect": [
+                    52,
+                    132,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-0-0",
+                  "rect": [
+                    332,
+                    132,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-0-0",
+                  "rect": [
+                    12,
+                    106,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-0-0",
+                  "rect": [
+                    372,
+                    106,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-0-0",
+                  "rect": [
+                    52,
+                    106,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-0-0",
+                  "rect": [
+                    332,
+                    106,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-0-0",
+                  "rect": [
+                    12,
+                    80,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-0-0",
+                  "rect": [
+                    372,
+                    80,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-0-0",
+                  "rect": [
+                    52,
+                    80,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-0-0",
+                  "rect": [
+                    332,
+                    80,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-0-0",
+                  "rect": [
+                    12,
+                    54,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-0-0",
+                  "rect": [
+                    372,
+                    54,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-0-0",
+                  "rect": [
+                    52,
+                    54,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-0-0",
+                  "rect": [
+                    332,
+                    54,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "lectern",
+                  "room": "1-0-0",
+                  "rect": [
+                    14,
+                    19,
+                    34,
+                    19
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-1-0",
+                  "rect": [
+                    504,
+                    158,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-1-0",
+                  "rect": [
+                    864,
+                    158,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-1-0",
+                  "rect": [
+                    544,
+                    158,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-1-0",
+                  "rect": [
+                    824,
+                    158,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-1-0",
+                  "rect": [
+                    504,
+                    132,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-1-0",
+                  "rect": [
+                    864,
+                    132,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-1-0",
+                  "rect": [
+                    544,
+                    132,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-1-0",
+                  "rect": [
+                    824,
+                    132,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-1-0",
+                  "rect": [
+                    504,
+                    106,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-1-0",
+                  "rect": [
+                    864,
+                    106,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-1-0",
+                  "rect": [
+                    544,
+                    106,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-1-0",
+                  "rect": [
+                    824,
+                    106,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-1-0",
+                  "rect": [
+                    504,
+                    80,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-1-0",
+                  "rect": [
+                    864,
+                    80,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-1-0",
+                  "rect": [
+                    544,
+                    80,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-1-0",
+                  "rect": [
+                    824,
+                    80,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-1-0",
+                  "rect": [
+                    504,
+                    54,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-1-0",
+                  "rect": [
+                    864,
+                    54,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-1-0",
+                  "rect": [
+                    544,
+                    54,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "1-1-0",
+                  "rect": [
+                    824,
+                    54,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "lectern",
+                  "room": "1-1-0",
+                  "rect": [
+                    506,
+                    19,
+                    34,
+                    19
+                  ]
+                },
+                {
+                  "kind": "counter",
+                  "room": "1-2-0",
+                  "rect": [
+                    83,
+                    361,
+                    23,
+                    17
+                  ]
+                },
+                {
+                  "kind": "counter",
+                  "room": "1-2-0",
+                  "rect": [
+                    294,
+                    361,
+                    23,
+                    17
+                  ]
+                },
+                {
+                  "kind": "bench",
+                  "room": "1-3-0",
+                  "rect": [
+                    525,
+                    318,
+                    26,
+                    15
+                  ]
+                },
+                {
+                  "kind": "bench",
+                  "room": "1-3-0",
+                  "rect": [
+                    637,
+                    318,
+                    26,
+                    15
+                  ]
+                },
+                {
+                  "kind": "bench",
+                  "room": "1-3-0",
+                  "rect": [
+                    525,
+                    406,
+                    26,
+                    15
+                  ]
+                },
+                {
+                  "kind": "bench",
+                  "room": "1-3-0",
+                  "rect": [
+                    637,
+                    406,
+                    26,
+                    15
+                  ]
+                },
+                {
+                  "kind": "washbasin",
+                  "room": "1-3-1",
+                  "rect": [
+                    723,
+                    362,
+                    22,
+                    15
+                  ]
+                },
+                {
+                  "kind": "washbasin",
+                  "room": "1-3-1",
+                  "rect": [
+                    835,
+                    362,
+                    22,
+                    15
+                  ]
+                },
+                {
+                  "kind": "equipment",
+                  "room": "1-0-0",
+                  "rect": [
+                    126,
+                    70,
+                    56,
+                    38
+                  ]
+                },
+                {
+                  "kind": "equipment",
+                  "room": "1-0-0",
+                  "rect": [
+                    218,
+                    70,
+                    56,
+                    38
+                  ]
+                }
+              ],
+              "rooms": [
+                {
+                  "id": "1-0-0",
+                  "kind": "training",
+                  "label": "技能实训室",
+                  "rect": [
+                    6,
+                    6,
+                    388,
+                    192
+                  ],
+                  "door": [
+                    200,
+                    200
+                  ],
+                  "point": [
+                    200,
+                    102
+                  ],
+                  "capacity": 20
+                },
+                {
+                  "id": "1-1-0",
+                  "kind": "training",
+                  "label": "技能实训室",
+                  "rect": [
+                    498,
+                    6,
+                    388,
+                    192
+                  ],
+                  "door": [
+                    692,
+                    200
+                  ],
+                  "point": [
+                    692,
+                    102
+                  ],
+                  "capacity": 20
+                },
+                {
+                  "id": "1-2-0",
+                  "kind": "registration",
+                  "label": "登记处",
+                  "rect": [
+                    6,
+                    266,
+                    388,
+                    192
+                  ],
+                  "door": [
+                    200,
+                    264
+                  ],
+                  "point": [
+                    200,
+                    362
+                  ]
+                },
+                {
+                  "id": "1-3-0",
+                  "kind": "staff",
+                  "label": "员工休息室",
+                  "rect": [
+                    498,
+                    266,
+                    192,
+                    192
+                  ],
+                  "door": [
+                    594,
+                    264
+                  ],
+                  "point": [
+                    594,
+                    362
+                  ]
+                },
+                {
+                  "id": "1-3-1",
+                  "kind": "sanitary",
+                  "label": "卫生间",
+                  "rect": [
+                    694,
+                    266,
+                    192,
+                    192
+                  ],
+                  "door": [
+                    790,
+                    264
+                  ],
+                  "point": [
+                    790,
+                    362
+                  ]
+                }
+              ],
+              "corridor": [
+                446,
+                232
+              ]
+            },
+            "measuredBefore": {
+              "grossM2": 718.5555555555555,
+              "usableM2": 516,
+              "freeM2": 632.1006944444445,
+              "walkableM2": 483.8923611111111
+            },
+            "measuredAfter": {
+              "grossM2": 718.5555555555555,
+              "usableM2": 516,
+              "freeM2": 624.7118055555555,
+              "walkableM2": 470.3923611111111
+            },
+            "roomPaths": [
+              {
+                "room": "1-0-0",
+                "points": [
+                  [
+                    446,
+                    440
+                  ],
+                  [
+                    446,
+                    232
+                  ],
+                  [
+                    200,
+                    232
+                  ],
+                  [
+                    200,
+                    102
+                  ]
+                ],
+                "originalClear": true,
+                "candidateClear": true,
+                "actualTraversal": null
+              },
+              {
+                "room": "1-1-0",
+                "points": [
+                  [
+                    446,
+                    440
+                  ],
+                  [
+                    446,
+                    232
+                  ],
+                  [
+                    692,
+                    232
+                  ],
+                  [
+                    692,
+                    102
+                  ]
+                ],
+                "originalClear": true,
+                "candidateClear": true,
+                "actualTraversal": null
+              },
+              {
+                "room": "1-2-0",
+                "points": [
+                  [
+                    446,
+                    440
+                  ],
+                  [
+                    446,
+                    232
+                  ],
+                  [
+                    200,
+                    232
+                  ],
+                  [
+                    200,
+                    362
+                  ]
+                ],
+                "originalClear": true,
+                "candidateClear": true,
+                "actualTraversal": null
+              },
+              {
+                "room": "1-3-0",
+                "points": [
+                  [
+                    446,
+                    440
+                  ],
+                  [
+                    446,
+                    232
+                  ],
+                  [
+                    594,
+                    232
+                  ],
+                  [
+                    594,
+                    362
+                  ]
+                ],
+                "originalClear": true,
+                "candidateClear": true,
+                "actualTraversal": null
+              },
+              {
+                "room": "1-3-1",
+                "points": [
+                  [
+                    446,
+                    440
+                  ],
+                  [
+                    446,
+                    232
+                  ],
+                  [
+                    790,
+                    232
+                  ],
+                  [
+                    790,
+                    362
+                  ]
+                ],
+                "originalClear": true,
+                "candidateClear": true,
+                "actualTraversal": null
+              }
+            ],
+            "markerPaths": [
+              {
+                "kind": "equipment",
+                "rect": [
+                  126,
+                  70,
+                  56,
+                  38
+                ],
+                "points": [
+                  [
+                    200,
+                    102
+                  ],
+                  [
+                    200,
+                    120
+                  ],
+                  [
+                    154,
+                    120
+                  ]
+                ],
+                "clear": true,
+                "actualUse": null
+              },
+              {
+                "kind": "equipment",
+                "rect": [
+                  218,
+                  70,
+                  56,
+                  38
+                ],
+                "points": [
+                  [
+                    200,
+                    102
+                  ],
+                  [
+                    200,
+                    120
+                  ],
+                  [
+                    246,
+                    120
+                  ]
+                ],
+                "clear": true,
+                "actualUse": null
+              }
+            ],
+            "existingApproaches": [
+              {
+                "kind": "desk-chair",
+                "rect": [
+                  12,
+                  158,
+                  16,
+                  18
+                ],
+                "previousPaths": 3,
+                "preservedPaths": 3,
+                "path": [
+                  [
+                    200,
+                    102
+                  ],
+                  [
+                    200,
+                    185
+                  ],
+                  [
+                    37,
+                    185
+                  ],
+                  [
+                    37,
+                    167
+                  ]
+                ],
+                "previousAccessNotProved": false
+              },
+              {
+                "kind": "desk-chair",
+                "rect": [
+                  372,
+                  158,
+                  16,
+                  18
+                ],
+                "previousPaths": 3,
+                "preservedPaths": 3,
+                "path": [
+                  [
+                    200,
+                    102
+                  ],
+                  [
+                    200,
+                    185
+                  ],
+                  [
+                    363,
+                    185
+                  ],
+                  [
+                    363,
+                    167
+                  ]
+                ],
+                "previousAccessNotProved": false
+              },
+              {
+                "kind": "desk-chair",
+                "rect": [
+                  52,
+                  158,
+                  16,
+                  18
+                ],
+                "previousPaths": 6,
+                "preservedPaths": 6,
+                "path": [
+                  [
+                    200,
+                    102
+                  ],
+                  [
+                    200,
+                    185
+                  ],
+                  [
+                    43,
+                    185
+                  ],
+                  [
+                    43,
+                    167
+                  ]
+                ],
+                "previousAccessNotProved": false
+              },
+              {
+                "kind": "desk-chair",
+                "rect": [
+                  332,
+                  158,
+                  16,
+                  18
+                ],
+                "previousPaths": 6,
+                "preservedPaths": 6,
+                "path": [
+                  [
+                    200,
+                    102
+                  ],
+                  [
+                    200,
+                    167
+                  ],
+                  [
+                    323,
+                    167
+                  ]
+                ],
+                "previousAccessNotProved": false
+              },
+              {
+                "kind": "desk-chair",
+                "rect": [
+                  12,
+                  132,
+                  16,
+                  18
+                ],
+                "previousPaths": 1,
+                "preservedPaths": 1,
+                "path": [
+                  [
+                    200,
+                    102
+                  ],
+                  [
+                    200,
+                    185
+                  ],
+                  [
+                    37,
+                    185
+                  ],
+                  [
+                    37,
+                    141
+                  ]
+                ],
+                "previousAccessNotProved": false
+              },
+              {
+                "kind": "desk-chair",
+                "rect": [
+                  372,
+                  132,
+                  16,
+                  18
+                ],
+                "previousPaths": 1,
+                "preservedPaths": 1,
+                "path": [
+                  [
+                    200,
+                    102
+                  ],
+                  [
+                    200,
+                    185
+                  ],
+                  [
+                    363,
+                    185
+                  ],
+                  [
+                    363,
+                    141
+                  ]
+                ],
+                "previousAccessNotProved": false
+              },
+              {
+                "kind": "desk-chair",
+                "rect": [
+                  52,
+                  132,
+                  16,
+                  18
+                ],
+                "previousPaths": 4,
+                "preservedPaths": 4,
+                "path": [
+                  [
+                    200,
+                    102
+                  ],
+                  [
+                    200,
+                    185
+                  ],
+                  [
+                    43,
+                    185
+                  ],
+                  [
+                    43,
+                    141
+                  ]
+                ],
+                "previousAccessNotProved": false
+              },
+              {
+                "kind": "desk-chair",
+                "rect": [
+                  332,
+                  132,
+                  16,
+                  18
+                ],
+                "previousPaths": 4,
+                "preservedPaths": 4,
+                "path": [
+                  [
+                    200,
+                    102
+                  ],
+                  [
+                    200,
+                    141
+                  ],
+                  [
+                    323,
+                    141
+                  ]
+                ],
+                "previousAccessNotProved": false
+              },
+              {
+                "kind": "desk-chair",
+                "rect": [
+                  12,
+                  106,
+                  16,
+                  18
+                ],
+                "previousPaths": 1,
+                "preservedPaths": 1,
+                "path": [
+                  [
+                    200,
+                    102
+                  ],
+                  [
+                    200,
+                    185
+                  ],
+                  [
+                    37,
+                    185
+                  ],
+                  [
+                    37,
+                    115
+                  ]
+                ],
+                "previousAccessNotProved": false
+              },
+              {
+                "kind": "desk-chair",
+                "rect": [
+                  372,
+                  106,
+                  16,
+                  18
+                ],
+                "previousPaths": 1,
+                "preservedPaths": 1,
+                "path": [
+                  [
+                    200,
+                    102
+                  ],
+                  [
+                    200,
+                    185
+                  ],
+                  [
+                    363,
+                    185
+                  ],
+                  [
+                    363,
+                    115
+                  ]
+                ],
+                "previousAccessNotProved": false
+              },
+              {
+                "kind": "desk-chair",
+                "rect": [
+                  52,
+                  106,
+                  16,
+                  18
+                ],
+                "previousPaths": 4,
+                "preservedPaths": 3,
+                "path": [
+                  [
+                    200,
+                    102
+                  ],
+                  [
+                    200,
+                    185
+                  ],
+                  [
+                    43,
+                    185
+                  ],
+                  [
+                    43,
+                    115
+                  ]
+                ],
+                "previousAccessNotProved": false
+              },
+              {
+                "kind": "desk-chair",
+                "rect": [
+                  332,
+                  106,
+                  16,
+                  18
+                ],
+                "previousPaths": 4,
+                "preservedPaths": 3,
+                "path": [
+                  [
+                    200,
+                    102
+                  ],
+                  [
+                    200,
+                    185
+                  ],
+                  [
+                    323,
+                    185
+                  ],
+                  [
+                    323,
+                    115
+                  ]
+                ],
+                "previousAccessNotProved": false
+              },
+              {
+                "kind": "desk-chair",
+                "rect": [
+                  12,
+                  80,
+                  16,
+                  18
+                ],
+                "previousPaths": 1,
+                "preservedPaths": 1,
+                "path": [
+                  [
+                    200,
+                    102
+                  ],
+                  [
+                    200,
+                    185
+                  ],
+                  [
+                    37,
+                    185
+                  ],
+                  [
+                    37,
+                    89
+                  ]
+                ],
+                "previousAccessNotProved": false
+              },
+              {
+                "kind": "desk-chair",
+                "rect": [
+                  372,
+                  80,
+                  16,
+                  18
+                ],
+                "previousPaths": 1,
+                "preservedPaths": 1,
+                "path": [
+                  [
+                    200,
+                    102
+                  ],
+                  [
+                    200,
+                    185
+                  ],
+                  [
+                    363,
+                    185
+                  ],
+                  [
+                    363,
+                    89
+                  ]
+                ],
+                "previousAccessNotProved": false
+              },
+              {
+                "kind": "desk-chair",
+                "rect": [
+                  52,
+                  80,
+                  16,
+                  18
+                ],
+                "previousPaths": 4,
+                "preservedPaths": 3,
+                "path": [
+                  [
+                    200,
+                    102
+                  ],
+                  [
+                    200,
+                    185
+                  ],
+                  [
+                    43,
+                    185
+                  ],
+                  [
+                    43,
+                    89
+                  ]
+                ],
+                "previousAccessNotProved": false
+              },
+              {
+                "kind": "desk-chair",
+                "rect": [
+                  332,
+                  80,
+                  16,
+                  18
+                ],
+                "previousPaths": 4,
+                "preservedPaths": 3,
+                "path": [
+                  [
+                    200,
+                    102
+                  ],
+                  [
+                    200,
+                    185
+                  ],
+                  [
+                    323,
+                    185
+                  ],
+                  [
+                    323,
+                    89
+                  ]
+                ],
+                "previousAccessNotProved": false
+              },
+              {
+                "kind": "desk-chair",
+                "rect": [
+                  12,
+                  54,
+                  16,
+                  18
+                ],
+                "previousPaths": 1,
+                "preservedPaths": 1,
+                "path": [
+                  [
+                    200,
+                    102
+                  ],
+                  [
+                    200,
+                    185
+                  ],
+                  [
+                    37,
+                    185
+                  ],
+                  [
+                    37,
+                    63
+                  ]
+                ],
+                "previousAccessNotProved": false
+              },
+              {
+                "kind": "desk-chair",
+                "rect": [
+                  372,
+                  54,
+                  16,
+                  18
+                ],
+                "previousPaths": 2,
+                "preservedPaths": 2,
+                "path": [
+                  [
+                    200,
+                    102
+                  ],
+                  [
+                    200,
+                    185
+                  ],
+                  [
+                    363,
+                    185
+                  ],
+                  [
+                    363,
+                    63
+                  ]
+                ],
+                "previousAccessNotProved": false
+              },
+              {
+                "kind": "desk-chair",
+                "rect": [
+                  52,
+                  54,
+                  16,
+                  18
+                ],
+                "previousPaths": 5,
+                "preservedPaths": 4,
+                "path": [
+                  [
+                    200,
+                    102
+                  ],
+                  [
+                    200,
+                    185
+                  ],
+                  [
+                    43,
+                    185
+                  ],
+                  [
+                    43,
+                    63
+                  ]
+                ],
+                "previousAccessNotProved": false
+              },
+              {
+                "kind": "desk-chair",
+                "rect": [
+                  332,
+                  54,
+                  16,
+                  18
+                ],
+                "previousPaths": 5,
+                "preservedPaths": 4,
+                "path": [
+                  [
+                    200,
+                    102
+                  ],
+                  [
+                    200,
+                    185
+                  ],
+                  [
+                    323,
+                    185
+                  ],
+                  [
+                    323,
+                    63
+                  ]
+                ],
+                "previousAccessNotProved": false
+              },
+              {
+                "kind": "lectern",
+                "rect": [
+                  14,
+                  19,
+                  34,
+                  19
+                ],
+                "previousPaths": 1,
+                "preservedPaths": 1,
+                "path": [
+                  [
+                    200,
+                    102
+                  ],
+                  [
+                    200,
+                    28.5
+                  ],
+                  [
+                    57,
+                    28.5
+                  ]
+                ],
+                "previousAccessNotProved": false
+              }
+            ],
+            "oldDesignStationsRetained": 40,
+            "additionalDesignStations": 0,
+            "actualPurposeExclusivity": null
+          },
+          {
+            "level": 2,
+            "roomId": "2-2-0",
+            "originalRoomKind": "lab",
+            "originalRoomAreaM2": 129.33333333333334,
+            "candidateUse": "digital-learning",
+            "referenceAreaM2": 60,
+            "referenceBasis": "original-D-planning-example-not-legal-standard",
+            "candidateDesignMarkers": [
+              {
+                "kind": "workstation",
+                "room": "2-2-0",
+                "rect": [
+                  130,
+                  306,
+                  35,
+                  19
+                ]
+              },
+              {
+                "kind": "workstation",
+                "room": "2-2-0",
+                "rect": [
+                  235,
+                  306,
+                  35,
+                  19
+                ]
+              },
+              {
+                "kind": "workstation",
+                "room": "2-2-0",
+                "rect": [
+                  130,
+                  417,
+                  35,
+                  19
+                ]
+              },
+              {
+                "kind": "workstation",
+                "room": "2-2-0",
+                "rect": [
+                  235,
+                  417,
+                  35,
+                  19
+                ]
+              }
+            ],
+            "markerScope": "generic digital bench markers in shared existing lab; no new dedicated room or equipment assets",
+            "originalFloorSHA": "a59f5baf105e114c0546f2a293066b9559cb66eef909faaa6fe6d72ff458916e",
+            "candidateFloorSHA": "37d0cfdfd1ab97e47579036d465bda8eec4a8228be48155cbf3aa99b81000f11",
+            "candidateFloor": {
+              "entry": [
+                446,
+                440
+              ],
+              "core": [
+                446,
+                174
+              ],
+              "walls": [
+                [
+                  0,
+                  0,
+                  892,
+                  6
+                ],
+                [
+                  0,
+                  6,
+                  6,
+                  452
+                ],
+                [
+                  886,
+                  6,
+                  6,
+                  452
+                ],
+                [
+                  0,
+                  458,
+                  892,
+                  6
+                ],
+                [
+                  394,
+                  6,
+                  4,
+                  196
+                ],
+                [
+                  6,
+                  198,
+                  176,
+                  4
+                ],
+                [
+                  218,
+                  198,
+                  176,
+                  4
+                ],
+                [
+                  494,
+                  6,
+                  4,
+                  196
+                ],
+                [
+                  498,
+                  198,
+                  176,
+                  4
+                ],
+                [
+                  710,
+                  198,
+                  176,
+                  4
+                ],
+                [
+                  394,
+                  262,
+                  4,
+                  196
+                ],
+                [
+                  6,
+                  262,
+                  176,
+                  4
+                ],
+                [
+                  218,
+                  262,
+                  176,
+                  4
+                ],
+                [
+                  494,
+                  262,
+                  4,
+                  196
+                ],
+                [
+                  498,
+                  262,
+                  78,
+                  4
+                ],
+                [
+                  690,
+                  266,
+                  4,
+                  192
+                ],
+                [
+                  612,
+                  262,
+                  160,
+                  4
+                ],
+                [
+                  808,
+                  262,
+                  78,
+                  4
+                ]
+              ],
+              "fixtures": [
+                {
+                  "kind": "stairs",
+                  "rect": [
+                    400,
+                    6,
+                    48,
+                    144
+                  ]
+                },
+                {
+                  "kind": "lift",
+                  "rect": [
+                    452,
+                    6,
+                    40,
+                    46
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-0-0",
+                  "rect": [
+                    12,
+                    158,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-0-0",
+                  "rect": [
+                    372,
+                    158,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-0-0",
+                  "rect": [
+                    52,
+                    158,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-0-0",
+                  "rect": [
+                    332,
+                    158,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-0-0",
+                  "rect": [
+                    12,
+                    132,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-0-0",
+                  "rect": [
+                    372,
+                    132,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-0-0",
+                  "rect": [
+                    52,
+                    132,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-0-0",
+                  "rect": [
+                    332,
+                    132,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-0-0",
+                  "rect": [
+                    12,
+                    106,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-0-0",
+                  "rect": [
+                    372,
+                    106,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-0-0",
+                  "rect": [
+                    52,
+                    106,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-0-0",
+                  "rect": [
+                    332,
+                    106,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-0-0",
+                  "rect": [
+                    12,
+                    80,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-0-0",
+                  "rect": [
+                    372,
+                    80,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-0-0",
+                  "rect": [
+                    52,
+                    80,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-0-0",
+                  "rect": [
+                    332,
+                    80,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-0-0",
+                  "rect": [
+                    12,
+                    54,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-0-0",
+                  "rect": [
+                    372,
+                    54,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-0-0",
+                  "rect": [
+                    52,
+                    54,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-0-0",
+                  "rect": [
+                    332,
+                    54,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "lectern",
+                  "room": "2-0-0",
+                  "rect": [
+                    14,
+                    19,
+                    34,
+                    19
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-1-0",
+                  "rect": [
+                    504,
+                    158,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-1-0",
+                  "rect": [
+                    864,
+                    158,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-1-0",
+                  "rect": [
+                    544,
+                    158,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-1-0",
+                  "rect": [
+                    824,
+                    158,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-1-0",
+                  "rect": [
+                    504,
+                    132,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-1-0",
+                  "rect": [
+                    864,
+                    132,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-1-0",
+                  "rect": [
+                    544,
+                    132,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-1-0",
+                  "rect": [
+                    824,
+                    132,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-1-0",
+                  "rect": [
+                    504,
+                    106,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-1-0",
+                  "rect": [
+                    864,
+                    106,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-1-0",
+                  "rect": [
+                    544,
+                    106,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-1-0",
+                  "rect": [
+                    824,
+                    106,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-1-0",
+                  "rect": [
+                    504,
+                    80,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-1-0",
+                  "rect": [
+                    864,
+                    80,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-1-0",
+                  "rect": [
+                    544,
+                    80,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-1-0",
+                  "rect": [
+                    824,
+                    80,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-1-0",
+                  "rect": [
+                    504,
+                    54,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-1-0",
+                  "rect": [
+                    864,
+                    54,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-1-0",
+                  "rect": [
+                    544,
+                    54,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "desk-chair",
+                  "room": "2-1-0",
+                  "rect": [
+                    824,
+                    54,
+                    16,
+                    18
+                  ]
+                },
+                {
+                  "kind": "lectern",
+                  "room": "2-1-0",
+                  "rect": [
+                    506,
+                    19,
+                    34,
+                    19
+                  ]
+                },
+                {
+                  "kind": "counter",
+                  "room": "2-2-0",
+                  "rect": [
+                    83,
+                    361,
+                    23,
+                    17
+                  ]
+                },
+                {
+                  "kind": "counter",
+                  "room": "2-2-0",
+                  "rect": [
+                    294,
+                    361,
+                    23,
+                    17
+                  ]
+                },
+                {
+                  "kind": "counter",
+                  "room": "2-3-0",
+                  "rect": [
+                    526,
+                    361,
+                    23,
+                    17
+                  ]
+                },
+                {
+                  "kind": "counter",
+                  "room": "2-3-0",
+                  "rect": [
+                    639,
+                    361,
+                    23,
+                    17
+                  ]
+                },
+                {
+                  "kind": "washbasin",
+                  "room": "2-3-1",
+                  "rect": [
+                    723,
+                    362,
+                    22,
+                    15
+                  ]
+                },
+                {
+                  "kind": "washbasin",
+                  "room": "2-3-1",
+                  "rect": [
+                    835,
+                    362,
+                    22,
+                    15
+                  ]
+                },
+                {
+                  "kind": "workstation",
+                  "room": "2-2-0",
+                  "rect": [
+                    130,
+                    306,
+                    35,
+                    19
+                  ]
+                },
+                {
+                  "kind": "workstation",
+                  "room": "2-2-0",
+                  "rect": [
+                    235,
+                    306,
+                    35,
+                    19
+                  ]
+                },
+                {
+                  "kind": "workstation",
+                  "room": "2-2-0",
+                  "rect": [
+                    130,
+                    417,
+                    35,
+                    19
+                  ]
+                },
+                {
+                  "kind": "workstation",
+                  "room": "2-2-0",
+                  "rect": [
+                    235,
+                    417,
+                    35,
+                    19
+                  ]
+                }
+              ],
+              "rooms": [
+                {
+                  "id": "2-0-0",
+                  "kind": "training",
+                  "label": "技能实训室",
+                  "rect": [
+                    6,
+                    6,
+                    388,
+                    192
+                  ],
+                  "door": [
+                    200,
+                    200
+                  ],
+                  "point": [
+                    200,
+                    102
+                  ],
+                  "capacity": 20
+                },
+                {
+                  "id": "2-1-0",
+                  "kind": "training",
+                  "label": "技能实训室",
+                  "rect": [
+                    498,
+                    6,
+                    388,
+                    192
+                  ],
+                  "door": [
+                    692,
+                    200
+                  ],
+                  "point": [
+                    692,
+                    102
+                  ],
+                  "capacity": 20
+                },
+                {
+                  "id": "2-2-0",
+                  "kind": "lab",
+                  "label": "实验室",
+                  "rect": [
+                    6,
+                    266,
+                    388,
+                    192
+                  ],
+                  "door": [
+                    200,
+                    264
+                  ],
+                  "point": [
+                    200,
+                    362
+                  ]
+                },
+                {
+                  "id": "2-3-0",
+                  "kind": "preparation",
+                  "label": "准备室",
+                  "rect": [
+                    498,
+                    266,
+                    192,
+                    192
+                  ],
+                  "door": [
+                    594,
+                    264
+                  ],
+                  "point": [
+                    594,
+                    362
+                  ]
+                },
+                {
+                  "id": "2-3-1",
+                  "kind": "sanitary",
+                  "label": "卫生间",
+                  "rect": [
+                    694,
+                    266,
+                    192,
+                    192
+                  ],
+                  "door": [
+                    790,
+                    264
+                  ],
+                  "point": [
+                    790,
+                    362
+                  ]
+                }
+              ],
+              "corridor": [
+                446,
+                232
+              ]
+            },
+            "measuredBefore": {
+              "grossM2": 718.5555555555555,
+              "usableM2": 516,
+              "freeM2": 632.9513888888889,
+              "walkableM2": 488.13194444444446
+            },
+            "measuredAfter": {
+              "grossM2": 718.5555555555555,
+              "usableM2": 516,
+              "freeM2": 628.3333333333334,
+              "walkableM2": 475.7361111111111
+            },
+            "roomPaths": [
+              {
+                "room": "2-0-0",
+                "points": [
+                  [
+                    446,
+                    174
+                  ],
+                  [
+                    446,
+                    232
+                  ],
+                  [
+                    200,
+                    232
+                  ],
+                  [
+                    200,
+                    102
+                  ]
+                ],
+                "originalClear": true,
+                "candidateClear": true,
+                "actualTraversal": null
+              },
+              {
+                "room": "2-1-0",
+                "points": [
+                  [
+                    446,
+                    174
+                  ],
+                  [
+                    446,
+                    232
+                  ],
+                  [
+                    692,
+                    232
+                  ],
+                  [
+                    692,
+                    102
+                  ]
+                ],
+                "originalClear": true,
+                "candidateClear": true,
+                "actualTraversal": null
+              },
+              {
+                "room": "2-2-0",
+                "points": [
+                  [
+                    446,
+                    174
+                  ],
+                  [
+                    446,
+                    232
+                  ],
+                  [
+                    200,
+                    232
+                  ],
+                  [
+                    200,
+                    362
+                  ]
+                ],
+                "originalClear": true,
+                "candidateClear": true,
+                "actualTraversal": null
+              },
+              {
+                "room": "2-3-0",
+                "points": [
+                  [
+                    446,
+                    174
+                  ],
+                  [
+                    446,
+                    232
+                  ],
+                  [
+                    594,
+                    232
+                  ],
+                  [
+                    594,
+                    362
+                  ]
+                ],
+                "originalClear": true,
+                "candidateClear": true,
+                "actualTraversal": null
+              },
+              {
+                "room": "2-3-1",
+                "points": [
+                  [
+                    446,
+                    174
+                  ],
+                  [
+                    446,
+                    232
+                  ],
+                  [
+                    790,
+                    232
+                  ],
+                  [
+                    790,
+                    362
+                  ]
+                ],
+                "originalClear": true,
+                "candidateClear": true,
+                "actualTraversal": null
+              }
+            ],
+            "markerPaths": [
+              {
+                "kind": "workstation",
+                "rect": [
+                  130,
+                  306,
+                  35,
+                  19
+                ],
+                "points": [
+                  [
+                    200,
+                    362
+                  ],
+                  [
+                    200,
+                    336
+                  ],
+                  [
+                    147.5,
+                    336
+                  ]
+                ],
+                "clear": true,
+                "actualUse": null
+              },
+              {
+                "kind": "workstation",
+                "rect": [
+                  235,
+                  306,
+                  35,
+                  19
+                ],
+                "points": [
+                  [
+                    200,
+                    362
+                  ],
+                  [
+                    200,
+                    336
+                  ],
+                  [
+                    252.5,
+                    336
+                  ]
+                ],
+                "clear": true,
+                "actualUse": null
+              },
+              {
+                "kind": "workstation",
+                "rect": [
+                  130,
+                  417,
+                  35,
+                  19
+                ],
+                "points": [
+                  [
+                    200,
+                    362
+                  ],
+                  [
+                    200,
+                    447
+                  ],
+                  [
+                    147.5,
+                    447
+                  ]
+                ],
+                "clear": true,
+                "actualUse": null
+              },
+              {
+                "kind": "workstation",
+                "rect": [
+                  235,
+                  417,
+                  35,
+                  19
+                ],
+                "points": [
+                  [
+                    200,
+                    362
+                  ],
+                  [
+                    200,
+                    447
+                  ],
+                  [
+                    252.5,
+                    447
+                  ]
+                ],
+                "clear": true,
+                "actualUse": null
+              }
+            ],
+            "existingApproaches": [
+              {
+                "kind": "counter",
+                "rect": [
+                  83,
+                  361,
+                  23,
+                  17
+                ],
+                "previousPaths": 9,
+                "preservedPaths": 6,
+                "path": [
+                  [
+                    200,
+                    362
+                  ],
+                  [
+                    200,
+                    445
+                  ],
+                  [
+                    74,
+                    445
+                  ],
+                  [
+                    74,
+                    369.5
+                  ]
+                ],
+                "previousAccessNotProved": false
+              },
+              {
+                "kind": "counter",
+                "rect": [
+                  294,
+                  361,
+                  23,
+                  17
+                ],
+                "previousPaths": 9,
+                "preservedPaths": 6,
+                "path": [
+                  [
+                    200,
+                    362
+                  ],
+                  [
+                    200,
+                    369.5
+                  ],
+                  [
+                    285,
+                    369.5
+                  ]
+                ],
+                "previousAccessNotProved": false
+              }
+            ],
+            "oldDesignStationsRetained": 40,
+            "additionalDesignStations": 0,
+            "actualPurposeExclusivity": null
+          }
+        ],
+        "oldStationCapacity": 120,
+        "newDesignStationCapacity": 120,
+        "mayChangeFormalRoomUse": false,
+        "actualFormalRoomIdsAdded": null,
+        "sourceOnly": true,
+        "signedMapChanged": false,
+        "mayActivate": false,
+        "authorizesWrite": false,
+        "actualLandRights": null,
+        "actualConstructionApproval": null,
+        "actualEducationalProgramme": null,
+        "actualEquipmentAssets": null,
+        "actualTrainingCapacity": null,
+        "actualEnrolment": null,
+        "actualOperation": null
+      }
+    }
+  ],
+  "sourceOnly": true,
+  "signedMapChanged": false,
+  "mayActivate": false,
+  "authorizesWrite": false,
+  "actualLandRights": null,
+  "actualConstructionApproval": null,
+  "actualEducationalProgramme": null,
+  "actualEquipmentAssets": null,
+  "actualTrainingCapacity": null,
+  "actualEnrolment": null,
+  "actualOperation": null
+}
