@@ -1,0 +1,99 @@
+{
+  "before": {
+    "id": "a29864a1-bc15-4cc5-86d0-0eed37d82cbb",
+    "version": "3f33ee25-0a04-49d0-a20b-32770ed0f921",
+    "percent": 100,
+    "n": 1,
+    "latest": "3f33ee25-0a04-49d0-a20b-32770ed0f921"
+  },
+  "after": {
+    "id": "a29864a1-bc15-4cc5-86d0-0eed37d82cbb",
+    "version": "3f33ee25-0a04-49d0-a20b-32770ed0f921",
+    "percent": 100,
+    "n": 1,
+    "latest": "3f33ee25-0a04-49d0-a20b-32770ed0f921"
+  },
+  "beforeMetadata": {
+    "versionId": "3f33ee25-0a04-49d0-a20b-32770ed0f921",
+    "mainModule": "world63-map296-entry.mjs",
+    "bindingCount": 91,
+    "versionBindingCount": 91,
+    "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "versionBindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+    "scriptEtag": "65e53c382fdea742094271dacc3e29a2c70cd1ba430369a7f11d1da9c9e7b6a7",
+    "actualRuntimeCanonicalDigest": "c3dd3f1b57c3e0d5278902ecbcb4289bf81eab7d724dbf99647f58511acb1b26"
+  },
+  "base": {
+    "frame": "79e44e53bd590ede7f8e7e06d0911c6eb09bdbfa414468977affef35cf992ada",
+    "roster": "c42155c20304040032a84aba8c3a93ac8a35f00817b93b6373732c44efdbc053",
+    "framed": 36947177,
+    "stats": "d6854186e65705b3eedc62870f7b8d23ca5580ac1b673c853f94a2367e61fff8",
+    "entry": "10753b7e6c0c617eff7fc684f99f349f794e894531b03012814a5ec8015a77e5",
+    "runtime": "b072979b72da1aa4c68a8de530c3412c232b8b625a5ab79003ce299155acab69"
+  },
+  "result": [
+    {
+      "enabled": [
+        "public"
+      ],
+      "stats": "926de419a9c608b60f38e4fd1cbf616c0c95cf22f79271a11e6460642319c11e",
+      "bytes": 553432,
+      "frame": "b4c33b7558aae78d7b615b26662d9b4eb0b205ffa7d0e23f0c1b590d88fecfb4",
+      "roster": "9e006e36d036412f772a1cda7cf070d0cbc33a0893bb76027b1abade78cf3527",
+      "framed": 36947193,
+      "entry": "10753b7e6c0c617eff7fc684f99f349f794e894531b03012814a5ec8015a77e5",
+      "runtime": "b072979b72da1aa4c68a8de530c3412c232b8b625a5ab79003ce299155acab69",
+      "ownerAcceptanceRequired": false,
+      "unchangedOuter": 71
+    },
+    {
+      "enabled": [
+        "owner"
+      ],
+      "stats": "e5b0125780c64bb7ab9ddaa0646b972f0d7c500b84f2f71156b4f9e101bdf82f",
+      "bytes": 553533,
+      "frame": "aa945987af82d9d1c8e1a87fbd0ec2459d6e8c9233cb8133216ee1b9e4b093a4",
+      "roster": "f9f44f2a92cfc383ebada5e13b6b3de6898fdea0f4edbdecdfdafe5435eb8b2c",
+      "framed": 36947294,
+      "entry": "10753b7e6c0c617eff7fc684f99f349f794e894531b03012814a5ec8015a77e5",
+      "runtime": "b072979b72da1aa4c68a8de530c3412c232b8b625a5ab79003ce299155acab69",
+      "ownerAcceptanceRequired": true,
+      "unchangedOuter": 71
+    },
+    {
+      "enabled": [
+        "public",
+        "owner"
+      ],
+      "stats": "74458395c1b37abc40126e224c5cbdcd084c2d11523c83dd31b0d7016d4502e8",
+      "bytes": 553549,
+      "frame": "b0522c121703c14cbcb2901b58a32d1bc8763de743f7b5694e086c9de1428368",
+      "roster": "e2b0228f1262892c7370d4af9bc7f788b5b7f5b74736b09edaf664f147e034fa",
+      "framed": 36947310,
+      "entry": "10753b7e6c0c617eff7fc684f99f349f794e894531b03012814a5ec8015a77e5",
+      "runtime": "b072979b72da1aa4c68a8de530c3412c232b8b625a5ab79003ce299155acab69",
+      "ownerAcceptanceRequired": true,
+      "unchangedOuter": 71
+    }
+  ],
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "parents": {
+    "ownerMerge": "8e7091f2",
+    "publicHead": "40f45952ea72ff800196018be76e336dd56fe67d",
+    "publicMerge": "eed27aa7f94b869528291272a1b57cd251126e8b"
+  },
+  "tests": {
+    "actualFullGETOnlyDryReplays": 2,
+    "actualNodeCandidateESM": 3,
+    "sourceOrderInverse": true,
+    "emptyOriginal": true,
+    "badSelectionRejects": 2,
+    "publicParentSourceExact": true,
+    "ownerParentFullExact": true,
+    "otherOuter": 71,
+    "officialOwnerAcceptance": false
+  }
+}
