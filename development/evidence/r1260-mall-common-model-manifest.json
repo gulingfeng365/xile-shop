@@ -1,0 +1,221 @@
+{
+  "schema": "r1260-existing-sealed-model-mall-common-circulation-source-only-v1",
+  "base": "f57a7b7754e4522ac9f59f9f720510853862dc0d",
+  "actualRuntimePackedSource": "R1260 modern entry",
+  "actualRuntimePackedSha256": "50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724",
+  "actualThresholdSha256": "ebe42a4435763dbaa61053fecc223ad4bc5d08da8539690586b707b283915289",
+  "candidateUnversionedThresholdSha256": "32c7b404a0e2efa7eb651205525510a37a3a73d5e763fe01703e58d9da92659e",
+  "candidateExactBaselinePackedSha256": "41c0ab8fa9e1195ae7b9b44b74beeec33ea189ed02c0709c3c5956b7e463e40f",
+  "candidateExactBaselinePackedBytes": 2910196,
+  "checks": {
+    "originalPacketAdmissionUnchanged": true,
+    "exactInverse": true,
+    "existingPublicRoutesRetained": true,
+    "noTenantRoomTarget": true,
+    "allNativeRoomMargins": true,
+    "commonKindVerified": true,
+    "existingFoyerFallbackUnchanged": true,
+    "noNewModelAdmission": true,
+    "cacheExactInverse": true,
+    "packedExactInverse": true,
+    "gzipRoundtrip": true
+  },
+  "slotPlan": [
+    {
+      "key": "threshold",
+      "start": 2526697,
+      "end": 2532765,
+      "originalSha": "2790d942518c597fdf0049fc97a9b72c309cf9b3cf330a9ad6d906ed31188b0a",
+      "leafSha": "72ba83d6f67a2248f94b4a9fe4292eedad1292dbb1479d7ac57858a0db582b6a",
+      "encodedSha": "8bff0140e7b9813c28803595a457c290bb050f8d5a98082a2ceb1cfc3cbf2621",
+      "cacheChanges": [
+        {
+          "before": "'./city2d-rebuild-floor.js?v=w63owner3-nation296-signed-building-vertical-v1'",
+          "after": "'./city2d-rebuild-floor.js?v=w63owner3-nation296-signed-building-vertical-v1-mall-common-v1'",
+          "count": 1
+        }
+      ],
+      "encodedLen": 6908
+    },
+    {
+      "key": "visitors",
+      "start": 2520343,
+      "end": 2526659,
+      "originalSha": "85f0566a50a2a7b66ae8ed4fd9efda97efa43f99954fa3ad410bca21aa2b2469",
+      "leafSha": "ffb9587302e525c464f8d17a156452fd7e854d67a8caf7b859190af53b0fad28",
+      "encodedSha": "44df42bc05f1a30e031c9f8bd66fb5721d93b6f28a16232070b827c28cdbcd11",
+      "cacheChanges": [
+        {
+          "before": "'./city2d-sealed-shop-threshold.js?v=retail-foyer-gait-v1-signed-building-vertical-v1'",
+          "after": "'./city2d-sealed-shop-threshold.js?v=retail-foyer-gait-v1-signed-building-vertical-v1-mall-common-v1'",
+          "count": 1
+        }
+      ],
+      "encodedLen": 6328
+    },
+    {
+      "key": "interior3d",
+      "start": 1103248,
+      "end": 1116632,
+      "originalSha": "f8bf62eb9cffbbf3d0b37108b19c15518358bda76c56addb90f9bd35940b76b7",
+      "leafSha": "407608af1df8174ec6963adcb33c48a031bec2b06b6071a47f5da187788601f7",
+      "encodedSha": "1a6df6e5835f76cf1d200d4acc9a0913672a681ba4b2b7268e8e2daa89be1436",
+      "cacheChanges": [
+        {
+          "before": "'./city2d-sealed-shop-threshold.js?v=retail-foyer-gait-v1-signed-building-vertical-v1'",
+          "after": "'./city2d-sealed-shop-threshold.js?v=retail-foyer-gait-v1-signed-building-vertical-v1-mall-common-v1'",
+          "count": 1
+        }
+      ],
+      "encodedLen": 13396
+    },
+    {
+      "key": "floor",
+      "start": 1010786,
+      "end": 1016854,
+      "originalSha": "6a3038d443a23b8660dd067b402f240888331bf64f31a5d89540169be64e737a",
+      "leafSha": "89f1ff43b640b6b4905bb3eba26748b14d546d9a972fa7037e45c7bcbcd9a859",
+      "encodedSha": "d97ec4e641bcab73f2ad318c4c529ca2780083e30412671b75308e6654756ee2",
+      "cacheChanges": [
+        {
+          "before": "'./city2d-rebuild-interior3d.js?v=retail-foyer-gait-v1-signed-building-vertical-v1'",
+          "after": "'./city2d-rebuild-interior3d.js?v=retail-foyer-gait-v1-signed-building-vertical-v1-mall-common-v1'",
+          "count": 1
+        }
+      ],
+      "encodedLen": 6080
+    },
+    {
+      "key": "activity",
+      "start": 744354,
+      "end": 751250,
+      "originalSha": "037888db5317f28d154501378f3509d89a6fa33084f02c2a1cf5b9133ab159a6",
+      "leafSha": "e3f2b6ace3fa2fae65fc7ab8838c182b8a333aaaecbdf23a65375a6916b4e1b7",
+      "encodedSha": "5e600cefd03ed8398d7326e8a873392f42798b08843c19cff022816e64b0d16f",
+      "cacheChanges": [
+        {
+          "before": "'./city2d-rebuild-floor.js?v=w63owner3-nation296-signed-building-vertical-v1'",
+          "after": "'./city2d-rebuild-floor.js?v=w63owner3-nation296-signed-building-vertical-v1-mall-common-v1'",
+          "count": 1
+        }
+      ],
+      "encodedLen": 6908
+    },
+    {
+      "key": "session",
+      "start": 1324413,
+      "end": 1383937,
+      "originalSha": "48b856a99cde5ae482aeaec22f7e2b8c46afee2a38e1354a9652e326102bfd99",
+      "leafSha": "a84159bd6c0a5d60c7510bc7539f4234f9aec0f93978c9c9bb43a3e733dc5f07",
+      "encodedSha": "b04ed63a3a0a33bafdfa4fa0ef010fe6ba9e0a6a40d72fffcd565adb1532ec31",
+      "cacheChanges": [
+        {
+          "before": "'./city2d-rebuild-floor.js?v=w63owner3-nation296-signed-building-vertical-v1'",
+          "after": "'./city2d-rebuild-floor.js?v=w63owner3-nation296-signed-building-vertical-v1-mall-common-v1'",
+          "count": 1
+        }
+      ],
+      "encodedLen": 59360
+    },
+    {
+      "key": "game",
+      "start": 1016883,
+      "end": 1043619,
+      "originalSha": "0ccf4bb772f014366c76dab4f4fd38eea1976095b2cab1a39ba7a94feba754f3",
+      "leafSha": "91bc6dd1116f3d33138760bd7bd6e1644210cc383389efd42b27f647cd709767",
+      "encodedSha": "59b8d3726188e801c71c1250b60c5c2562b756827f6127d40f7fe9ee3a03053c",
+      "cacheChanges": [
+        {
+          "before": "'./city2d-retail-model-visitors.js?v=retail-foyer-gait-v1-handoff-timeout-1ce1aaf6-signed-building-vertical-v1'",
+          "after": "'./city2d-retail-model-visitors.js?v=retail-foyer-gait-v1-handoff-timeout-1ce1aaf6-signed-building-vertical-v1-mall-common-v1'",
+          "count": 1
+        },
+        {
+          "before": "'./city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-signed-walk-apron-828a277a3bab-walk-failure-74a2b133fc7e-sliced-walk-799c4d30632d-cold-final-20253da6126d-signed-building-vertical-v1'",
+          "after": "'./city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-signed-walk-apron-828a277a3bab-walk-failure-74a2b133fc7e-sliced-walk-799c4d30632d-cold-final-20253da6126d-signed-building-vertical-v1-mall-common-v1'",
+          "count": 1
+        }
+      ],
+      "encodedLen": 26704
+    },
+    {
+      "key": "city",
+      "start": 1966754,
+      "end": 2381490,
+      "originalSha": "45cdd215f60f6628bbf1c645e568252b16613513d1a8473b8a0e64e07584cb82",
+      "leafSha": "8d136c1433aba19a018e2ed7d4270a1b687e970015471760e12fe2d59d2e2dde",
+      "encodedSha": "834ebd006ee80519ba9b6c1497711e9513a4d36186b29e6b799bcb1eb47045bb",
+      "cacheChanges": [
+        {
+          "before": "'./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-driver-art-v1-curb-status-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-street-order-6a11b972e8f1-park-confirmed-read-7e92fb8316f4-signed-walk-apron-53a1dc648aa8-walk-failure-03b6ea2c6be8-sliced-walk-033754a989f9-cold-final-9bfec6e4c95a-service-floor-104209c632a0-signed-building-vertical-v1'",
+          "after": "'./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-driver-art-v1-curb-status-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-street-order-6a11b972e8f1-park-confirmed-read-7e92fb8316f4-signed-walk-apron-53a1dc648aa8-walk-failure-03b6ea2c6be8-sliced-walk-033754a989f9-cold-final-9bfec6e4c95a-service-floor-104209c632a0-signed-building-vertical-v1-mall-common-v1'",
+          "count": 1
+        },
+        {
+          "before": "'./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-driver-art-v1-curb-status-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-street-order-6a11b972e8f1-park-confirmed-read-7e92fb8316f4-signed-walk-apron-53a1dc648aa8-walk-failure-03b6ea2c6be8-sliced-walk-033754a989f9-cold-final-9bfec6e4c95a-service-floor-104209c632a0-signed-building-vertical-v1&retry=1'",
+          "after": "'./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-driver-art-v1-curb-status-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-street-order-6a11b972e8f1-park-confirmed-read-7e92fb8316f4-signed-walk-apron-53a1dc648aa8-walk-failure-03b6ea2c6be8-sliced-walk-033754a989f9-cold-final-9bfec6e4c95a-service-floor-104209c632a0-signed-building-vertical-v1-mall-common-v1&retry=1'",
+          "count": 1
+        }
+      ],
+      "encodedLen": 414360
+    }
+  ],
+  "originalSignedSource": {
+    "shards": 296,
+    "malls": 156,
+    "districts": 42,
+    "exactProfiles": 4,
+    "profileCounts": [
+      1,
+      3,
+      46,
+      106
+    ],
+    "nativeCommonRoutesPerProfile": 4,
+    "lengthMetres": [
+      6.708333333333333,
+      11.416666666666666,
+      15.416666666666666,
+      15.416666666666666
+    ],
+    "minimumSourceWindowMs": [
+      820834,
+      1291668,
+      1691668,
+      1691668
+    ],
+    "allRoomMargins": 8,
+    "formalWrites": 0,
+    "actualNewCustomers": 0,
+    "actualFormalVisits": null,
+    "actualStoreRights": null
+  },
+  "rawSha256": "d8b9693af43629add1c635ef78fbe10641927b81b6327b0fa3cf42524c84b984",
+  "rawBytes": 71928,
+  "gzipSha256": "812f2cdf961362a36a56740faf05df82a14dec457c813a134d5b2ddf8e97be0c",
+  "gzipBytes": 10296,
+  "source": {
+    "path": "tools/compose-r1260-mall-common-model.mjs",
+    "blob": "0f8ca8e8d452d7da57028626afb9ecb895be95b7",
+    "commit": "638aec0649027c4f64e931dae95b9c7abf5a0621"
+  },
+  "test": {
+    "path": "tools/r1260-mall-common-model.test.mjs",
+    "blob": "acbc0f84cc6da18034ff5be51b39c4abfe0466a4",
+    "commit": "0079420b43637454115d94c2b465c6399451231f"
+  },
+  "evidence": {
+    "path": "development/evidence/r1260-original-mall-common-native-static-v1.json.gz.b64",
+    "blob": "89f57769a9a238ffe401ddbac81677073babd2fd",
+    "commit": "a6565b61b8a25c8dfca32cfee5ea4eb551524ee0"
+  },
+  "staticTests": {
+    "passed": 3,
+    "total": 3,
+    "syntaxLeafFiles": 8,
+    "actualOriginalSignedMap": true,
+    "gameRuntimeUsed": false,
+    "actualOfficialAcceptance": false
+  },
+  "constraints": "Existing authenticated admitted model only; same identity and existing shopping window, no added headcount, actual visit, purchase, tenant/financial authority or fake admission; original room/no-route foyer fallback and full admission unchanged. Cache-only parent deltas must be composed by coordinator with actual reviewed composite SHA; no direct deployment."
+}
