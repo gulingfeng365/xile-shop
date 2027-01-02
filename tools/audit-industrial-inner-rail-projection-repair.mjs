@@ -1,0 +1,10 @@
+// Read-only exact affected industrial projection repair using actual original reports.
+import {readFileSync} from 'node:fs';import {resolve,join} from 'node:path';import {pathToFileURL} from 'node:url';import {createHash} from 'node:crypto';import {gunzipSync} from 'node:zlib';
+const [sourceRoot,parentRoot,supplementRoot,schoolReport,jointReport,airportSource,strongRailSource,ownerContactFile,factoryFile,sharedFile,freightFile]=process.argv.slice(2);
+if(process.env.CITY_NATIONAL!=='1'||!freightFile)throw Error('exact native/source report inputs required');
+const sha=x=>createHash('sha256').update(x).digest('hex'),c=readFileSync(ownerContactFile),f=readFileSync(factoryFile),s=readFileSync(sharedFile),r=readFileSync(freightFile);
+if(sha(f)!=='ccb4cea7a89f849ed5e3e0dcd49fc17bff5180f9ca33e774b829cbb391eeec0a'||sha(s)!=='fff846708f097f9d31de8a435dd2a7018957830d5bf4ca0c419071a204354291'||sha(r)!=='07e3a56145e819ea562119006a82b7037df3bd7feaffeb1bd47d45964752c6f3')throw Error('exact current original report bytes differ');
+const ds=new Set(JSON.parse(c).filter(v=>v.inner).map(v=>v.district)),unpack=b=>JSON.parse(gunzipSync(Buffer.from(JSON.parse(b).compressedReservations,'base64'))).filter(v=>ds.has(v[0])),projection={factory:unpack(f),shared:unpack(s),freight:JSON.parse(r).plans.map(v=>[v.district,v.best.q]).filter(v=>ds.has(v[0]))};
+const src=readFileSync(new URL('../development/map-versioning/rebuild/industrial-inner-rail-projection-repair.mjs',import.meta.url),'utf8'),base=pathToFileURL(join(resolve(sourceRoot),'development/map-versioning/rebuild/x.mjs')).href;
+const {repairIndustrialInnerProjectionContacts}=await import('data:text/javascript;base64,'+Buffer.from(src.replace(/from '(\.\.?\/[^']+)'/g,(_,p)=>'from '+JSON.stringify(new URL(p,base).href))).toString('base64'));
+const result=await repairIndustrialInnerProjectionContacts({sourceRoot,parentRoot,supplementRoot,schoolReport,jointReport,airportSourceText:readFileSync(airportSource,'utf8'),strongRailSourceText:readFileSync(strongRailSource,'utf8'),ownerContactBytes:c,currentAffectedProjection:projection});console.log(JSON.stringify(result));
