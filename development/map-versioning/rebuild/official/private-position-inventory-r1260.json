@@ -1,0 +1,35 @@
+{
+  "format": "xl-r1260-original-private-position-inventory-source-v1",
+  "base": "8d404460d1c3d771b70565fd657677e541939104",
+  "sourceSHA": "e65201dabad0443961078e4d0ed18bfceed224a103b24487b29e29726995373e",
+  "sqlSHA": "f6cefe7b54e4446e369f71aeb7539adaabd5ac4b6e5c64c88decbb7029d8e5fb",
+  "nativeLifeScopeSHA": "3df585102a2212532e8a18a6cd76334881c4746b7045260c9e9d46ed9d5be53c",
+  "nativeLifeScopeGitBlob": "77e863d44fc81b74fc21284bbdaedaa504b7d90f",
+  "official": {
+    "version": 1260,
+    "worker": "xile-world63-official",
+    "binding": "XILE_DB",
+    "runtimeSHA": "bfe1c8b48906de58c6fb66ba8af9b4d4e0bc6a7b6fe08406b57113b202609562",
+    "rootPinRevision": "xl-map-02-abaac880d253f4eb34be3271",
+    "currentPinRevision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9"
+  },
+  "officialExplain": {
+    "success": true,
+    "planRows": 97,
+    "changes": 0,
+    "changed_db": false
+  },
+  "rawPrivateRowsActuallyQueried": 0,
+  "sourceOnly": true,
+  "cap": 4096,
+  "complete": false,
+  "uniquePositionCount": null,
+  "authenticatedPositionOwnerVerified": false,
+  "geometryRetentionVerified": false,
+  "durableFenceVerified": false,
+  "continuityReceipt": null,
+  "mayActivate": false,
+  "authorizesWrite": false,
+  "releaseApproved": false,
+  "malformedNativeOwnerSignalsRemainUnresolved": true
+}
