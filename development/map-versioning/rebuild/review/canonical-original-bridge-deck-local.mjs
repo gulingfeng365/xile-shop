@@ -25,7 +25,7 @@ const intersects=(a,b,c,d)=>{
  return u*v<0&&x*y<0; // strict finite segment crossing, not infinite-line proximity
 };
 const containsTile=(g,i,j)=>Number.isInteger(i)&&Number.isInteger(j)&&i>=0&&j>=0&&i<g.across&&j<g.deep;
-function sweep(g,local,bridge,a,b,radius){
+export function sweep(g,local,bridge,a,b,radius){
   const i0=Math.floor(Math.min(a[0],b[0])/840),i1=Math.floor(Math.max(a[0],b[0])/840);
   const j0=g.streetRow(Math.min(a[1],b[1])),j1=g.streetRow(Math.max(a[1],b[1]));
   const cells=[];let terrainClear=true;
