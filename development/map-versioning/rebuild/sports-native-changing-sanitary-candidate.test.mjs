@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';import test from 'node:test';
+import {createOriginalSportsChangingReader} from './sports-native-changing-sanitary-candidate.mjs';
+import {openVerifiedSchoolBoundaryContext} from './school-campus-site-review.mjs';
+import {serviceFloor} from '../../../site/city2d-rebuild-services.js';import {measureFloor} from '../../../site/city2d-rebuild-area.js';import {floorClear} from '../../../site/city2d-rebuild-physics.js';
+const mapRoot='./development/map-versioning/rebuild/rail-map',reader=createOriginalSportsChangingReader(mapRoot),ctx=openVerifiedSchoolBoundaryContext(mapRoot);
+export let verifiedSports;
+await test('all 1574 actual independent original sports venues, original floor and original 62960 design training places unchanged',()=>{
+ const r=reader.nationwide();verifiedSports=r;assert.equal(r.shards,296);assert.equal(r.codeMatches,1574);assert.equal(r.rows.length,1574);assert.equal(new Set(r.rows.map(x=>x.sourceId)).size,1574);assert.equal(new Set(r.rows.map(x=>x.district)).size,243);assert.equal(r.profiles.length,1);assert.equal(r.rows.reduce((n,x)=>n+x.originalTrainingPlaces,0),62960);
+ const {profileKey,proof:p}=r.profiles[0],s=p.spec,old=serviceFloor(s,1),next=p.proposedPlan;
+ assert.deepEqual(p.originalPlan,old);assert.deepEqual(next.rooms,old.rooms);assert.deepEqual(next.walls,old.walls);assert.deepEqual(next.entry,old.entry);assert.deepEqual(next.core,old.core);assert.deepEqual(next.corridor,old.corridor);assert.deepEqual(next.fixtures.slice(0,old.fixtures.length),old.fixtures);
+ assert.deepEqual(p.originalMetrics,measureFloor(s,old));assert.deepEqual(p.proposedMetrics,measureFloor(s,next));assert.equal(p.originalMetrics.grossM2,p.proposedMetrics.grossM2);assert.equal(p.originalMetrics.usableM2,p.proposedMetrics.usableM2);assert.ok(p.proposedMetrics.freeM2<p.originalMetrics.freeM2&&p.proposedMetrics.walkableM2<p.originalMetrics.walkableM2);
+ assert.equal(p.originalMatApproaches.length,40);assert.equal(p.originalBasinApproaches.length,4);assert.equal(p.originalRoomApproaches.length,6);
+ assert.equal(p.proposedLockerApproaches.length,40);assert.equal(p.proposedBenchApproaches.length,4);assert.equal(p.proposedToiletApproaches.length,4);assert.equal(p.proposedShowerApproaches.length,4);
+ const delta=next.fixtures.slice(old.fixtures.length),count=k=>delta.filter(f=>f.kind===k).length;
+ assert.deepEqual([count('changing-locker-envelope'),count('changing-bench-envelope'),count('toilet-envelope'),count('shower-envelope'),count('sanitary-privacy-screen-envelope')],[40,4,4,4,40]);
+ assert.ok(delta.every(f=>f.actualFixtureID===null&&['changing','sanitary'].includes(next.rooms.find(r=>r.id===f.room).kind)));
+ for(const route of [...p.originalRoomApproaches,...p.originalMatApproaches.map(q=>q.points),...p.originalBasinApproaches.map(q=>q.points)])for(let i=0;i<route.length;i++){const a=route[Math.max(0,i-1)],b=route[i];assert.ok(floorClear(s,old,a,b)&&floorClear(s,old,b,a)&&floorClear(s,next,a,b)&&floorClear(s,next,b,a));}
+ for(const q of [...p.proposedLockerApproaches,...p.proposedBenchApproaches,...p.proposedToiletApproaches,...p.proposedShowerApproaches])for(let i=0;i<q.points.length;i++){const a=q.points[Math.max(0,i-1)],b=q.points[i];assert.ok(floorClear(s,next,a,b)&&floorClear(s,next,b,a));}
+ assert.equal(p.originalChangingAreaM2,144);assert.equal(p.originalSanitaryAreaM2,144);assert.equal(p.actualPrivacyCompliance,null);assert.equal(p.actualFireEgress,null);assert.equal(p.actualSanitaryApproval,null);assert.equal(p.actualFixtureInstallation,null);
+ for(const x of r.rows){const {view,adminDigest}=ctx.districtFor(x.district),lot=view.locate(x.sourceId);assert.equal(x.profileKey,profileKey);assert.equal(x.sourceEvidence.adminDigest,adminDigest);assert.deepEqual(lot.spec,s);assert.deepEqual(x.originalFootprint,lot.rect);assert.deepEqual(x.originalStreetDoor,lot.point);assert.deepEqual(x.originalStreetThreshold,lot.threshold);assert.equal(lot.spec.type,'sports');assert.equal(x.actualNewTrainingPlaces,0);assert.equal(x.actualSportsOpening,null);assert.equal(x.actualOperatingCapacity,null);assert.equal(x.actualLandRights,null);assert.equal(x.mayActivate,false);assert.equal(x.formalWriteAuthorized,false);}
+});
+await test('no unrecognized original identity or district can produce sports geometry authority',()=>{assert.equal(reader.read('YD-XL-XLC-YX','not-an-original-sports'),null);assert.equal(reader.read('not-an-original-district','not-an-original-sports'),null);});
