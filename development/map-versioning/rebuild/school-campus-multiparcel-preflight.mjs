@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {gunzipSync} from 'node:zlib';
 import {fileURLToPath} from 'node:url';
 import {join} from 'node:path';
 import {national,metre as m,across,deep,streetRow} from '../../../site/city2d-grid.js';
@@ -33,7 +34,8 @@ const proofDigests=Object.freeze({
  airport:'3cce75f0b04cba988a6b8def014ba735dca4c64ce47998bb030ea68dd05f3f8d',
  stationAnnex:'93313ec7d73ed1b0674f41f39663f13a1bb21bf9751b6084315d3d8c2af9e89b',
  stationAnnex6:'127be8b804d8c6b0b4ddcc45a03410b231cc6349656addac72eb6dea05a77e09',
- stationAnnexFinal:'299de9a3b57cc10aabbd837fa0e28b2112080e53fe73c38d88dd91015670e96b'
+ stationAnnexFinal:'299de9a3b57cc10aabbd837fa0e28b2112080e53fe73c38d88dd91015670e96b',
+ institutionRetarget2:'08fffc04832adc8c495bbe041d0483f00bb6b913c5a941cf21cab1169c514918'
 });
 const pendingRights=Object.freeze({actualLandRights:null,actualPublicRoadConnection:null,actualCampusAccess:null,
  actualPlacement:null,actualTitleAndLeases:null,actualOperatingCapacity:null,formalWriteAuthorized:false,mayActivate:false});
@@ -84,7 +86,8 @@ export function loadFixedCampusReservations({schoolFile,institutionFile,jointFil
  airportFile=join(root,'development/map-versioning/rebuild/air/air-campus-rear-site-alternatives-proof.json'),airportRaw,
  annexFile=join(root,'development/map-versioning/rebuild/evidence/five-city-station-host-annex-review-v1.json'),annexRaw,
  annex6File=join(root,'development/map-versioning/rebuild/evidence/eight-city-station-host-annex-radius800-v1.json'),annex6Raw,
- annexFinalFile=join(root,'development/map-versioning/rebuild/evidence/final-two-city-station-host-annex-2000m-v1.json'),annexFinalRaw}){
+ annexFinalFile=join(root,'development/map-versioning/rebuild/evidence/final-two-city-station-host-annex-2000m-v1.json'),annexFinalRaw,
+ retargetFile=join(root,'development/map-versioning/rebuild/evidence/two-institution-rail-cover-retarget-proof.json'),retargetRaw}){
  const school=proof(schoolFile,'school'),institution=proof(institutionFile,'institution'),joint=proof(jointFile,'joint');
  check(joint.originalProofDigests.school===proofDigests.school&&joint.originalProofDigests.institution===proofDigests.institution,
   'joint proof does not select these exact inputs');
@@ -144,6 +147,9 @@ export function loadFixedCampusReservations({schoolFile,institutionFile,jointFil
  check(finalAnnex.scope==='final-two-additional-city-station-annex-expanded-planning-v1'&&samePin(finalAnnex.pin)&&finalAnnex.formalWriteAuthorized===false&&finalAnnex.mayActivate===false&&upstream(finalAnnex.sourceProofDigests)&&finalAnnex.sourceAdditionalPins.sixProof===proofDigests.stationAnnex6&&finalAnnex.sourceAdditionalPins.priorFive===proofDigests.stationAnnex&&finalAnnex.inheritedSixValidatedCurrentReservations===true&&finalAnnex.inheritedSixRecomputed===false&&finalAnnex.planningRadiusOnly===true&&finalAnnex.operationalTransitAccessLimitChanged===false&&finalAnnex.rows.length===2&&finalAnnex.counts.selected===1&&finalAnnex.counts.unresolved===1,'invalid final station annex reservation receipt');
  const finalRows=finalAnnex.rows.filter(r=>r.proposal);check(finalRows.length===1,'final station annex selection differs');
  for(const r of finalRows){const c=r.proposal;check(r.formalWriteAuthorized===false&&r.mayActivate===false&&c.geometryOnly===true&&c.formalWriteAuthorized===false&&c.mayActivate===false,'final station annex became authority');ownerGrid('station-annex:'+r.stationId+'/0',r.district,c.q,c.worldEnvelope,r.originalDigest);}
+ const retarget=exact(retargetRaw,retargetFile,'institutionRetarget2');
+ check(retarget.scope==='two exact replacement reblocks correcting native original rail cover without moving rail'&&samePin(retarget.pin)&&retarget.sourceOnly===true&&retarget.signedMap===false&&retarget.formalWriteAuthorized===false&&retarget.mayActivate===false&&retarget.schoolSHA===extra.latestSchool&&retarget.jointSHA===extra.latestJoint&&retarget.globalSignedMainAndReturnSegments===692970&&retarget.globalSecondaryExits===779&&retarget.localOriginalYards===46&&same(retarget.originalLandBlobs,landBlobs)&&retarget.rows.length===2,'invalid original rail-preserving institutional replacement receipt');
+ for(const r of retarget.rows){check(r.originalRailExact===true&&r.fullByteInverse===true&&Number.isSafeInteger(r.serial)&&Array.isArray(r.nextRaw)&&r.nextRaw.length>4,'invalid institutional replacement geometry');ownerGrid('institution-retarget:'+r.settlement+'/'+r.serial,r.district,r.nextRaw.slice(0,4),r.rect,r.originalDigest);}
  const airport=exact(airportRaw,airportFile,'airport');
  check(airport.scope==='two-retained-airport-alternative-source-siting-v1'&&samePin(airport.pin)&&airport.formalWriteAuthorized===false&&airport.mayActivate===false&&upstream(airport.originalReservationProofDigests,false)&&airport.crowdReservationRef==='ee582a6763bcdad9bbae2f17d9ba3b749632fced'&&airport.crowdReservationBlob==='9a3557c115c774de323a1dcbeab7b34273bb364f'&&airport.fixedReservationCount===2434&&airport.rows.length===2,'invalid airport reservation receipt');
  const externalRects=[];
@@ -160,7 +166,7 @@ export function loadFixedCampusReservations({schoolFile,institutionFile,jointFil
  const blocked=school.districts.flatMap(d=>d.rows.filter(r=>r.state==='campus-land-or-explicit-migration-required'));
  const priority=blocked.filter(r=>r.oldOccupied<r.searched);
  check(blocked.length===3392&&priority.length===2720&&school.observed===5214&&school.seats===4431900,'school continuation scope differs');
- return {school,reservations:[...found.values()],externalRects,proofDigests,counts:{school:1822,institution:464,additionalInstitution:148,stationInstitution:21,stationAnnex:11,stationAnnex6:6,stationAnnexFinal:1,total:2473,airportRects:4,jointOverrides:replaced.size,
+ return {school,reservations:[...found.values()],externalRects,proofDigests,counts:{school:1822,institution:464,additionalInstitution:148,stationInstitution:21,stationAnnex:11,stationAnnex6:6,stationAnnexFinal:1,institutionRetarget2:2,total:2475,airportRects:4,jointOverrides:replaced.size,
   blocked:3392,priority:2720}};
 }
 function rowAt(y){let j=streetRow(y);while(streetY(j)>y)j--;while(streetY(j+1)<=y)j++;return j;}
@@ -335,14 +341,98 @@ export function auditPreviouslySelectedConnectors({components,mapRoot=join(root,
  return {scope:'retained-connector-exact-native-source-recheck-v1',observed:rows.length,conflicts:rows.filter(r=>r.fixedConflicts.length),rows,mayActivate:false,formalWriteAuthorized:false};
 }
 
+const softDigests=Object.freeze({
+ factory:'6e74b12b92d3e1b8831a9baedd73206adf7ed4c462b0b4ec58e455fe0eea46ca',
+ freight:'6ee5b9b699d609195929e065039747733549d061a3a79ae7bb340354ff4d23ad',
+ shared:'010e21f6fef6f57d50bbbc65830438a00829e237afddd52804f4bf5a537c5493'
+});
+export function loadSoftIndustryReservations({factoryFile=join(root,'development/map-versioning/rebuild/evidence/factory-annex-current-reservations-v3.json'),factoryRaw,
+ freightFile=join(root,'development/map-versioning/rebuild/evidence/freight-terminal-annex-plan-v2.json'),freightRaw,
+ sharedFile=join(root,'development/map-versioning/rebuild/evidence/shared-industry-annex-summary-v1.json'),sharedRaw}={}){
+ function exact(raw,file,key){const bytes=raw===undefined?readFileSync(file):Buffer.from(raw);check(createHash('sha256').update(bytes).digest('hex')===softDigests[key],'wrong exact soft industry proof '+key);return JSON.parse(bytes);}
+ const factory=exact(factoryRaw,factoryFile,'factory'),freight=exact(freightRaw,freightFile,'freight'),shared=exact(sharedRaw,sharedFile,'shared');
+ check(factory.sourceOnly===true&&factory.mayActivate===false&&factory.currentDedicated===7119&&factory.rows.length===296&&
+  factory.originalFullFactorySHA==='b0c089e27079c103d3dc5d0996ddd0932f285a2e226ac8f7afcef1d316d6f396','invalid factory source-only proposal receipt');
+ check(freight.sourceOnly===true&&freight.formalWriteAuthorized===false&&freight.mayActivate===false&&samePin(freight.sourcePin)&&freight.plans.length===63&&freight.currentGeometricCandidate===true,'invalid freight source-only proposal receipt');
+ check(shared.scope==='unsigned shared service scheduling scenario with one simultaneous slot; no legal or actual capacity'&&shared.priorDedicated===7119&&shared.hashFull==='67b8c975eed2318d90ad35954fb7ca606348d49493e9c563d2e5785f01d343f5'&&shared.rows.length===149,'invalid shared industry proposal receipt');
+ const rows=[],ids=new Set(),byDistrict=new Map(),counts={factory:0,freight:0,shared:0};
+ function add(category,district,q,sourceDigest,ownerIdentity=null){
+  check(validGrid(q)&&typeof district==='string'&&typeof sourceDigest==='string'&&sourceDigest.length===64,'invalid soft proposal grid or source');
+  const id=category+':'+district+':'+q.join(',');check(!ids.has(id),'duplicate soft proposal identity');ids.add(id);
+  const row={id,category,district,q:[...q],rect:streetRect(...q),sourceDigest,proofSha256:softDigests[category],ownerIdentity,
+   ownerLookupKey:ownerIdentity===null?{category,district,q:[...q]}:null,actualLandRights:null,mayActivate:false};
+  rows.push(row);counts[category]++;const a=byDistrict.get(district)??[];a.push(row);byDistrict.set(district,a);
+ }
+ function unpack(body,category,countField){
+  const plans=JSON.parse(gunzipSync(Buffer.from(body.compressedReservations,'base64'),{maxOutputLength:8*1024*1024}));
+  const registry=new Map(body.rows.map(r=>[r.district,r]));const seen=new Set();
+  check(registry.size===body.rows.length&&Array.isArray(plans),'invalid exact compressed soft district rows');
+  for(const [district,qs] of plans){const source=registry.get(district);check(source&&!seen.has(district)&&Array.isArray(qs)&&qs.length===source[countField],'soft compressed source district/count differs');seen.add(district);for(const q of qs)add(category,district,q,source.sourceDigest);}
+  check([...registry.values()].every(r=>seen.has(r.district)||r[countField]===0),'missing soft district proposals');
+ }
+ unpack(factory,'factory','found');unpack(shared,'shared','groupCount');
+ for(const r of freight.plans){check(r.best&&r.sourceOnly===true&&r.formalWriteAuthorized===false&&r.mayActivate===false&&typeof r.terminalId==='string','invalid freight soft proposal row');add('freight',r.district,r.best.q,r.sourceDigest,r.terminalId);}
+ check(counts.factory===7119&&counts.freight===63&&counts.shared===1537,'soft industrial proposal counts differ');
+ return {rows,byDistrict,counts,digests:softDigests,actualLandRights:null,mayActivate:false};
+}
+const softOwnerManifestSHA='af560ca8c8883a7b8d0d7038bc4e79fdc8413f488576a5b3c2f46155788d3c40';
+export function openSoftOwnerResolver({ownerManifestFile=join(root,'development/map-versioning/rebuild/evidence/industrial-candidate-owner-index-v1/manifest.json'),ownerManifestRaw,ownerShardsRaw={}}={}){
+ const bytes=ownerManifestRaw===undefined?readFileSync(ownerManifestFile):Buffer.from(ownerManifestRaw);
+ check(createHash('sha256').update(bytes).digest('hex')===softOwnerManifestSHA,'wrong exact soft owner identity manifest');
+ const manifest=JSON.parse(bytes);
+ check(samePin(manifest.sourcePin)&&manifest.sourceOnly===true&&manifest.mayActivate===false&&manifest.originalFactoryFullSHA==='b0c089e27079c103d3dc5d0996ddd0932f285a2e226ac8f7afcef1d316d6f396'&&manifest.sharedFullSHA==='67b8c975eed2318d90ad35954fb7ca606348d49493e9c563d2e5785f01d343f5'&&manifest.indexFullSHA==='f1edbbc2620d50f9e1b82d22cbb2ce57880dc2822c11f3183c65a525dc65321c'&&manifest.partitions.length===12&&manifest.districts.length===296,'invalid soft owner identity manifest');
+ const cache=new Map(),partitions=new Map(manifest.partitions.map(r=>[r.state,r])),districts=new Map(manifest.districts.map(r=>[r.district,r]));
+ check(partitions.size===12&&districts.size===296,'duplicate soft owner identity index boundary');
+ function forState(state){
+  if(cache.has(state))return cache.get(state);const part=partitions.get(state);check(part,'unknown exact owner identity state');
+  const raw=ownerShardsRaw[state]===undefined?readFileSync(join(root,part.path)):Buffer.from(ownerShardsRaw[state]);
+  check(createHash('sha256').update(raw).digest('hex')===part.rawSHA,'wrong exact soft owner partition '+state);
+  const wrapper=JSON.parse(raw),decoded=gunzipSync(Buffer.from(wrapper.gzip,'base64'),{maxOutputLength:16*1024*1024});
+  check(wrapper.state===state&&wrapper.sha===part.decodedSHA&&createHash('sha256').update(decoded).digest('hex')===part.decodedSHA,'wrong decoded soft owner partition '+state);
+  const rows=JSON.parse(decoded),map=new Map();check(rows.length===part.districts,'soft owner partition district count differs');
+  for(const row of rows){const ref=districts.get(row.district);check(ref&&!map.has(row.district)&&row.district.split('-')[1]===state&&row.dedicated.length===ref.dedicated&&row.shared.length===ref.shared&&createHash('sha256').update(JSON.stringify(row)).digest('hex')===ref.sha256,'soft owner original district proof differs');map.set(row.district,row);}
+  cache.set(state,map);return map;
+ }
+ function resolve(r){
+  if(r.category==='freight'){check(typeof r.ownerIdentity==='string','freight owner identity unavailable');return r;}
+  check(['factory','shared'].includes(r.category)&&r.proofSha256===softDigests[r.category],'unknown soft reservation category');
+  const row=forState(r.district.split('-')[1]).get(r.district);check(row&&row.sourceDigest===r.sourceDigest,'soft reservation original owner source differs');
+  const matches=(r.category==='factory'?row.dedicated:row.shared).filter(x=>same(x.q,r.q));
+  check(matches.length===1,'soft proposal original owner identity missing/ambiguous '+r.id);
+  const record=matches[0];
+  if(r.category==='factory'){check(typeof record.factoryId==='string'&&Array.isArray(record.originalQ)&&Array.isArray(record.originalDoor),'invalid original factory identity');return {...r,ownerIdentity:record.factoryId,originalOwnerQ:record.originalQ,originalOwnerDoor:record.originalDoor,ownerLookupKey:null,ownerIndexSHA:manifest.indexFullSHA};}
+  check(Array.isArray(record.members)&&record.members.length>0&&record.members.every(m=>typeof m.factoryId==='string'&&Array.isArray(m.originalDoor)),'invalid shared original member identity');
+  return {...r,ownerIdentity:record.members.map(m=>m.factoryId),originalMemberDoors:record.members.map(m=>({factoryId:m.factoryId,door:m.originalDoor})),ownerLookupKey:null,ownerIndexSHA:manifest.indexFullSHA};
+ }
+ return {resolve,manifestSHA:softOwnerManifestSHA,indexFullSHA:manifest.indexFullSHA};
+}
+
+export function softFallbackPermitted({anyExhaustedEmpty,allCleanSearchExhausted,cleanCombinationSearchCapped}){
+ check([anyExhaustedEmpty,allCleanSearchExhausted,cleanCombinationSearchCapped].every(v=>typeof v==='boolean'),'invalid soft fallback search proof');
+ return anyExhaustedEmpty||(allCleanSearchExhausted&&!cleanCombinationSearchCapped);
+}
+function softOptionConflicts(softRows,q,walk){
+ const bounds=streetRect(...q),paths=[['originalForward',walk.originalForward.points],['originalReverse',walk.originalReverse.points],['proposedConnector',walk.proposedSameSideConnector]];
+ const pathBounds=paths.map(([kind,p])=>{const x=p.map(q=>q[0]),y=p.map(q=>q[1]);return {kind,p,bounds:[Math.min(...x)-8,Math.min(...y)-8,Math.max(...x)-Math.min(...x)+16,Math.max(...y)-Math.min(...y)+16]};});
+ const out=[];
+ for(const r of softRows){const reasons=[];if(overlapRect(bounds,r.rect))reasons.push('parcelOverlap');
+  for(const p of pathBounds)if(p.bounds[0]<=r.rect[0]+r.rect[2]&&r.rect[0]<=p.bounds[0]+p.bounds[2]&&p.bounds[1]<=r.rect[1]+r.rect[3]&&r.rect[1]<=p.bounds[1]+p.bounds[3]&&pathHits(p.p,r.rect))reasons.push(p.kind);
+  if(reasons.length)out.push({...r,reasons});
+ }
+ return out;
+}
+
 export function reviewSchoolMultiparcel({mapRoot=join(root,'development/map-versioning/rebuild/rail-map'),
- schoolFile,institutionFile,jointFile,extraFile,extraRaw,stationFile,stationRaw,airportFile,airportRaw,annexFile,annexRaw,annex6File,annex6Raw,annexFinalFile,annexFinalRaw,districtIds,searchRadiusCells=12,maxOptions=8,progress=()=>{},progressRow=()=>{}}={}){
+ schoolFile,institutionFile,jointFile,extraFile,extraRaw,stationFile,stationRaw,airportFile,airportRaw,annexFile,annexRaw,annex6File,annex6Raw,annexFinalFile,annexFinalRaw,retargetFile,retargetRaw,factoryFile,factoryRaw,freightFile,freightRaw,sharedFile,sharedRaw,ownerManifestFile,ownerManifestRaw,ownerShardsRaw,districtIds,searchRadiusCells=12,maxOptions=8,progress=()=>{},progressRow=()=>{},progressDistrict=()=>{}}={}){
  check(national&&m===24&&Number.isSafeInteger(searchRadiusCells)&&searchRadiusCells>0&&searchRadiusCells<=12&&
    Number.isSafeInteger(maxOptions)&&maxOptions>=2&&maxOptions<=16,'invalid static candidate scope');
  verifySourceModules();
- const prior=loadFixedCampusReservations({schoolFile,institutionFile,jointFile,extraFile,extraRaw,stationFile,stationRaw,airportFile,airportRaw,annexFile,annexRaw,annex6File,annex6Raw,annexFinalFile,annexFinalRaw}),ctx=openVerifiedSchoolBoundaryContext(mapRoot),artifact=ctx.artifact;
+ const prior=loadFixedCampusReservations({schoolFile,institutionFile,jointFile,extraFile,extraRaw,stationFile,stationRaw,airportFile,airportRaw,annexFile,annexRaw,annex6File,annex6Raw,annexFinalFile,annexFinalRaw,retargetFile,retargetRaw}),ctx=openVerifiedSchoolBoundaryContext(mapRoot),artifact=ctx.artifact;
  const ids=districtIds??prior.school.districts.map(r=>r.district);
  check(Array.isArray(ids)&&ids.length&&new Set(ids).size===ids.length&&ids.every(id=>artifact.manifest.districts.some(r=>r.id===id)),'invalid district selection');
+ const softIndustry=loadSoftIndustryReservations({factoryFile,factoryRaw,freightFile,freightRaw,sharedFile,sharedRaw});
+ let softOwnerResolver=null;
+ const softRefs=new Map(artifact.manifest.districts.map(r=>[r.id,r.digest]));for(const r of softIndustry.rows)check(softRefs.get(r.district)===r.sourceDigest,'soft industry original signed source differs');
  const {base}=nationalIndex(),regions=world('regions.json'),hydro=world('hydrology.json'),transport=world('transport-network.json');
  check(artifact.manifest.waterDigest===hash(hydro)&&artifact.manifest.transportDigest===hash(transport),'original terrain/transport proof differs');
  const footprintByDistrict=Object.groupBy(world('settlement-footprints.geojson').features,f=>f.properties.districtId);
@@ -351,7 +441,7 @@ export function reviewSchoolMultiparcel({mapRoot=join(root,'development/map-vers
  const fixedCells=new Map();
  for(const q of prior.reservations)for(const k of cells(q.q))fixedCells.set(k,q.id);
  const native=surveyTiles(retainedWorld(artifact)),districts=[];
- let observed=0,complete=0,geometryBlocked=0;
+ let observed=0,complete=0,geometryBlocked=0,cleanComplete=0,softConflictComplete=0;
  for(const id of ids){
   const shard=artifact.district(id),ref=artifact.manifest.districts.find(r=>r.id===id),boundary=base.shards.find(q=>q.districtId===id);
   const previous=prior.school.districts.find(q=>q.district===id),region=regions.find(q=>q.id===id);
@@ -366,6 +456,7 @@ export function reviewSchoolMultiparcel({mapRoot=join(root,'development/map-vers
   const touchesDistrict=r=>districtSurface.intersects([r[0]-8,r[1]-8,r[2]+16,r[3]+16]);
   const extraRects=[...prior.reservations.filter(r=>r.protectWhole).map(r=>streetRect(...r.q)),...prior.externalRects.map(r=>r.rect)].filter(touchesDistrict);
   const airportRects=prior.externalRects.map(r=>r.rect);
+  const softRows=softIndustry.rows.filter(r=>r.district===id||touchesDistrict(r.rect));
   const occupied=new Set(fixedCells.keys()),fixedInner=[...prior.reservations.filter(r=>!r.protectWhole&&r.district===id).map(r=>inner(r.q)),...extraRects],priorAcceptedPaths=[],priorAcceptedConnectors=[],priorAcceptedLayouts=[];
   for(const p of shard.places)for(const b of p.blocks)for(const k of cells(b))occupied.add(k);
   const placeMap=new Map(shard.places.map(p=>[p.id,p]));
@@ -376,70 +467,103 @@ export function reviewSchoolMultiparcel({mapRoot=join(root,'development/map-vers
      lot.spec.capacity.amount===row.sourceSeats&&same(lot.rect,row.oldFootprint)&&same(lot.point,row.oldPoint),'retained original school differs');
    const c=schoolCampusCandidate(lot),limit=maxWalk[c.source.type],byKind={},stats={},routeCache=new Map();
    const [x,y]=lot.point,ci=Math.floor((x-420)/840),cj=rowAt(y);
-   for(const kind of ['wing','gym','field','court']){
-    const spec=dimensions(c,kind),parcels=new Map(),seen=new Set();
-    const stat={searched:0,occupied:0,landRejected:0,protectedRejected:0,layoutRejected:0,walkRejected:0,routeProved:0};
-    find:for(const [i,j] of ring(ci,cj,searchRadiusCells)){
-    for(const facing of ['N','S','W','E']){
-     const q=[i,j,...candidateGridSize(spec,facing)],key=q.join(',')+':'+facing;
-     if(seen.has(key))continue;seen.add(key);stat.searched++;
-     if(!validGrid(q)||cells(q).some(k=>occupied.has(k))){stat.occupied++;continue;}
-     if(priorAcceptedPaths.some(p=>pathHits(p,inner(q)))){stat.protectedRejected++;continue;}
-     if(!land.eligible(shape,...q)){stat.landRejected++;continue;}
-     const bounds=streetRect(...q);
-     if(barriers.hit(bounds)||airportRects.some(r=>overlapRect(bounds,r))){stat.protectedRejected++;continue;}
-     let proposed;try{proposed=proposalLot(q,spec,facing,'candidate-school/'+lot.id+'/'+kind);}catch{stat.layoutRejected++;continue;}
-     const proposedLayout=proposed.proposedNativeLocalLayout;
-     if(priorAcceptedPaths.some(path=>proposedLayout.parkingGeometry.some(r=>pathHits(path,r)))||priorAcceptedConnectors.some(path=>proposedLayout.roads.some(r=>pathHits(path,r)))){stat.protectedRejected++;continue;}
-     if(!inside(proposed.rect,bounds)||!shape.contains(proposed.rect)||!districtSurface.contains(proposed.rect)){stat.layoutRejected++;continue;}
-     const walk=possibleWalk(ground,lot,proposed,q,limit,fixedInner,districtSurface,routeCache,priorAcceptedLayouts);
-     if(!walk||extraRects.some(r=>pathHits(walk.proposedSameSideConnector,r))){stat.walkRejected++;continue;}
-     if(!samePoint(walk.proposedSameSideConnector.at(-1),proposed.point))throw Error('candidate door connector mismatch');
-     stat.routeProved++;
-     const parcelKey=q.join(','),list=parcels.get(parcelKey)??[];
-     list.push({kind,q,lot:proposed,walk});parcels.set(parcelKey,list);
+   const kinds=['wing','gym','field','court'],states={},ringPoints=[...ring(ci,cj,searchRadiusCells)];
+   function collect(kind,cleanTarget){
+    const state=states[kind]??(states[kind]={next:0,clean:new Map(),dirty:new Map(),seen:new Set(),stat:{searched:0,occupied:0,landRejected:0,protectedRejected:0,layoutRejected:0,walkRejected:0,routeProved:0,softConflictRouteProved:0}});
+    const {clean,dirty,seen,stat}=state,spec=dimensions(c,kind);
+    while(state.next<ringPoints.length&&clean.size<cleanTarget){
+     const [i,j]=ringPoints[state.next++];
+     for(const facing of ['N','S','W','E']){
+      const q=[i,j,...candidateGridSize(spec,facing)],key=q.join(',')+':'+facing;
+      if(seen.has(key))continue;seen.add(key);stat.searched++;
+      if(!validGrid(q)||cells(q).some(k=>occupied.has(k))){stat.occupied++;continue;}
+      if(priorAcceptedPaths.some(p=>pathHits(p,inner(q)))){stat.protectedRejected++;continue;}
+      if(!land.eligible(shape,...q)){stat.landRejected++;continue;}
+      const bounds=streetRect(...q);
+      if(barriers.hit(bounds)||airportRects.some(r=>overlapRect(bounds,r))){stat.protectedRejected++;continue;}
+      let proposed;try{proposed=proposalLot(q,spec,facing,'candidate-school/'+lot.id+'/'+kind);}catch{stat.layoutRejected++;continue;}
+      const proposedLayout=proposed.proposedNativeLocalLayout;
+      if(priorAcceptedPaths.some(path=>proposedLayout.parkingGeometry.some(r=>pathHits(path,r)))||priorAcceptedConnectors.some(path=>proposedLayout.roads.some(r=>pathHits(path,r)))){stat.protectedRejected++;continue;}
+      if(!inside(proposed.rect,bounds)||!shape.contains(proposed.rect)||!districtSurface.contains(proposed.rect)){stat.layoutRejected++;continue;}
+      const walk=possibleWalk(ground,lot,proposed,q,limit,fixedInner,districtSurface,routeCache,priorAcceptedLayouts);
+      if(!walk||extraRects.some(r=>pathHits(walk.proposedSameSideConnector,r))){stat.walkRejected++;continue;}
+      check(samePoint(walk.proposedSameSideConnector.at(-1),proposed.point),'candidate door connector mismatch');
+      stat.routeProved++;
+      const softConflicts=softOptionConflicts(softRows,q,walk),parcelKey=q.join(','),target=softConflicts.length?dirty:clean;
+      if(softConflicts.length)stat.softConflictRouteProved++;
+      // Keep bounded best conflicting parcels only for a later, justified
+      // fallback. Never stop an incomplete clean search because dirty options
+      // were discovered; they are not legal exclusions.
+      if(target===dirty&&!target.has(parcelKey)&&target.size>=maxOptions){
+       const rank=list=>Math.min(...list.map(o=>o.softConflicts.length));
+       const worst=[...target.entries()].sort((a,b)=>rank(b[1])-rank(a[1]))[0];
+       if(softConflicts.length>=rank(worst[1]))continue;target.delete(worst[0]);
+      }
+      const list=target.get(parcelKey)??[];
+      list.push({kind,q,lot:proposed,walk,softConflicts});target.set(parcelKey,list);
+     }
     }
-    if(parcels.size>=maxOptions)break find;
-    }
-    // Several orientations on one grid reservation are not separate land.
-    // Keep up to two actual access variants for each distinct parcel.
-    const totalWalk=q=>Math.max(q.walk.originalForward.distanceM,q.walk.originalReverse.distanceM)+q.walk.proposedConnectorDistanceM;
-    const options=[...parcels.values()].flatMap(list=>list.sort((a,b)=>totalWalk(a)-totalWalk(b)||a.lot.facing.localeCompare(b.lot.facing)).slice(0,2));
-    stat.distinctParcelsProved=parcels.size;stat.orientationOptionsRetained=options.length;
-    byKind[kind]=options;stats[kind]=stat;
+    state.exhausted=state.next===ringPoints.length;
    }
-   const combined=chooseComplete(byKind),baseRow={sourceId:lot.id,type:c.source.type,settlement:row.settlement,
+   const totalWalk=o=>Math.max(o.walk.originalForward.distanceM,o.walk.originalReverse.distanceM)+o.walk.proposedConnectorDistanceM;
+   function ranked(map,dirty=false){return [...map.values()].flatMap(list=>list.sort((a,b)=>(dirty?a.softConflicts.length-b.softConflicts.length:0)||totalWalk(a)-totalWalk(b)||a.lot.facing.localeCompare(b.lot.facing)).slice(0,2));}
+   function cleanLists(){return Object.fromEntries(kinds.map(kind=>[kind,ranked(states[kind].clean)]));}
+   for(const kind of kinds)collect(kind,maxOptions);
+   let cleanOptions=cleanLists(),cleanCombined=chooseComplete(cleanOptions);
+   const provedEmpty=()=>kinds.some(k=>states[k].exhausted&&states[k].clean.size===0);
+   if(!cleanCombined.selected&&!provedEmpty()&&kinds.some(k=>!states[k].exhausted)){
+    // Continue each original iterator, rather than repeating the initial
+    // search. A cap is not proof that no clean combination exists.
+    for(const kind of kinds)if(!states[kind].exhausted)collect(kind,32);
+    cleanOptions=cleanLists();cleanCombined=chooseComplete(cleanOptions);
+   }
+   const cleanAlternativesExhausted=softFallbackPermitted({anyExhaustedEmpty:provedEmpty(),allCleanSearchExhausted:kinds.every(k=>states[k].exhausted),cleanCombinationSearchCapped:cleanCombined.searchCapped});
+   let combined=cleanCombined,softFallback=false,cleanSearchIncomplete=false;
+   if(!cleanCombined.selected){
+    if(cleanAlternativesExhausted){
+     for(const kind of kinds)byKind[kind]=[...cleanOptions[kind],...ranked(states[kind].dirty,true)];
+     combined=chooseComplete(byKind);softFallback=!!combined.selected;
+    }else cleanSearchIncomplete=true;
+   }else Object.assign(byKind,cleanOptions);
+   for(const kind of kinds){const state=states[kind];stats[kind]={...state.stat,cleanDistinctParcelsRetained:state.clean.size,softDistinctParcelsRetained:state.dirty.size,
+    cleanOrientationOptionsRetained:cleanOptions[kind].length,searchExhausted:state.exhausted};}
+   const baseRow={sourceId:lot.id,type:c.source.type,settlement:row.settlement,
     unchangedOriginalTeaching:c.source,existingAcademicSeats:c.existingAcademicSeats,additionalAcademicSeats:0,
     sourceDependencyLocators:row.localSignedDependencyLocators,completeNationwideDependencyProof:false,
     searchRadiusCells,maxOptions,designWalkLimitM:limit,componentSearch:stats,combinationVisited:combined.visited,
-    combinationSearchCapped:combined.searchCapped,...pendingRights};
+    combinationSearchCapped:combined.searchCapped,cleanAlternativesExhausted,cleanSearchIncomplete,cleanCombinationSearchCapped:cleanCombined.searchCapped,
+    softReservationPreference:'clean-first; fallback only after exhausted original bounded clean search; never legal prohibition',...pendingRights};
    if(!combined.selected){
     geometryBlocked++;progressRow({id,sourceId:lot.id,observed,complete,geometryBlocked,state:'blocked'});rows.push({...baseRow,state:'blocked-no-complete-connected-multiparcel-candidate',
-     reason:Object.entries(byKind).filter(([k,v])=>!v.length).map(([k])=>k+' no qualified geometrically connected site').join('; ')||'no disjoint four-component route-compatible allocation'});
+     reason:cleanSearchIncomplete?'clean industrial alternative search capped/incomplete; no conflicting fallback authorized':Object.entries(byKind).filter(([k,v])=>!v.length).map(([k])=>k+' no qualified geometrically connected site').join('; ')||'no disjoint four-component route-compatible allocation'});
     continue;
    }
+   if(softFallback){softOwnerResolver??=openSoftOwnerResolver({ownerManifestFile,ownerManifestRaw,ownerShardsRaw});for(const o of combined.selected)o.softConflicts=o.softConflicts.map(softOwnerResolver.resolve);}
    const components=combined.selected.map(o=>({kind:o.kind,q:o.q,proposalId:o.lot.id,bounds:streetRect(...o.q),
     candidateFootprint:o.lot.rect,candidateDoor:o.lot.point,candidateThreshold:o.lot.threshold,proposedFacing:o.lot.facing,
     walk:o.walk,proposedNativeLocalLayout:o.lot.proposedNativeLocalLayout,
-    physicalPlan:physical(c,o.kind,o.lot),actualParcelTitle:null,actualNewDoor:null}));
+    physicalPlan:physical(c,o.kind,o.lot),softReservationConflicts:o.softConflicts,actualParcelTitle:null,actualNewDoor:null}));
    for(const q of combined.selected){for(const k of cells(q.q)){check(!occupied.has(k)&&!fixedCells.has(k),'candidate overlaps existing reservation');occupied.add(k);fixedCells.set(k,q.lot.id);}fixedInner.push(inner(q.q));
     priorAcceptedPaths.push(q.walk.originalForward.points,q.walk.originalReverse.points,q.walk.proposedSameSideConnector);
     priorAcceptedConnectors.push(q.walk.proposedSameSideConnector);priorAcceptedLayouts.push(q.lot.proposedNativeLocalLayout);}
-   complete++;progressRow({id,sourceId:lot.id,observed,complete,geometryBlocked,state:'complete',q:components.map(c=>[c.kind,c.q])});rows.push({...baseRow,state:'complete-multiparcel-geometry-and-original-road-corner-candidate',components,
-    required:['actual title and legal campus owner','new signed parcel and local roadway continuity','actual signed school-side connector and permission','joint cross-purpose final route dependency closure'],
+   const currentSoft=components.flatMap(c=>c.softReservationConflicts.map(r=>({...r,schoolComponent:c.kind})));check(!softFallback||currentSoft.length>0,'fallback must identify actual competing unsigned geometry');
+   complete++;if(softFallback)softConflictComplete++;else cleanComplete++;
+   progressRow({id,sourceId:lot.id,observed,complete,geometryBlocked,cleanComplete,softConflictComplete,state:softFallback?'complete-with-soft-conflicts':'complete',q:components.map(c=>[c.kind,c.q]),softReservationConflicts:currentSoft});rows.push({...baseRow,state:softFallback?'complete-multiparcel-geometry-soft-owner-resolution-required':'complete-multiparcel-geometry-and-original-road-corner-candidate',components,softReservationConflicts:currentSoft,activationBlockedByCompetingUnsignedGeometry:softFallback,
+    required:['actual title and legal campus owner','new signed parcel and local roadway continuity','actual signed school-side connector and permission','joint cross-purpose final route dependency closure',...(softFallback?['resolve explicitly listed competing unsigned industry/freight candidate geometry with original owner before any activation']:[])],
     originalRoadRoutesVerified:4,formalWriteAuthorized:false,mayActivate:false});
   }
   districts.push({id,adminDigest,sourceDigest:ref.digest,rows});
-  progress({id,targets:targets.length,complete:rows.filter(r=>r.components).length});
+  progressDistrict({id,sourceDigest:ref.digest,rows:rows.map(r=>({sourceId:r.sourceId,state:r.state,reason:r.reason,cleanSearchIncomplete:r.cleanSearchIncomplete,cleanAlternativesExhausted:r.cleanAlternativesExhausted,softReservationConflicts:r.softReservationConflicts,components:r.components?.map(c=>({kind:c.kind,q:c.q,door:c.candidateDoor,forward:c.walk.originalForward.distanceM,reverse:c.walk.originalReverse.distanceM,connector:c.walk.proposedConnectorDistanceM,softReservationConflicts:c.softReservationConflicts}))}))});
+  progress({id,targets:targets.length,complete:rows.filter(r=>r.components).length,cleanComplete:rows.filter(r=>r.components&&!r.activationBlockedByCompetingUnsignedGeometry).length,softConflictComplete:rows.filter(r=>r.activationBlockedByCompetingUnsignedGeometry).length});
  }
  if(districtIds===undefined)check(observed===2720&&districts.length===296,'missing priority school rows');
  return {scope:'school-connected-multiparcel-candidate-source-v1',pin:expectedSchoolSourcePin,priorProofDigests:proofDigests,
-  sourceGeometryRef,sourceBarrierRef,preservedFixedReservations:prior.counts,observed,complete,geometryBlocked,districts,
+  sourceGeometryRef,sourceBarrierRef,preservedFixedReservations:prior.counts,softReservationProof:{counts:softIndustry.counts,digests:softIndustry.digests,actualLandRights:null,mayActivate:false},observed,complete,geometryBlocked,cleanComplete,softConflictComplete,districts,
   actualPlacedCount:0,...pendingRights};
 }
 if(import.meta.main){
  const [schoolFile,institutionFile,jointFile,...districtIds]=process.argv.slice(2);
  check(schoolFile&&institutionFile&&jointFile,'usage: CITY_NATIONAL=1 node school-campus-multiparcel-preflight.mjs SCHOOL_V3 INSTITUTION JOINT_V3 [DISTRICT...]');
  console.log(JSON.stringify(reviewSchoolMultiparcel({schoolFile,institutionFile,jointFile,
-  extraFile:process.env.INSTITUTION_EXTRA_V1,stationFile:process.env.STATION_SITE_V1,airportFile:process.env.AIRPORT_SITE_V1,annexFile:process.env.STATION_ANNEX_V1,annex6File:process.env.STATION_ANNEX6_V1,annexFinalFile:process.env.STATION_ANNEX_FINAL_V1,...(districtIds.length?{districtIds}:{}),progress:p=>console.error(JSON.stringify(p))})));
+  extraFile:process.env.INSTITUTION_EXTRA_V1,stationFile:process.env.STATION_SITE_V1,airportFile:process.env.AIRPORT_SITE_V1,annexFile:process.env.STATION_ANNEX_V1,annex6File:process.env.STATION_ANNEX6_V1,annexFinalFile:process.env.STATION_ANNEX_FINAL_V1,retargetFile:process.env.INSTITUTION_RETARGET_V1,factoryFile:process.env.FACTORY_SOFT_V3,freightFile:process.env.FREIGHT_SOFT_V2,sharedFile:process.env.SHARED_SOFT_V1,ownerManifestFile:process.env.SOFT_OWNER_MANIFEST_V1,...(districtIds.length?{districtIds}:{}),progress:p=>console.error(JSON.stringify(p))})));
 }
