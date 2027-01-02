@@ -1,18 +1,24 @@
 -- REVIEW ONLY; NOT A MIGRATION. No runtime grant, complete occupancy, or public read API.
--- Scoped observation of original accepted player park transitions only.
+-- Scoped observation of original accepted player park and stationary depart transitions only.
 CREATE TABLE world63_registered_park_transition_v1(
  epoch_id TEXT NOT NULL CHECK(epoch_id IN('national-initial-world.formal.v1','national-initial-world.formal.v2')),
  epoch_at INTEGER NOT NULL CHECK(epoch_at>0),
  generation INTEGER NOT NULL CHECK(generation>0),
  actor TEXT NOT NULL CHECK(length(actor)>0),
  request_id TEXT NOT NULL CHECK(length(request_id)>0),
- status TEXT NOT NULL CHECK(status IN('parked','stopped')),
+ operation TEXT NOT NULL CHECK(operation IN('park','depart')),
+ old_status TEXT NOT NULL CHECK(old_status IN('driving','parked','stopped')),
+ status TEXT NOT NULL CHECK(status IN('driving','parked','stopped')),
+ prior_parking_revision INTEGER NOT NULL CHECK(prior_parking_revision>0),
  parking_revision INTEGER NOT NULL CHECK(parking_revision>1),
  min_x INTEGER NOT NULL,max_x INTEGER NOT NULL,min_y INTEGER NOT NULL,max_y INTEGER NOT NULL,
  unknown_identity INTEGER NOT NULL CHECK(unknown_identity IN(0,1)),
  PRIMARY KEY(epoch_id,epoch_at,generation),
  UNIQUE(actor,request_id),
  CHECK(min_x<=max_x AND min_y<=max_y),
+ CHECK(parking_revision=prior_parking_revision+1),
+ CHECK((operation='park' AND old_status='driving' AND status IN('parked','stopped')) OR
+       (operation='depart' AND old_status IN('parked','stopped') AND status='driving')),
  FOREIGN KEY(actor,request_id) REFERENCES society_receipts(actor,request_id)
 ) STRICT, WITHOUT ROWID;
 
@@ -31,7 +37,9 @@ BEGIN
    JOIN society_world w ON w.singleton=1 AND w.version=r.version
    JOIN society_entities p ON p.kind='people' AND p.entity_id=r.actor AND p.revision=r.version
   WHERE r.actor=NEW.actor AND r.request_id=NEW.request_id AND r.version=NEW.generation AND r.delta=0
-   AND json_valid(r.command) AND json_extract(r.command,'$.type')='vehicleParking' AND json_extract(r.command,'$.op')='park'
+   AND json_valid(r.command) AND json_extract(r.command,'$.type')='vehicleParking' AND json_extract(r.command,'$.op')=NEW.operation
+   AND (NEW.operation='park' OR (typeof(json_extract(r.command,'$.pickupId'))='text' AND length(json_extract(r.command,'$.pickupId'))>0
+     AND json_type(p.body,'$.caravan.vehicleParking.pickup') IS NULL))
    AND json_extract(p.body,'$.caravan.vehicleParking.status')=NEW.status
    AND json_extract(p.body,'$.caravan.vehicleParking.revision')=NEW.parking_revision
    AND typeof(json_extract(p.body,'$.caravan.vehicleParking.pose.x'))='integer'
