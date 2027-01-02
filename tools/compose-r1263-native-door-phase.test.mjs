@@ -109,9 +109,12 @@ const actualClockSource=s=>s.slice(s.indexOf('const localDate='),s.indexOf('expo
 const actualGetter=s=>s.slice(s.indexOf(' const npcWorldTime='),s.indexOf(' const residentAgeTime='));
 const actualInstall=s=>s.slice(s.indexOf('   data=result;'),s.indexOf('   if(!command&&world63OwnerPlay&&mapScopeReadState',s.indexOf('   data=result;')));
 const actualObserve=s=>s.slice(s.indexOf('    effortClockAccepted=issuedSceneEpoch===sceneWakeEpoch'),s.indexOf('   if(world63OwnerPlay){',s.indexOf('    effortClockAccepted=issuedSceneEpoch===sceneWakeEpoch')));
+const actualScope=s=>s.slice(s.indexOf(' function observePersonalScope(next)'),s.indexOf(' function renderOfficialShelf()',s.indexOf(' function observePersonalScope(next)')));
+const actualEarly=s=>s.slice(s.indexOf('    strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;journal?.reset();data=null;officialFarm=null;'),s.indexOf("    officialShelf={state:'idle'};",s.indexOf('    strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;journal?.reset();data=null;officialFarm=null;')));
+const actualNormalScope=s=>s.slice(s.indexOf('   if(world63OwnerPlay&&!command){officialFarm=result.officialFarm??null;observePersonalScope'),s.indexOf('   const npcPrevious=data,'));
 function bridge(calendarSource,societySource){
  const source=Function(actualClockSource(calendarSource)+';return {createWorldSceneClock,readPublicClock};')();
- return Function('sceneClock','readPublicClock','scope',`const world63OwnerPlay=true,world63ReadOnly=false;let visualReturnScope=scope,sceneWakeEpoch=0,sceneWakePending=false,sceneAsleep=false,sessionRejected=false,data=null,verifiedCaseSnapshot=null,effortClockAccepted=false,receiptTime=0;const document={hidden:false},performance={now:()=>receiptTime},incident={time:()=>null},roleGeneration=result=>result?.me?.generation??result?.life?.generation;${actualGetter(societySource)}return{push(result,at){receiptTime=at;const issuedSceneEpoch=sceneWakeEpoch,issuedInForeground=true;if(true){${actualObserve(societySource)}${actualInstall(societySource)}return{accepted:effortClockAccepted,projection:npcWalkProjection(),installed:data===result,world:sceneClock.worldMs(at)}},clear(){sceneClock.clear()}}`)(source.createWorldSceneClock(),source.readPublicClock,scope)
+ return Function('sceneClock','readPublicClock','scope',`const world63OwnerPlay=true,world63ReadOnly=false,command=null;let visualReturnScope=scope,sceneWakeEpoch=0,sceneWakePending=false,sceneAsleep=false,sessionRejected=false,data=null,verifiedCaseSnapshot=null,effortClockAccepted=false,receiptTime=0,officialFarm=null,studentId=null,studentOwner=null,effortShown=null,haltedEffort=null;const document={hidden:false},performance={now:()=>receiptTime},incident={time:()=>null},roleGeneration=result=>result?.me?.generation??result?.life?.generation,strideSync={reset(){}},effortDisplay={reset(){}},journal=null,clearRecruitmentPanel=()=>{},clearClinicReceiptRead=()=>{},activeOverviewRead=null,resetPersonalView=()=>{},window={dispatchEvent(){}},Event=class{};${actualGetter(societySource)}${actualScope(societySource)}return{push(result,at){receiptTime=at;const issuedSceneEpoch=sceneWakeEpoch,issuedInForeground=true;if(true){${actualObserve(societySource)}if((world63ReadOnly||world63OwnerPlay)&&['world-not-ready','new-player'].includes(result.admission)){${actualEarly(societySource)}return{early:true,accepted:effortClockAccepted,projection:npcWalkProjection(),noData:data===null,scope:visualReturnScope}}${actualNormalScope(societySource)}${actualInstall(societySource)}return{accepted:effortClockAccepted,projection:npcWalkProjection(),installed:data===result,world:sceneClock.worldMs(at)}},scopeOnly(next){observePersonalScope(next)},clear(){sceneClock.clear()}}`)(source.createWorldSceneClock(),source.readPublicClock,scope)
 }
 const oldBridge=bridge(v2['city2d-world-calendar.js'],v2['city2d-society.js']),newBridge=bridge(p.leaves['city2d-world-calendar.js'],p.leaves['city2d-society.js']),response=(trafficClock,worldVersion=8000,cid='source-only')=>({visualReturnScope:scope,me:{cid,generation:1},worldVersion,trafficClock,calendar:null});
 const oldGood=oldBridge.push(response(base),0),newGood=newBridge.push(response(base),0);assert(oldGood.accepted&&newGood.accepted&&oldGood.projection&&newGood.projection);
@@ -134,5 +137,51 @@ assert(afterClear.accepted&&afterClear.projection&&!afterClear.projection.contra
 const anotherIdentity=newBridge.push(response({...rawRejected,revision:8},2,'changed'),1500);assert(!anotherIdentity.accepted&&anotherIdentity.installed&&anotherIdentity.projection===null);
 const returnedWithoutApproval=newBridge.push(response({...rawRejected,revision:8},2),1600);assert(!returnedWithoutApproval.accepted&&returnedWithoutApproval.projection===null);
 const legacy=bridge(p.leaves['city2d-world-calendar.js'],p.leaves['city2d-society.js']).push(response({worldMs:1,paused:false,rate:50},1),0);assert(legacy.accepted&&legacy.projection===null);
+// V4: reconstruct the exact V3 society source, then prove a same-owner
+// lower version was actually installed at B, was never sampled by a tile,
+// and a missing C cannot erase the already known contradiction.
+const historicalV3={
+  "edits": [
+    [
+      " const npcWorldTime=()=>world63OwnerPlay||world63ReadOnly?sceneClock.worldMs(performance.now()):incident.time();",
+      " const npcWorldTime=()=>world63OwnerPlay||world63ReadOnly?sceneClock.worldMs(performance.now()):incident.time();\n // A private local-artwork fence is bound only to an already accepted\n // original scene clock and the original current identity. Rejected raw\n // anchors must not disappear into the ordinary legacy/missing proof path.\n let nativeWalkClockOwner=null;\n const nativeWalkIdentity=result=>{\n  const scope=visualReturnScope,me=result?.me,generation=roleGeneration(result);\n  if(!world63OwnerPlay||world63ReadOnly||sessionRejected||document.hidden||sceneWakePending||sceneAsleep||!me||me.suspended||\n   typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||result.visualReturnScope!==scope||\n   typeof me.cid!=='string'||!me.cid||!Number.isSafeInteger(generation)||generation<1||\n   !Number.isSafeInteger(result.worldVersion)||result.worldVersion<1||!Number.isSafeInteger(sceneWakeEpoch)||sceneWakeEpoch<0)return null;\n  return {scope,cid:me.cid,generation,scene:sceneWakeEpoch,worldVersion:result.worldVersion};\n };\n const sameNativeWalkOwner=(a,b)=>!!a&&!!b&&a.scope===b.scope&&a.cid===b.cid&&a.generation===b.generation&&a.scene===b.scene;\n const nativeWalkMatches=(clock,observed)=>!!clock&&!!observed&&clock.epoch===observed.epoch&&clock.revision===observed.revision&&\n  clock.worldMs===observed.anchorWorldMs&&clock.phase===observed.anchorMotionMs&&clock.paused===observed.paused;\n const rememberNativeWalkClockOwner=(result,accepted)=>{\n  const identity=nativeWalkIdentity(result);\n  if(nativeWalkClockOwner&&!sameNativeWalkOwner(nativeWalkClockOwner,identity))nativeWalkClockOwner=null;\n  if(accepted!==true||!identity)return;\n  const observed=sceneClock.localWalkProjection?.(performance.now()),clock=readPublicClock(result.trafficClock);\n  if(!observed||observed.contradiction||!nativeWalkMatches(clock,observed))return;\n  if(nativeWalkClockOwner?.token===observed.token&&sameNativeWalkOwner(nativeWalkClockOwner,identity)&&\n     identity.worldVersion<nativeWalkClockOwner.worldVersion)return;\n  nativeWalkClockOwner=Object.freeze({...identity,token:observed.token});\n };\n const npcWalkProjection=()=>{\n  const identity=nativeWalkIdentity(data),observed=sceneClock.localWalkProjection?.(performance.now()),owner=nativeWalkClockOwner;\n  if(!identity||!observed||!owner||owner.token!==observed.token||!sameNativeWalkOwner(owner,identity))return null;\n  // The original scene-clock owner explicitly rejected a lower raw anchor.\n  // Even if the ordinary overview subsequently installs that result into\n  // data, this typed marker stays bound to the previously accepted owner.\n  if(observed.contradiction||identity.worldVersion<owner.worldVersion)\n   return Object.freeze({...observed,...identity,worldVersion:owner.worldVersion,contradiction:true});\n  if(identity.worldVersion!==owner.worldVersion||!nativeWalkMatches(readPublicClock(data.trafficClock),observed))return null;\n  return Object.freeze({...observed,...identity});\n };"
+    ],
+    [
+      "sceneTime:incident.time,npcWorldTime,residentAgeTime,trafficTime,",
+      "sceneTime:incident.time,npcWorldTime,npcWalkProjection,residentAgeTime,trafficTime,"
+    ],
+    [
+      "'./city2d-world-calendar.js?v=w63owner2-r149-pr71'",
+      "'./city2d-world-calendar.js?v=w63owner2-r149-pr71-native-door-phase-v1'"
+    ],
+    [
+      "   data=result;\n   verifiedCaseSnapshot=effortClockAccepted?result:null;",
+      "   data=result;\n   rememberNativeWalkClockOwner(result,effortClockAccepted);\n   verifiedCaseSnapshot=effortClockAccepted?result:null;"
+    ]
+  ],
+  "sha": "a94c52078d2a5418963af1d1a145f290a564f13f68544e9c7f54d59eca10fe26"
+};
+let v3Society=p.originalLeaves['city2d-society.js'];for(const [a,b] of historicalV3.edits){assert(v3Society.indexOf(a)>=0&&v3Society.indexOf(a)===v3Society.lastIndexOf(a));v3Society=v3Society.replace(a,()=>b)}assert.equal(h(v3Society),historicalV3.sha);
+const actualNewCalendar=p.leaves['city2d-world-calendar.js'],actualV4Society=p.leaves['city2d-society.js'];
+const keeperV3=bridge(actualNewCalendar,v3Society),keeperV4=bridge(actualNewCalendar,actualV4Society),keeperOld=keeperV3.push(response(base,8003),0),keeperNew=keeperV4.push(response(base,8003),0);
+assert(keeperOld.accepted&&keeperNew.accepted);
+const oldB=keeperV3.push(response(pause,8002),1000),newB=keeperV4.push(response(pause,8002),1000);
+assert(oldB.accepted&&newB.accepted&&oldB.projection.contradiction&&newB.projection.contradiction&&oldB.world===newB.world);
+const oldC=keeperV3.push(response(null,8004),1100),newC=keeperV4.push(response(null,8004),1100);
+assert(!oldC.accepted&&!newC.accepted&&oldC.installed&&newC.installed&&oldC.projection===null&&newC.projection?.contradiction&&newC.projection.token===keeperNew.projection.token&&newC.projection.worldVersion===8003);
+assert(native(null,oldC.projection)===null&&native(null,newC.projection).invalid);
+const currentD=keeperV4.push(response(resume,8004),1200),unknownAfter=keeperV4.push(response(null,8005),1300);assert(currentD.accepted&&currentD.projection&&!currentD.projection.contradiction&&!unknownAfter.accepted&&unknownAfter.projection===null);
+// Both actual official no-role admissions run the original early data=null
+// and original scope update, never the ordinary data=result owner keeper.
+// Test extracts only those state operations, not any game/UI execution.
+for(const admission of ['new-player','world-not-ready']){
+ const old=bridge(actualNewCalendar,v3Society),next=bridge(actualNewCalendar,actualV4Society);old.push(response(base,8003),0);next.push(response(base,8003),0);
+ const early={admission,trafficClock:rawRejected,calendar:null,...(admission==='new-player'?{visualReturnScope:'b'.repeat(64)}:{})};
+ const oldEarly=old.push(early,1000),nextEarly=next.push(early,1000);
+ assert(oldEarly.early&&nextEarly.early&&oldEarly.noData&&nextEarly.noData&&oldEarly.scope===nextEarly.scope&&!oldEarly.accepted&&!nextEarly.accepted);
+ const oldReturn=old.push(response(null,8004),1100),nextReturn=next.push(response(null,8004),1100);
+ assert(oldReturn.projection?.contradiction&&nextReturn.projection===null);
+}
+const priorScope=bridge(actualNewCalendar,v3Society),cleanScope=bridge(actualNewCalendar,actualV4Society);priorScope.push(response(base,8003),0);cleanScope.push(response(base,8003),0);priorScope.push(response(rawRejected,8004),1000);cleanScope.push(response(rawRejected,8004),1000);priorScope.scopeOnly(null);cleanScope.scopeOnly(null);assert(priorScope.push(response(null,8005),1100).projection?.contradiction&&cleanScope.push(response(null,8005),1100).projection===null);
 await assert.rejects(()=>prepareR1263NativeDoorPhase({originalWorker:originalWorker+' ',originalEntry}));
-console.log(JSON.stringify({sourceOnly:true,fullModuleSyntax:7,exactInverse:true,actualRejectedInstallBridge:true,oldProjectionReset:old.resetCalls,newProjectionReset:next.resetCalls,previousMotion:priorMotion,nextMotion:next.motion,heldSeconds:held.seconds,resumeSeconds:advance.seconds,officialAcceptance:false,formalWrites:0}));
+console.log(JSON.stringify({sourceOnly:true,fullModuleSyntax:7,exactInverse:true,actualRejectedInstallBridge:true,preSampleVersionContradictionSticky:true,originalEarlyScopeClear:true,oldProjectionReset:old.resetCalls,newProjectionReset:next.resetCalls,previousMotion:priorMotion,nextMotion:next.motion,heldSeconds:held.seconds,resumeSeconds:advance.seconds,officialAcceptance:false,formalWrites:0}));

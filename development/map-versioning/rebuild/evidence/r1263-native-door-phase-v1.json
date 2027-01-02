@@ -1,5 +1,5 @@
 {
-  "schema": "r1263-native-door-phase-3",
+  "schema": "r1263-native-door-phase-4",
   "actualImmutableVersion": "4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf",
   "actualSignedMap": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
   "sourceOnly": true,
@@ -34,20 +34,20 @@
     "officialClockWorldMsUnchanged": true,
     "pureSourceOnly": true
   },
-  "sourceComposerAndTestSyntax": "V3 source definitions parsed in hosted V8; Node unavailable during computer disconnect",
+  "sourceComposerAndTestSyntax": "V4 source definitions parsed in hosted V8; Node unavailable during computer disconnect",
   "fullPackedLeavesAndOwnersNodeSyntax": {
     "passedUnchangedFromV2": [
       "city2d.js",
       "city2d-rebuild-game.js"
     ],
-    "pendingV3": [
+    "pendingV4": [
       "city2d-world-calendar.js",
       "city2d-society.js",
       "city2d-rebuild-walkers.js",
       "world63-map296-entry.mjs",
       "worker.js"
     ],
-    "note": "V3 exact current CF decoded source, packed slots and full inverse verified read-only; actual V2/V3 real original observe→data=result→getter→sample pure source contract executed in hosted V8. Full Node rerun pending original source recovery."
+    "note": "Exact actual current CF decoded source, packed slots and full inverse verified. Actual V2→V3 rejected-install bridge and V3→V4 pre-sample version contradiction/early role scope A/B passed hosted pure V8. Full Node replay awaits exact owner restoration."
   },
   "leaves": {
     "city2d-world-calendar.js": {
@@ -100,14 +100,14 @@
     "city2d-society.js": {
       "owner": "world63-map296-entry.mjs",
       "sourceSHA": "e11644c0db295577afe8a6b98d5041eef47f66c02a7b6f4a137a90a3eb8cb27e",
-      "candidateSHA": "a94c52078d2a5418963af1d1a145f290a564f13f68544e9c7f54d59eca10fe26",
+      "candidateSHA": "593e2bd88a9b013e5105e959d0775d2e0950036ee50884f9e1d7896368dded47",
       "sourceLen": 376349,
-      "candidateLen": 379285,
+      "candidateLen": 379751,
       "slot": {
         "start": 2562845,
         "end": 2737153,
         "originalEncodedSHA": "626702331c472c5e5899d3012a9e5075201d11d2df0aa7151a3b8cee006cd603",
-        "candidateEncodedSHA": "f0e116953b56dc55998fffd9f73abf2dd8361bce2a34e94af3e2b6866bbd7c50"
+        "candidateEncodedSHA": "0a1e32072922b0bcf524a0cdb0077fc4d6e8396a20c71ad4878d0d44e9bfcad8"
       },
       "edits": [
         {
@@ -122,9 +122,25 @@
           "start": 193320,
           "end": 193432,
           "beforeSHA": "5feb4ab0134c1d6edbec86e6800a71921b0786fca96b711126fa6f4e232ad948",
-          "afterSHA": "a3a3661bfbf67b8346c10749c3090ef2bb28ac54a3418985b246235081410aba",
+          "afterSHA": "d838a09886ab06190f9c611bbea4ff9f5b0f2e4202301065d4e4801d520b6c0e",
           "beforeLen": 112,
-          "afterLen": 2948
+          "afterLen": 3331
+        },
+        {
+          "start": 199675,
+          "end": 199731,
+          "beforeSHA": "23466fa09bf6f85ccb2dfdf1a8c9d572642d03cba9c4cc09377fc5021387cb56",
+          "afterSHA": "4a4c5cb44b0313b222f6fc724acfbe148836ca7fb41abb5f24f03b2598e37595",
+          "beforeLen": 56,
+          "afterLen": 108
+        },
+        {
+          "start": 346805,
+          "end": 347005,
+          "beforeSHA": "a7cbb38f44329c54cab1985bfb59b30b1c61a2db3f7a280a4c57a06d2d1eb206",
+          "afterSHA": "bbdd83e5dd436eabd1a7014ee7245918b0942fbd855779d42063073fe9371b35",
+          "beforeLen": 200,
+          "afterLen": 231
         },
         {
           "start": 349143,
@@ -295,12 +311,27 @@
     }
   },
   "proof": {
+    "worker.js": {
+      "source": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+      "candidate": "ca0dc36a1d9e82dd0dfe91647dcce3eb75b30ebf6f8475d986ef6a784e134392",
+      "sourceLen": 5813319,
+      "candidateLen": 5813775,
+      "candidateBytes": 5824402,
+      "slots": [
+        {
+          "name": "city2d-world-calendar.js",
+          "start": 3854464,
+          "end": 3858436
+        }
+      ],
+      "exactInverse": true
+    },
     "world63-map296-entry.mjs": {
       "source": "966e99f1a78de84164177093fc330a9c35dd4b3dfe7743fa3710810f727e8a6d",
-      "candidate": "803aeddb085dc3794ceb91b0018c0f4488e5b8b5dfacc06c2ac8e6792eb120f6",
+      "candidate": "fded37ef7b1caff5eebd36fa606a384e379b85797a81153888606f425894b436",
       "sourceLen": 2917956,
-      "candidateLen": 2920800,
-      "candidateBytes": 2920800,
+      "candidateLen": 2920996,
+      "candidateBytes": 2920996,
       "slots": [
         {
           "name": "city2d-rebuild-game.js",
@@ -321,21 +352,6 @@
           "name": "city2d-society.js",
           "start": 2562845,
           "end": 2737153
-        }
-      ],
-      "exactInverse": true
-    },
-    "worker.js": {
-      "source": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
-      "candidate": "ca0dc36a1d9e82dd0dfe91647dcce3eb75b30ebf6f8475d986ef6a784e134392",
-      "sourceLen": 5813319,
-      "candidateLen": 5813775,
-      "candidateBytes": 5824402,
-      "slots": [
-        {
-          "name": "city2d-world-calendar.js",
-          "start": 3854464,
-          "end": 3858436
         }
       ],
       "exactInverse": true
@@ -405,5 +421,34 @@
       "officialAcceptance": false,
       "formalWrites": 0
     }
+  },
+  "actualVersionContradictionBeforeFirstSample": {
+    "actualLowerVersionAcceptedPauseAnchor": true,
+    "priorProjectedWorldAtPauseReceipt": 1000050000,
+    "actualPauseWorld": 1000005000,
+    "oldV3TypedAtB": true,
+    "oldV3MissingAtCNullBeforeAnyTile": true,
+    "newV4MissingAtCStickyTypedBeforeAnyTile": true,
+    "markerSameActualOwner": true,
+    "firstTileDenied": true,
+    "actualAcceptedNondecreasingVersionClears": true,
+    "unknownAfterRecoveryNull": true,
+    "earlyAdmissions": {
+      "new-player": {
+        "v3StalePriorOwnerMarker": true,
+        "v4NoStaleOwner": true,
+        "originalEarlyNoDataAndScopeUnchanged": true
+      },
+      "world-not-ready": {
+        "v3StalePriorOwnerMarker": true,
+        "v4NoStaleOwner": true,
+        "originalEarlyNoDataAndScopeUnchanged": true
+      }
+    },
+    "centralOriginalScopeClearNoStaleOwner": true
+  },
+  "actualNoRoleOwnerBoundarySource": {
+    "server": "Bc original current Worker returns trafficClock but no player role; H3 null role corresponds to generation 0, original real role has positive generation; original scope update and early data=null preserved",
+    "client": "exact original early branch assignments, original observePersonalScope and ordinary install exercised in pure source A/B; V3 stale marker reappears after actual no-role branch if former scope returns without accepted clock; V4 clears only private local artwork owner"
   }
 }

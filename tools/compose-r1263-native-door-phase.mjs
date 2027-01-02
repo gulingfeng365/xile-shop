@@ -55,14 +55,14 @@ export const sourcePlan=Object.freeze({
     "city2d-society.js": {
       "owner": "world63-map296-entry.mjs",
       "sourceSHA": "e11644c0db295577afe8a6b98d5041eef47f66c02a7b6f4a137a90a3eb8cb27e",
-      "candidateSHA": "a94c52078d2a5418963af1d1a145f290a564f13f68544e9c7f54d59eca10fe26",
+      "candidateSHA": "593e2bd88a9b013e5105e959d0775d2e0950036ee50884f9e1d7896368dded47",
       "sourceLen": 376349,
-      "candidateLen": 379285,
+      "candidateLen": 379751,
       "slot": {
         "start": 2562845,
         "end": 2737153,
         "originalEncodedSHA": "626702331c472c5e5899d3012a9e5075201d11d2df0aa7151a3b8cee006cd603",
-        "candidateEncodedSHA": "f0e116953b56dc55998fffd9f73abf2dd8361bce2a34e94af3e2b6866bbd7c50"
+        "candidateEncodedSHA": "0a1e32072922b0bcf524a0cdb0077fc4d6e8396a20c71ad4878d0d44e9bfcad8"
       },
       "edits": [
         {
@@ -77,9 +77,25 @@ export const sourcePlan=Object.freeze({
           "start": 193320,
           "end": 193432,
           "beforeSHA": "5feb4ab0134c1d6edbec86e6800a71921b0786fca96b711126fa6f4e232ad948",
-          "afterSHA": "a3a3661bfbf67b8346c10749c3090ef2bb28ac54a3418985b246235081410aba",
+          "afterSHA": "d838a09886ab06190f9c611bbea4ff9f5b0f2e4202301065d4e4801d520b6c0e",
           "beforeLen": 112,
-          "afterLen": 2948
+          "afterLen": 3331
+        },
+        {
+          "start": 199675,
+          "end": 199731,
+          "beforeSHA": "23466fa09bf6f85ccb2dfdf1a8c9d572642d03cba9c4cc09377fc5021387cb56",
+          "afterSHA": "4a4c5cb44b0313b222f6fc724acfbe148836ca7fb41abb5f24f03b2598e37595",
+          "beforeLen": 56,
+          "afterLen": 108
+        },
+        {
+          "start": 346805,
+          "end": 347005,
+          "beforeSHA": "a7cbb38f44329c54cab1985bfb59b30b1c61a2db3f7a280a4c57a06d2d1eb206",
+          "afterSHA": "bbdd83e5dd436eabd1a7014ee7245918b0942fbd855779d42063073fe9371b35",
+          "beforeLen": 200,
+          "afterLen": 231
         },
         {
           "start": 349143,
@@ -250,12 +266,27 @@ export const sourcePlan=Object.freeze({
     }
   },
   "proof": {
+    "worker.js": {
+      "source": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+      "candidate": "ca0dc36a1d9e82dd0dfe91647dcce3eb75b30ebf6f8475d986ef6a784e134392",
+      "sourceLen": 5813319,
+      "candidateLen": 5813775,
+      "candidateBytes": 5824402,
+      "slots": [
+        {
+          "name": "city2d-world-calendar.js",
+          "start": 3854464,
+          "end": 3858436
+        }
+      ],
+      "exactInverse": true
+    },
     "world63-map296-entry.mjs": {
       "source": "966e99f1a78de84164177093fc330a9c35dd4b3dfe7743fa3710810f727e8a6d",
-      "candidate": "803aeddb085dc3794ceb91b0018c0f4488e5b8b5dfacc06c2ac8e6792eb120f6",
+      "candidate": "fded37ef7b1caff5eebd36fa606a384e379b85797a81153888606f425894b436",
       "sourceLen": 2917956,
-      "candidateLen": 2920800,
-      "candidateBytes": 2920800,
+      "candidateLen": 2920996,
+      "candidateBytes": 2920996,
       "slots": [
         {
           "name": "city2d-rebuild-game.js",
@@ -276,21 +307,6 @@ export const sourcePlan=Object.freeze({
           "name": "city2d-society.js",
           "start": 2562845,
           "end": 2737153
-        }
-      ],
-      "exactInverse": true
-    },
-    "worker.js": {
-      "source": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
-      "candidate": "ca0dc36a1d9e82dd0dfe91647dcce3eb75b30ebf6f8475d986ef6a784e134392",
-      "sourceLen": 5813319,
-      "candidateLen": 5813775,
-      "candidateBytes": 5824402,
-      "slots": [
-        {
-          "name": "city2d-world-calendar.js",
-          "start": 3854464,
-          "end": 3858436
         }
       ],
       "exactInverse": true
@@ -319,7 +335,7 @@ const configured=Object.freeze({
   "city2d-society.js": [
     [
       " const npcWorldTime=()=>world63OwnerPlay||world63ReadOnly?sceneClock.worldMs(performance.now()):incident.time();",
-      " const npcWorldTime=()=>world63OwnerPlay||world63ReadOnly?sceneClock.worldMs(performance.now()):incident.time();\n // A private local-artwork fence is bound only to an already accepted\n // original scene clock and the original current identity. Rejected raw\n // anchors must not disappear into the ordinary legacy/missing proof path.\n let nativeWalkClockOwner=null;\n const nativeWalkIdentity=result=>{\n  const scope=visualReturnScope,me=result?.me,generation=roleGeneration(result);\n  if(!world63OwnerPlay||world63ReadOnly||sessionRejected||document.hidden||sceneWakePending||sceneAsleep||!me||me.suspended||\n   typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||result.visualReturnScope!==scope||\n   typeof me.cid!=='string'||!me.cid||!Number.isSafeInteger(generation)||generation<1||\n   !Number.isSafeInteger(result.worldVersion)||result.worldVersion<1||!Number.isSafeInteger(sceneWakeEpoch)||sceneWakeEpoch<0)return null;\n  return {scope,cid:me.cid,generation,scene:sceneWakeEpoch,worldVersion:result.worldVersion};\n };\n const sameNativeWalkOwner=(a,b)=>!!a&&!!b&&a.scope===b.scope&&a.cid===b.cid&&a.generation===b.generation&&a.scene===b.scene;\n const nativeWalkMatches=(clock,observed)=>!!clock&&!!observed&&clock.epoch===observed.epoch&&clock.revision===observed.revision&&\n  clock.worldMs===observed.anchorWorldMs&&clock.phase===observed.anchorMotionMs&&clock.paused===observed.paused;\n const rememberNativeWalkClockOwner=(result,accepted)=>{\n  const identity=nativeWalkIdentity(result);\n  if(nativeWalkClockOwner&&!sameNativeWalkOwner(nativeWalkClockOwner,identity))nativeWalkClockOwner=null;\n  if(accepted!==true||!identity)return;\n  const observed=sceneClock.localWalkProjection?.(performance.now()),clock=readPublicClock(result.trafficClock);\n  if(!observed||observed.contradiction||!nativeWalkMatches(clock,observed))return;\n  if(nativeWalkClockOwner?.token===observed.token&&sameNativeWalkOwner(nativeWalkClockOwner,identity)&&\n     identity.worldVersion<nativeWalkClockOwner.worldVersion)return;\n  nativeWalkClockOwner=Object.freeze({...identity,token:observed.token});\n };\n const npcWalkProjection=()=>{\n  const identity=nativeWalkIdentity(data),observed=sceneClock.localWalkProjection?.(performance.now()),owner=nativeWalkClockOwner;\n  if(!identity||!observed||!owner||owner.token!==observed.token||!sameNativeWalkOwner(owner,identity))return null;\n  // The original scene-clock owner explicitly rejected a lower raw anchor.\n  // Even if the ordinary overview subsequently installs that result into\n  // data, this typed marker stays bound to the previously accepted owner.\n  if(observed.contradiction||identity.worldVersion<owner.worldVersion)\n   return Object.freeze({...observed,...identity,worldVersion:owner.worldVersion,contradiction:true});\n  if(identity.worldVersion!==owner.worldVersion||!nativeWalkMatches(readPublicClock(data.trafficClock),observed))return null;\n  return Object.freeze({...observed,...identity});\n };"
+      " const npcWorldTime=()=>world63OwnerPlay||world63ReadOnly?sceneClock.worldMs(performance.now()):incident.time();\n // A private local-artwork fence is bound only to an already accepted\n // original scene clock and the original current identity. Rejected raw\n // anchors must not disappear into the ordinary legacy/missing proof path.\n let nativeWalkClockOwner=null;\n const nativeWalkIdentity=result=>{\n  const scope=visualReturnScope,me=result?.me,generation=roleGeneration(result);\n  if(!world63OwnerPlay||world63ReadOnly||sessionRejected||document.hidden||sceneWakePending||sceneAsleep||!me||me.suspended||\n   typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||result.visualReturnScope!==scope||\n   typeof me.cid!=='string'||!me.cid||!Number.isSafeInteger(generation)||generation<1||\n   !Number.isSafeInteger(result.worldVersion)||result.worldVersion<1||!Number.isSafeInteger(sceneWakeEpoch)||sceneWakeEpoch<0)return null;\n  return {scope,cid:me.cid,generation,scene:sceneWakeEpoch,worldVersion:result.worldVersion};\n };\n const sameNativeWalkOwner=(a,b)=>!!a&&!!b&&a.scope===b.scope&&a.cid===b.cid&&a.generation===b.generation&&a.scene===b.scene;\n const nativeWalkMatches=(clock,observed)=>!!clock&&!!observed&&clock.epoch===observed.epoch&&clock.revision===observed.revision&&\n  clock.worldMs===observed.anchorWorldMs&&clock.phase===observed.anchorMotionMs&&clock.paused===observed.paused;\n const rememberNativeWalkClockOwner=(result,accepted)=>{\n  const identity=nativeWalkIdentity(result);\n  if(nativeWalkClockOwner&&!sameNativeWalkOwner(nativeWalkClockOwner,identity))nativeWalkClockOwner=null;\n  if(!identity)return;\n  const observed=sceneClock.localWalkProjection?.(performance.now()),clock=readPublicClock(result.trafficClock);\n  if(observed&&nativeWalkClockOwner?.token===observed.token&&sameNativeWalkOwner(nativeWalkClockOwner,identity)&&\n     identity.worldVersion<nativeWalkClockOwner.worldVersion){\n   // Record the actual same-owner version contradiction at installation,\n   // before any tile can sample it. A later missing raw clock must not\n   // discard the already known fence even if it carries a larger version.\n   nativeWalkClockOwner=Object.freeze({...nativeWalkClockOwner,versionContradiction:true});return;\n  }\n  if(accepted!==true||!observed||observed.contradiction||!nativeWalkMatches(clock,observed))return;\n  nativeWalkClockOwner=Object.freeze({...identity,token:observed.token,versionContradiction:false});\n };\n const npcWalkProjection=()=>{\n  const identity=nativeWalkIdentity(data),observed=sceneClock.localWalkProjection?.(performance.now()),owner=nativeWalkClockOwner;\n  if(!identity||!observed||!owner||owner.token!==observed.token||!sameNativeWalkOwner(owner,identity))return null;\n  // The original scene-clock owner explicitly rejected a lower raw anchor.\n  // Even if the ordinary overview subsequently installs that result into\n  // data, this typed marker stays bound to the previously accepted owner.\n  if(observed.contradiction||owner.versionContradiction||identity.worldVersion<owner.worldVersion)\n   return Object.freeze({...observed,...identity,worldVersion:owner.worldVersion,contradiction:true});\n  if(identity.worldVersion!==owner.worldVersion||!nativeWalkMatches(readPublicClock(data.trafficClock),observed))return null;\n  return Object.freeze({...observed,...identity});\n };"
     ],
     [
       "sceneTime:incident.time,npcWorldTime,residentAgeTime,trafficTime,",
@@ -332,6 +348,14 @@ const configured=Object.freeze({
     [
       "   data=result;\n   verifiedCaseSnapshot=effortClockAccepted?result:null;",
       "   data=result;\n   rememberNativeWalkClockOwner(result,effortClockAccepted);\n   verifiedCaseSnapshot=effortClockAccepted?result:null;"
+    ],
+    [
+      "    strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;journal?.reset();data=null;officialFarm=null;\n    observePersonalScope(world63OwnerPlay?result.visualReturnScope??null:null);",
+      "    strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;journal?.reset();data=null;officialFarm=null;\n    nativeWalkClockOwner=null;\n    observePersonalScope(world63OwnerPlay?result.visualReturnScope??null:null);"
+    ],
+    [
+      "  const changed=next!==visualReturnScope;\n  if(changed){",
+      "  const changed=next!==visualReturnScope;\n  if(next==null||changed)nativeWalkClockOwner=null;\n  if(changed){"
     ]
   ],
   "city2d.js": [
