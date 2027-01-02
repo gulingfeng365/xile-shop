@@ -1,0 +1,158 @@
+{
+  "format": "xl-original-regional-locator-source-component-v1",
+  "sourceOnly": true,
+  "mayActivate": false,
+  "signedMap": false,
+  "actualRailAuthority": null,
+  "fullSweptClearance": null,
+  "actualTravel": null,
+  "originalRef": "3f8337f05e92cbd448813c92dc3ef54f8463a970",
+  "scopeRef": "0b4d6b95ac81e90589fceb97eb73df13593e55dc",
+  "nativeYardRef": "a21888ea19d9ad04b8e63d0a4d12bfc0199d41b3",
+  "nativeCoverRef": "8e8e0e1ec82795d3150d4aea514f100109aa6517",
+  "counts": {
+    "districts": 153,
+    "refs": 826,
+    "linked": 825,
+    "uniqueLines": 723,
+    "lineNull": 1,
+    "explicit": 195,
+    "named": 630,
+    "masked": 642,
+    "unmasked": 184,
+    "oldDeficit": 145,
+    "currentDeficit": 144,
+    "newOrWorse": 0
+  },
+  "pendingNonRail": {
+    "district": "YD-FY-03-D05",
+    "ordinal": 7,
+    "recordSHA": "8e73cdb0072367458e2fe84f3e671dfb0ac0f49e3a54d1058e89a283d618a003",
+    "sourceDoor": "xlb-yd-fy-03-village-0165-6",
+    "targetDoor": "road-1420380092",
+    "line": null,
+    "actualSurfaceRoute": null
+  },
+  "states": [
+    {
+      "state": "YD-BC",
+      "rawSHA": "d71e38f5f63c5081b921d6b8dd63e6808dd70fe3a26bce574147967085cedf3f",
+      "rawBytes": 48767,
+      "gzipSHA": "7ee76ed3d9f5a5f5cf67e11e8671f794c57eaadbbf13b1fda5412bdaf6115b94",
+      "path": "YD-BC.json.gzip.b64",
+      "blob": "a08e7c7c978c23af96315b9bc40dead3b76f33ba",
+      "base64Length": 12408,
+      "readbackExact": true
+    },
+    {
+      "state": "YD-CG",
+      "rawSHA": "9c04d65bcb7fd71624d829c8ca9fcf36b6849e931bf9346d4c3d760f96d8c6d2",
+      "rawBytes": 145105,
+      "gzipSHA": "a4c7946e6d217bcb6a2dc60e5f796e1b434aa8dc0d5eb3aae4e841fe5b29004e",
+      "path": "YD-CG.json.gzip.b64",
+      "blob": "59206a3f3e015223119711ce5b2591fbab6b2f94",
+      "base64Length": 33420,
+      "readbackExact": true
+    },
+    {
+      "state": "YD-FY",
+      "rawSHA": "c03b666ec847bf6cc8516359a86d332dc205d5ae4182f2b15f2788d1fb1163ce",
+      "rawBytes": 145094,
+      "gzipSHA": "94a7dbfb2ec118698da4d974bb96750eb24d9f5b50feac99ead9f70ed56589aa",
+      "path": "YD-FY.json.gzip.b64",
+      "blob": "4a65782d72c69c7d79a7b7fd7957c9178f333aa7",
+      "base64Length": 32304,
+      "readbackExact": true
+    },
+    {
+      "state": "YD-HT",
+      "rawSHA": "309934e8f8786ace6c865cf9221e5b5025f300118cd601cf30fd4a37dd098fc9",
+      "rawBytes": 128433,
+      "gzipSHA": "2c5f02c1a656b73539a0e024984eddfc6b8515f3056e59da618de7cfc21f0f27",
+      "path": "YD-HT.json.gzip.b64",
+      "blob": "5ac8d3fc44e0c33c2720d1060d4519e2b7d97169",
+      "base64Length": 30936,
+      "readbackExact": true
+    },
+    {
+      "state": "YD-JC",
+      "rawSHA": "f8ec7e57ed08d2ceca7b6e398df0a8958bbdaa57af5496a78f6eba886f703a43",
+      "rawBytes": 89879,
+      "gzipSHA": "4ecc1db6897afa981428e62bbb0d5e5c469967dfa6075c4219866f5df6689d2a",
+      "path": "YD-JC.json.gzip.b64",
+      "blob": "d8f675ea7ec4f5e7a207bd1872f581fb683b6275",
+      "base64Length": 21396,
+      "readbackExact": true
+    },
+    {
+      "state": "YD-JH",
+      "rawSHA": "5961352e7814f66b6b4cd57731a4acf5d67ef7998b352b95cdefff084d149609",
+      "rawBytes": 136196,
+      "gzipSHA": "f75ddeffbe155fb30516c325af4f491f7a7bef38fa4d7cf5f2d411f91e412435",
+      "path": "YD-JH.json.gzip.b64",
+      "blob": "7388a343727e3c050deee15b540d5b76d6f1305c",
+      "base64Length": 29356,
+      "readbackExact": true
+    },
+    {
+      "state": "YD-QL",
+      "rawSHA": "8c072ac498c5fb356516ea6ae24553eb1331f5f5c3a9a316790c4adc8f4e95f8",
+      "rawBytes": 123290,
+      "gzipSHA": "1d1b28fe381ac46b886dd9b6e5b539679247710dacb1eadbd1074ae4dd5eaf0f",
+      "path": "YD-QL.json.gzip.b64",
+      "blob": "46697c0b6b28d29ea0bdc1dd6ff0d04aa0037dae",
+      "base64Length": 27936,
+      "readbackExact": true
+    },
+    {
+      "state": "YD-SY",
+      "rawSHA": "41cd68744b226c9546e46a45dd20d0a3b5405ee874300b6c78dcdd6e24ad648d",
+      "rawBytes": 60744,
+      "gzipSHA": "8cf86ace31f9930929f143b5b20429ac0bec679b68881e99ff6a16a008e337a9",
+      "path": "YD-SY.json.gzip.b64",
+      "blob": "7aacc3339086f829019970cb6b22d3048d2277cc",
+      "base64Length": 16200,
+      "readbackExact": true
+    },
+    {
+      "state": "YD-XL",
+      "rawSHA": "3c114f0d5e3fa9328b1d9489f85430859ef4a93e15ded511cf1385fa04ba41dd",
+      "rawBytes": 95703,
+      "gzipSHA": "d16e86eeae3dddfc8cd4d9a62534f82cf9b88ed1d4d3be859866f4db15b72458",
+      "path": "YD-XL.json.gzip.b64",
+      "blob": "3ca43865d5ea8ae27ec098eb77e72d19ac818ee5",
+      "base64Length": 23168,
+      "readbackExact": true
+    },
+    {
+      "state": "YD-XL2",
+      "rawSHA": "45023b6a7ce372a8f6e48232f09dc7ca1d796d40c4013eb25772cdb2e9d96091",
+      "rawBytes": 54570,
+      "gzipSHA": "c8532496dda36683e56f2a7eaf55a2b75e084660d8434f37d1e211b1ece86570",
+      "path": "YD-XL2.json.gzip.b64",
+      "blob": "2c5f84770e99d533a8b902927cbf042f8561d323",
+      "base64Length": 13832,
+      "readbackExact": true
+    },
+    {
+      "state": "YD-YJ",
+      "rawSHA": "5ffdbdfec0246439c9193c6202ade865ee90ed93589d5dbbfaba90e901681763",
+      "rawBytes": 149179,
+      "gzipSHA": "0d0493d423724e49d093b28acd440ce9d1bdcd449d52b909866403dd60e03448",
+      "path": "YD-YJ.json.gzip.b64",
+      "blob": "a66a23701834515234045154e41187f567241503",
+      "base64Length": 31128,
+      "readbackExact": true
+    },
+    {
+      "state": "YD-YL",
+      "rawSHA": "c3d2e2d894a65f54db0cbccf4b8c898f8ddfaa85b2b18072b0a6a04b53ebf040",
+      "rawBytes": 154728,
+      "gzipSHA": "63a033694f3a32588f87d662622ba72bc1b7157df6728e01603e75ffb5bfe803",
+      "path": "YD-YL.json.gzip.b64",
+      "blob": "bd2f01fe7e735fdb0afcccf558a8808d00c4ef7b",
+      "base64Length": 34044,
+      "readbackExact": true
+    }
+  ]
+}
