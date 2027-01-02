@@ -38,13 +38,13 @@
     "nativeWalkerSourceSHA": "f7b613bc107b4476a93331b7ec5884b97e14d36ca0e3a7372db6c33a94a69a56"
   },
   "sourceBug": "Anonymous query becomes suspended when its separate read scope briefly differs. Existing local signed artwork sampler then takes suspend, removing already-admitted walkers even though the live authenticated street and map scope remain unchanged.",
-  "candidate": "Only during explicit same authenticated street scope read drift: original native artwork trips drain, no new admission or roster request; no retained anonymous packet; different actor/map/scene/off/hidden remains blocked.",
+  "candidate": "Only during explicit same authenticated street scope read drift: original admitted native artwork trips drain; pending roster read canceled, no new admission or roster read; existing roster only exact current scope/pin/expiry; no anonymous packet, different actor/map/scene/hidden/off/denied remains blocked.",
   "sourceCandidate": {
     "originalSHA": "50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724",
     "originalLen": 2909880,
-    "candidateSHA": "64307afd96eed17bf9cbec3433bfe554ad95f1a7708addea85b0ee290c60a079",
-    "candidateLen": 2910144,
-    "candidateBytes": 2910144,
+    "candidateSHA": "80439037e8c4482c28ecc52170726463d954ddfe99d7515458614f186525705d",
+    "candidateLen": 2910364,
+    "candidateBytes": 2910364,
     "slots": [
       {
         "path": "city2d-rebuild-game.js",
@@ -52,7 +52,7 @@
         "start": 1016883,
         "end": 1043619,
         "oldEncodedSHA": "0ccf4bb772f014366c76dab4f4fd38eea1976095b2cab1a39ba7a94feba754f3",
-        "newEncodedSHA": "57cf3f8b2c984371025f4f03cbc1776341ba9f6d22bc23d2daccf9be6a25f85f"
+        "newEncodedSHA": "ad674331363c306738903339f96db4a36326f29a3e1d03a20ee07afb0229b8f1"
       },
       {
         "path": "city2d.js",
@@ -60,16 +60,18 @@
         "start": 1966754,
         "end": 2381490,
         "oldEncodedSHA": "45cdd215f60f6628bbf1c645e568252b16613513d1a8473b8a0e64e07584cb82",
-        "newEncodedSHA": "2f8d0b85071d0d24466b1b624e2cdb61ea1f4a7b9a6d92724b9032c22e0470ff"
+        "newEncodedSHA": "b4910355155d19121644c6b72dd048aff68c62ba471905ab453d9d8709499f2a"
       }
     ]
   },
   "staticChecks": {
-    "testGroups": 3,
+    "testGroups": 4,
     "allPassed": true,
     "syntaxOfChangedLeafAndCompleteEntry": true,
     "inverseVerified": true,
-    "noGameRuntimeStarted": true
+    "noGameRuntimeStarted": true,
+    "earlyCallerNoLateDataBinding": true,
+    "originalReadScopeStatusVerified": true
   },
   "requiresFormalOwnerForRealNpcMovement": true,
   "actualOfficialAcceptance": null,
