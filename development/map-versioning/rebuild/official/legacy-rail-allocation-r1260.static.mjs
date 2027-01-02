@@ -1,0 +1,34 @@
+// Static source-only Worker candidate; never imports/executes actual Worker.
+import assert from 'node:assert/strict';import{readFileSync}from'node:fs';import{createHash}from'node:crypto';import{spawnSync}from'node:child_process';
+import{guardR1260LegacyRailAllocation,ORIGINAL_R1260_MAIN_SHA}from'../../../../tools/stage-r1260-legacy-rail-allocation.mjs';
+const [main,generatedPath]=process.argv.slice(2);assert(main&&generatedPath);
+const sha=x=>createHash('sha256').update(x).digest('hex'),source=readFileSync(main,'utf8'),generated=readFileSync(generatedPath,'utf8');
+assert.equal(sha(source),ORIGINAL_R1260_MAIN_SHA);assert.equal(sha(generated),'10b870419bf80350296eed20fc187068f598f130837705274b5d481685b74a88');
+const result=guardR1260LegacyRailAllocation(source);
+const check=spawnSync(process.execPath,['--input-type=module','--check'],{input:result.source,encoding:'utf8'});
+assert.equal(check.status,0,check.stderr);
+const marker='var qr=',a=source.indexOf(marker)+marker.length,b=source.indexOf('];var N4=',a)+1;assert(a>=marker.length&&b>a);
+const literal=source.slice(a,b),rows=JSON.parse(literal),raw=generated.slice(generated.indexOf('export const pairs=')+'export const pairs='.length,generated.lastIndexOf(';')),generatedRows=JSON.parse(raw);
+assert.equal(sha(literal),'1dcb5b577493a9428d7886c7d104ca8d1455ed0b6bff3c301d098ab84ddd2446');assert.deepEqual(rows,generatedRows);
+const old=Function('return '+literal),candidate=Function('k','return k?[]:'+literal);
+const mode=Function('C','document','return typeof document>"u"?C?.env?.CITY_NATIONAL==="1":document.documentElement.dataset.nation==="63"');
+const C={env:{CITY_NATIONAL:'1'}};
+assert.equal(mode(C,undefined),true);assert.equal(mode(C,{documentElement:{dataset:{nation:'63'}}}),true);assert.equal(mode(C,{documentElement:{dataset:{nation:'local'}}}),false);
+assert.equal(old().length,16074);assert.equal(candidate(true).length,0);assert.deepEqual(candidate(false),rows);
+function relocation(k,pairs){const m=new Map;if(!k)for(const[e,t,n]of pairs)m.set(e,[t,n>>1]),m.set(t,[e,n&1]);return [...m]}
+const local=relocation(false,old()),next=relocation(false,candidate(false));assert.equal(local.length,32148);assert.deepEqual(local,next);
+assert.deepEqual(relocation(true,old()),relocation(true,candidate(true)));
+assert.equal(sha(JSON.stringify(local)),'2da6e137ec08e835f52f9ff7c7e2ec87e21ea686b13db908ade295c9bc240cb9');
+const expectReject=(change,message)=>{const changed=change(source);assert.notEqual(changed,source);assert.throws(()=>guardR1260LegacyRailAllocation(changed,{expectedSourceSHA:sha(changed)}),message)};
+assert.throws(()=>guardR1260LegacyRailAllocation(source+'\n'),/exact Worker input source changed/);
+expectReject(s=>s.replace('var qr=[[443560,443562,0]','var qr=[[443561,443562,0]'),/legacy table bytes changed/);
+expectReject(s=>s+'\nvoid qr;',/other actual source references/);
+expectReject(s=>s.replace('k=typeof document>"u"?C?.env?.CITY_NATIONAL==="1"','k=typeof document>"u"?C?.env?.CITY_NATIONAL==="0"'),/national condition changed/);
+expectReject(s=>s.replace('if(!k)for(let[e,t,n]of qr)','if(k)for(let[e,t,n]of qr)'),/guarded consumption changed/);
+expectReject(s=>s.replace('var qr=','k=false;var qr='),/mode or environment write changed/);
+expectReject(s=>s.replace('var qr=','[k]=[false];var qr='),/mode or environment write changed/);
+expectReject(s=>s.replace('C={env:{CITY_NATIONAL:"1"}}','C={env:{CITY_NATIONAL:"0"}}'),/national condition changed/);
+const unrelated='// independently composed source before original owner\n'+source;
+const independent=guardR1260LegacyRailAllocation(unrelated,{expectedSourceSHA:sha(unrelated)});
+assert.equal(independent.source,'// independently composed source before original owner\n'+result.source);
+console.log(JSON.stringify({staticOnly:true,actualPacked:result.proof,generatedRows:rows.length,legacyMapEntries:local.length,legacyMapSHA:sha(JSON.stringify(local)),nationalMapEmptyBoth:true,oldGeneratedAPIUnchanged:true,negativeCases:8,independentBaseCondition:true,nodeSyntax:true}));
