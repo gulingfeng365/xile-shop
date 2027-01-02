@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+import {stageR1263PopulationMobilityTime,mobilityTimePairs} from './stage-r1263-population-mobility-time.mjs';
+const src=readFileSync(process.argv[2],'utf8'),out=stageR1263PopulationMobilityTime(src);
+assert.throws(()=>stageR1263PopulationMobilityTime(src+' '));
+assert.throws(()=>stageR1263PopulationMobilityTime(out));
+assert.equal(spawnSync(process.execPath,['--input-type=module','--check'],{input:out,encoding:'utf8'}).status,0);
+const extract=(s,a,b)=>{const start=s.indexOf(a);assert.ok(start>=0);const end=s.indexOf(b,start);assert.ok(end>start);return s.slice(start,end)};
+for(const [a,b] of [['p1=e=>Number.isSafeInteger','function Ne('],['async function be(e,t','async function d4(e,t'],['function p4(e)','function u4(e,t)'],['function q1(s)','function g4(s)']])assert.equal(extract(src,a,b),extract(out,a,b));
+assert.ok(out.includes('r.world_ms>s.now-3600000 withinHour'));
+assert.ok(out.includes('r.world_ms>s.since AND r.world_ms BETWEEN s.origin AND s.now'));
+const [direct,batch]=mobilityTimePairs;
+const meta = r=>{assert.equal(r.mobilityTimeBasis,'recorded-world-ms-window-v1');assert.equal(r.mobilityElapsedClockVerified,false);delete r.mobilityTimeBasis;delete r.mobilityElapsedClockVerified;return r};
+const directDTO=(text,e,a)=>new Function('e','D','u','a','y1',text)(e,{travelled:0,commuted:null},{'district':{travelled:0,commuted:null}},a,{hour:3600000,day:86400000});
+const batchDTO=(text,h,l)=>new Function('h','i','l','y1','m0','_2','return ({'+text.split('}:void 0')[0]+'})')(h,{worldMs:h.worldMs},l,{hour:3600000,day:86400000},(a,b)=>({worldMs:a.worldMs,version:1}),'world63-statistics-v1');
+for(const e of [{epochAt:100000000,worldMs:100001000},{epochAt:100000000,worldMs:200000000}])for(const p of ['hour','day']){
+ assert.deepEqual(meta(directDTO(direct.replacement,e,p)),directDTO(direct.old,e,p));
+ assert.deepEqual(meta(batchDTO(batch.replacement,e,p)),batchDTO(batch.old,e,p));
+}
+const decode=s=>s.replace(/\\u([0-9A-Fa-f]{4})/g,(_,v)=>String.fromCharCode(parseInt(v,16)));
+const g=decode(extract(out,'function g4(s)','async function y4(s,d)'));
+for(const wrong of ['通勤及出行统计时间（游戏时间）','两次实际覆盖的时长不同','相隔 ','时间窗以结算时点为终点','b("游戏时间")'])assert.ok(!g.includes(wrong),wrong);
+assert.ok(g.includes('通勤及出行统计原记录时窗（未核累计经过）'));
+assert.ok(g.includes('原提交时点最后一条回执为步行的人'));
+assert.ok(g.includes('原记录时标差'));
+assert.ok(g.includes('两次原记录时窗宽度不同'));
+assert.ok(!decode(out).includes('个游戏小时。'));
+assert.ok(decode(out).includes('通勤与出行按原记录时标近 '));
+console.log('Actual R1263 population mobility: complete inverse, SQL and count/aggregation/comparison unchanged, direct + batch scope metadata, current labels and full Node syntax PASS');
