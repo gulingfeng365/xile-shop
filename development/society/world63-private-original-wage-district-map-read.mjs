@@ -1,6 +1,8 @@
 // Source-only private mapping reader for #2598. No new signing authority.
 // Bind verified public #2602 administrative lineage to the original native
 // #2422 formalSignedMapAuthorityV2 head and existing private owner approval.
+const originalReaders=new WeakMap();
+export function isPrivateOriginalWageDistrictMapReader(value,db){return !!db&&originalReaders.get(value)===db;}
 const lineageSHA='7eadc13fc4034a74ed7d017bf42c4abb92d172fa7d4f273b71b2877d0c301807';
 const H=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x),K=x=>typeof x==='string'&&x.length>0&&x.length<=200,N=(x,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
 const canon=x=>x&&typeof x==='object'?(Array.isArray(x)?x.map(canon):Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])]))):x;
@@ -58,7 +60,7 @@ export async function createPrivateOriginalWageDistrictMappingRead({db,env,stati
  const mapPin=Object.freeze({...data.originalMapPin});const originalDb=db;
  const read=async(q,s)=>shape(await originalDb.prepare(privateWageDistrictMapReceiptSQL).bind(q.firmKey,mapAuthorityActor,s.tokenHash,stationActor,s.expiresAt,s.createdAt).first(),rowKeys);
  const session=async owner=>stationSession(await readOriginalAuthSessionFence(owner,env,stationActor,originalDb),stationActor);
- return Object.freeze({async lookup(owner,input,expectedDb){
+ const reader=Object.freeze({async lookup(owner,input,expectedDb){
   try{
    const q=shape(input,qKeys);if(expectedDb!==originalDb||!q||q.city!==1||q.firmKey!=='18'||q.sector!==6||q.roleKey!=='base:0'||q.doorId!=='district-1-6'||
       q.cityId!=='YD-XL-02'||!N(q.lotId,1)||q.mapRevision!==mapPin.revision||q.manifestDigest!==mapPin.manifestDigest||!H(q.releaseDigest)||!N(q.worldVersion,1)||!N(q.firmRevision,1,q.worldVersion))return null;
@@ -86,4 +88,5 @@ export async function createPrivateOriginalWageDistrictMappingRead({db,env,stati
    return Object.freeze({db:originalDb,...mapping});
   }catch{return null;}
  }});
+ originalReaders.set(reader,originalDb);return reader;
 }
