@@ -5,9 +5,9 @@
     "worker": "xile-world63-official",
     "version": 1260,
     "versionId": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
-    "deploymentId": "028236cb-d356-42a5-9323-7fffa6493ed9",
+    "deploymentId": "551736a2-f61c-4b00-9c28-5e52539ab9ef",
     "percentage": 100,
-    "mainModule": "worker.js",
+    "mainModule": "world63-map296-entry.mjs",
     "rosterSHA": "6366e9d34854a1d8f5117d9c4b4c9c9de3d3fd91778de6d3a9986311ed230487",
     "canonicalRosterSHA": "ff93f4fc2aaca5cea903556be032e3b29d4bd3fe58dffad358c9d60e86ac4b87",
     "moduleCount": 72,
@@ -381,7 +381,10 @@
       "scheduled"
     ],
     "originalFullFramedSHA": "0095928587e31b886926e44b8981de9c4c23f10ccb1ae3eac1eb848532747203",
-    "originalFramedBytes": 36905466
+    "originalFramedBytes": 36905466,
+    "preFailureDeploymentId": "028236cb-d356-42a5-9323-7fffa6493ed9",
+    "sourceVersionId": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
+    "latestUploadedVersionAtRollback": "a8595296-7b5f-4a68-b969-e3cae7327c7a"
   },
   "metadata": {
     "bindingCount": 91,
@@ -395,13 +398,16 @@
     },
     "versionBindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
     "settingsBindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
-    "settingsMetadataDigest": "54ef9937cd19dbb032459e3a290ad2ea2b28ec31536394cce3a9696ccb0e60c1",
+    "settingsMetadataDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
     "secretValuesRead": false,
     "secretValuesStored": false,
     "originalAssetsRetained": true,
     "exactBindingMetadataCompared": true,
     "versionRuntimeDigest": "bb52ec22e802d2ff250fa11e51092091baa6a33199dfe5d83023165830d0bc86",
-    "secretNamesStored": false
+    "secretNamesStored": false,
+    "preFailureSettingsMetadataDigest": "54ef9937cd19dbb032459e3a290ad2ea2b28ec31536394cce3a9696ccb0e60c1",
+    "failedVersionBindingsSame": true,
+    "failedVersionRuntimeSame": true
   },
   "variants": [
     {
@@ -819,7 +825,8 @@
       "mayDeploy": false,
       "officialAcceptance": false,
       "fullActualFramedBytes": 36911364,
-      "sourceIntegrationMerged": true
+      "sourceIntegrationMerged": true,
+      "requiredMainModule": "world63-map296-entry.mjs"
     },
     {
       "id": "interactionReadUi",
@@ -1212,7 +1219,8 @@
       "mayDeploy": false,
       "officialAcceptance": false,
       "fullActualFramedBytes": 36905822,
-      "sourceIntegrationMerged": true
+      "sourceIntegrationMerged": true,
+      "requiredMainModule": "world63-map296-entry.mjs"
     },
     {
       "id": "combinedNarrowUi",
@@ -1623,19 +1631,22 @@
         }
       ],
       "allUnchangedModuleBytesCommittedByOriginalRoster": true,
-      "fullActualByteFramingSHA": null,
+      "fullActualByteFramingSHA": "4c3be5aee1669fdc78d7e3135dcbfcd5120f150ba6c55c6214e9efed58fcb24c",
       "fullOriginalRawMultipartLocallyMaterialized": false,
       "sourceOnly": true,
       "mayDeploy": false,
       "officialAcceptance": false,
       "fullActualFramedBytes": 36912072,
-      "sourceIntegrationMerged": true
+      "sourceIntegrationMerged": true,
+      "fullByteFramingReadOnlyCloudDryVerified": true,
+      "actualHistoricalCandidateVersion": "a8595296-7b5f-4a68-b969-e3cae7327c7a",
+      "requiredMainModule": "world63-map296-entry.mjs"
     }
   ],
   "assembly": {
-    "status": "verified-original-live-72-module-roster-and-local-exact-replacements; full original multipart not locally materialized",
-    "recovery": "Under the existing exclusive release queue, re-read current active version, original 72-module content/v2 and 91-binding metadata; verify exact baseline and unchanged metadata. Use the pure no-upload assembler with actual original multipart bytes and one chosen candidate. Stop on any changed original entry or roster, approval, metadata, QA, or missing original source; do not sequence alternatives.",
-    "fullFramedCandidateHashPendingOnlyUntilActualOriginalMultipartProvided": true
+    "status": "actual read-only original full source and combined candidate full framed byte SHA verified in Cloudflare; exact historical original/candidate roster independently read back; neither original full multipart nor full candidate package locally exported",
+    "recovery": "Use modern Workers version-specific GET include=modules, not mutable script content/v2 after rollback. Verify active original R1260 and required main_module=world63-map296-entry.mjs. For combined candidate, already uploaded historical R1261 module bytes may be read and reused exactly (no re-patch) with corrected main_module. Strict latest inheritance must compare original and failed latest metadata, not assume latest=active. Release and actual official QA remain independently authorized.",
+    "fullFramedCandidateHashPendingOnlyForEconomyAndInteraction": true
   },
   "rollback": {
     "versionId": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
@@ -1649,9 +1660,34 @@
   "sourceEvidenceGitHead": "9c06375ee9da628248d144d13f9ec22e45f52fbc",
   "sourceEvidenceMerge": "374402cd17de9b1d1348ad2cdbc76aaf2c8e5edd",
   "actualOfficialQa": {
-    "observedBeijing": "2027-01-02 14:00",
-    "account": "QA6",
-    "status": "blocked-cdp-connection",
+    "source": "original release owner actual official QA",
+    "originalR1260": "QA6 signed map walk and refresh preserved location; ordinary C38/recruitment/market/report views available",
+    "failedR1261": "QA6 refresh changed signed Wenpan road 9412·11562 to old home gate; old income title; failed, not accepted",
+    "rollbackR1260": "QA6 restored Wenpan road and original 301m observation",
     "accepted": false
+  },
+  "actualMainModuleReadback": {
+    "api": "GET /accounts/{account_id}/workers/workers/{worker_id}/versions/{version_id}",
+    "original": {
+      "versionId": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
+      "mainModule": "world63-map296-entry.mjs",
+      "rosterSHA": "6366e9d34854a1d8f5117d9c4b4c9c9de3d3fd91778de6d3a9986311ed230487"
+    },
+    "failed": {
+      "versionId": "a8595296-7b5f-4a68-b969-e3cae7327c7a",
+      "mainModule": "worker.js",
+      "rosterSHA": "6fc923d5a383fbba71c10b4ee673e15e51c74a8dfd541eb5fe1c2c0124a3f556"
+    },
+    "sourceContentAfterRollback": "script content/v2 returns latest uploaded failed candidate, not active original"
+  },
+  "actualR1261Failure": {
+    "versionId": "a8595296-7b5f-4a68-b969-e3cae7327c7a",
+    "deploymentId": "19eb07b9-9842-40d0-92c2-5cd1ba1d0b65",
+    "rollbackDeploymentId": "551736a2-f61c-4b00-9c28-5e52539ab9ef",
+    "candidateBytesCorrect": true,
+    "wrongMainModule": "worker.js",
+    "requiredMainModule": "world63-map296-entry.mjs",
+    "actualMainModuleMetadataReadback": true,
+    "rollbackVerified": true
   }
 }
