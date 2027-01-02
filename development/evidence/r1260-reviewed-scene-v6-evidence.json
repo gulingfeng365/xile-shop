@@ -47,8 +47,8 @@
       "registeredDrivingMovingTailMissing": true,
       "ordinaryEvidenceOnly": false,
       "sourceBaseV5": "246c15607b7a7a3944c0fa78015c3d056f42fbedc357dab6a096c221c7dc94c9",
-      "semantic": "05d2fd58784813553a53af6e83c2af7598327120857ba3fc5acde3435aa03538",
-      "tag": "r1260-v6-05d2fd5878481355",
+      "semantic": "7bbe1d9a57a7cd7cc9da64c8171b43d6589edfdbf9f1aa3ef5484f52585c991e",
+      "tag": "r1260-v6-7bbe1d9a57a7cd7c",
       "edges": [
         {
           "parent": "threshold",
@@ -139,9 +139,14 @@
           "parent": "game",
           "child": "population",
           "count": 1
+        },
+        {
+          "parent": "access",
+          "child": "population",
+          "count": 1
         }
       ],
-      "packedSHA": "3753e97f123aeb755e1fc2c8784ac73db9e0a7db0b259a05ef03255eacbe1726",
+      "packedSHA": "2b37b0aa57ec6a771e633444257321711b7609c7b4a7fd8ce99bf737acb6091a",
       "packedLeafChanges": [
         {
           "name": "city2d-online.js",
@@ -161,17 +166,17 @@
         {
           "name": "city2d-sealed-shop-threshold.js",
           "oldRaw": "ef83d7fbb33a8a5883a72430c7ab290869c8f630ae05a0be740de9c9b1e792fb",
-          "newRaw": "ac5bc43daf42cd8e7a8e8c723d750d42914743a5c09de1fb5c9a1aa9151a50f4"
+          "newRaw": "8af2bb8aef874f000e70cfa16cc44d67992cb2795124a66362406cf2a12f0bcf"
         },
         {
           "name": "city2d-retail-model-visitors.js",
           "oldRaw": "6df8994518a9a5af3682f6a24f3c03739b1883fcd455424652ed0a17ec624b0f",
-          "newRaw": "c5cc26b6e6a20f60581d6aa1fece1797ac3521da17de84e880b1fb330bcb472a"
+          "newRaw": "6c62105bd14a15a26694809afbd595d7195cfd16c578a62af271893b2ee8a3e8"
         },
         {
           "name": "city2d.js",
           "oldRaw": "5424a74b853bb0be0dd8c396f66af00a155cb94d7f82f2070e2802b5aaa2f384",
-          "newRaw": "f61a928501be28992023a1153b150e60b0546bdc4e617da62124bd4feafad11c"
+          "newRaw": "274d89e33dfa1f155187cc6689c553cb7599d40b9fbecf16ba8d865b9746cc1d"
         },
         {
           "name": "city2d-rebuild-world.js",
@@ -181,7 +186,7 @@
         {
           "name": "city2d-rebuild-session.js",
           "oldRaw": "6f6941810dd00ea6bf5fd6f6faaa0a6c3b536ac0d0661b4ba0b022a5a5da94e6",
-          "newRaw": "faced840b6b921a41337afd6984e54d2ee29c3769305b42de8716be549bc48ba"
+          "newRaw": "b6661934a2a90c9b790e116cba1c3ee9c2911f89ed58a49a095437874ac9bebf"
         },
         {
           "name": "city2d-rebuild-population.js",
@@ -191,22 +196,27 @@
         {
           "name": "city2d-rebuild-interior3d.js",
           "oldRaw": "896c0f4daa3549ac1179d0df276f9f80cc260ed45ae3694efe3f1faadbcfbf96",
-          "newRaw": "156d3f4d8a093120e3c44d0aca733b3fb3f9d82307656f228806978a314bd046"
+          "newRaw": "1b6616580987be35d002b1cbc33f66fc8b5476dd4804f809acd92ab2adba5487"
         },
         {
           "name": "city2d-rebuild-game.js",
           "oldRaw": "27b48d21f97b4b8efafb74176f0582301b6053185c37ab9675411a5719f9f1de",
-          "newRaw": "0e120982d3f7ada887051c57c3165bb4d83a7d964912f88fa7c211947afd6a6d"
+          "newRaw": "7529d0efcfc949a65027c9be43bd34934a3fb1dd297d3a252a90db4a93bbd667"
         },
         {
           "name": "city2d-rebuild-floor.js",
           "oldRaw": "050cf30d0d768f4f23c68962824dd4b1189c798763e05bbcb8e11476a2e4dc3e",
-          "newRaw": "ba42941297c7ba7fff7be7798c029ee75ef7e235e58339a5668bb02be3df0f00"
+          "newRaw": "40306d9a91c2dc0b83268cc634748f686ef5e1ba320dd41dfb42e04a444bac3f"
         },
         {
           "name": "city2d-rebuild-activity.js",
           "oldRaw": "0fe796b1212b38979af89bc48bdeb96876748b1cf582d8ba015154ab37840e57",
-          "newRaw": "8492b53ed177097c66aa08f40d9e94a2b21e8692a1fe6cbcfdceb6f8652aece8"
+          "newRaw": "fd3ac3b3226e85d76e6b06533f7c363192c12bc6bb4623668eaf9a7452647511"
+        },
+        {
+          "name": "city2d-rebuild-access.js",
+          "oldRaw": "f2f683aa4942f55a4cd7d43b669cbd27dbc5d1fc4a52528905cd7db095399e89",
+          "newRaw": "13ccc6c1934dedf1779e5cfca6ce7fcfc8bb3ae7fc1320972cb80b931200060d"
         }
       ],
       "completePackedInverse": true,
@@ -238,8 +248,8 @@
         },
         {
           "name": "world63-map296-entry.mjs",
-          "bytes": 2939540,
-          "sha": "3753e97f123aeb755e1fc2c8784ac73db9e0a7db0b259a05ef03255eacbe1726"
+          "bytes": 2939584,
+          "sha": "2b37b0aa57ec6a771e633444257321711b7609c7b4a7fd8ce99bf737acb6091a"
         },
         {
           "name": "world63-reviewed-park-handoff.mjs",
@@ -247,7 +257,7 @@
           "sha": "2f4239e978649cd2da78f91fba126624d878125ca2032806fbb7fbb455d2ca8a"
         }
       ],
-      "candidateRosterDigest": "88bd4120025ea7ea367af9f2eddc7a89636f6e7749cbfe4db7d1b004756014e5"
+      "candidateRosterDigest": "c486c773e771adb53c34e3e8f8dae31b895bb51eee4840ab4025ee63c435252c"
     },
     {
       "id": "ordinaryEvidenceV6",
@@ -291,8 +301,8 @@
       "registeredDrivingMovingTailMissing": true,
       "ordinaryEvidenceOnly": true,
       "sourceBaseV5": "246c15607b7a7a3944c0fa78015c3d056f42fbedc357dab6a096c221c7dc94c9",
-      "semantic": "0d85fd6f54c110d0c70d2b5877b8b50ac5cce5658e42709da64f6dfb573a15de",
-      "tag": "r1260-v6-0d85fd6f54c110d0",
+      "semantic": "d613b00d0ec62a60198512ec918f3e04d69808b67714613bc1805a601a2629ec",
+      "tag": "r1260-v6-d613b00d0ec62a60",
       "edges": [
         {
           "parent": "threshold",
@@ -383,9 +393,14 @@
           "parent": "game",
           "child": "population",
           "count": 1
+        },
+        {
+          "parent": "access",
+          "child": "population",
+          "count": 1
         }
       ],
-      "packedSHA": "4e79d096cc6b80d763fe8574138891914ee770a20e585ba784ccc3d936c07b14",
+      "packedSHA": "412874a66582a2ae3ef62f48fa6f7ffcf86f0a39a85f1b57307b5aa148c4644f",
       "packedLeafChanges": [
         {
           "name": "city2d-online.js",
@@ -405,17 +420,17 @@
         {
           "name": "city2d-sealed-shop-threshold.js",
           "oldRaw": "ef83d7fbb33a8a5883a72430c7ab290869c8f630ae05a0be740de9c9b1e792fb",
-          "newRaw": "df0bc6168e08b9750a8eaed7abdd76cd7e2ab4e19240532357853a8baa4fe062"
+          "newRaw": "3600b74cffa2d6e3ad0994aed1f4694aa2bef845b5b5fa0698ad957350354ac4"
         },
         {
           "name": "city2d-retail-model-visitors.js",
           "oldRaw": "6df8994518a9a5af3682f6a24f3c03739b1883fcd455424652ed0a17ec624b0f",
-          "newRaw": "bff72b24e6bde9886f605354f99f4f0dfaf49230e4d7836b8d0788ea6113225e"
+          "newRaw": "1061cc2843b6872cdd23d6297ea3dcaa09f83af9f93095f3a90682b7d26427c1"
         },
         {
           "name": "city2d.js",
           "oldRaw": "5424a74b853bb0be0dd8c396f66af00a155cb94d7f82f2070e2802b5aaa2f384",
-          "newRaw": "0498112a1361a99b2eedfec7d30f403f938e9bab1253b2a0f2814bc5b0e45320"
+          "newRaw": "091c72a308285020d33b58270427c87b473711deaaf4430800cebfbe00f291c8"
         },
         {
           "name": "city2d-rebuild-world.js",
@@ -425,7 +440,7 @@
         {
           "name": "city2d-rebuild-session.js",
           "oldRaw": "6f6941810dd00ea6bf5fd6f6faaa0a6c3b536ac0d0661b4ba0b022a5a5da94e6",
-          "newRaw": "6e81a4a334b9b57852308d81bd2320c1316bab2e70e6926530c7128962d11cce"
+          "newRaw": "c0743ed38abedb2ef7c4da80c42f78d26f48576260e860c58ec405939ae96231"
         },
         {
           "name": "city2d-rebuild-population.js",
@@ -435,22 +450,27 @@
         {
           "name": "city2d-rebuild-interior3d.js",
           "oldRaw": "896c0f4daa3549ac1179d0df276f9f80cc260ed45ae3694efe3f1faadbcfbf96",
-          "newRaw": "65f3bede2c664c33cf9741fc0dfbde3766b47068a25cd7bd487f0964e072409f"
+          "newRaw": "c86cb4c7a15933d7a8af9bdfbc1cb8fe946a2c3e4934e24f38f7d6d6eb24a347"
         },
         {
           "name": "city2d-rebuild-game.js",
           "oldRaw": "27b48d21f97b4b8efafb74176f0582301b6053185c37ab9675411a5719f9f1de",
-          "newRaw": "a31f470774b64f6d9835c342a0ebcb4a2f9947bac2fdb77c44c69e6cc523d546"
+          "newRaw": "854af9aa89654dbe08a94036afce3e55e1b061c32ab0eff96e7e59cc1cc6c5a6"
         },
         {
           "name": "city2d-rebuild-floor.js",
           "oldRaw": "050cf30d0d768f4f23c68962824dd4b1189c798763e05bbcb8e11476a2e4dc3e",
-          "newRaw": "69abd1d1367e06e991bd7c1bb11590290f4d0956abdeff32ef1eb4baa889c678"
+          "newRaw": "43e93f5c2d54e727d6a9d61b40eb720a9985d28d222ea9c64275be221345ceb8"
         },
         {
           "name": "city2d-rebuild-activity.js",
           "oldRaw": "0fe796b1212b38979af89bc48bdeb96876748b1cf582d8ba015154ab37840e57",
-          "newRaw": "fd925faf8e96d8a34f6486c3c7c401a86062e815a7eeac5073e2485fd8066c95"
+          "newRaw": "2c6be3aee56d0e46f898b42134e176fdee29310daace7d6b9dc34ea58b725dd3"
+        },
+        {
+          "name": "city2d-rebuild-access.js",
+          "oldRaw": "f2f683aa4942f55a4cd7d43b669cbd27dbc5d1fc4a52528905cd7db095399e89",
+          "newRaw": "b14fb148eb41b3ce28cd6442c434603725bc079ba8c049b789ddf9931e217dd0"
         }
       ],
       "completePackedInverse": true,
@@ -482,8 +502,8 @@
         },
         {
           "name": "world63-map296-entry.mjs",
-          "bytes": 2942808,
-          "sha": "4e79d096cc6b80d763fe8574138891914ee770a20e585ba784ccc3d936c07b14"
+          "bytes": 2942852,
+          "sha": "412874a66582a2ae3ef62f48fa6f7ffcf86f0a39a85f1b57307b5aa148c4644f"
         },
         {
           "name": "world63-reviewed-park-handoff.mjs",
@@ -491,7 +511,7 @@
           "sha": "2f4239e978649cd2da78f91fba126624d878125ca2032806fbb7fbb455d2ca8a"
         }
       ],
-      "candidateRosterDigest": "8e1a3bc6839aba3f65da7cc762c4b86c53e452506e4257c66a560a93947f84ec"
+      "candidateRosterDigest": "dd434853f804ae993883c2319556ac1f697b616afc6929c75e15086b29f650a9"
     }
   ]
 }
