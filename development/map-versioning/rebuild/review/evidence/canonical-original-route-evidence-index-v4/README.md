@@ -1,0 +1,15 @@
+# Original national route evidence index V4 — append-only bridge-bank supplement
+
+Source-only continuation of merged #2818 V3, #2822 / #2825 and #2830. Original national index (6,043 original locators in 296 districts across 12 states, including exact same-route 263 topology-veto district evidence and original state/status/record digests) is preserved as the **complete exact V3 object**, not recalculated into a different denominator. Its raw bytes are recoverable exactly by `recoverCanonicalV3`; the new supplemental classes never replace its statuses. `inspectCanonicalNationalRouteEvidenceV4` can first rerun the actual original V3 verifier and then append the supplement; the pinned-output append path independently consumes the original exact V3 result.
+
+Actual immutable #2822 and #2825 native graph proofs cover the same 64 strict local declaration locators; 25 of 64 have the same independent banks in original/current source layers (26 verified sides). #2830 expanded search covers exactly the other 39 strict negatives (44 sides, 18 districts), all still unresolved; they are not permanent or general disconnection. The underlying strict graph excludes the declared bridge ID and opposite corner on both bank arms. 63 original local near/overlap declarations retain no proven crossing. All 127 original bridge locators, original raw/base/current compact/draft mask hashes, exact source and row digest are retained; positive proof endpoint, directed native corner order, original/current bank identity and actual recorded polyline distances are revalidated without introducing geometry or paths. The remaining 39 retain both original bounded proof and expanded negative proof, with matching eligible sides and no current source-independent departure at the same end. No new locator or route count. #2821 prospective unsigned five-anchor design is **not incorporated**; it is not original same-route evidence and cannot affect the original index.
+
+Actual full immutable six-input source-artifact append executed using the exact Git contents in a hosted pure source operation (no API request or game runtime); the 6 one-byte input corruptions rejected, exact original V3 inverse verified. Full standalone Git checkout CLI provided; it was not run against a full checkout during this append review. Original V3 source and game code untouched.
+
+- Original V3 raw SHA256 `0d92b386cd934b4b1f0f3272ca215e4eae75ae63d32d5e5aa314a3abf1d46ca6`.
+- New supplement raw rows SHA256 `242f3b18ae5bcb6109231ec06d538a1498d805f83538ba2e38452d3751f6d51b`.
+- Full V4 evidence raw SHA256 `94e5ba90fef0a9250f4d5cee32f835d47573feeb5d3e1c5f4568f0cfcd63376f` (116997B), gzip SHA256 `af0028450f57e04806a3700e44f7c5105d48eea1948bec4a725c8ca64b4a102f`.
+
+`node development/map-versioning/rebuild/review/canonical-original-route-evidence-index-v4.test.mjs <exact Git checkout>`
+
+Formal route authority, official travel, complete corridor/swept clearance and publisher route ledger all null; source-only, mayActivate=false, signedMap=false, authorizesWrite=false. No signing, map change, route upload, production write or game execution.
