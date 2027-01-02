@@ -80,11 +80,30 @@ assert(out.city.includes("if(!yielding&&!detour)stepAroundParkedCar(i,j,d,u,v);"
 assert(out.city.includes("if(waypoint?.mode==='步行'&&transitGuide?.obstruct(path,"));
 assert(out.city.includes("stop();tell(timedOut?'等车超时，步行已停止。车辆通过后请重新导航。':'这里走不通，请换个方向。')"));
 assert(out.city.includes("function stop(){if(ruralTerrain){ruralTerrain.cancelRoute();ruralPendingRoute++}path=[];nav='';refresh()}"));
-assert(out.city.includes("if(guided)rebuilt.crossing.progress(path);"));
+assert(out.city.includes("if(guided)rebuilt.crossing.progress?.(path);"));
 const section=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
 assert.equal(section(out.city,'function steerPlannedFoot(a,b){','let walkingMarch=0;'),section(city,'function steerPlannedFoot(a,b){','let walkingMarch=0;'));
 assert.equal(section(out.city,'function yieldAtZebra','const curbWaits='),section(city,'function yieldAtZebra','const curbWaits='));
 assert.equal(section(out.city,'function stepAroundParkedCar','// Classify only the existing physical sweep'),section(city,'function stepAroundParkedCar','function steerPlannedFoot(a,b){'));
 assert.equal(section(out.guide,'  function priority(','  return {follow,wait,priority,progress};'),section(guide,'  function priority(','  return {follow,wait,priority};'));
 assert.equal(out.city.includes("if(path.length)stop();"),true);
-console.log(JSON.stringify({...out,guide:undefined,city:undefined,sourceContract:'PASS',oldTimeoutMs:30000,dynamicRetainedAtMs:600000,finiteMixedAndParked:true,perKindCumulativeTimers:true,actualSweepCases:cases.length+3,progressManualAndPathIdentity:true,physicalPriorityDetourUnchanged:true}));
+// Compatibility during a mixed document/module-generation fetch: execute the
+// actual original/new caller expressions and optional progress statement,
+// against the actual original/new extracted guard objects (not the game).
+const invocation=(source)=>{const line=source.split('\n').find(s=>s.includes('if(waiting&&rebuilt.crossing.wait('));assert(line);const expr=line.trim().slice(3,-2);return Function('rebuilt','path','x','y','performance','tellCrossingWait','waiting','waitKind','return '+expr);};
+const oldInvoke=invocation(oldCaller),newInvoke=invocation(newCaller),oldCompat=guard(guide),newCompat=guard(out.guide);
+let mixedRoute=newCompat.follow([[0,0],[10,0]]);
+assert.equal(oldInvoke({crossing:newCompat},mixedRoute,0,0,{now:()=>0},()=>{},true,'dynamic'),true);
+assert.equal(oldInvoke({crossing:newCompat},mixedRoute,0,0,{now:()=>30000},()=>{},true,'dynamic'),false);
+mixedRoute=oldCompat.follow([[0,0],[10,0]]);
+assert.equal(newInvoke({crossing:oldCompat},mixedRoute,0,0,{now:()=>0},()=>{},true,'dynamic'),true);
+assert.equal(newInvoke({crossing:oldCompat},mixedRoute,0,0,{now:()=>30000},()=>{},true,'dynamic'),false);
+const optionalProgress=newProgress.split('\n').find(s=>s.includes('rebuilt.crossing.progress?.(path)'));
+assert(optionalProgress);const callProgress=Function('guided','rebuilt','path',optionalProgress);
+assert.doesNotThrow(()=>callProgress(true,{crossing:oldCompat},mixedRoute));
+mixedRoute=newCompat.follow([[0,0],[10,0]]);
+assert.equal(newInvoke({crossing:newCompat},mixedRoute,0,0,{now:()=>0},()=>{},true,'bounded'),true);
+assert.equal(newInvoke({crossing:newCompat},mixedRoute,0,0,{now:()=>30000},()=>{},true,'bounded'),false);
+callProgress(true,{crossing:newCompat},mixedRoute);
+assert.equal(newInvoke({crossing:newCompat},mixedRoute,0,0,{now:()=>30001},()=>{},true,'bounded'),true);
+console.log(JSON.stringify({...out,guide:undefined,city:undefined,sourceContract:'PASS',oldTimeoutMs:30000,dynamicRetainedAtMs:600000,finiteMixedAndParked:true,perKindCumulativeTimers:true,actualSweepCases:cases.length+3,progressManualAndPathIdentity:true,mixedOldNewCallerGuideFiniteFallback:true,optionalProgressMixedGeneration:true,physicalPriorityDetourUnchanged:true}));
