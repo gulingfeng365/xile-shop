@@ -1,0 +1,23 @@
+{
+  "officialVersion": "R1260",
+  "actualDeployment": "028236cb-d356-42a5-9323-7fffa6493ed9",
+  "pins": {
+    "source": "853c9e93d1f3e6e9956e9eab344ffdf0d20b706092ca991f4e9313770cbcaa16",
+    "candidate": "e9f48095e390959441b42b20c3aef7ee9bb64c4a3900e9dc5609e99c4ec1fc0b",
+    "citySource": "acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156",
+    "highwayOriginal": "caf07de39746b4014d8cdb36691df87e7bdd090a095b7224d407a41286b7b561",
+    "actualEntry": "50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724"
+  },
+  "packedSHA": "00351559872220845bdc8edd1adc142828dac84e01d3e5836c86147231f5ac63",
+  "citySHA": "e5307f5727328c958b771e45cd1b943badbcf1e0a3393866d5f9603caba246a1",
+  "exactInverse": true,
+  "actualProblem": "Existing streetMotion and original roadMotion clamp physical starting speed to a newly reduced surface limit, instant discontinuity; the ordinary street source now integrates finite original brake/coast rates before using unchanged highway integrator. Traction higher cap uses existing original per-frame 155/315 deceleration without instant initial clamp.",
+  "static": {
+    "pureActualFunctionGroups": 4,
+    "completeNodeSyntax": 3,
+    "originalSteeringAndTransmissionRemainderByteIdentical": true
+  },
+  "noRuntime": true,
+  "actualOfficialAcceptance": null,
+  "formalWrites": 0
+}
