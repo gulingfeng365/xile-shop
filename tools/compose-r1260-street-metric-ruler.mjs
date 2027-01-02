@@ -1,0 +1,22 @@
+// Source-only actual current R1260 street measurement presentation.
+import{createHash}from'node:crypto';import{gzipSync,gunzipSync}from'node:zlib';const sha=x=>createHash('sha256').update(x).digest('hex');
+export const pins=Object.freeze({source:'acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156',candidate:'ececd78211a92bcc95a140a9ff873e3c271f88ffad2b33f5fb9db7d78226fb86',entry:'50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724'});
+export const edits=Object.freeze([
+  {
+    "start": 221305,
+    "end": 221389,
+    "before": "function draw(t){\n const priorNpcTrafficFrame=npcTrafficFrame; npcTrafficFrame=null;",
+    "after": "// Display distance on the actual current measured street camera, not a\n// second map scale. Screen-aligned horizontal distance is independent of\n// yaw and ground pitch; first-person depth is not a constant pixel scale.\nfunction streetMetricRulerPlan(scale,metresPerUnit,w,h){\n if(![scale,metresPerUnit,w,h].every(Number.isFinite)||scale<=0||metresPerUnit<=0||w<280||h<220)return null;\n const pixelsPerMetre=scale/metresPerUnit,max=Math.min(130,w*.28),x=12,y=Math.round(h*.57);\n const metres=[20,10,5,2,1,.5].find(m=>m*pixelsPerMetre<=max&&m*pixelsPerMetre>=30);\n if(!metres)return null;\n const length=metres*pixelsPerMetre;\n return {metres,length,x,y};\n}\nfunction drawMeasuredStreetMetricRuler(c,cam,w,h,d){\n const q=streetMetricRulerPlan(cam.scale,metresFor(1),w,h);\n if(!q||!Number.isFinite(d)||d<=0)return;\n c.save();c.setTransform(d,0,0,d,0,0);\n const {metres,length,x,y}=q;\n c.fillStyle='rgba(28,45,45,.66)';c.fillRect(x-5,y-20,Math.max(84,length+10),28);\n c.fillStyle='#fff7df';c.font='11px system-ui';c.textAlign='left';c.textBaseline='middle';c.fillText(metres+' 米 · 横向',x,y-12);\n c.strokeStyle='#fff7df';c.lineWidth=1.5;c.beginPath();c.moveTo(x,y-3);c.lineTo(x,y+3);c.moveTo(x,y);c.lineTo(x+length,y);c.moveTo(x+length,y-3);c.lineTo(x+length,y+3);c.stroke();c.restore();\n}\nfunction draw(t){\n const priorNpcTrafficFrame=npcTrafficFrame; npcTrafficFrame=null;",
+    "label": "pure exact metric ruler derived from the real street camera and existing metre conversion"
+  },
+  {
+    "start": 318258,
+    "end": 318377,
+    "before": "  armory.drawReticle(ctx,cam,x,y,w,h,d);\n  // A location cue remains visible when the body is behind a passing vehicle.",
+    "after": "  armory.drawReticle(ctx,cam,x,y,w,h,d);\n  // Only while selecting/inspecting a location in the real measured outdoor\n  // map, never in a vehicle, first-person, or authority/resume scene. The\n  // existing input targets are untouched; no extra activity when idle.\n  if(rebuilt&&world63OwnerPlay&&mapEntryPainted&&!perspective&&!scene&&!car&&!cab&&!indoor()&&!sports.active()&&\n     (pickingDestination||selectedExteriorCue)&&blocks.some(tile=>{\n       const b=tile.rebuild?.bounds;return b&&x>=b[0]&&y>=b[1]&&x<b[0]+b[2]&&y<b[1]+b[3];\n     }))drawMeasuredStreetMetricRuler(ctx,cam,w,h,d);\n  // A location cue remains visible when the body is behind a passing vehicle.",
+    "label": "noninteractive only measured inspection, no changes to actual dimensions or touch input"
+  }
+]);
+export function applyStreetMetricRuler(raw){let t=raw;for(const e of edits){if(t.split(e.before).length!==2)throw Error('anchor '+e.label);t=t.replace(e.before,()=>e.after)}let inv=t;for(const e of [...edits].reverse()){if(inv.split(e.after).length!==2)throw Error('inverse '+e.label);inv=inv.replace(e.after,()=>e.before)}if(inv!==raw)throw Error('exact inverse');return t;}
+export function composeStreetMetricRuler(raw){if(sha(raw)!==pins.source)throw Error('original source');const t=applyStreetMetricRuler(raw);if(sha(t)!==pins.candidate)throw Error('candidate');return t;}
+export function composeStreetMetricRulerEntry(entry){if(sha(entry)!==pins.entry)throw Error('actual entry');let p=JSON.stringify('/city2d.js')+':"',a=entry.indexOf(p);if(a<0||entry.lastIndexOf(p)!==a)throw Error('slot');let start=a+p.length,end=entry.indexOf('"',start),before=entry.slice(start,end),raw=gunzipSync(Buffer.from(before,'base64')).toString('utf8'),city=composeStreetMetricRuler(raw),packed=gzipSync(Buffer.from(city),{level:9,mtime:0}).toString('base64'),next=entry.slice(0,start)+packed+entry.slice(end);if(next.slice(0,start)+before+next.slice(start+packed.length)!==entry)throw Error('inverse entry');return {entry:next,city,sha:sha(next),inverseExact:true}}
