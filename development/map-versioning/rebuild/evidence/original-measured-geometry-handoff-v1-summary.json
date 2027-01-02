@@ -14,5 +14,12 @@
   "actualSignedChildPin": null,
   "actualPublisherCAS": null,
   "actualNewRoomRights": null,
-  "mayActivate": false
+  "mayActivate": false,
+  "consumerScopeV2": {
+    "selectedWrongDistrict": "invalid-scope",
+    "unverifiedNonselected": "unverified-owner",
+    "verifiedOriginalNonselected": "not-selected",
+    "originalHospital": "district-33-4",
+    "sourceReproductionPass": true
+  }
 }

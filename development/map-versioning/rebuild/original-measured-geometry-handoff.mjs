@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {openOriginalMeasuredFloorReview} from './original-measured-floor-review-resolver.mjs';
 import {openVerifiedSchoolBoundaryContext,expectedSchoolSourcePin} from './school-campus-site-review.mjs';
 import {fromFloor,toFloor,overlaps} from '../../../site/city2d-rebuild-block.js';
-import {verifyLot,requirePin,expectRevision} from '../../../site/city2d-map-contract.js';
+import {verifyLot,requireId,requirePin,expectRevision} from '../../../site/city2d-map-contract.js';
 const digest=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const copy=x=>structuredClone(x);
 const rect=r=>Array.isArray(r)&&r.length===4&&r.every(Number.isFinite)&&r[2]>0&&r[3]>0;
@@ -77,7 +77,7 @@ export function prepareOriginalMeasuredGeometryHandoff({mapRoot,legacyBytes,expl
  const body={schema:measuredGeometrySchema,parentPin:copy(ctx.artifact.pin),sourceProofs:{legacy:reviewInputDigest(legacyBytes),explicit:reviewInputDigest(explicitBytes),composition:reviewInputDigest(compositionBytes)},buildings:[...rows.values()],patterns:[...patterns.entries()].map(([patternDigest,geometry])=>({patternDigest,geometry})),summary:{buildings:rows.size,floors:floorCount,uniqueFloorPatterns:patterns.size,oldWorldPoints,separateAreaContribution:false},...pending()};
  const handoffDigest=digest(body);
  assert.equal(handoffDigest,originalMeasuredHandoffDigest,'exact independently reviewed handoff bytes');
- return openMeasuredGeometryHandoff(body,{expectedParentPin:ctx.artifact.pin,expectedHandoffDigest:handoffDigest});
+ return openMeasuredGeometryHandoff(body,{expectedParentPin:ctx.artifact.pin,expectedHandoffDigest:handoffDigest,mapRoot});
 }
 // Historical payload digest is pinned to the actual review output, not taken from
 // the body. A future expansion uses a NEW reviewed source-proof version.
@@ -85,7 +85,7 @@ export const originalMeasuredHandoffDigest='2ef8195516c4abdec0a0746621e07ff6c807
 // Consumer boundary: can read serialized handoff bytes without regenerating the
 // 4002 candidates. Parent and digest are supplied by the independently verified
 // prepare stage. This remains review-only even if a caller supplies a matching digest.
-export function openMeasuredGeometryHandoff(payload,{expectedParentPin,expectedHandoffDigest}){
+export function openMeasuredGeometryHandoff(payload,{expectedParentPin,expectedHandoffDigest,mapRoot}){
  requirePin(expectedParentPin);expectRevision(expectedSchoolSourcePin,expectedParentPin);
  assert.equal(expectedHandoffDigest,originalMeasuredHandoffDigest);
  const body=copy(payload);assert.equal(digest(body),expectedHandoffDigest);
@@ -100,8 +100,23 @@ export function openMeasuredGeometryHandoff(payload,{expectedParentPin,expectedH
   for(const [i,f] of r.floors.entries()){assert.equal(f.level,i+1);assert.ok(patterns.has(f.patternDigest));n++;}
  }
  assert.equal(n,4002);
- const scope=q=>{if(!q||q.handoffDigest!==expectedHandoffDigest)return false;try{requirePin(q.parentPin);expectRevision(body.parentPin,q.parentPin);}catch{return false;}return typeof q.district==='string'&&typeof q.buildingId==='string';};
- return Object.freeze({handoffDigest:expectedHandoffDigest,manifest:()=>copy(body),classifyOwner(q){if(!scope(q))return 'invalid-scope';return rows.has(key(q.district,q.buildingId))?'selected':'not-selected';},readFloor(q){
+ const byBuildingId=new Map();for(const r of rows.values()){const {buildingId,district}=r.anchor;assert.ok(!byBuildingId.has(buildingId));byBuildingId.set(buildingId,district);}
+ // The optional original authenticated map is only needed to prove genuine
+ // nonselected owner existence. No caller callback or ID-pattern can do so.
+ const original=mapRoot===undefined?null:openVerifiedSchoolBoundaryContext(mapRoot);
+ if(original)expectRevision(original.artifact.pin,body.parentPin);
+ const scope=q=>{if(!q||q.handoffDigest!==expectedHandoffDigest)return false;try{requirePin(q.parentPin);expectRevision(body.parentPin,q.parentPin);requireId(q.district);requireId(q.buildingId);}catch{return false;}return true;};
+ function classifyOwner(q){
+  if(!scope(q))return 'invalid-scope';
+  const district=byBuildingId.get(q.buildingId);
+  if(district!==undefined)return district===q.district?'selected':'invalid-scope';
+  if(!original)return 'unverified-owner';
+  try{const lot=original.districtFor(q.district).view.locate(q.buildingId);
+   if(!lot||lot.id!==q.buildingId||lot.district!==q.district||!verifyLot(lot)||digest(lot.spec)!==q.originalSpecDigest)return 'unverified-owner';
+   return 'not-selected';
+  }catch{return 'unverified-owner';}
+ }
+ return Object.freeze({handoffDigest:expectedHandoffDigest,manifest:()=>copy(body),classifyOwner,readFloor(q){
   if(!scope(q)||!Number.isSafeInteger(q.level)||q.level<1)return null;
   const r=rows.get(key(q.district,q.buildingId));if(!r||q.originalSpecDigest!==r.anchor.originalSpecDigest)return null;
   const f=r.floors[q.level-1];if(!f)return null;
