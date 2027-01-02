@@ -1,0 +1,744 @@
+{
+  "schema": "xl-map-healthcare-catalogue-existing-plot-fit-v1",
+  "sourceOnly": true,
+  "signedMapChanged": false,
+  "maySign": false,
+  "mayActivate": false,
+  "authorizesWrite": false,
+  "actualNewLand": null,
+  "actualNewSite": null,
+  "actualOperatingCapacity": null,
+  "originalArchive": "c8fab364ad3578ce7b1b39015c719ab1da1a7d11",
+  "originalPin": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+  "originalManifestSHA": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+  "healthcareCatalogue": {
+    "ref": "cfe386c2f5f040da1b64c73e1307310fd546ba6c",
+    "manifestPath": "development/map-versioning/rebuild/review/evidence/original-healthcare-catalogue-provenance-v1/manifest.json",
+    "manifestSHA": "fce21e8378126ccabe284fd540079fa1c1230d3b5d397e4a7180ad19b5dcbcaa",
+    "canonicalRowsSHA": "41c0d7b2b6d7e69c7a53f761c057634289f373aabf370a53b0692b87e7f43de8",
+    "candidateRows": 1159
+  },
+  "prior2764": {
+    "ref": "eccea2ee90cbbe0eda5b671ec70bdbcb8461194b",
+    "digest": "2ef8195516c4abdec0a0746621e07ff6c8079ffa01ac8d2e8e39cf51974611c0",
+    "scope": "252 original floor geometry handoffs, not these original clinic-to-new-programme conversions; no permission or existing parcel enlargement"
+  },
+  "prior2769": {
+    "ref": "4564353c0cd8b7b1ba45cad2496f9c68818d4cb8",
+    "nationalSummarySHA": "130a70a0f825dc4fef82237ce1b9984dd977665c3db4f39be1754c7f308b33a8",
+    "topologyVetoSHA": "7ffe76646659d4be035c86a57d595cee28ae2c870a980fc171ebdcc02d48829a",
+    "scope": "536 earlier same-programme physical changes; 847 present rows share potential district dependency, not a proven block collision; no signed child or rights"
+  },
+  "sourceSHA": {
+    "site/city2d-rebuild-district.js": "006267b3f879071579fecc55171f2b9b16a64b5b0a07ef5149b7cc95f4c8a942",
+    "site/city2d-rebuild-block.js": "8dff50fb2c198b468118f01e7bc55abb241b9e2f51af06f3f70037d5a0559c98",
+    "development/map-versioning/rebuild/services.mjs": "49561f8d9d469589342da8093abf1ace1d3ce9bb4ed93836ca9fda2aa6c4b41b",
+    "site/city2d-rebuild-services.js": "80470cf8b0f6a50791cae32fc88f7f245e84ae20e60b829641934703cc290f0a",
+    "site/city2d-map-contract.js": "cedcf4f0da3e7f316d9f3e2f7549b773456651338e57c0e6f884446e86665e67",
+    "site/city2d-grid.js": "0e557c0ef0b01c1e2603ff207a95dbedd1dcca157d4fc905ba22f7a7f99e46bb",
+    "site/city2d-nation-data.js": "f03f315e689ac55a465bfed49b6f756333d48d391833a642e3583d81fc3f2604"
+  },
+  "minimumOriginalHospital": {
+    "sourceShell": {
+      "kind": "service",
+      "type": "hospital-outpatient-and-ward",
+      "label": "综合医院",
+      "use": "healthcare",
+      "frontage": 1348,
+      "depth": 476,
+      "levels": 3,
+      "programLevels": 3,
+      "capacity": {
+        "unit": "beds",
+        "amount": 0
+      }
+    },
+    "unitsPerMetre": 24,
+    "oldClinicFootprintU": [
+      508,
+      272
+    ],
+    "hospitalFootprintU": [
+      1348,
+      476
+    ],
+    "clinicFloorM2": 239.88888888888889,
+    "hospitalFloorM2": 1113.9722222222222,
+    "minHospitalThreeFloorGrossM2": 3341.9166666666665,
+    "minimumParcelFrontageU": 1372,
+    "minimumParcelDepthU": 536,
+    "minimumParcelAreaM2": 1276.7222222222222,
+    "actualOldParcelFrontageRangeU": [
+      532,
+      684
+    ],
+    "actualOldParcelDepthRangeU": [
+      402,
+      764
+    ],
+    "actualOldParcelAreaRangeM2": [
+      386.6458333333333,
+      869.25
+    ],
+    "minimumRequiredExtraFrontageRangeU": [
+      688,
+      840
+    ],
+    "actualRightsOrCapacity": null
+  },
+  "stats": {
+    "districts": 61,
+    "signedRawBytes": 22992970,
+    "originalClinicRows": 1159,
+    "uniqueOriginalBlocks": 452,
+    "exactCurrentPlotFit": 0,
+    "nativeRepackNoMovement": 0,
+    "nativeFrontageOverbooked": 910,
+    "nativeInvalidBlockDepth": 249,
+    "allInsufficientParcelWidth": 1159,
+    "allInsufficientParcelArea": 1159,
+    "allOriginalAnchorsOverflow": 1159,
+    "allNeighborParcelOverlap": 1159,
+    "allNeighborSolidOverlap": 1159,
+    "blockPublicSurfaceOverlap": 787,
+    "originalStationHost": 8,
+    "stationProtectedRectangleOverlap": 4,
+    "stationHostOrOverlap": 8,
+    "prior2769TopologyVetoRows": 847,
+    "prior2769TopologyVetoDistricts": 45,
+    "originalClinicThreeLevels": 995,
+    "originalHighRiseClinic": 164,
+    "oldGrossAtLeastMinimumHospitalGrossAreaOnly": 155,
+    "depthBelowMinimum": 281,
+    "allNewSiteAuthorityUnknown": 1159
+  },
+  "allDistrictPins": [
+    {
+      "id": "YD-BC-01-D01",
+      "sha": "be5d0a3866db6624eba0c24f469cbda71716f4b176295b1be0642d9878b26aeb",
+      "bytes": 392191,
+      "count": 18
+    },
+    {
+      "id": "YD-BC-02-D01",
+      "sha": "5252e32b5e9b1e832f88850008f39a47565a6eb40d7178550f92efc5602bacd3",
+      "bytes": 293963,
+      "count": 18
+    },
+    {
+      "id": "YD-BC-03-D01",
+      "sha": "24cffa517611ec72ff0b1a1155b3d26a662b0ff07bc2761d02d7732b435d69ac",
+      "bytes": 201315,
+      "count": 18
+    },
+    {
+      "id": "YD-BC-04-D01",
+      "sha": "dd4f53899e352a2757f234c15112bf0f186c5b5f84842b510b89b22c01b61d35",
+      "bytes": 225695,
+      "count": 18
+    },
+    {
+      "id": "YD-CG-01-D01",
+      "sha": "7231ca4546bedf0bee1d1c745aa1738e55b666e561c94c26951f21ef128e2454",
+      "bytes": 736073,
+      "count": 21
+    },
+    {
+      "id": "YD-CG-02-D01",
+      "sha": "26706cb3631e074ca5f6ef48c15006991ccdab62306e80f319b05c0e0c208c2e",
+      "bytes": 377294,
+      "count": 13
+    },
+    {
+      "id": "YD-CG-03-D01",
+      "sha": "d208de26f97208faf41e3e1ebb0b614918ee8ea70eee4a884dd8faba503a761a",
+      "bytes": 328635,
+      "count": 20
+    },
+    {
+      "id": "YD-CG-04-D01",
+      "sha": "3a81a3a08f1f7c58ec1bbc9e369f77b344400f6f2cc581539d7f890bc3695b09",
+      "bytes": 436936,
+      "count": 13
+    },
+    {
+      "id": "YD-CG-05-D01",
+      "sha": "02eeca388699ab0ff7b13b3e23aa7f8c34c842834cc89b57b10baa90d94a56e9",
+      "bytes": 330746,
+      "count": 16
+    },
+    {
+      "id": "YD-CG-06-D01",
+      "sha": "e400847bb4a55ac278364e84c55b3921e49024815d50f9af9c649eea31fd9fb9",
+      "bytes": 242295,
+      "count": 11
+    },
+    {
+      "id": "YD-FY-01-D01",
+      "sha": "e1c731dd449b27735e5c85d2054ce2e7a19356ca2121f4fe386d2d5593593cae",
+      "bytes": 557478,
+      "count": 24
+    },
+    {
+      "id": "YD-FY-02-D01",
+      "sha": "734a10ad7c06788dfb81b7c342db7fd8994b12c83e06ade60bf1d3e1dbb3fdc4",
+      "bytes": 657637,
+      "count": 20
+    },
+    {
+      "id": "YD-FY-03-D01",
+      "sha": "504251356133545f547104c495003d2cd91541ea18d1b34899b5983ee290debd",
+      "bytes": 319172,
+      "count": 21
+    },
+    {
+      "id": "YD-FY-04-D01",
+      "sha": "b4666c7c4a1d2ee0a86f78a17100ec67d9a0649e76c9cf8aa205b600ff345676",
+      "bytes": 279996,
+      "count": 20
+    },
+    {
+      "id": "YD-FY-05-D01",
+      "sha": "25ec51400415e67f5995b18c93c0cc35e1f66a4f5dcb0c8f7ab1b250b8d3a1f5",
+      "bytes": 204618,
+      "count": 22
+    },
+    {
+      "id": "YD-HT-01-D01",
+      "sha": "68bb65dc613045b646ac0e46b16b6993d6e94cac53ef39fec7f34b4da74e88ad",
+      "bytes": 719920,
+      "count": 16
+    },
+    {
+      "id": "YD-HT-02-D01",
+      "sha": "f8b9dbb432d3e1cb0786d777d956afca0fc336d092324ce0a12dc0c566796261",
+      "bytes": 345223,
+      "count": 16
+    },
+    {
+      "id": "YD-HT-03-D01",
+      "sha": "d39e4a011d100c8b940643319b91697bb04c842cc50f382845016718b1ff3070",
+      "bytes": 327771,
+      "count": 21
+    },
+    {
+      "id": "YD-HT-04-D01",
+      "sha": "29bd8945426b35fe09f1e33fafb5939f3f70a6baaff37d0f57a72fe0b60d7899",
+      "bytes": 418149,
+      "count": 21
+    },
+    {
+      "id": "YD-HT-05-D01",
+      "sha": "37eb771b698640a87e802778056e85360076a2811eb4d84e08efe2736949f36c",
+      "bytes": 301500,
+      "count": 20
+    },
+    {
+      "id": "YD-HT-06-D01",
+      "sha": "95b6844863539a91f9f2345455a7f911ad4b57f806dd858f9b34605ba91227de",
+      "bytes": 244018,
+      "count": 16
+    },
+    {
+      "id": "YD-JC-01-D01",
+      "sha": "460d5cf19f3da413ef140cee1600487f4f5143cc53c45def2fc3284663171304",
+      "bytes": 543227,
+      "count": 24
+    },
+    {
+      "id": "YD-JC-02-D01",
+      "sha": "18212a6c333b4250c8f554532c44489728836825c520aa8bb084f53a9fd35fb1",
+      "bytes": 387974,
+      "count": 13
+    },
+    {
+      "id": "YD-JC-03-D01",
+      "sha": "52087d203b8220a5bcc91ea8a7d02a1eabfb9df60e2ec8fa68b5a0fc1aa7750a",
+      "bytes": 263451,
+      "count": 19
+    },
+    {
+      "id": "YD-JC-04-D01",
+      "sha": "8cf9f2aca294c7697e58491ffc3199f6645c82c1305a823d6ff038c48426a80a",
+      "bytes": 396445,
+      "count": 16
+    },
+    {
+      "id": "YD-JC-05-D01",
+      "sha": "12700ad49a3176dd938c83d756a97152dd2c2bb1afb2aab0c0e85c99d68205a1",
+      "bytes": 371944,
+      "count": 22
+    },
+    {
+      "id": "YD-JC-06-D01",
+      "sha": "703c8cd52b619bb29b5717645705172fb2065ab1bef646dd98d5c9ae505b5ee3",
+      "bytes": 189390,
+      "count": 23
+    },
+    {
+      "id": "YD-JH-01-D01",
+      "sha": "6fc959272cf98cafaebb22e39c0461da5ac7935a5a57ef28ccf654ec5e079274",
+      "bytes": 638105,
+      "count": 24
+    },
+    {
+      "id": "YD-JH-02-D01",
+      "sha": "1666f17e6040d24324daae54800a03c64c8ee1cb191b94d8e5c55cf661e39ed0",
+      "bytes": 533999,
+      "count": 15
+    },
+    {
+      "id": "YD-JH-03-D01",
+      "sha": "e964fd8fe752a280c73cbc6149c82d076b7ba146c8ff51763898a332a73147a2",
+      "bytes": 403029,
+      "count": 23
+    },
+    {
+      "id": "YD-JH-04-D01",
+      "sha": "7113e36c6bef0084d6723af27875528bc470177f54e52c5df07a8318df5a0828",
+      "bytes": 351822,
+      "count": 29
+    },
+    {
+      "id": "YD-JH-05-D01",
+      "sha": "f518e0ef6378462c39c612732cbb786d1d66ec1f16c4ca5288adaaa43a393d3d",
+      "bytes": 249913,
+      "count": 15
+    },
+    {
+      "id": "YD-QL-01-D01",
+      "sha": "89ec4585e6542fc9b03bdf60f198a27eab5a1e4df3e71e025e40d9b89fbb9c35",
+      "bytes": 538440,
+      "count": 8
+    },
+    {
+      "id": "YD-QL-02-D01",
+      "sha": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+      "bytes": 259232,
+      "count": 17
+    },
+    {
+      "id": "YD-QL-03-D01",
+      "sha": "66aac595f302780851c01197ed70776ad52584ccf062c4b3a60c1fe17ef3b6c8",
+      "bytes": 363992,
+      "count": 18
+    },
+    {
+      "id": "YD-QL-04-D01",
+      "sha": "d709027ba7c5d55b23fb41f8d7d48baca80b3964a3dc8db5960dbe1124939290",
+      "bytes": 327723,
+      "count": 14
+    },
+    {
+      "id": "YD-QL-05-D01",
+      "sha": "ceb48a0e4be1c7fb4517d5f270c35346ee77711c9d58f2e677e43d645c540f0d",
+      "bytes": 155619,
+      "count": 21
+    },
+    {
+      "id": "YD-SY-01-D01",
+      "sha": "e34ee37889a2f60d02c6f7c81550a34f3b7c1b6c820f5769c37fdce781157be7",
+      "bytes": 301836,
+      "count": 18
+    },
+    {
+      "id": "YD-SY-02-D01",
+      "sha": "58bd5caeff10ac7ed35dcf86718c49a7e93dc468489eaa71393e48a2c41aa175",
+      "bytes": 248352,
+      "count": 17
+    },
+    {
+      "id": "YD-SY-03-D01",
+      "sha": "dc321c4939b151bdea3853a2e1df620d273ab365ab72d74b37a81b56d4acbd18",
+      "bytes": 237299,
+      "count": 15
+    },
+    {
+      "id": "YD-SY-04-D01",
+      "sha": "ea9f740632498384c84e528753a5df6e82402d08c3f9a798805edb802c140c1b",
+      "bytes": 225147,
+      "count": 22
+    },
+    {
+      "id": "YD-SY-05-D01",
+      "sha": "361f8e768fdb929a1b1399980dbc97fc5701c1200a19c92095f13b0510cf2f98",
+      "bytes": 198006,
+      "count": 21
+    },
+    {
+      "id": "YD-XL-04-D01",
+      "sha": "ca3e7fa6b17068b39aad79d5a2cfd613246c7528a1528f1a55ec215d0a9cd0ee",
+      "bytes": 352409,
+      "count": 19
+    },
+    {
+      "id": "YD-XL-05-D01",
+      "sha": "d3919c802445fb019936331d5ec315c0034c5112fd67852460735420273e2699",
+      "bytes": 341960,
+      "count": 20
+    },
+    {
+      "id": "YD-XL-06-D01",
+      "sha": "a0983046a3e9b1ff2abbd4c7d9ed0d82e931e6f4f9b6ef83dcf57908cd5d7e68",
+      "bytes": 291614,
+      "count": 20
+    },
+    {
+      "id": "YD-XL-XLC-YX",
+      "sha": "6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7",
+      "bytes": 1431961,
+      "count": 27
+    },
+    {
+      "id": "YD-XL2-01-D01",
+      "sha": "70408abc329886579718cf600944426c2c6ba021c0afc96347bc31c85f6941d9",
+      "bytes": 442125,
+      "count": 24
+    },
+    {
+      "id": "YD-XL2-02-D01",
+      "sha": "d9de382a9fa3e0277ed57818400e588e48ace058d4c572a9baf15c6fabb2d4dd",
+      "bytes": 261187,
+      "count": 17
+    },
+    {
+      "id": "YD-XL2-03-D01",
+      "sha": "273f40fb8068cd3dd1fe84abc40130501f869f163ac5246583df5cf48e3fe814",
+      "bytes": 354419,
+      "count": 29
+    },
+    {
+      "id": "YD-XL2-04-D01",
+      "sha": "6bf9fad26a1c626024e1f32b9be41b9ceee5cff4918f9f9dce5707e0bd8d346d",
+      "bytes": 268635,
+      "count": 21
+    },
+    {
+      "id": "YD-XL2-05-D01",
+      "sha": "d0c82b2383ecee9a322c5233613efb89f69758924544d38dfc512fb16f9068c1",
+      "bytes": 244098,
+      "count": 22
+    },
+    {
+      "id": "YD-YJ-01-D01",
+      "sha": "7603e2e57fe2ebbb124ffc44c5fab66c40243d48b2493bd52d86d8932eee6fcc",
+      "bytes": 522238,
+      "count": 14
+    },
+    {
+      "id": "YD-YJ-02-D01",
+      "sha": "70909de8a9817f9656479c6743f45d079f7db2e653e2b79a453d884556d46bd1",
+      "bytes": 594384,
+      "count": 16
+    },
+    {
+      "id": "YD-YJ-03-D01",
+      "sha": "685b1f66936ef86183a8767a5ca9c7d21e9bc34838bd1c533f757c2359b54394",
+      "bytes": 266120,
+      "count": 15
+    },
+    {
+      "id": "YD-YJ-04-D01",
+      "sha": "3d12c681a4e57e020a7746a92b44b6964750d45207863397411d684079161a93",
+      "bytes": 385168,
+      "count": 15
+    },
+    {
+      "id": "YD-YJ-05-D01",
+      "sha": "c3739daa4b579bb0c3415e580f5cb4304bfb65e9d223be4cb5d4ea4af6decfe9",
+      "bytes": 175565,
+      "count": 19
+    },
+    {
+      "id": "YD-YL-01-D01",
+      "sha": "b73c50dd38e422e2bf8c5f002ec22fd48030b0c913c658b283dc83bb151a6d97",
+      "bytes": 459823,
+      "count": 16
+    },
+    {
+      "id": "YD-YL-02-D01",
+      "sha": "11459b0389e1d0f504058e69c87528450dc41816dc16511760e7cd032324be8a",
+      "bytes": 583201,
+      "count": 27
+    },
+    {
+      "id": "YD-YL-03-D01",
+      "sha": "cfc000344e3cfacc7b14ac7a41298ebad961eb78f96a02c2f4fe53a980aad9f7",
+      "bytes": 452667,
+      "count": 18
+    },
+    {
+      "id": "YD-YL-04-D01",
+      "sha": "e1d9de81e0de9fd3db0eb781e76fb5565fbc7c12beb5f3370400a5ec130148b8",
+      "bytes": 222336,
+      "count": 23
+    },
+    {
+      "id": "YD-YL-05-D01",
+      "sha": "919138b7789e10eb73e9662d05eab700fa557f60f75cf3ba6793e3c489b93109",
+      "bytes": 217490,
+      "count": 20
+    }
+  ],
+  "rowColumns": [
+    "district",
+    "id",
+    "ordinal",
+    "name",
+    "settlement",
+    "block",
+    "slot",
+    "sourceSpec",
+    "old",
+    "oldSpecSHA",
+    "anchor",
+    "required",
+    "overflow",
+    "parcelM2",
+    "requiredParcelEnvelopeM2",
+    "widthAvailable",
+    "depthAvailable",
+    "neighborParcel",
+    "neighborSolid",
+    "otherAccess",
+    "ownBay",
+    "directSurfaces",
+    "host",
+    "stationHit",
+    "native",
+    "nativeError",
+    "anchored",
+    "status",
+    "originalGrossM2",
+    "priorTopologyVeto",
+    "workingProgrammeCandidateOnly",
+    "currentSignedType",
+    "retainOriginalClinic",
+    "actualLandExpansionAuthority",
+    "actualNewSite",
+    "actualCapacity",
+    "minProgrammeTotalGrossAreaOnly",
+    "futureDesignGate",
+    "minimumParcelWidthU",
+    "minimumParcelDepthU",
+    "additionalParcelWidthU",
+    "additionalParcelDepthU",
+    "proposedNativeGeometry",
+    "actualSignedChild",
+    "formalWriteAuthorized"
+  ],
+  "canonicalPackedRowsSHA": "bfc31de42f0e9af67e1bfa73ab1d094670c11532072c47982e466a385ae15d7e",
+  "parts": [
+    {
+      "file": "YD-BC-00.json",
+      "rows": 50,
+      "bytes": 44157,
+      "sha": "28fa493ebd420bf19e3e339d2f0fa1c124705598118a526cfb045ec274eafbe6"
+    },
+    {
+      "file": "YD-BC-01.json",
+      "rows": 22,
+      "bytes": 19351,
+      "sha": "dc13955e11879eacb9dfc8560a912f61c1ee07ba65ce6b6463ed6a48ae1c0a08"
+    },
+    {
+      "file": "YD-CG-00.json",
+      "rows": 50,
+      "bytes": 44427,
+      "sha": "15415bb72ab81f7b83f451e03c40cb181492caa0f9d9693e7039cd246a862b4a"
+    },
+    {
+      "file": "YD-CG-01.json",
+      "rows": 44,
+      "bytes": 40050,
+      "sha": "4fcfdd2b6514fc57b13ac47d82f205a268774abcceb9cc6e87803cba6c557d95"
+    },
+    {
+      "file": "YD-FY-00.json",
+      "rows": 50,
+      "bytes": 45187,
+      "sha": "6f28f0c749d63ac6507359fb3d436142e9ff367c49a125614dd683443bb3b8a7"
+    },
+    {
+      "file": "YD-FY-01.json",
+      "rows": 50,
+      "bytes": 45799,
+      "sha": "966a06674e60e03c5eb0c80e0749f6c3d717d9a10d3840e8604115cc7e3ca222"
+    },
+    {
+      "file": "YD-FY-02.json",
+      "rows": 7,
+      "bytes": 6556,
+      "sha": "44b38d78d3e24b04a58b3274c1498333733dda90543f5e0ae91920b2845c2d6f"
+    },
+    {
+      "file": "YD-HT-00.json",
+      "rows": 50,
+      "bytes": 43650,
+      "sha": "1eb586f5335c54a4cb08eb8a57c44ae4dd0dd823a10ca312d25fd6b721750fb5"
+    },
+    {
+      "file": "YD-HT-01.json",
+      "rows": 50,
+      "bytes": 44512,
+      "sha": "a0cd42663621130dee4821b430fafae4fb72181064d0c08cee29ac7b9f471555"
+    },
+    {
+      "file": "YD-HT-02.json",
+      "rows": 10,
+      "bytes": 9344,
+      "sha": "d012c1267cdd3a5a6acbb39acf24ab8c6289a742e0b795a4cfb87c64a16127e9"
+    },
+    {
+      "file": "YD-JC-00.json",
+      "rows": 50,
+      "bytes": 45464,
+      "sha": "e18e2f77864c6095864f013100ce911ef3f275bba88015b4b178984e5e2736be"
+    },
+    {
+      "file": "YD-JC-01.json",
+      "rows": 50,
+      "bytes": 45327,
+      "sha": "77cef902899cb55303edcacb2d624d6adec28b782b8cd60c4fe8ce93a017c165"
+    },
+    {
+      "file": "YD-JC-02.json",
+      "rows": 17,
+      "bytes": 15408,
+      "sha": "a471e97bb20f8899bc239c9e9f0ddbf27117a977cd2ec82d9780084b25c34eb5"
+    },
+    {
+      "file": "YD-JH-00.json",
+      "rows": 50,
+      "bytes": 44540,
+      "sha": "5a9a862ec177fd7ea454e8f209454f9fa7a0c4fdedfb0fe22a244d3ebdad1ef6"
+    },
+    {
+      "file": "YD-JH-01.json",
+      "rows": 50,
+      "bytes": 44323,
+      "sha": "77540064d05d4f49bcd5e56dc0f7a60a5417aaf6863a458cd3fd49cfb59e94b1"
+    },
+    {
+      "file": "YD-JH-02.json",
+      "rows": 6,
+      "bytes": 5370,
+      "sha": "f0b9c12b038aab96b1951fe7b9f31b577f4df2248d44cd0930df93c6e894bc44"
+    },
+    {
+      "file": "YD-QL-00.json",
+      "rows": 50,
+      "bytes": 43903,
+      "sha": "5869261286c771c0bbc23482060eebe8c37c433971a71dbd90c0d6b8f10bce68"
+    },
+    {
+      "file": "YD-QL-01.json",
+      "rows": 28,
+      "bytes": 25637,
+      "sha": "baab2e00006a893fa26ea1b86dfd3dfa7af86247b0c32e36beaae05ba65f7f20"
+    },
+    {
+      "file": "YD-SY-00.json",
+      "rows": 50,
+      "bytes": 43766,
+      "sha": "b983551bd5aab00622eff89d36cd262c3a7f91ffb371251a11b1b921fff44ca6"
+    },
+    {
+      "file": "YD-SY-01.json",
+      "rows": 43,
+      "bytes": 37580,
+      "sha": "5700a148d95c50ed772a994adb1be07dcbfdbe4ff32ff22e850703ce5a09f9c5"
+    },
+    {
+      "file": "YD-XL-00.json",
+      "rows": 50,
+      "bytes": 44706,
+      "sha": "41e1bc7428bacc20d5c8ffa39f9e86c5d01f7b8dfa9994a01c7b598a0997e8af"
+    },
+    {
+      "file": "YD-XL-01.json",
+      "rows": 36,
+      "bytes": 30971,
+      "sha": "7b2965d48aad03ca2cbdf1a560e13e7c27744d691aae11540b747f166a01317c"
+    },
+    {
+      "file": "YD-XL2-00.json",
+      "rows": 50,
+      "bytes": 44701,
+      "sha": "2dc4bd955c16568b336cc9f547697aee81aa1ed410d557fca2c772ff7b33f405"
+    },
+    {
+      "file": "YD-XL2-01.json",
+      "rows": 50,
+      "bytes": 44827,
+      "sha": "3f6239882ce2dfc47bdc74ab0487000b77634adbb6b52ead98b5c52ee271c614"
+    },
+    {
+      "file": "YD-XL2-02.json",
+      "rows": 13,
+      "bytes": 11631,
+      "sha": "fa5c335a97cfe1611d65c307185b889e45fd0218034e6bfce5be4cfc601afb5b"
+    },
+    {
+      "file": "YD-YJ-00.json",
+      "rows": 50,
+      "bytes": 44158,
+      "sha": "1145b048993f582935182330e740f1fffcc7e4fa17ab8bb0a2b5a3f3015a612f"
+    },
+    {
+      "file": "YD-YJ-01.json",
+      "rows": 29,
+      "bytes": 26390,
+      "sha": "1bef5c44e52294f8a9b771fef59f3d2077b3368e835d1c354983020993f8e0f8"
+    },
+    {
+      "file": "YD-YL-00.json",
+      "rows": 50,
+      "bytes": 44265,
+      "sha": "884ab7b97e94eb536eb776cd35dce13196cdba02b47feb40458139bbc2a9693c"
+    },
+    {
+      "file": "YD-YL-01.json",
+      "rows": 50,
+      "bytes": 44519,
+      "sha": "65de934000956a2abeb1b264beaa3a7f2e966b98269368b9dcb4a57eed18e325"
+    },
+    {
+      "file": "YD-YL-02.json",
+      "rows": 4,
+      "bytes": 3761,
+      "sha": "1479dad856469ebd53fc32bd01b6cfb49abeb4a6034a8450801eae54fce31afa"
+    }
+  ],
+  "proofBoundary": {
+    "rawOriginal61Exact": true,
+    "actualNativeBlockReader1159": true,
+    "actualNativeMinimumShell1159": true,
+    "actualNativeSinglePlotRepackAttempt1159": true,
+    "actualLegalLandInventoryRead": false,
+    "actualVacantOrAssignableParcelCount": null,
+    "actualOperatingCapacity": null,
+    "actualNewGeometry": null,
+    "priorTopologyDistrictOverlapOnly": true,
+    "overflowOrder": "west,north,east,south; proposed minimum rectangle includes 12u side clearance and 24u rear gap, not new title",
+    "existingProgrammeNotChanged": true,
+    "knownOriginalSignedStationHostsPreserved": true,
+    "wholeReplayDriverExecuted": false,
+    "actualNegativeCases": [
+      [
+        "wrong-raw",
+        "YD-BC-01-D01 raw mismatch"
+      ],
+      [
+        "wrong-original-settlement",
+        "road-620477996 proof mismatch"
+      ],
+      [
+        "duplicate-target",
+        "YD-BC-01-D01 missing 18/19"
+      ]
+    ],
+    "actualOriginalAffectedRawRead": true,
+    "actualOriginalMinimumProgrammeShellGeometry": true
+  }
+}
