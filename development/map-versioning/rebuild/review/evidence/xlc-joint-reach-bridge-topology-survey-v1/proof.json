@@ -1,0 +1,503 @@
+{
+  "format": "joint-xlc-reach-bridge-road-topology-survey-proof-v1",
+  "inputs": {
+    "actualR1272Version": "ee848244-1bd8-42f7-ae0b-907018891764",
+    "actualEntrySHA": "7a18d2256d5315f516c3f2446e15bb7fd4000b1403f5e3cdf8a8e32e8d126a4b",
+    "actualRuntimeLeaves": {
+      "city2d-rebuild-links.js": "ab5ecb787887583286ddda6d1c6264d4ba2ddc7c44ec9a145270931d3a315ec8",
+      "city2d-rebuild-ground.js": "1d2a21c695cabd15514d3679b99b8a46aff2c29e2735552708f4bcf8afcd334a",
+      "city2d-rebuild-physics.js": "1e4ed55cd93496d88d3d23013a12146616d744d639ef44c8f71879eddbfaca99",
+      "city2d-rebuild-streets.js": "54b6235c99c39441d9fa30b391c3ddfdc7118abf917a15fe79cc20f9bd3c41e2"
+    },
+    "archive": "c8fab364ad3578ce7b1b39015c719ab1da1a7d11",
+    "archiveSources": {
+      "site/city2d-grid.js": "cddbf6363768f7f649f90759a3458a46eca63b5e",
+      "site/city2d-nation-data.js": "c8292050da844932c2e6f6f5bbfe2bc1872494f2",
+      "site/city2d-rebuild-district.js": "038032b8fdb946672a01a536eb1f72b895c60387",
+      "site/city2d-rebuild-block.js": "1abda6743b78cc5a0a1c58754abd95cfe88b81a8",
+      "site/city2d-map-contract.js": "6c9d434a9d28ccb7e82bd6d67cf9304cc42ac6fb",
+      "design/world/hydrology.json": "8374371304adf501e50b0afcd20ce9f7cb36a301"
+    },
+    "rawGitBlob": "cbc9c02ff8d2277e121fac2c047f41e82fa23de3",
+    "rawSHA256": "6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7",
+    "riverProposalPR": 2898,
+    "riverProposalHead": "3a69e3dff3b327415c7404978d4a70a643e98873",
+    "riverProposalMerge": "1e8dfaa4e769ba18aab9c1a8654ea334f91fead5",
+    "riverProposalGitBlob": "c417118b368dbfef0a7380ce9e18435cc170e3ac"
+  },
+  "publicEvidence": {
+    "format": "joint-xlc-reach-bridge-road-topology-survey-draft-v1",
+    "parent": {
+      "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+      "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+      "district": "YD-XL-XLC-YX",
+      "districtGitBlob": "cbc9c02ff8d2277e121fac2c047f41e82fa23de3",
+      "archive": "c8fab364ad3578ce7b1b39015c719ab1da1a7d11",
+      "unitsPerMetre": 24
+    },
+    "reach": {
+      "sourceRiverId": "R1",
+      "sourceRiverName": "银杏江",
+      "sourceSegmentIndex": 4,
+      "sourceAxis": [
+        [
+          8016797.592,
+          8384923.08
+        ],
+        [
+          8404422.959999999,
+          6746692.296000001
+        ]
+      ],
+      "origin": [
+        8030949.920378376,
+        8325110.740744815
+      ],
+      "tangent": [
+        0.23025452153099513,
+        -0.9731304410584086
+      ],
+      "normal": [
+        0.9731304410584086,
+        0.23025452153099513
+      ],
+      "lengthM": 1000,
+      "plannedWaterM": 30,
+      "plannedBankEachM": 5,
+      "plannedTotalM": 40,
+      "measuredWidthM": null,
+      "authorityVerified": false,
+      "plannedWetPolygon": [
+        [
+          8027836.539161223,
+          8336705.414409765
+        ],
+        [
+          8033362.647677966,
+          8313350.283824363
+        ],
+        [
+          8034063.301595529,
+          8313516.067079865
+        ],
+        [
+          8028537.193078785,
+          8336871.197665268
+        ],
+        [
+          8027836.539161223,
+          8336705.414409765
+        ]
+      ],
+      "plannedCorridorPolygon": [
+        [
+          8027719.763508296,
+          8336677.783867181
+        ],
+        [
+          8033245.872025039,
+          8313322.653281779
+        ],
+        [
+          8034180.077248456,
+          8313543.697622449
+        ],
+        [
+          8028653.968731713,
+          8336898.828207851
+        ],
+        [
+          8027719.763508296,
+          8336677.783867181
+        ]
+      ],
+      "morphologyStillMissing": true
+    },
+    "existingGraph": {
+      "old": [
+        {
+          "edge": [
+            9558,
+            11561,
+            0
+          ],
+          "id": "street/junction-240823627/junction-240823628",
+          "points": [
+            [
+              8029140,
+              8324360
+            ],
+            [
+              8029980,
+              8324360
+            ]
+          ],
+          "normalsM": [
+            -80.58958612836213,
+            -46.53002069131784
+          ],
+          "currentLaneClear": [
+            true,
+            true
+          ],
+          "oldDeck": null,
+          "oldRails": null
+        },
+        {
+          "edge": [
+            9559,
+            11561,
+            0
+          ],
+          "id": "street/junction-240823628/junction-240823629",
+          "points": [
+            [
+              8029980,
+              8324360
+            ],
+            [
+              8030820,
+              8324360
+            ]
+          ],
+          "normalsM": [
+            -46.53002069131784,
+            -12.470455254273531
+          ],
+          "currentLaneClear": [
+            true,
+            true
+          ],
+          "oldDeck": [
+            8029800,
+            8324180,
+            1200,
+            360
+          ],
+          "oldRails": [
+            [
+              8030160,
+              8324180,
+              480,
+              6
+            ],
+            [
+              8030160,
+              8324534,
+              480,
+              6
+            ]
+          ]
+        },
+        {
+          "edge": [
+            9560,
+            11561,
+            0
+          ],
+          "id": "street/junction-240823629/junction-240823630",
+          "points": [
+            [
+              8030820,
+              8324360
+            ],
+            [
+              8031660,
+              8324360
+            ]
+          ],
+          "normalsM": [
+            -12.470455254273531,
+            21.58911018277077
+          ],
+          "currentLaneClear": [
+            true,
+            true
+          ],
+          "oldDeck": [
+            8030640,
+            8324180,
+            1200,
+            360
+          ],
+          "oldRails": [
+            [
+              8031000,
+              8324180,
+              480,
+              6
+            ],
+            [
+              8031000,
+              8324534,
+              480,
+              6
+            ]
+          ]
+        },
+        {
+          "edge": [
+            9561,
+            11561,
+            0
+          ],
+          "id": "street/junction-240823630/junction-240823631",
+          "points": [
+            [
+              8031660,
+              8324360
+            ],
+            [
+              8032500,
+              8324360
+            ]
+          ],
+          "normalsM": [
+            21.58911018277077,
+            55.64867561981507
+          ],
+          "currentLaneClear": [
+            true,
+            true
+          ],
+          "oldDeck": null,
+          "oldRails": null
+        },
+        {
+          "edge": [
+            9560,
+            11561,
+            1
+          ],
+          "id": "street/junction-240823629/junction-240844458",
+          "points": [
+            [
+              8030820,
+              8324360
+            ],
+            [
+              8030820,
+              8325080
+            ]
+          ],
+          "normalsM": [
+            -12.470455254273531,
+            -5.562819608343677
+          ],
+          "currentLaneClear": [
+            true,
+            true
+          ],
+          "oldDeck": [
+            8030640,
+            8324180,
+            360,
+            1080
+          ],
+          "oldRails": [
+            [
+              8030640,
+              8324540,
+              6,
+              360
+            ],
+            [
+              8030994,
+              8324540,
+              6,
+              360
+            ]
+          ]
+        }
+      ],
+      "existingCurrentLaneSweeps": 10,
+      "theseAreOldFourMetreNativeGeometryOnly": true,
+      "oldDryApproachCenters": true,
+      "oldStubCentralAndEndInsidePlannedWater": true,
+      "absentLowerAndNorth": [
+        [
+          9559,
+          11562,
+          0
+        ],
+        [
+          9560,
+          11562,
+          0
+        ],
+        [
+          9560,
+          11562,
+          1
+        ],
+        [
+          9560,
+          11560,
+          1
+        ]
+      ],
+      "selectedNewRoad": null,
+      "retiredRoads": null
+    },
+    "crossBankSurvey": {
+      "originalUpperBridgeIds": [
+        "street/junction-240823628/junction-240823629",
+        "street/junction-240823629/junction-240823630"
+      ],
+      "oldDeckUnion": [
+        8029800,
+        8324180,
+        2040,
+        360
+      ],
+      "oldDeckSizeM": [
+        85,
+        15
+      ],
+      "oldDeckOverlapU": 360,
+      "plannedWetAlongX": [
+        8030715.024465927,
+        8031540.085109265
+      ],
+      "plannedCorridorAlongX": [
+        8030591.711089902,
+        8031663.39848529
+      ],
+      "oldEnvelopeContainsProjectedCorridor": true,
+      "oldEastCenterEndpointX": 8031660,
+      "plannedCorridorExtendsPastOldEastCenterM": 0.14160355374527475,
+      "otherActualEastApproachId": "street/junction-240823630/junction-240823631",
+      "centralOldRailingGaps": [
+        {
+          "side": "north",
+          "y": 8324180,
+          "oldGap": [
+            8030640,
+            8031000
+          ],
+          "plannedWetIntervalX": [
+            8030800.204853112,
+            8031540.085109265
+          ],
+          "overlapWithWetM": 8.324797787005082,
+          "neighborDeck": "no original north segment/deck"
+        },
+        {
+          "side": "south",
+          "y": 8324540,
+          "oldGap": [
+            8030640,
+            8031000
+          ],
+          "plannedWetIntervalX": [
+            8030715.024465927,
+            8031454.90472208
+          ],
+          "overlapWithWetM": 11.873980586378215,
+          "neighborDeck": "existing submerged old stub deck remains unresolved"
+        }
+      ],
+      "newStructuralDeck": null,
+      "newRailContinuity": null,
+      "newLandAccess": null,
+      "structuralApproval": null
+    },
+    "retainedContacts": {
+      "sampledBlocks": 174,
+      "publicDesignFeatures": 11836,
+      "wet": {},
+      "fortyMetreCorridor": {
+        "roads": [
+          {
+            "kind": "roads",
+            "id": "9559:11570:104086:0",
+            "r": [
+              8029980,
+              8330840,
+              1680,
+              72
+            ]
+          },
+          {
+            "kind": "roads",
+            "id": "9559:11570:104086:2",
+            "r": [
+              8029980,
+              8330840,
+              72,
+              2160
+            ]
+          }
+        ],
+        "crossings": [
+          {
+            "kind": "crossings",
+            "id": "9559:11570:104086:4",
+            "r": [
+              8029980,
+              8330972,
+              72,
+              48
+            ]
+          }
+        ],
+        "aprons": [
+          {
+            "kind": "aprons",
+            "id": "9559:11570:104086:4",
+            "r": [
+              8030052,
+              8330972,
+              60,
+              48
+            ]
+          }
+        ]
+      },
+      "regionalRouteAxes": [
+        {
+          "id": "T0287",
+          "mode": "普通公路",
+          "index": 4,
+          "a": [
+            8026582.6128,
+            8317091.0232
+          ],
+          "b": [
+            8038061.7312,
+            8326061.7312
+          ]
+        }
+      ],
+      "regionalClearance": null,
+      "railYardFullClearance": null,
+      "oldLowerComparatorParkingRightUnknown": true
+    },
+    "requirements": [
+      "original signed reach geometry/morphology and water mask owner",
+      "new continuous structural bridge and road/rail/crossing/footway survey",
+      "old stub retention/retirement decision only under exact original rights + position continuity",
+      "old land/parking/approach rights and adjacent corridor/rail/yard/native fixed constraints",
+      "new typed map compiler replay and original authenticated publisher with #32 actual owner scope"
+    ],
+    "nativeFullNewWidthCertification": false,
+    "actualOwnerVerified": false,
+    "selectedConstruction": null,
+    "mayActivate": false,
+    "formalWriteAuthorized": false,
+    "sourceOnly": true
+  },
+  "tests": {
+    "denials": 12,
+    "expected": 12,
+    "originalRawUnchanged": true,
+    "actualMountedSource": true,
+    "actualFullNewWidthCertification": false,
+    "twoWholeESMSyntax": true,
+    "portableCLICompleteRerun": false
+  },
+  "formalWriteAuthorized": false,
+  "mayActivate": false,
+  "actualOwnerVerified": false,
+  "sourceOnly": true
+}
