@@ -14,6 +14,7 @@ import {liveActor,playableAccount} from './actor.mjs';
 import {openNames,serverDoorSearch} from './search.mjs';
 import {createPublicAssetByteCache} from './public-asset-byte-cache.mjs';
 import {QA5_MAP_ORIGIN,qa5MapAuthorize} from './qa5-map-identity.mjs';
+import {readOriginalReviewedMapAuthority} from './reviewed-map-authority-read.mjs';
 
 const headers={'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff'};
 const fail=(status=503)=>Response.json({ok:false},{status,headers});
@@ -36,28 +37,53 @@ export function wrapNational(base,{bundle,bundleDigest,releaseDigest,authorize,r
  // sole formal owner on every map/geometry read. Do not cache a D1 head,
  // substitute caller booleans or compare an async result as a string.
  const activeRelease=()=>readRelease()===releaseDigest?releaseDigest:null;
+ // The original #32 owner supplies only its independently authenticated
+ // confirmed activation, exact map authority actor and receipt scope.
+ // Discard any self-reported D1 verification from that callback; read the
+ // actual typed original world/receipt/revocations ourselves in env.XILE_DB.
+ const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+ const shortKey=x=>typeof x==='string'&&x.length>0&&x.length<=200;
+ function outerRecord(live){
+  if(live?.status!=='verified-active'||live.bundleDigest!==bundleDigest||
+     live.releaseDigest!==releaseDigest||!samePin(live.pin,pin))return null;
+  const q=live.streetRetention,c=live.confirmedActivation,actor=live.originalMapAuthorityActor;
+  if(!(q?.status==='formal-acceptance-verified'&&q.queue===32&&q.direction==='activate'&&q.service==='xile-world63-official'&&q.positionContinuityFenceVerified===true&&
+     q.descriptorDigest===configured.descriptorDigest&&q.bundleDigest===bundleDigest&&q.releaseDigest===releaseDigest&&samePin(q.pin,pin)&&
+     [q.positionContinuityDigest,q.scopePinDigest,q.slotDigest,q.receiptDigest,q.originalMapReceiptHash].every(hex)&&
+     shortKey(live.workerVersion)&&shortKey(actor)&&shortKey(q.originalMapReleaseId)&&
+     q.originalMapAuthorityActor===actor&&c?.confirmed===true&&c.operationId===q.scopePinDigest&&
+     c.version===live.workerVersion&&c.positionContinuityFenceVerified===true&&c.positionContinuityDigest===q.positionContinuityDigest&&
+     c.originalMapAuthorityActor===actor&&c.originalMapReleaseId===q.originalMapReleaseId&&
+     c.originalMapReceiptHash===q.originalMapReceiptHash))return null;
+  const streetRetention=Object.freeze({status:q.status,queue:q.queue,direction:q.direction,service:q.service,positionContinuityFenceVerified:true,
+    descriptorDigest:q.descriptorDigest,bundleDigest,releaseDigest,pin:Object.freeze({...pin}),
+    positionContinuityDigest:q.positionContinuityDigest,scopePinDigest:q.scopePinDigest,slotDigest:q.slotDigest,
+    receiptDigest:q.receiptDigest,originalMapAuthorityActor:actor,originalMapReleaseId:q.originalMapReleaseId,
+    originalMapReceiptHash:q.originalMapReceiptHash});
+  const confirmedActivation=Object.freeze({confirmed:true,operationId:c.operationId,version:c.version,
+    positionContinuityFenceVerified:true,positionContinuityDigest:c.positionContinuityDigest,
+    originalMapAuthorityActor:actor,originalMapReleaseId:c.originalMapReleaseId,originalMapReceiptHash:c.originalMapReceiptHash});
+  return Object.freeze({status:'verified-active',bundleDigest,releaseDigest,pin:Object.freeze({...pin}),
+    workerVersion:live.workerVersion,originalMapAuthorityActor:actor,streetRetention,confirmedActivation});
+ }
  async function readReviewedActive(env){
   const before=activeRelease();
   if(!retentionRuntimeFenceConfigured()||before!==releaseDigest||typeof readReviewedRetentionActivation!=='function')return null;
   const scope=Object.freeze({pin:Object.freeze({...pin}),bundleDigest,releaseDigest,descriptorDigest:configured.descriptorDigest});
-  // Only original deployed owner construction supplies this reader; it must
-  // read the actual original D1 head, exact receipt and revocation fence,
-  // and original confirmed #32 CAS, for this scope. No D1 write here.
-  const live=await readReviewedRetentionActivation(env,scope);
-  if(activeRelease()!==before||live?.status!=='verified-active'||live.bundleDigest!==bundleDigest||
-     live.releaseDigest!==releaseDigest||!samePin(live.pin,pin))return null;
-  const q=live.streetRetention,p=live.formalMapAuthority,h=p?.head,c=live.confirmedActivation;
-  if(!(q?.status==='formal-acceptance-verified'&&q.queue===32&&q.positionContinuityFenceVerified===true&&
-     q.descriptorDigest===configured.descriptorDigest&&q.bundleDigest===bundleDigest&&q.releaseDigest===releaseDigest&&samePin(q.pin,pin)&&
-     [q.positionContinuityDigest,q.scopePinDigest,q.slotDigest,q.receiptDigest].every(x=>/^[a-f0-9]{64}$/.test(x))&&
-     typeof live.workerVersion==='string'&&live.workerVersion.length>0&&c?.confirmed===true&&c.operationId===q.scopePinDigest&&
-     c.version===live.workerVersion&&c.positionContinuityFenceVerified===true&&c.positionContinuityDigest===q.positionContinuityDigest&&
-     p?.originalMapHeadVerified===true&&p.revocationVerified===true&&p.revokedReceiptCount===0&&p.activeReleaseFenceVerified===true&&
-     p.releaseDigest===releaseDigest&&p.bundleDigest===bundleDigest&&samePin(p.pin,pin)&&
-     h?.source==='original-official-signed-map-head-v2'&&h.mapRevision===pin.revision&&h.manifestHash===pin.manifestDigest&&h.bundleHash===bundleDigest&&
-     q.originalMapReleaseId===h.releaseId&&q.originalMapReceiptHash===h.receiptHash&&h.expiresRealMs>Date.now()&&h.expiresWorldMs>p.worldMs))return null;
-  return {status:'verified-active',bundleDigest,releaseDigest,pin,workerVersion:live.workerVersion,
-    streetRetention:q,formalMapAuthority:p,confirmedActivation:c};
+  const first=outerRecord(await readReviewedRetentionActivation(env,scope));
+  if(!first||activeRelease()!==before)return null;
+  const q=first.streetRetention;
+  const actual=await readOriginalReviewedMapAuthority(env.XILE_DB,Object.freeze({...scope,
+    originalMapAuthorityActor:first.originalMapAuthorityActor,originalMapReleaseId:q.originalMapReleaseId,
+    originalMapReceiptHash:q.originalMapReceiptHash}));
+  if(!actual||activeRelease()!==before)return null;
+  // The independent actual owner confirms the exact same record after the
+  // D1 observation. This isn't an atomic cross-service commit; the fixed
+  // runtime fence stays false until the sole owner has that real mechanism.
+  const last=outerRecord(await readReviewedRetentionActivation(env,scope));
+  if(!last||JSON.stringify(first)!==JSON.stringify(last)||activeRelease()!==before||
+     actual.head.expiresRealMs<=Date.now())return null;
+  return Object.freeze({...last,formalMapAuthority:Object.freeze({...actual,activeReleaseFenceVerified:true})});
  }
  const readActive=env=>requiresRetention?readReviewedActive(env):activeRelease()?{status:'verified-active',bundleDigest,releaseDigest,pin}:null;
  async function readAsset(path,env){
