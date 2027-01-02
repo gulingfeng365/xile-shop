@@ -1,0 +1,93 @@
+{
+  "schema": "school-v74-current-source-proof-manifest",
+  "base": "c0245c9d6d179d74e4c2d1751ad399bd7b710d63",
+  "previousSource": "school-v73 owner #2529",
+  "exactCopiedProofs": [
+    {
+      "path": "development/map-versioning/rebuild/evidence/school-multiparcel-v73-remaining-batch2-proof.json",
+      "blob": "9d0567e916c5c47549f0e4c69eaee128b469987a",
+      "commit": "f8bd68cb9429b7b9f79683bda2e6cef1ea29ac9d",
+      "same": true
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/school-multiparcel-v73-planning-affected3-proof.json",
+      "blob": "e21c8dbc713ea64b33595ccd823e199bd2fbe3e9",
+      "commit": "36069f487ebc42a5e204919c104a97fea59787ed",
+      "same": true
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/school-multiparcel-v73-fy01-sy02-proof.json",
+      "blob": "8d61b69018a52094c313a634b385ebd04f7df978",
+      "commit": "263687e31ace557d1d254112d8b0d3b2380d6b42",
+      "same": true
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/school-multiparcel-v73-ht01-xlc-priority-final-proof.json",
+      "blob": "d5e0c7d7451156db59562eb614c4811cc8522587",
+      "commit": "040bce7d849a105b3cd42305daaffa7bf8abd040",
+      "same": true
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/school-multiparcel-v73-xlc-source-coverage-recovery.json",
+      "blob": "ab01ea6d463c9e34d753d9ba01edfd80b8129861",
+      "commit": "ac5505e068870f7ddf66136864a54637561ebbc2",
+      "same": true
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/school-multiparcel-v73-planning-affected2-proof.json",
+      "blob": "949134c48bff5da181d106abb145958434d40e4a",
+      "commit": "e503162a50646ac3fdc80c8f00421532500252b8",
+      "same": true
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/school-multiparcel-v73-planning-affected7-final-proof.json",
+      "blob": "395ad09c1b33577a4b4a73adfdf21116f369264d",
+      "commit": "5e66fe66552dceecb1b973a740462f4cefef13b3",
+      "same": true
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/school-multiparcel-v74-fully-occupied-targets.json",
+      "blob": "8210a93beb13e48e214c35c4cb6deeab74f23617",
+      "commit": "3ab5d4013d6c69fc645131c00a427a57462c16a6",
+      "same": true
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/school-multiparcel-v74-independent129-proof.json",
+      "blob": "fe01b1053d9ca08b3d55068637dcb59f5a6c095d",
+      "commit": "e7bad078953aae5571bdad832ef51b9f820155ba",
+      "same": true
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/school-multiparcel-v74-mixed-priority-retention-fixture-proof.json",
+      "blob": "9ff150ca19eb78c5aec518c1eaee48c65395dc06",
+      "commit": "7abf2a149503d785098fdd6fbde15830279b895e",
+      "same": true
+    }
+  ],
+  "priorityRetention": {
+    "ref": "078a6148bdae861026d13194914df2a176a60848",
+    "path": "development/map-versioning/rebuild/evidence/school-multiparcel-v74-retained-priority-receipt.json",
+    "rawSHA256": "b75efbea4ae2924053105fd18a062a32ff8eb370fd93440dec2e3cc98b57d7bf",
+    "priorRows": 1981,
+    "priorComplete": 235,
+    "priorComponents": 940,
+    "mixedDistricts": 39,
+    "newSchools": 543
+  },
+  "actualTests": [
+    "✔ whole-campus fully occupied no-priority cohort still queries smaller components on native source, not a blanket exclusion (6427.959371ms)\r\n✔ mixed fully occupied cohort preserves exact original four priority components then searches new blocked school (6991.308387ms)\r\nℹ tests 2\r\nℹ suites 0\r\nℹ pass 2\r\nℹ fail 0\r\nℹ cancelled 0\r\nℹ skipped 0\r\nℹ todo 0\r\nℹ duration_ms 13431.994567\r\n",
+    "✔ mixed main districts remain explicitly blocked until current municipal/justice protection is bound (2.255874ms)\r\nℹ tests 1\r\nℹ suites 0\r\nℹ pass 1\r\nℹ fail 0\r\nℹ cancelled 0\r\nℹ skipped 0\r\nℹ todo 0\r\nℹ duration_ms 11.485913\r\n"
+  ],
+  "currentAdditional": {
+    "independent25": 129,
+    "mixedNonmain14": 63,
+    "complete": 0,
+    "actualPriorSchoolsRetained": 3,
+    "actualPriorComponentsRetained": 12,
+    "mainPending480": true
+  },
+  "sourceOnly": true,
+  "formalWriteAuthorized": false,
+  "actualLandRights": null,
+  "mayActivate": false
+}
