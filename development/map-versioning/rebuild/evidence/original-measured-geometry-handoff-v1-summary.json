@@ -1,0 +1,18 @@
+{
+  "schema": "xl-map-measured-floor-handoff-v1",
+  "digest": "2ef8195516c4abdec0a0746621e07ff6c8079ffa01ac8d2e8e39cf51974611c0",
+  "originalMapPin": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+  "summary": {
+    "buildings": 252,
+    "floors": 4002,
+    "uniqueFloorPatterns": 37,
+    "oldWorldPoints": 329300,
+    "separateAreaContribution": false
+  },
+  "sourceOnly": true,
+  "formalWriteAuthorized": false,
+  "actualSignedChildPin": null,
+  "actualPublisherCAS": null,
+  "actualNewRoomRights": null,
+  "mayActivate": false
+}
