@@ -1,0 +1,74 @@
+{
+  "schema": "r1260-native-enterprise-slot-wage-boundary-source-v1",
+  "activeVersion": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
+  "workerSHA256": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+  "sourceRanges": [
+    [
+      "nc",
+      2149541,
+      2149729,
+      "c050aa154746585f0acc8e8e39389fa12ec6b098ad4e9f269583e7c8203d85eb"
+    ],
+    [
+      "mt",
+      2159227,
+      2159491,
+      "1a79274cff6baaac32701ebd3205570c8985064726def0b988e1f62b063287d1"
+    ],
+    [
+      "E5",
+      1802779,
+      1803025,
+      "805079ebc7af18e9335fdf55d5c62a43a326f50cbaef7bbcccc0dd27983411d4"
+    ],
+    [
+      "ri",
+      1803029,
+      1803117,
+      "52732b199305be72d5cdb6c7d4d769768173b01af0eb7c47340dc369f35a841e"
+    ],
+    [
+      "fh",
+      2161169,
+      2163618,
+      "9945a752fafb7a300530746d19cfd8a9683cc3b44f82a974bf8ead9ea9a07d5e"
+    ],
+    [
+      "ii",
+      1804136,
+      1804685,
+      "88feba157e0b1b3b35a53565a2ad45de784f682d9cfe155cd0a8f0baac29ccc1"
+    ],
+    [
+      "native growth witness",
+      2156908,
+      2158124,
+      "9c482200724d7746512b6a0c1874670585f048f4ec16d31dfbebd35873c7286e"
+    ]
+  ],
+  "rangeUnits": "UTF-16 indices; exact original text; end exclusive",
+  "observedHistoricalAggregate": {
+    "worldVersion": 8422,
+    "firmRows": 819,
+    "nativeSlotRows": 4095,
+    "canonicalNativeSlotRows": 4095,
+    "negativeFundsRows": 0,
+    "explicitFormalEmploymentLinkRows": 0,
+    "formalGeneratedMemberRows": 4,
+    "formalGeneratedActiveRows": 4,
+    "formalGeneratedOccupationRows": 1,
+    "formalLegacyMemberRows": 0,
+    "formalPlayerMemberRows": 0,
+    "formalSignedMapAuthority": null,
+    "newWageReservations": 0,
+    "newFormalVacancyHolds": 0,
+    "notACutover": true
+  },
+  "dependencies": {
+    "restrictedOriginalVacancyProvider": "62f8d83f6df2fc614399ed692b8ba7060a617f04",
+    "originalFormalWorkCompletionOwner": "d19890260a2af9745590d302528fa37c1ed82772"
+  },
+  "writes": 0,
+  "installed": false,
+  "formalCutoverApproved": false
+}
