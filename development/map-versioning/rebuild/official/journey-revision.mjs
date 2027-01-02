@@ -31,13 +31,28 @@ const read=`SELECT p.revision previous,p.seq previousSeq,p.state_json previousSt
  LEFT JOIN world63_map_journeys_v1 p ON p.scope=?1
  LEFT JOIN world63_map_journeys_v1 c ON c.scope=?2`;
 const table='world63_map_journeys_v1';
+// Immutable verified public lineage of the actual R1260 national map.
+// The first parent has no stationReview; the live signed map names it as
+// its exact parent. Unknown lineage is never a new-life initialization.
+const signedRootPin=Object.freeze({"world":"YD","major":1,"minor":0,"frame":"XL-KM-SE-1","unitsPerMetre":24,"revision":"xl-map-02-abaac880d253f4eb34be3271","manifestDigest":"83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee"});
+const signedR1260Pin=Object.freeze({"world":"YD","major":1,"minor":0,"frame":"XL-KM-SE-1","unitsPerMetre":24,"revision":"xl-map-02-05f56dbbb7a3b6f9ac5af2f9","manifestDigest":"306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"});
+function parentLineage(parent){
+ if(same(parent,signedR1260Pin))return signedRootPin;
+ check(same(parent,signedRootPin));
+ return null;
+}
+const readWithAncestor=read.replace('c.state_json currentState',
+ 'c.state_json currentState, a.revision ancestorRevision,a.seq ancestorSeq,a.state_json ancestorState')+
+ ' LEFT JOIN world63_map_journeys_v1 a ON a.scope=?3';
 // Recheck the exact source row, including absence, in the same SQL statement
 // as the child compare-and-swap. A concurrent parent write during cutover or
 // a subsequent rollback cannot silently overwrite either branch.
-function prepared(ownerGuard){
+function prepared(ownerGuard,lineage=false){
  const guard=`EXISTS(${ownerGuard}) AND
  ((?12=0 AND NOT EXISTS(SELECT 1 FROM ${table} WHERE scope=?9)) OR
-  (?12>0 AND EXISTS(SELECT 1 FROM ${table} WHERE scope=?9 AND revision=?10 AND seq=?12 AND state_json=?11)))`;
+  (?12>0 AND EXISTS(SELECT 1 FROM ${table} WHERE scope=?9 AND revision=?10 AND seq=?12 AND state_json=?11)))`+
+ (lineage?` AND ((?21=0 AND NOT EXISTS(SELECT 1 FROM ${table} WHERE scope=?18)) OR
+  (?21>0 AND EXISTS(SELECT 1 FROM ${table} WHERE scope=?18 AND revision=?19 AND seq=?21 AND state_json=?20)))`:'');
  const head=`scope=?13 AND revision=?14 AND seq=?15 AND state_json=?16 AND ${guard}`;
  const insert=`INSERT INTO ${table}(scope,revision,seq,state_json)
    SELECT ?13,?14,?12+1,?15 WHERE ${guard}
@@ -86,6 +101,7 @@ export function journeyRevision(view,ownerGuard,onHold=code=>console.warn('natio
  if(review===undefined)return null;
  const pin=requirePin(view.pin),parent=requirePin(review?.parent);
  check(pin.revision!==parent.revision&&pin.manifestDigest!==parent.manifestDigest&&Array.isArray(review.retired));
+ const lineage=parentLineage(parent);
  const retired=new Set(review.retired),added=new Set();
  check(retired.size===review.retired.length&&Array.isArray(review.through??[]));
  for(const {id,district} of review.crossTown??[]){
@@ -105,7 +121,7 @@ export function journeyRevision(view,ownerGuard,onHold=code=>console.warn('natio
   }
  }
  for(const id of retired)check(typeof id==='string'&&/^xl[umtr]-[a-z0-9-]+$/.test(id)&&!view.lineDistrict(id));
- const sql=prepared(ownerGuard);
+ const sql=prepared(ownerGuard,!!lineage);
  const project=streetRevision(view,review,original);
  function hold(code){
   // Stable operational category only. Never log a life key or location.
@@ -115,11 +131,34 @@ export function journeyRevision(view,ownerGuard,onHold=code=>console.warn('natio
  return async function open({db,key,subject,vehicle}){
   const child=await digest(JSON.stringify(['world63-map-child-v1',key,parent.revision,parent.manifestDigest,
    pin.revision,pin.manifestDigest]));
-  check(child!==key);
-  const pair=await db.prepare(read).bind(key,child).first();
+  const priorKey=lineage?await digest(JSON.stringify(['world63-map-child-v1',key,lineage.revision,lineage.manifestDigest,
+   parent.revision,parent.manifestDigest])):key;
+  check(child!==key&&child!==priorKey);
+  const pair=await db.prepare(lineage?readWithAncestor:read).bind(...(lineage?[priorKey,child,key]:[priorKey,child])).first();
   const prior=pair.previousSeq??0,current=pair.currentSeq??0;
   check(seq(prior)&&seq(current)&&(!prior||pair.previous===parent.revision)&&
    (!current||pair.currentRevision===pin.revision));
+  // For a second child, the exact parent record MUST exist and still
+  // descend from the original root snapshot. A missing current parent
+  // is not evidence of an initial location or an unused life key.
+  let ancestor=0;
+  if(lineage){
+   ancestor=pair.ancestorSeq??0;
+   check(seq(ancestor)&&(!ancestor||pair.ancestorRevision===lineage.revision)&&
+    (ancestor>0?typeof pair.ancestorState==='string':pair.ancestorState==null));
+   if(!prior)hold('unverified-parent-scope');
+   if(ancestor)valid(JSON.parse(pair.ancestorState),key,lineage);
+   const previous=JSON.parse(pair.previousState);
+   valid(previous,priorKey,parent);
+   const checkpoint={pin:lineage,seq:ancestor,digest:ancestor?await digest(pair.ancestorState):null};
+   if(prior<=ancestor||!same(previous.parentCheckpoint,checkpoint))hold('ancestor-progress-changed');
+  }
+  function appendAncestor(args){
+   if(!lineage)return;
+   if(args.length===16)args.push(null);
+   check(args.length===17);
+   args.push(key,lineage.revision,pair.ancestorState,ancestor);
+  }
   const origin={pin:parent,seq:prior,digest:prior?await digest(pair.previousState):null};
   let data=null,moved=false;
   if(current){
@@ -129,7 +168,7 @@ export function journeyRevision(view,ownerGuard,onHold=code=>console.warn('natio
    data=record;
   }else if(prior){
    const source=JSON.parse(pair.previousState);
-   valid(source,key,parent);
+   valid(source,priorKey,parent);
    const {saved,anchor}=source.transit;
    if([saved?.lineId,saved?.proof?.fromLineId,anchor?.lineId].some(id=>retired.has(id)))hold('retired-line-pending');
    if(source.guide!==null&&(retired.has(source.guide)||!await guideDestination(view,source.guide,pin)))
@@ -176,10 +215,11 @@ export function journeyRevision(view,ownerGuard,onHold=code=>console.warn('natio
   // pins the validated migration exactly once, even with no player input.
   return {key:child,version,data,migrate:!!prior&&!current,async finish(ownerArgs,journey,post=null){
    expectRevision(view.pin,pin);
-   const args=[...ownerArgs,key,parent.revision,pair.previousState,prior,child,pin.revision];
+   const args=[...ownerArgs,priorKey,parent.revision,pair.previousState,prior,child,pin.revision];
    if(current)args.push(current,pair.currentState);
    if(!journey){
     check(current);
+    appendAncestor(args);
     return (await db.prepare(sql.confirm).bind(...args).first())?.seq===current;
    }
    const state={...journey,scope:child,parentCheckpoint:origin};
@@ -188,6 +228,7 @@ export function journeyRevision(view,ownerGuard,onHold=code=>console.warn('natio
    check(json.length<=65536);
    args.push(json);
    if(!current)args.push(Number(moved));
+   appendAncestor(args);
    const change=db.prepare(current?sql.update:sql.insert).bind(...args);
    if(post)return post(change,child,version+1);
    const result=await change.first();
