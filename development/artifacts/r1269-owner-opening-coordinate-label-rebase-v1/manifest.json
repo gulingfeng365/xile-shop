@@ -66,5 +66,17 @@
     "allPassed": true,
     "actualOriginalSHA": "926de419a9c608b60f38e4fd1cbf616c0c95cf22f79271a11e6460642319c11e",
     "actualCandidateSHA": "74458395c1b37abc40126e224c5cbdcd084c2d11523c83dd31b0d7016d4502e8"
+  },
+  "readObservationUTC": {
+    "date": "2027-01-02",
+    "completedBefore": "2027-01-02T14:49:00Z",
+    "exactSecondCaptured": false,
+    "observationRecordedAtUTC": "2027-01-02T14:50:22Z",
+    "beforeMetadataGETAllSucceeded": true,
+    "afterMetadataGETAllSucceeded": true,
+    "activeImmutableVersionAndSettingsIdentical": true,
+    "rootSeparateSettings401UTC": "2027-01-02T14:49:00Z",
+    "rootSeparate401DoesNotInvalidateEarlierSuccessfulProof": true,
+    "additionalGETAttemptedAfterReported401": false
   }
 }
