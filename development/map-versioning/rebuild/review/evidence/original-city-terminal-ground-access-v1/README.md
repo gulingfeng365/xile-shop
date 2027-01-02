@@ -32,7 +32,7 @@
 实际执行：Node24 `--experimental-vm-modules`，只对 connector 取回的上述可验证 immutable 原源读入内存执行静态几何，exit0。输出原 12 gzip 结果，实际原 raw SHA 均与 durable 对象一致。新增 Git 复现 wrapper 经 Node `--check`，未在完整 Git checkout 重跑（实际几何由同一个 core 完成）；它使用 Git immutable blob / ref，不启动游戏、不写地图、不调用网络/正式服务。取得 manifest 中所有原 ref/blob，确保原历史对象可用后运行：
 
 ```sh
-node --experimental-vm-modules development/map-versioning/rebuild/review/canonical-original-city-terminal-ground-access.mjs
+CITY_NATIONAL=1 node --experimental-vm-modules development/map-versioning/rebuild/review/canonical-original-city-terminal-ground-access.mjs
 ```
 
-wrapper 会核 manifest blob、原 full/compact cert SHA、全部 exact source blob/raw、原12区 original/candidate/raw 及各实际结果，并逐区重新测量后要求证明 raw SHA 精确一致。仅局部静态，不能视作任何正式通行权限、完整交通流程、正式身份/资产/地权或业务回执。所有 `actualSurfaceAuthority`/`actualTravel` 均 null，`mayActivate:false`。
+wrapper 会核 manifest blob、#2797 原12州全部实际 state Git blob/raw/gzip，并从真实 state rows 重新筛选及逐字段匹配完整11城市+2终点原声明；逐区绑定full certificate与compact mask（原pin/原区/base/证书SHA/native policy及同侧路径），校验候选内真实mask等于原package mask；其后核全部 exact source blob/raw、原12区 original/candidate/raw 及各实际结果，并逐区重新测量后要求证明 raw SHA 精确一致。仅局部静态，不能视作任何正式通行权限、完整交通流程、正式身份/资产/地权或业务回执。所有 `actualSurfaceAuthority`/`actualTravel` 均 null，`mayActivate:false`。
