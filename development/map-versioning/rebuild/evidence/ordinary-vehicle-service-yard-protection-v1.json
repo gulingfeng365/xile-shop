@@ -1,0 +1,1472 @@
+{
+  "scope": "single ordinary vehicle service concept local bounded projection",
+  "district": "YD-XL-02-D01",
+  "bounds": [
+    10400,
+    10400,
+    10800,
+    10900
+  ],
+  "sourcePins": [
+    {
+      "key": "protect",
+      "path": "development/map-versioning/rebuild/review/evidence/civic-compact-annex-site-94-v1/protection-index.json.gzip.b64",
+      "ref": "cf21ba33f0a1dd4972aa2ec4c27fb2f3f0afdc7a",
+      "rawSHA": "8f54f200aad675e8f9b597e82cabe346b7190c6d6b22ed0ad07a50e2e81a8013",
+      "decodedSHA": "80e52b73d75ce74816d0c015ecf813b5f788f006f1ebcec51a05d19ef50b69a4",
+      "globalCount": 13237,
+      "selectedCount": 135
+    },
+    {
+      "key": "civicPilot",
+      "path": "development/map-versioning/rebuild/review/evidence/civic-compact-annex-site-94-v1/pilot.json.gzip.b64",
+      "ref": "cf21ba33f0a1dd4972aa2ec4c27fb2f3f0afdc7a",
+      "rawSHA": "a6972d5770ff71d06ac9a5564373c15285509cd85182ebaef5160d35f98f8eca",
+      "decodedSHA": "7b13b629742b742a5b0fafbd430eaff829ebf0b97b467cf235e63152e371771f",
+      "globalCount": 4,
+      "selectedCount": 2
+    },
+    {
+      "key": "civicRemaining",
+      "path": "development/map-versioning/rebuild/review/evidence/civic-compact-annex-site-94-v1/remaining.json.gzip.b64",
+      "ref": "cf21ba33f0a1dd4972aa2ec4c27fb2f3f0afdc7a",
+      "rawSHA": "64d2321d7c99c01f7c709b4e07d08b33164b39d3487daec3fc2d20e036884506",
+      "decodedSHA": "3974df38a59903dd66cf63a826a136c8696da8aa5161e5a0d0d48d4c4dbace66",
+      "globalCount": 90,
+      "selectedCount": 0
+    },
+    {
+      "key": "civicSix",
+      "path": "development/map-versioning/rebuild/review/evidence/civic-six-school-path-repair-v1/six-replacement-proposals.json.gzip.b64",
+      "ref": "2cd38bd197db11695559804865eb8dc97416b61b",
+      "rawSHA": "ca7d9449b86a1779f040bf301c835ad4ce0bfc48f4ea243ffaf397e9b204e121",
+      "decodedSHA": "184e62fdf387e11fdc273fbff80daddac1512086b0fc4b331d0547606aae58df",
+      "globalCount": 6,
+      "selectedCount": 0
+    },
+    {
+      "key": "latestSchool1532",
+      "path": "development/map-versioning/rebuild/evidence/school-multiparcel-v74-priority-national-summary.json",
+      "ref": "71378114318ef05daed92cfdc91370585f9b8630",
+      "rawSHA": "d85bb5ed268b59cb4f56576e8fa19c7f9eecf7b9ca67b47c637759d9e794b270",
+      "globalCount": 1532,
+      "selectedCount": 12
+    }
+  ],
+  "rows": [
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10092,
+        10678,
+        4,
+        6
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10095,
+        10690,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10300,
+        10540,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10377,
+        10785,
+        5,
+        5
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10377,
+        10796,
+        2,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10391,
+        10813,
+        2,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10479,
+        10697,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10508,
+        11530,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10510,
+        11527,
+        4,
+        6
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10512,
+        11521,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10574,
+        10629,
+        5,
+        5
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10574,
+        10724,
+        4,
+        3
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10578,
+        10640,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10578,
+        10712,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10579,
+        10644,
+        2,
+        3
+      ],
+      "source": "latestSchool1532"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10580,
+        10706,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10581,
+        10637,
+        5,
+        5
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10581,
+        10642,
+        2,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10581,
+        10642,
+        3,
+        2
+      ],
+      "source": "latestSchool1532"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10581,
+        10644,
+        3,
+        3
+      ],
+      "source": "latestSchool1532"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10584,
+        10712,
+        2,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10586,
+        10636,
+        3,
+        2
+      ],
+      "source": "latestSchool1532"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10588,
+        10632,
+        2,
+        4
+      ],
+      "source": "latestSchool1532"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10588,
+        10640,
+        2,
+        2
+      ],
+      "source": "latestSchool1532"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10588,
+        10728,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10589,
+        10728,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10589,
+        10746,
+        4,
+        3
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10590,
+        10720,
+        2,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10591,
+        10726,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10592,
+        10726,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10593,
+        10649,
+        2,
+        2
+      ],
+      "source": "latestSchool1532"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10594,
+        10724,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10595,
+        10712,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10595,
+        10724,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10596,
+        10716,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10598,
+        10752,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10599,
+        10644,
+        2,
+        3
+      ],
+      "source": "latestSchool1532"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10600,
+        10638,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10601,
+        10638,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10601,
+        10756,
+        4,
+        3
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10605,
+        10634,
+        2,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10605,
+        10718,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10608,
+        10752,
+        2,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10609,
+        10634,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10610,
+        10634,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10610,
+        10640,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10611,
+        10744,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10612,
+        10744,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10613,
+        10762,
+        4,
+        3
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10614,
+        10736,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10615,
+        10736,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10615,
+        10746,
+        2,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10616,
+        10634,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10616,
+        10640,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10616,
+        10748,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10618,
+        10738,
+        2,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10618,
+        10740,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10619,
+        10740,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10620,
+        10634,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10620,
+        10640,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10622,
+        10764,
+        4,
+        3
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10626,
+        10634,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10626,
+        10640,
+        2,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10627,
+        10634,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10628,
+        10710,
+        1,
+        1
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10629,
+        10766,
+        2,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10630,
+        10634,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10630,
+        10640,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10630,
+        10712,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10631,
+        10634,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10631,
+        10640,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10632,
+        10732,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10635,
+        10614,
+        2,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10635,
+        10766,
+        2,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10637,
+        10634,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10637,
+        10640,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10641,
+        10653,
+        3,
+        2
+      ],
+      "source": "latestSchool1532"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10642,
+        10646,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10642,
+        10648,
+        2,
+        3
+      ],
+      "source": "latestSchool1532"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10642,
+        10651,
+        2,
+        2
+      ],
+      "source": "latestSchool1532"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10642,
+        10655,
+        2,
+        3
+      ],
+      "source": "latestSchool1532"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10643,
+        10646,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10643,
+        10680,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10644,
+        10616,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10644,
+        10764,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10650,
+        10617,
+        1,
+        3
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10650,
+        10617,
+        5,
+        3
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10651,
+        10617,
+        4,
+        3
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10656,
+        10620,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10656,
+        10644,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10656,
+        10760,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10657,
+        10644,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10659,
+        10640,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10660,
+        10646,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10661,
+        10646,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10662,
+        10634,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10662,
+        10724,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10664,
+        10640,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10665,
+        10726,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10667,
+        10722,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10668,
+        10668,
+        2,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10668,
+        10730,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10669,
+        10724,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10670,
+        10672,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10670,
+        10724,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10671,
+        10734,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10671,
+        10750,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10672,
+        10698,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10672,
+        10734,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10673,
+        10698,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10673,
+        10728,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10674,
+        10702,
+        2,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10674,
+        10736,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10677,
+        10635,
+        4,
+        3
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10680,
+        10662,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10681,
+        10666,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10682,
+        10666,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10683,
+        10660,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10683,
+        10704,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10688,
+        10702,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10689,
+        10706,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10690,
+        10706,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10692,
+        10718,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10696,
+        10704,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10800,
+        10672,
+        5,
+        5
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10815,
+        10672,
+        2,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10847,
+        10752,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10853,
+        10755,
+        2,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10853,
+        10880,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10860,
+        10752,
+        4,
+        6
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10884,
+        10502,
+        4,
+        6
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10889,
+        10527,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10908,
+        10524,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10988,
+        10670,
+        5,
+        5
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        11003,
+        10680,
+        1,
+        2
+      ],
+      "source": "protect"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10637,
+        10712,
+        1,
+        1
+      ],
+      "source": "civicPilot"
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10585,
+        10634,
+        1,
+        1
+      ],
+      "source": "civicPilot"
+    }
+  ],
+  "worldRects": [
+    {
+      "district": "YD-QL-01-D06",
+      "rect": [
+        3880500,
+        5388681.600000001,
+        2880,
+        1248
+      ],
+      "kind": "airport-rear-hall-and-shaft"
+    },
+    {
+      "district": "YD-QL-01-D06",
+      "rect": [
+        3883408,
+        5389240,
+        72,
+        72
+      ],
+      "kind": "airport-rear-hall-and-shaft"
+    },
+    {
+      "district": "YD-JC-01-D06",
+      "rect": [
+        14349681.6,
+        12044145.6,
+        2880,
+        1248
+      ],
+      "kind": "airport-rear-hall-and-shaft"
+    },
+    {
+      "district": "YD-JC-01-D06",
+      "rect": [
+        14352848,
+        12044736,
+        72,
+        72
+      ],
+      "kind": "airport-rear-hall-and-shaft"
+    }
+  ],
+  "sourceOnly": true,
+  "mayActivate": false
+}

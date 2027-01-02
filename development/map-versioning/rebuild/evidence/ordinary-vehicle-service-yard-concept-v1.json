@@ -1,0 +1,143 @@
+{
+  "sourcePin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "district": "YD-XL-02-D01",
+  "sourceDigest": "f379714d84ab89117ab3f042de09366ca94c4aa67ed89e4be1a5f4cf68e38c08",
+  "sourceAnchorCount": 21,
+  "studyRadiusM": 400,
+  "protectedLocalQ": 137,
+  "counts": {
+    "sourceOptions": 153,
+    "outsideBounds": 0,
+    "originalOccupied": 129,
+    "protectedQ": 2,
+    "landRejected": 11,
+    "signedSurfaceRejected": 1,
+    "oppositeRoadUnavailable": 9,
+    "abstractLayoutRejected": 0
+  },
+  "proposal": {
+    "q": [
+      10584,
+      10718,
+      1,
+      2
+    ],
+    "worldEnvelope": [
+      8890980,
+      7717400,
+      840,
+      1440
+    ],
+    "referenceOriginalMechanic": {
+      "id": "road-893146636",
+      "point": [
+        8891568,
+        7717208
+      ],
+      "settlementId": "YD-XL-02/main/0001",
+      "parcel": [
+        8891184,
+        7716680,
+        768,
+        540
+      ],
+      "footprint": [
+        8891222,
+        7716732,
+        692,
+        452
+      ],
+      "originalQ": [
+        10584,
+        10716,
+        3,
+        2
+      ]
+    },
+    "proposedServiceUse": "ordinary civilian vehicle energy service concept only",
+    "sameSettlementOriginalPlanningEligible": true,
+    "straightLineReferenceM": 38.63935817272331,
+    "oppositeOriginalRoadBoundaryRefs": [
+      {
+        "edge": [
+          10584,
+          10718,
+          0
+        ],
+        "sourceBlock": "YD-XL-02/main/0001:6",
+        "source": "original signed block boundary"
+      },
+      {
+        "edge": [
+          10584,
+          10720,
+          0
+        ],
+        "sourceBlock": "YD-XL-02/main/0001:8332",
+        "source": "original signed block boundary"
+      }
+    ],
+    "abstractLayout": {
+      "innerEnvelope": [
+        8891184,
+        7717604,
+        432,
+        1032
+      ],
+      "conceptualCirculation": [
+        8891328,
+        7717604,
+        144,
+        1032
+      ],
+      "abstractServiceBays": [
+        [
+          8891472,
+          7717700,
+          132,
+          60
+        ],
+        [
+          8891472,
+          7717796,
+          132,
+          60
+        ]
+      ],
+      "preservesExistingStreetVerge": 204,
+      "sourceGeometryOnly": true
+    },
+    "originalSitesUnchanged": true,
+    "actualRoadCutPermission": null,
+    "actualVehicleRoute": null,
+    "actualServiceUseApproval": null,
+    "actualLandRights": null,
+    "actualFuelVendor": null,
+    "actualStock": null,
+    "actualGameFuelPrice": null,
+    "actualTransaction": null,
+    "mayActivate": false
+  },
+  "reason": null,
+  "formalWriteAuthorized": false,
+  "actualBusinessAuthority": null,
+  "sourceOnly": true,
+  "mayActivate": false,
+  "protectionProjectionSHA256": "7da92dd075d82bdbf0eb288d3b19117ef9b489382dacfe1bc76795cb8f990314",
+  "actualIndependentFullInputReplay": true,
+  "exactPreviousLocalProjectionReplay": true,
+  "tamperedSchoolRawRejected": true,
+  "gameRuntimeExecuted": false,
+  "formalWrites": 0,
+  "candidateComposerSHA256": "f14ddd91c462eadc43cbb4830991b6e40055a26a7f4465e9796c574824408de4",
+  "originalStrongBarrierNativeSourceSHA256": "a501d053cc29140a1a9889555016742ee62c9f43e8d9fe27fb58c5f897896d11",
+  "originalStrongBarrierSourcePath": "development/map-versioning/rebuild/station-protected-institution-site-review.mjs"
+}
