@@ -1,0 +1,19 @@
+# Expanded native bridge-bank graph unresolved cohort
+
+This source-only evidence continues #2822 and #2825, not an official map, actual game/route acceptance or signed rights. Their original 127 local declarations (37 corner crossing, 27 apron-only crossing, 39 deck overlap, 24 near-only) and the already verified 25 of 64 strict crossings are preserved. Only the other **39 previously unverified** strict crossings (18 corner, 21 apron) and their 44 eligible sides were independently checked in 18 exact original/current districts. The two prior raw evidence digests are pinned; the set is derived from their actual records, not a hand-picked sample. No positive prior bridge is re-run. The 63 overlap/near-only are not promoted.
+
+## Actual source diagnostic
+
+- Expanded each arm from 4 to 12 transitions, 180m to 600m, 128 to 512 inspected-node limit. All clearance/admin/bridge rules from the independently reviewed original graph helper are retained. The exact transformed helper SHA256 is `5c9a9eddfa3f3ffb1d35740046f4eb52a7cfd56fcd1e48e3890686747310a195`.
+- All 18 original and full current compact hashes were revalidated from exact immutable inputs; 14 prior actual mask policies were reconstructed from the original native retained-street graph. All 168 original static source dependencies were digest-verified, including original administrative geographic source and national map pin. No game was loaded or simulated.
+- **0 additional positive bridges, 0 additional positive sides; total remains 25/64**. All 44 examined sides have at least one identical bridgehead across both original/current graph layers with zero verified independent first departures after excluding the declared bridge edge/opposite corner. 14 sides left-only absent; 15 right-only absent; 15 both ends absent. Node cap triggered 0; highest actual visited count 99, longest verified first departure 22m. These exact recorded first-departure omissions are more informative than the previous limited search distance.
+- Across 118 blocked layer-endpoints (44 sides, 2 layers, some both ends), raw native outgoing neighbour enumeration had two entries at 40 endpoints and three at 78; none produced a verified independent first departure under the unchanged bidirectional graph, path-envelope, boundary, building, rail/terrain/water/deck clearance checks. This does not establish which individual rejected raw neighbour fell on which specific geometric obstruction, nor permanent/general disconnection outside the inspected declared bridgehead corner graph.
+- Therefore simply increasing the graph search radius does not produce lawful proof for these 39; missing bridgehead junction transitions/continuous native bank walk evidence must come from original source or a separately authorized map/publisher design. No artificial bank, path, or permission is created.
+
+## Reproducible evidence
+
+Exact raw proof SHA256 `6191927f371c489578aa3ea97152f9943e57ebcd2f0d53e2a8ff5caff8d0a3bb` (141081B); gzip SHA256 `b9bf4309f82707ebdfe9e1d62e462516519a07efdef382452718ed7edcb62903`. The new replay uses immutable #2822/#2825 source references and original exact district/archive/mask certificate receipts, verifies the exact modified graph helper, checks the prior 64/25 cohort, and replays only the 39 previous negatives against the same canonical static native graph. Actual original/current computation completed from streamed immutable Git connector inputs; the complete checkout replay was generated and syntax-checked, but was not run against a full checkout.
+
+`CITY_NATIONAL=1 node --experimental-vm-modules development/map-versioning/rebuild/review/canonical-expanded-bridge-bank-native-replay.mjs <Git checkout>`
+
+The candidate or signed map is not changed; 263 topology veto is untouched; formal route rights, actual surface authority and official travel remain null; every record is source-only, `mayActivate=false`. No production or account access, deployment or signing.
