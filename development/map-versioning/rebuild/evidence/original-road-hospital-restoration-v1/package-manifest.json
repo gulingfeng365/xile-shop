@@ -1,0 +1,37 @@
+{
+  "scope": "exact-original-seven-hospital-blocks-and-21-road-restoration",
+  "priorOverlaySHA": "54cb5802f155c153151319e8463d934fa4e830ccba919defbd8ed166762d9d4e",
+  "inventoryRawSHA": "0e4af5300320514928a7f557008cf96559c7d5f226b275ad8ec43cb384a4a47a",
+  "proofRawSHA": "fc7e106ec83d0ceb2da8caee854979a5d6df4cf03785f596031000da20951a9e",
+  "rows": [
+    {
+      "district": "YD-CG-01-D01",
+      "candidateDigest": "4d40263b2b27d4863232f6a425ab1de2d6279544979602650a91bcd039d2026c",
+      "candidateBytes": 737728,
+      "candidateGzipDigest": "a224b8d20c664077f39b56189f4889f306e0d5440f7eab4b77ee972b58e86e4a",
+      "candidateGzipBytes": 131363,
+      "reviewRawDigest": "00f0214be743a7cac04ac9ec8c0d7354ea0f2791d2774c86ca0f32ad83d7c8e3",
+      "reviewRawBytes": 1215554,
+      "reviewGzipDigest": "9a8a66d1ab47ba3622914699d15a6bc8598279f9e54e52fb9ef38782de9d07ce",
+      "reviewGzipBytes": 35871,
+      "rawGitPath": "development/map-versioning/rebuild/evidence/original-road-hospital-restoration-v1/districts/YD-CG-01-D01.json.gzip.b64",
+      "reviewGitPath": "development/map-versioning/rebuild/evidence/original-road-hospital-restoration-v1/reviews/YD-CG-01-D01.json.gzip.b64"
+    },
+    {
+      "district": "YD-XL-XLC-YX",
+      "candidateDigest": "5e22f683bd537993a8179c43ef684f97e744e4b931cb191970378e58241e56aa",
+      "candidateBytes": 1433616,
+      "candidateGzipDigest": "338da1d576fb501c6b0f96abc2c5ea2402d48505b3dc57e47db327f4629b383b",
+      "candidateGzipBytes": 251707,
+      "reviewRawDigest": "cb4e8265203cf8fe6ba15aec907e7bd2dae617acfaa9d0d37b9b2b576337fc51",
+      "reviewRawBytes": 2482044,
+      "reviewGzipDigest": "79cc6030bebab5b68676e5bf46eedf95e115c88a0b0d8c6cb15fafdc47177b68",
+      "reviewGzipBytes": 70095,
+      "rawGitPath": "development/map-versioning/rebuild/evidence/original-road-hospital-restoration-v1/districts/YD-XL-XLC-YX.json.gzip.b64",
+      "reviewGitPath": "development/map-versioning/rebuild/evidence/original-road-hospital-restoration-v1/reviews/YD-XL-XLC-YX.json.gzip.b64"
+    }
+  ],
+  "sourceOnly": true,
+  "mayActivate": false,
+  "actualFormalMap": null
+}
