@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const base=new URL('../../../../site/',import.meta.url),world=readFileSync(new URL('city2d-rebuild-world.js',base),'utf8'),city=readFileSync(new URL('city2d.js',base),'utf8'),game=readFileSync(new URL('city2d-rebuild-game.js',base),'utf8');
-assert(world.includes('const retained=sameRevision(rev,pin)?new Map(active.map(d=>[d.district,d])):null;'));
-assert(world.includes('reset(!!retained,loaded);rev=pin;localKey=target.name;lastError=null;'));
-const a=world.indexOf('  function reset(reuse=false,nextActive=active)'),b=world.indexOf('  function install(next,add)',a);
+assert(world.includes('const retained=!registrationRepair.length&&sceneView===reader&&sameRevision(rev,pin)?new Map(active.map(d=>[d.district,d])):null;'));
+assert(world.includes('if(!commitSceneWindow(reader,pin,loaded,!!retained))return false;'));
+const a=world.indexOf('  function reset(reuse=false,nextActive=active)'),b=world.indexOf('  function repairRegistrations(',a);
 assert(a>=0&&b>a);
 const resetSource=world.slice(a,b);
 function fixture({reuse=true,epochChange=false,cost=2}={}){

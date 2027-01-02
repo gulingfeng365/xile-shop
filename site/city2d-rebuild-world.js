@@ -251,13 +251,18 @@ export function measuredTile(ground,area,i,j) {
 }
 
 export function createRebuildWorld(map,{maxTiles=144}={}) {
-  const projection=nativeProjection({isLegacy:id=>map.view().isLegacy(id)});
-  let directory=map.view().manifest.directory.digest;
-  let native,world,register,ground,area,active=[],localKey='',focus=null,requested=null;
+  // Native pavement projection is fixed to the exact resident reader.
+  // The stable venues map only consults the currently resident directory
+  // for its original retired-ID filter; it does not cache projected tiles.
+  let sceneView=map.view(),directory=sceneView.manifest.directory.digest;
+  const projectionFor=view=>nativeProjection({isLegacy:id=>view.isLegacy(id)});
+  let projection=projectionFor(sceneView);
+  const venueProjection=nativeProjection({isLegacy:id=>sceneView.isLegacy(id)});
+  let nativeSource,native,world,register,ground,area,active=[],localKey='',focus=null,requested=null;
   let generation=0,rev=map.pin(),lastError=null;
   const tiles=new Map(),doors=new Map(),gates=new Map();
   let newest=null,crosstownScopeArea=null,crosstownScopeToken=null;
-  let retainedRenderTiles=Object.freeze([]);
+  let retainedRenderTiles=Object.freeze([]),registrationRepair=[];
   function remove(tile) {
     if(newest===tile)newest=null;
     register(tile,false);
@@ -297,10 +302,62 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
     active=nextActive;area=nextArea;ground=nextGround;
     retainedRenderTiles=Object.freeze(kept);
   }
+  function repairRegistrations(){
+    if(!registrationRepair.length)return true;
+    const remaining=[];
+    // Register is the original synchronous host cache/street-label owner.
+    // Re-adding an old measured tile is idempotent; never restore an
+    // object which has already left the current original registry.
+    for(const tile of registrationRepair){
+      if(tiles.get(tile.key)!==tile)continue;
+      try{register(tile,true)}catch{remaining.push(tile)}
+    }
+    registrationRepair=remaining;
+    return !remaining.length;
+  }
+  function mountRevision(view,pin,loaded){
+    if(!repairRegistrations())throw Error('resident scene registration repair pending');
+    if(!world||!nativeSource||typeof register!=='function'||!(world.venues instanceof Map))
+      return false;
+    // Prepare the entire replacement in a new exact reader-bound native
+    // projection. It cannot populate or invalidate the old scene's cache.
+    const nextDirectory=view.manifest.directory.digest,nextProjection=projectionFor(view);
+    const nextNative=nextProjection.streets(nativeSource),nextArea=combineRebuildDistricts(loaded);
+    const nextGround=streetGround(nextArea,nextNative),oldTiles=[...tiles.values()];
+    const emptyRender=Object.freeze([]),attempted=[];
+    // External registration is the only owner callback. Do not touch
+    // any original internal tile/door/gate/venue map until all calls pass.
+    try{
+      for(const tile of oldTiles){attempted.push(tile);register(tile,false)}
+      if(view!==map.view()||!sameRevision(view.pin,pin)||!sameRevision(pin,map.pin()))
+        throw Error('resident scene owner changed during mount');
+    }catch(err){
+      registrationRepair=attempted;repairRegistrations();localKey='';
+      throw err;
+    }
+    // No host callback remains after this point. Remove only the exact
+    // old owned measured entries, preserving unrelated original venues.
+    for(const tile of oldTiles)for(const lot of tile.lots)
+      if(Map.prototype.get.call(world.venues,lot.plotId)===lot)
+        Map.prototype.delete.call(world.venues,lot.plotId);
+    tiles.clear();doors.clear();gates.clear();newest=null;retainedRenderTiles=emptyRender;
+    sceneView=view;directory=nextDirectory;projection=nextProjection;native=nextNative;
+    active=loaded;area=nextArea;ground=nextGround;rev=pin;
+    return true;
+  }
+  function commitSceneWindow(view,pin,loaded,reuse=false){
+    if(view!==map.view()||!sameRevision(view.pin,pin)||!sameRevision(pin,map.pin()))return false;
+    if(sceneView===view&&sameRevision(rev,pin)){
+      if(!repairRegistrations())throw Error('resident scene registration repair pending');
+      reset(reuse,loaded);return true;
+    }
+    return mountRevision(view,pin,loaded);
+  }
   function install(next,add) {
+    if(!repairRegistrations())throw Error('resident scene registration repair pending');
     if(world)for(const tile of tiles.values())remove(tile);
-    native=projection.streets(next);
-    world=Object.assign(Object.create(next),{venues:projection.venues(next.venues)});
+    nativeSource=next;native=projection.streets(next);
+    world=Object.assign(Object.create(next),{venues:venueProjection.venues(next.venues)});
     register=add;
     reset();
     world.at=at;
@@ -310,10 +367,10 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
     // fully covered without generating or registering distant tiles.
     world.crosstownGroundScope=()=>{
       const pin=map.pin(),ownerArea=area;
-      const resident=!!(ownerArea&&localKey&&sameRevision(rev,pin));
+      const resident=!!(ownerArea&&localKey&&!registrationRepair.length&&sceneView===map.view()&&sameRevision(rev,pin));
       if(crosstownScopeArea!==ownerArea){crosstownScopeArea=ownerArea;crosstownScopeToken=Object.freeze({})}
       return {pin,area:resident?crosstownScopeToken:null,covers(left,top,right,bottom){
-        if(!resident||ownerArea!==area||!sameRevision(pin,map.pin())||
+        if(!resident||ownerArea!==area||sceneView!==map.view()||registrationRepair.length||!sameRevision(pin,map.pin())||
           ![left,top,right,bottom].every(Number.isFinite)||left>=right||top>=bottom||
           left<0||top<world.top||right>world.w||bottom>world.h)return false;
         const box=[left-1,top-1,right-left+2,bottom-top+2];let found=false;
@@ -369,7 +426,7 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
     if(!world||!area||!localKey||!Array.isArray(a)||a.length!==2||
       !Array.isArray(b)||b.length!==2||![...a,...b].every(Number.isFinite))return false;
     const pin=map.pin();
-    if(!sameRevision(rev,pin))return false;
+    if(registrationRepair.length||sceneView!==map.view()||!sameRevision(rev,pin))return false;
     // The original streetGround enables its bank/water-axis checks when
     // the loaded source contains real roads or transfers. Do not admit
     // fallback movement if an arriving neighbour could first enable it.
@@ -391,7 +448,7 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
     return covered;
   }
   function ready(x,y) {
-    return sameRevision(rev,map.pin())&&localKey===desired(x,y).name&&!!area;
+    return !registrationRepair.length&&sceneView===map.view()&&sameRevision(rev,map.pin())&&localKey===desired(x,y).name&&!!area;
   }
   async function ensure(x,y) {
     if(ready(x,y)){
@@ -410,8 +467,8 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
     // an unrelated address/route query evicts them from the reader's LRU.
     // Reuse only within exactly the same pin; across revisions every
     // district must be obtained through the verified replacement reader.
-    const retained=sameRevision(rev,pin)?new Map(active.map(d=>[d.district,d])):null;
     const reader=map.view();
+    const retained=!registrationRepair.length&&sceneView===reader&&sameRevision(rev,pin)?new Map(active.map(d=>[d.district,d])):null;
     const job=Promise.all(target.ids.map(id=>{
       const held=retained?.get(id);
       if(!held)return map.district(id,pin);
@@ -423,7 +480,8 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
       if(generation!==ticket||!sameRevision(pin,map.pin()))return false;
       // Keep old scene and registration until all new signed district
       // payloads are verified. Same-pin retained objects are rechecked.
-      reset(!!retained,loaded);rev=pin;localKey=target.name;lastError=null;
+      if(!commitSceneWindow(reader,pin,loaded,!!retained))return false;
+      localKey=target.name;lastError=null;
       return true;
     }).catch(err=>{
       if(generation!==ticket||!sameRevision(pin,map.pin()))return false;
@@ -433,26 +491,33 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
     return job;
   }
   map.subscribe('scene',event=>{
+    const view=map.view(),current=map.pin();
+    if(!sameRevision(event.current,current)||!sameRevision(view.pin,current))return;
     generation++;requested=null;retainedRenderTiles=Object.freeze([]);
-    const view=map.view();
-    if(directory!==view.manifest.directory.digest){
-      directory=view.manifest.directory.digest;projection.invalidate();
+    // A missed release or a previous incomplete mount makes the old
+    // references unproved for this immediate parent. Keep the reached
+    // local scene and let the original ensure acquire the exact current
+    // window instead of promoting old geometry to the new signed pin.
+    if(!world||!area||registrationRepair.length||!sameRevision(rev,event.previous)||!sameRevision(sceneView.pin,event.previous)){
+      localKey='';return;
     }
     const affected=new Set(event.districts.map(d=>d.district));
-    if(!active.some(r=>affected.has(r.district))){
-      rev=event.current;
-      return;
-    }
-    // Only replace the resident district references which actually changed.
-    // A missing payload holds the frame until ensure() can reacquire it.
-    const loaded=active.map(r=>affected.has(r.district)?view.cached(r.district):r);
+    const loaded=active.map(r=>{
+      const before=sceneView.ref(r.district),after=view.ref(r.district);
+      if(!before||!after||before.id!==r.district||after.id!==r.district)return null;
+      if(before.digest===after.digest)return r;
+      if(!affected.has(r.district))return null;
+      const next=view.cached(r.district);
+      return next?.district===r.district?next:null;
+    });
+    // Dirty entries can be absent from the current reader's bounded LRU.
+    // No newly fetched or historical scene is claimed as ready until the
+    // exact current owner completes ensure(). No position is touched.
     if(loaded.some(r=>!r)){localKey='';return}
-    rev=event.current;active=loaded;
-    area=combineRebuildDistricts(active);ground=streetGround(area,native);
-    for(const tile of tiles.values()){
-      const near=p=>overlaps(p.bounds,tile.rebuild.bounds,metre*9);
-      if(event.districts.some(d=>near(d)&&d.parts.some(near)))remove(tile);
-    }
+    // A revision change is not a same-pin window. Even if the changed
+    // district is elsewhere, a measured tile's captured ground closure
+    // must never survive as a current-revision cache object.
+    if(!commitSceneWindow(view,current,loaded,false))localKey='';
   });
   return Object.freeze({
     install,at,ready,residentMotionSegment,ensure,pin:()=>rev,busy:()=>!!requested,error:()=>lastError,
@@ -467,7 +532,7 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
     // Return only proof-retained objects that still own their cache key.
     // The renderer compares its bitmap.sourceTile by exact identity.
     retainedRenderTiles:()=>Object.freeze(retainedRenderTiles.filter(t=>tiles.get(t.key)===t)),
-    project:projection.project,retired:projection.retired,
+    project:tile=>projection.project(tile),retired:(id,lot)=>projection.retired(id,lot),
     door:id=>doors.get(id)??null,gate:id=>gates.get(id)??area?.metro.gates.get(id)??null,
     nearby:([x,y],radius=600)=>{
       const rows=[];
