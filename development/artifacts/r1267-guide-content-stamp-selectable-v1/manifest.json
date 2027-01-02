@@ -1,0 +1,117 @@
+{
+  "before": {
+    "id": "567a5a0b-8b1a-4c77-83c6-3c2ecb6e8559",
+    "version": "1f9debdd-7a9c-4d0a-828c-74d9212021c0",
+    "percent": 100,
+    "n": 1,
+    "latest": "1f9debdd-7a9c-4d0a-828c-74d9212021c0"
+  },
+  "after": {
+    "id": "567a5a0b-8b1a-4c77-83c6-3c2ecb6e8559",
+    "version": "1f9debdd-7a9c-4d0a-828c-74d9212021c0",
+    "percent": 100,
+    "n": 1,
+    "latest": "1f9debdd-7a9c-4d0a-828c-74d9212021c0"
+  },
+  "meta": {
+    "versionId": "1f9debdd-7a9c-4d0a-828c-74d9212021c0",
+    "mainModule": "world63-map296-entry.mjs",
+    "bindingCount": 91,
+    "versionBindingCount": 91,
+    "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "versionBindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+    "scriptEtag": "f4f7c746c1d4cfd23ab58a7a4e785d0b2d314684fb14734935dbdf937733a864",
+    "actualRuntimeCanonicalDigest": "c3dd3f1b57c3e0d5278902ecbcb4289bf81eab7d724dbf99647f58511acb1b26"
+  },
+  "base": {
+    "entry": "9786abd77a9e6fe762094d381a5740ad314278153007999fa341f3db4e2502b9",
+    "runtime": "bfe1c8b48906de58c6fb66ba8af9b4d4e0bc6a7b6fe08406b57113b202609562",
+    "frame": "c78244d4543988c39a13127a726e57ebbcdd447995b50feef485ef432d62e4de",
+    "roster": "6fd55efa1ae875f916d77a384294401350294cab4b6ec512afbf3528795519d6",
+    "framed": 36945470
+  },
+  "results": [
+    {
+      "enabled": [
+        "guide"
+      ],
+      "entry": "10753b7e6c0c617eff7fc684f99f349f794e894531b03012814a5ec8015a77e5",
+      "entryBytes": 2948744,
+      "runtime": "bfe1c8b48906de58c6fb66ba8af9b4d4e0bc6a7b6fe08406b57113b202609562",
+      "runtimeBytes": 2212509,
+      "frame": "b39f0f75eb8ce48eaa4b8bb133ad65b9e71565152fddfbfdbdf3038ce7deeaa0",
+      "roster": "00dfe736cba745ba2e26d5d0fd3c00a236528df73d1715e0ce6d97dd93650c64",
+      "framed": 36946398,
+      "city": "20d721b6ad40a384e13112f16ec3983052f9c1bfce90c326986dd29dd1617e5d",
+      "packedCity": "86bd20c17ff79a08495ac696580825b9888f4b103c11b82a609f3b273d93c49b",
+      "expectedScriptURL": "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d.js?v=w63owner3-nation296",
+      "changed": [
+        "world63-map296-entry.mjs"
+      ],
+      "otherOuterUnchanged": 71,
+      "otherPackedUnchanged": 180
+    },
+    {
+      "enabled": [
+        "stamp"
+      ],
+      "entry": "9786abd77a9e6fe762094d381a5740ad314278153007999fa341f3db4e2502b9",
+      "entryBytes": 2947816,
+      "runtime": "b072979b72da1aa4c68a8de530c3412c232b8b625a5ab79003ce299155acab69",
+      "runtimeBytes": 2213288,
+      "frame": "77ea120e1b9c0ec15ad9580eaf96ce644af5cbba396e2221d04d59af1a83c973",
+      "roster": "df485754a241a5ef56e50bad26aa8c94c99dd1789b73b47c489baf17441f5a47",
+      "framed": 36946249,
+      "city": "95cd638956c584f2bd9dc4b146b05156b20a8d3dbc336d1dad7699527bd51bf9",
+      "packedCity": "8d0c80dbd33d4adebe329a912750db4254f03fbf46f6b3ad1294c94d19fcaa53",
+      "expectedScriptURL": "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d.js?v=w63owner3-nation296-ui-8d0c80dbd33d4adebe329a912750db4254f03fbf46f6b3ad1294c94d19fcaa53",
+      "changed": [
+        "world63-map296-runtime.mjs"
+      ],
+      "otherOuterUnchanged": 71,
+      "otherPackedUnchanged": 183
+    },
+    {
+      "enabled": [
+        "guide",
+        "stamp"
+      ],
+      "entry": "10753b7e6c0c617eff7fc684f99f349f794e894531b03012814a5ec8015a77e5",
+      "entryBytes": 2948744,
+      "runtime": "b072979b72da1aa4c68a8de530c3412c232b8b625a5ab79003ce299155acab69",
+      "runtimeBytes": 2213288,
+      "frame": "79e44e53bd590ede7f8e7e06d0911c6eb09bdbfa414468977affef35cf992ada",
+      "roster": "c42155c20304040032a84aba8c3a93ac8a35f00817b93b6373732c44efdbc053",
+      "framed": 36947177,
+      "city": "20d721b6ad40a384e13112f16ec3983052f9c1bfce90c326986dd29dd1617e5d",
+      "packedCity": "86bd20c17ff79a08495ac696580825b9888f4b103c11b82a609f3b273d93c49b",
+      "expectedScriptURL": "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d.js?v=w63owner3-nation296-ui-86bd20c17ff79a08495ac696580825b9888f4b103c11b82a609f3b273d93c49b",
+      "changed": [
+        "world63-map296-entry.mjs",
+        "world63-map296-runtime.mjs"
+      ],
+      "otherOuterUnchanged": 70,
+      "otherPackedUnchanged": 180
+    }
+  ],
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "parents": {
+    "guideV3": "3c496d64681b54ac8a47ac0a2099020ba7f79373",
+    "guideMerged": "6cb3fd79f36d64a3773c8133470840b08d9e7e4f",
+    "stampV2": "09fd7104d680851583855420e0d93266363e1241",
+    "stampV2IndependentStatus": "pending at creation; do not merge or release until confirmed"
+  },
+  "tests": {
+    "actualHostedReadOnlyReplays": 2,
+    "independentParentFramesExact": true,
+    "bothOuterOrders": true,
+    "originalFullInverse": true,
+    "actualNodeExtractedHtmlWithBothPackedSources": 4,
+    "localBothSelectedEntryAndPackedDigestsExact": true,
+    "stampParentESMAndFixtures": "2/2 and 13/13 already executed on exact parent",
+    "guideParentTests": "already independently reviewed; not repeated"
+  }
+}
