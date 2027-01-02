@@ -43,47 +43,47 @@
     "framed": 36949605
   },
   "candidate": {
-    "entry": "aeba88d364af0365d770607a433be1703ccc8bc3be3939b04c13cdc8410cbb51",
-    "entryBytes": 2952368,
-    "frame": "fee24b0c27cdf54c93944dbc5e8dc387b5542c5a5acda8718ad3c65aefa10a45",
-    "roster": "6d1a29e4550c45a919a4a7572eb866982a9b26432430db17b739949e2e138a9a",
-    "framed": 36950817,
+    "entry": "2d00bb2bebc2ae016eca53294022072faca3be1c92b588feb3c9c05c6aa5d113",
+    "entryBytes": 2952228,
+    "frame": "ee8dd420f8a24b5f843a7ce0abde1f9ebbc6ad2a18fc8cc958e8a168b9f974b2",
+    "roster": "9d68ebe7c5b6929ca489bb6eedde8333ccdef07f9f9a46477fd7a524321c072a",
+    "framed": 36950677,
     "leaves": [
       {
         "name": "city2d-rebuild-guide.js",
         "oldSHA": "e28d13fe899f6b1c5a497e0a326268b91a18f018743e97f66e9ffeeed2e39c33",
-        "sha": "29ac171c60b7abb872a3c8317b5ddf417361e7388daac10136236c7ece600582",
+        "sha": "3adde7137106a57244257366fc9a824fcb109e2bda44f648dcffdecd6b82548f",
         "oldBytes": 38383,
-        "bytes": 41255,
+        "bytes": 40174,
         "oldPackedSHA": "e2cc28c2f3dac5cfce8c239e299a7fa38fd942096bb182150d96708c0bf4cb6e",
-        "packedSHA": "aa9c7922184b0bd9254c1d360f842061c4b5c68dcfd61ff4928bc1af2400debd"
+        "packedSHA": "259f3a7f49483ba6073c46bf711397c45e8d217b83e29275faaa14383e5b35b0"
       },
       {
         "name": "city2d-rebuild-session.js",
         "oldSHA": "952e73d6b51258b0f472fac9dc370f3cc2caf0425b24cc48d1160af282d4f2a2",
-        "sha": "65e1fbd98816b84758e87cc3da1dd4893a78c40eef30ec4e1408601f047dfb3d",
+        "sha": "716b062575a76ac5fd0ad2505909882aefd3da10d720d8f5bcd34ac55b382998",
         "oldBytes": 166225,
-        "bytes": 166750,
+        "bytes": 167093,
         "oldPackedSHA": "6039c422544bab54dc20d9c162bc6126e159110950c35c91df839da72ac58395",
-        "packedSHA": "3e1406630440820ec25e89fb9bdeec8d31ccacdcaffbbb160e2161a7753c83d5"
+        "packedSHA": "e26f2d3e728b6e94ce16327a1e3bf89296569bb3bd71b53473aa8b811d9b292d"
       },
       {
         "name": "city2d-rebuild-game.js",
         "oldSHA": "616375d5401f9105ac47bd50d05f4863923344aac83f03e7f2299f5d4ce26265",
-        "sha": "0fb93af66a31e2e3a67da0b1f8d0d6be60009844078113ede8d727df9fc4e0f8",
+        "sha": "48f0eedb56bba3350e0356ee321740531e35898aba72731abdb4d719b13c3469",
         "oldBytes": 72307,
         "bytes": 72351,
         "oldPackedSHA": "24a8608545757b63a1cf23c5b9942ee673f20e292cb6ef84076609f6f84ccd80",
-        "packedSHA": "637db92b8bce754d1e03caac83f4bf2d30a43e547b6c0a8ea242eabf0ad90e25"
+        "packedSHA": "657e4212b2db186d26b3552d91a0dd0d09f09a473c887f1b5a4fcaa709529d38"
       },
       {
         "name": "city2d.js",
         "oldSHA": "50dbd5e94dd531a4c74ac2cda3e4fbf1e1042d33345a73a3b19e55b1d63da634",
-        "sha": "1e7e73af88bcf2b9d6d31b99c68b996ababa48f9245499e19a3b7d64deb029ff",
+        "sha": "85998f5b27ddd23bd03817fb8e768e3c4fa140a4ae4921fa7278463052049a5d",
         "oldBytes": 984994,
         "bytes": 985053,
         "oldPackedSHA": "0f73f0c069caf1f68ddb40d463f3c8eb4863ece0d5280087478163f97701f125",
-        "packedSHA": "cdde735b7a97e8179ffc66f842ff99df843d247506c1a3a92a76e4c0c970d4fc"
+        "packedSHA": "a48a8260c7bfadc2a23de5c9f6e253ac6d2b0b092475dacb9a72dec088dc61a7"
       }
     ]
   },
@@ -93,28 +93,20 @@
   "otherPackedUnchanged": 179,
   "otherOuterUnchanged": 71,
   "inverse": true,
-  "format": "r1270-local-guide-cancel-v1",
+  "format": "r1270-local-guide-cancel-v2",
   "spans": {
     "city2d-rebuild-guide.js": [
       [
         "  let target=null,plannedGate=null,ride=null,journey=[],computing=false,serial=0,lastRouteFailure=null,clearedMetroIntent=null,pendingClearedMetroIntent=null;",
-        "  let target=null,plannedGate=null,ride=null,journey=[],computing=false,serial=0,lastRouteFailure=null,clearedMetroIntent=null,pendingClearedMetroIntent=null;\n  // A cancelled local hint is not a server receipt or a destination grant.\n  // Persist only the old door label for this tab, life and exact map pin.\n  let cancelledDoor=null,cancelledLocalJob=0;\n  const cancelLife=session.guideLife?.(),cancelPin=session.pin?.manifestDigest;\n  const cancelKey=typeof session.scope==='string'&&/^[a-f0-9]{64}$/.test(cancelLife??'')&&/^[a-f0-9]{64}$/.test(cancelPin??'')?\n    'xl-cancelled-guide-v1:'+session.scope+':'+cancelLife+':'+cancelPin:null;\n  const clearCancelled=()=>{cancelledDoor=null;try{if(cancelKey)sessionStorage.removeItem(cancelKey)}catch{}};\n  function suppressCancelled(door){\n    if(typeof door!=='string'||!door||door.length>256){clearCancelled();return}\n    cancelledDoor=door;try{if(cancelKey)sessionStorage.setItem(cancelKey,door)}catch{}\n  }\n  if(cancelKey)try{const old=sessionStorage.getItem(cancelKey);if(old===session.guide()&&typeof old==='string'&&old.length<=256)cancelledDoor=old;else sessionStorage.removeItem(cancelKey)}catch{}"
-      ],
-      [
-        "  const goal=()=>target?.id===session.guide()?target:null;",
-        "  const goal=()=>target?.id===session.guide()&&session.guide()!==cancelledDoor?target:null;"
+        "  let target=null,plannedGate=null,ride=null,journey=[],computing=false,serial=0,lastRouteFailure=null,clearedMetroIntent=null,pendingClearedMetroIntent=null;\n  // Cancellation fences only this page's own in-flight local route job.\n  let cancelledLocalJob=0;\n  const ownsCancel=session.claimGuideCancelOwner?.()??(()=>true);"
       ],
       [
         "    const id=session.guide();\n    if(!id)return;",
-        "    const id=session.guide();\n    if(!id||id===cancelledDoor)return;"
-      ],
-      [
-        "      if(serial!==job||session.guide()!==id||!to)return;\n      target=to;",
-        "      if(serial!==job||session.guide()!==id||id===cancelledDoor||!to)return;\n      target=to;"
+        "    const id=session.guide();\n    if(!id||computing)return;"
       ],
       [
         "  async function cancel(){\n    retireGate();",
-        "  async function cancel(){\n    const ordinary=session.scene()==='street'&&!gateJob,old=session.guide();\n    if(ordinary){\n      // Stop the actual local route immediately, not position saving or manual input.\n      suppressCancelled(old);target=null;plannedGate=null;ride=null;journey=[];\n      const message=old?'已停止本地导航，正在核对正式目的地取消。':'已停止本地导航。';\n      ui.stopGuide(message);ui.tell(message); // compatible with older local UI callback\n    }\n    retireGate();"
+        "  async function cancel(){\n    const ordinary=session.scene()==='street'&&!gateJob,old=session.guide();\n    if(ordinary){\n      // Stop the actual local route immediately, not position saving or manual input.\n      target=null;plannedGate=null;ride=null;journey=[];\n      const message=old?'已停止本地导航，正在核对正式目的地取消。':'已停止本地导航。';\n      ui.stopGuide(message);ui.tell(message); // compatible with older local UI callback\n    }\n    retireGate();"
       ],
       [
         "    if(computing&&!cancelledSearch)return;\n    // Long search owns no bookmark write;",
@@ -122,7 +114,7 @@
       ],
       [
         "    const job=acquire('bookmark');lastRouteFailure=null;\n    try{\n      if(session.guide())await session.bookmark(null);\n      if(serial!==job||ownerJob!==job)return;\n      target=null;plannedGate=null;ride=null;journey=[];\n      ui.stopGuide();\n      if(cancelledSearch)ui.tell('已取消本次步行路线核对。');\n    }catch{if(serial===job&&ownerJob===job)ui.tell('未能取消目的地，请重新连接。')}\n    finally{release(job)}",
-        "    const job=acquire('bookmark');lastRouteFailure=null;\n    const current=()=>serial===job&&ownerJob===job&&(!ordinary||identity()&&session.scene()==='street');\n    try{\n      // Keep the original single user-initiated clear and original server CAS.\n      // Never resend an unknown or conflicted clear against a later guide.\n      if(session.guide())await session.bookmark(null);\n      if(!current())return;\n      target=null;plannedGate=null;ride=null;journey=[];\n      if(ordinary){clearCancelled();ui.tell(cancelledSearch?'已取消本次步行路线核对。':'已取消导航。')}\n      else{ui.stopGuide();if(cancelledSearch)ui.tell('已取消本次步行路线核对。')}\n    }catch{\n      if(!current())return;\n      const confirmed=ordinary&&old&&typeof session.confirmGuideCancelled==='function'&&\n        await session.confirmGuideCancelled(old,current).catch(()=>false);\n      if(!current())return;\n      if(confirmed){clearCancelled();ui.tell('已取消导航。')}\n      else ui.tell(ordinary?'已停止本地导航；正式目的地取消尚未确认，可继续行走。':'正式目的地取消尚未确认，原位置保留。');\n    }\n    finally{release(job)}"
+        "    const job=acquire('bookmark');lastRouteFailure=null;\n    const current=()=>serial===job&&ownerJob===job&&(!ordinary||ownsCancel()&&identity()&&session.scene()==='street');\n    try{\n      // Keep the original single user-initiated clear and original server CAS.\n      // Never resend an unknown or conflicted clear against a later guide.\n      if(session.guide())await session.bookmark(null);\n      if(!current())return;\n      target=null;plannedGate=null;ride=null;journey=[];\n      if(ordinary){ui.tell(cancelledSearch?'已取消本次步行路线核对。':'已取消导航。')}\n      else{ui.stopGuide();if(cancelledSearch)ui.tell('已取消本次步行路线核对。')}\n    }catch{\n      if(!current())return;\n      const confirmed=ordinary&&old&&typeof session.confirmGuideCancelled==='function'&&\n        await session.confirmGuideCancelled(old,current).catch(()=>false);\n      if(!current())return;\n      if(confirmed){ui.tell('已取消导航。')}\n      else ui.tell(ordinary?'已停止本地导航；正式目的地取消尚未确认，可继续行走。':'正式目的地取消尚未确认，原位置保留。');\n    }\n    finally{release(job)}"
       ],
       [
         "const ready=()=>current()&&job===serial&&ownerJob===job&&ui.available(mode)&&",
@@ -130,27 +122,31 @@
       ],
       [
         "      if(job!==serial||session.guide()!==(direct?null:plan.to.id))return false;\n      target=direct?null:plan.to;",
-        "      if(job!==serial||session.guide()!==(direct?null:plan.to.id))return false;\n      // A prior explicit cancellation may have happened while this exact\n      // original bookmark was still settling. Retain the local stop; never\n      // revive its route or send a second uncertain cancellation write.\n      if(cancelledLocalJob===job){suppressCancelled(session.guide());return false}\n      clearCancelled(); // only a newly acknowledged explicit selection lifts the old local hint suppression\n      target=direct?null:plan.to;"
+        "      if(job!==serial||session.guide()!==(direct?null:plan.to.id))return false;\n      // A prior explicit cancellation may have happened while this exact\n      // original bookmark was still settling. Retain the local stop; never\n      // revive its route or send a second uncertain cancellation write.\n      if(cancelledLocalJob===job)return false;\n      target=direct?null:plan.to;"
       ]
     ],
     "city2d-rebuild-session.js": [
       [
         "  async function bookmark(door,walkOnly=false) {",
-        "  async function confirmGuideCancelled(expected,current){\n    const still=()=>typeof expected==='string'&&expected.length>0&&guide===expected&&current?.()===true;\n    // This is the existing authenticated exact read, not a second POST.\n    // Only an authoritative already-null bookmark can update the local hint.\n    if(!still()||!await confirmGuide(null,still)||!still())return false;\n    guide=null;walkingDoor=null;\n    if(walkKey)try{sessionStorage.removeItem(walkKey)}catch{}\n    return true;\n  }\n  async function bookmark(door,walkOnly=false) {"
+        "  let guideCancelOwner=null,guideReadEpoch=0;\n  function claimGuideCancelOwner(){const owner={};guideCancelOwner=owner;++guideReadEpoch;return()=>guideCancelOwner===owner}\n  async function confirmGuideCancelled(expected,current){\n    const epoch=guideReadEpoch,owner=guideCancelOwner;\n    const still=()=>guideReadEpoch===epoch&&guideCancelOwner===owner&&typeof expected==='string'&&expected.length>0&&guide===expected&&current?.()===true;\n    // This is the existing authenticated exact read, not a second POST.\n    // Only an authoritative already-null bookmark can update the local hint.\n    if(!still()||!await confirmGuide(null,still)||!still())return false;\n    guide=null;walkingDoor=null;\n    if(walkKey)try{sessionStorage.removeItem(walkKey)}catch{}\n    return true;\n  }\n  async function bookmark(door,walkOnly=false) {\n    ++guideReadEpoch;"
+      ],
+      [
+        "    expectRevision(result.pin,map.pin());\n    guide=door;",
+        "    expectRevision(result.pin,map.pin());\n    ++guideReadEpoch;\n    guide=door;"
       ],
       [
         "guideLife:()=>initial.ordinaryLocalLife??null,confirmGuide,walkOnlyGuide:",
-        "guideLife:()=>initial.ordinaryLocalLife??null,confirmGuide,confirmGuideCancelled,walkOnlyGuide:"
+        "guideLife:()=>initial.ordinaryLocalLife??null,confirmGuide,confirmGuideCancelled,claimGuideCancelOwner,walkOnlyGuide:"
       ]
     ],
     "city2d-rebuild-game.js": [
       [
         "'./city2d-rebuild-guide.js?v=w63owner3-nation296-shop-guide-e6034cdef3e9-walk-failure-22ea0c98c321-sliced-walk-3fdff5a85717-nearest-4eaf39747529-r1262-readonly-scene-route-clock-a-v1-r1264-guided-metro-default-v1-r1267-guided-shortcut-v3-r1268-signed-gate-finder-v2'",
-        "'./city2d-rebuild-guide.js?v=w63owner3-nation296-shop-guide-e6034cdef3e9-walk-failure-22ea0c98c321-sliced-walk-3fdff5a85717-nearest-4eaf39747529-r1262-readonly-scene-route-clock-a-v1-r1264-guided-metro-default-v1-r1267-guided-shortcut-v3-r1268-signed-gate-finder-v2-r1270-local-cancel-v1'"
+        "'./city2d-rebuild-guide.js?v=w63owner3-nation296-shop-guide-e6034cdef3e9-walk-failure-22ea0c98c321-sliced-walk-3fdff5a85717-nearest-4eaf39747529-r1262-readonly-scene-route-clock-a-v1-r1264-guided-metro-default-v1-r1267-guided-shortcut-v3-r1268-signed-gate-finder-v2-r1270-local-cancel-v2'"
       ],
       [
         "'./city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-signed-walk-apron-828a277a3bab-walk-failure-74a2b133fc7e-sliced-walk-799c4d30632d-cold-final-20253da6126d-signed-building-vertical-v1-r1260-narrow-ui-73e470eceedc78da-r1262-readonly-scene-route-clock-a-v1-r1263-transition-fb55585dc25a-r1263-shoulder-40d93ca722e4-mall-common-v1-r1263-wet-mask-43596a8847b5-r1265-fare-unverified-v1'",
-        "'./city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-signed-walk-apron-828a277a3bab-walk-failure-74a2b133fc7e-sliced-walk-799c4d30632d-cold-final-20253da6126d-signed-building-vertical-v1-r1260-narrow-ui-73e470eceedc78da-r1262-readonly-scene-route-clock-a-v1-r1263-transition-fb55585dc25a-r1263-shoulder-40d93ca722e4-mall-common-v1-r1263-wet-mask-43596a8847b5-r1265-fare-unverified-v1-r1270-local-cancel-v1'"
+        "'./city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-signed-walk-apron-828a277a3bab-walk-failure-74a2b133fc7e-sliced-walk-799c4d30632d-cold-final-20253da6126d-signed-building-vertical-v1-r1260-narrow-ui-73e470eceedc78da-r1262-readonly-scene-route-clock-a-v1-r1263-transition-fb55585dc25a-r1263-shoulder-40d93ca722e4-mall-common-v1-r1263-wet-mask-43596a8847b5-r1265-fare-unverified-v1-r1270-local-cancel-v2'"
       ]
     ],
     "city2d.js": [
@@ -160,11 +156,11 @@
       ],
       [
         "'./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-driver-art-v1-curb-status-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-street-order-6a11b972e8f1-park-confirmed-read-7e92fb8316f4-signed-walk-apron-53a1dc648aa8-walk-failure-03b6ea2c6be8-sliced-walk-033754a989f9-cold-final-9bfec6e4c95a-service-floor-104209c632a0-signed-building-vertical-v1-r1260-narrow-ui-73e470eceedc78da-r1262-readonly-scene-route-clock-a-v1-native-door-phase-v1-local-sparse-58fa331f54c0-8b23ca9ab9cc-native-roster-appearance-v1-2bbe05c3ec10-r1263-transition-fb55585dc25a-r1263-area-labels-a6c3bceb5499-r1263-shoulder-40d93ca722e4-r1263-retail-final-floor-407f45735545-mall-common-v1-r1263-wet-mask-43596a8847b5-r1264-guided-metro-default-v1-r1265-fare-unverified-v1-r1267-guided-shortcut-v3-r1268-signed-gate-finder-v2'",
-        "'./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-driver-art-v1-curb-status-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-street-order-6a11b972e8f1-park-confirmed-read-7e92fb8316f4-signed-walk-apron-53a1dc648aa8-walk-failure-03b6ea2c6be8-sliced-walk-033754a989f9-cold-final-9bfec6e4c95a-service-floor-104209c632a0-signed-building-vertical-v1-r1260-narrow-ui-73e470eceedc78da-r1262-readonly-scene-route-clock-a-v1-native-door-phase-v1-local-sparse-58fa331f54c0-8b23ca9ab9cc-native-roster-appearance-v1-2bbe05c3ec10-r1263-transition-fb55585dc25a-r1263-area-labels-a6c3bceb5499-r1263-shoulder-40d93ca722e4-r1263-retail-final-floor-407f45735545-mall-common-v1-r1263-wet-mask-43596a8847b5-r1264-guided-metro-default-v1-r1265-fare-unverified-v1-r1267-guided-shortcut-v3-r1268-signed-gate-finder-v2-r1270-local-cancel-v1'"
+        "'./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-driver-art-v1-curb-status-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-street-order-6a11b972e8f1-park-confirmed-read-7e92fb8316f4-signed-walk-apron-53a1dc648aa8-walk-failure-03b6ea2c6be8-sliced-walk-033754a989f9-cold-final-9bfec6e4c95a-service-floor-104209c632a0-signed-building-vertical-v1-r1260-narrow-ui-73e470eceedc78da-r1262-readonly-scene-route-clock-a-v1-native-door-phase-v1-local-sparse-58fa331f54c0-8b23ca9ab9cc-native-roster-appearance-v1-2bbe05c3ec10-r1263-transition-fb55585dc25a-r1263-area-labels-a6c3bceb5499-r1263-shoulder-40d93ca722e4-r1263-retail-final-floor-407f45735545-mall-common-v1-r1263-wet-mask-43596a8847b5-r1264-guided-metro-default-v1-r1265-fare-unverified-v1-r1267-guided-shortcut-v3-r1268-signed-gate-finder-v2-r1270-local-cancel-v2'"
       ],
       [
         "'./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-driver-art-v1-curb-status-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-street-order-6a11b972e8f1-park-confirmed-read-7e92fb8316f4-signed-walk-apron-53a1dc648aa8-walk-failure-03b6ea2c6be8-sliced-walk-033754a989f9-cold-final-9bfec6e4c95a-service-floor-104209c632a0-signed-building-vertical-v1-r1260-narrow-ui-73e470eceedc78da-r1262-readonly-scene-route-clock-a-v1-native-door-phase-v1-local-sparse-58fa331f54c0-8b23ca9ab9cc-native-roster-appearance-v1-2bbe05c3ec10-r1263-transition-fb55585dc25a-r1263-area-labels-a6c3bceb5499-r1263-shoulder-40d93ca722e4-r1263-retail-final-floor-407f45735545-mall-common-v1-r1263-wet-mask-43596a8847b5-r1264-guided-metro-default-v1-r1265-fare-unverified-v1-r1267-guided-shortcut-v3-r1268-signed-gate-finder-v2&retry=1'",
-        "'./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-driver-art-v1-curb-status-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-street-order-6a11b972e8f1-park-confirmed-read-7e92fb8316f4-signed-walk-apron-53a1dc648aa8-walk-failure-03b6ea2c6be8-sliced-walk-033754a989f9-cold-final-9bfec6e4c95a-service-floor-104209c632a0-signed-building-vertical-v1-r1260-narrow-ui-73e470eceedc78da-r1262-readonly-scene-route-clock-a-v1-native-door-phase-v1-local-sparse-58fa331f54c0-8b23ca9ab9cc-native-roster-appearance-v1-2bbe05c3ec10-r1263-transition-fb55585dc25a-r1263-area-labels-a6c3bceb5499-r1263-shoulder-40d93ca722e4-r1263-retail-final-floor-407f45735545-mall-common-v1-r1263-wet-mask-43596a8847b5-r1264-guided-metro-default-v1-r1265-fare-unverified-v1-r1267-guided-shortcut-v3-r1268-signed-gate-finder-v2-r1270-local-cancel-v1&retry=1'"
+        "'./city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-driver-art-v1-curb-status-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-street-order-6a11b972e8f1-park-confirmed-read-7e92fb8316f4-signed-walk-apron-53a1dc648aa8-walk-failure-03b6ea2c6be8-sliced-walk-033754a989f9-cold-final-9bfec6e4c95a-service-floor-104209c632a0-signed-building-vertical-v1-r1260-narrow-ui-73e470eceedc78da-r1262-readonly-scene-route-clock-a-v1-native-door-phase-v1-local-sparse-58fa331f54c0-8b23ca9ab9cc-native-roster-appearance-v1-2bbe05c3ec10-r1263-transition-fb55585dc25a-r1263-area-labels-a6c3bceb5499-r1263-shoulder-40d93ca722e4-r1263-retail-final-floor-407f45735545-mall-common-v1-r1263-wet-mask-43596a8847b5-r1264-guided-metro-default-v1-r1265-fare-unverified-v1-r1267-guided-shortcut-v3-r1268-signed-gate-finder-v2-r1270-local-cancel-v2&retry=1'"
       ]
     ]
   },
@@ -182,11 +178,14 @@
     "readbackNullOnly": true,
     "newSameDoorAllowed": true,
     "newDifferentDoorAllowed": true,
-    "reloadSuppressed": true,
     "lateOldFollowDenied": true,
     "changedScopeDenied": true,
     "differentLifeUnaffected": true,
     "wholeOriginalCandidateSyntax": 8,
-    "fullInverse": true
+    "fullInverse": true,
+    "reloadFormalHintPreserved": true,
+    "noPersistedDoorSuppression": true,
+    "sameSessionReboundSameAndDifferentDoor": true,
+    "newBookmarkAttemptInvalidatesRead": true
   }
 }
