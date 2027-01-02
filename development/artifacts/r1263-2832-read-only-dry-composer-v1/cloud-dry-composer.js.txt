@@ -1,0 +1,1366 @@
+async()=>{const planRaw="{\"sourceOnly\":true,\"mayDeploy\":false,\"officialAcceptance\":false,\"owners\":[{\"name\":\"world63-map296-entry.mjs\",\"originalSHA\":\"966e99f1a78de84164177093fc330a9c35dd4b3dfe7743fa3710810f727e8a6d\",\"candidateSHA\":\"6976c70ff67f36d3204e5d319928d5314d537f71a18f2d9fa9f1b9fc789a4d18\",\"originalBytes\":2917956,\"candidateBytes\":2929392,\"slots\":[{\"name\":\"city2d-formal-local-scene-overlay.js\",\"oldRawSHA\":\"d95724bdc1a6383d5739ea76f3541961cd0f21d985dc2989cc6566851362acd7\",\"newRawSHA\":\"815c955241ecc1d60c80f64806da352dbffae9f5fd154fec22827eac136f6261\",\"oldPackedSHA\":\"5f8ba831610e690462376a80fb61a9a55b705263f3b29f2b29f7eff11720668d\",\"newPackedSHA\":\"9374c9a46bd00863001ce988cf67dac8cc15691d077fca5e91fd148481a3ae2d\",\"edits\":[{\"start\":20617,\"end\":20617,\"old\":\"\",\"replacement\":\" · 附近原正式运动位置回执核验 未核验（附加来源未返回，不证明当前现役地图在场、已绘制、到岗或出行） · 现役地图正式当期在场 未核验\"}]},{\"name\":\"city2d-rebuild-access.js\",\"oldRawSHA\":\"4b55a8862252392c7cd6f2ec09e73fe1b182d4c5a52ad6bced5ae4c96cd8f0c5\",\"newRawSHA\":\"7c534d2f0e02e1ab32a1821c891185fb7f8e765d7d7eae63ad5f87ec3d631c65\",\"oldPackedSHA\":\"4f6f585222c196c15c99e254ab12ee265f4fef9631e79d911d1c9e35ae7d6e51\",\"newPackedSHA\":\"32feb259b3d84d65ad321a15fc57257e000e8446a6f36b5f25bcfd7b63f0e7a9\",\"edits\":[{\"start\":652,\"end\":652,\"old\":\"\",\"replacement\":\"-order-6a11b972e8f1-local-sparse-58fa331f54c0\"},{\"start\":2460,\"end\":2460,\"old\":\"\",\"replacement\":\",footprint\"},{\"start\":2666,\"end\":3085,\"old\":\"const summary='占地 '+footprintM2.toFixed(1)+' ㎡ · '+levels+' 层 · 总楼面 '+grossM2.toFixed(1)+' ㎡';\\n  // The old official street card remains byte-identical for #2224. Finder's\\n  // explicit detail may add the already signed aggregate of clear rooms,\\n  // never one private unit, a leaseable area or a title/occupancy claim.\\n  if(netDetail!==true||!Number.isFinite(usableM2)||usableM2<0||usableM2>grossM2+1e-6)return summary\",\"replacement\":\"// A building footprint is not the whole plot of land, nor a title.\\n  // Retain the verified current outer rectangle in its actual E-W/N-S\\n  // orientation and identify its signed design, not the name of an operator.\\n  const dimensions=Array.isArray(footprint)&&footprint.length===4&&footprint.every(Number.isFinite)&&\\n    footprint[2]>0&&footprint[3]>0?\\n    '约 '+(footprint[2]/metre).toFixed(2)+' × '+(footprint[3]/metre).toFixed(2)+' 米':'未知';\\n  const homes={detached:'独立住宅',lowrise:'低层住宅',midrise:'多层公寓',tower:'高层公寓'};\\n  const kind=lot.spec.kind==='housing'&&Object.hasOwn(homes,lot.spec.type)?homes[lot.spec.type]:\\n    lot.spec.kind==='service'&&typeof lot.spec.label==='string'&&lot.spec.label.trim()&&lot.spec.label.length<=80?lot.spec.label:'未知';\\n  const summary='建筑基底面积 '+footprintM2.toFixed(1)+' ㎡（非用地或产权面积） · 外轮廓东西×南北 '+dimensions+\\n    ' · 当前地图设计类型 '+kind+' · '+levels+' 层 · 总楼面 '+grossM2.toFixed(1)+' ㎡';\\n  // Finder's explicit detail may add only the already signed aggregate\\n  // of rooms, never a private unit, leaseable area or title/occupancy claim.\\n  if(netDetail!==true)return summary;\\n  if(!Number.isFinite(usableM2)||usableM2<0||usableM2>grossM2+1e-6)return summary+' · 整栋净房间 未知'\"},{\"start\":3276,\"end\":3276,\"old\":\"\",\"replacement\":\" · 几何可步行 未知\"}]},{\"name\":\"city2d-rebuild-exterior.js\",\"oldRawSHA\":\"968b2056316d8ed76b7e41698e43a25bb6f250698e56f336db942bb1c453a071\",\"newRawSHA\":\"f6460e3b231ab53caabfbae8dd5290cdc6ebd11c91377b6f251e3b2d8d99ca52\",\"oldPackedSHA\":\"173d200500af6f11cd4fd5163ba811e9486b13b5e3e28c77dd1abc5a6586022b\",\"newPackedSHA\":\"142e0c3aa88c7ba1c2937b805fe7b99b40bb022dfc4ad19aacd35fcf7db9c9a2\",\"edits\":[{\"start\":1206,\"end\":1206,\"old\":\"\",\"replacement\":\"// Warm neutral parking shoulder. Do not give the non-carriageway apron\\n// the same appearance as the native and measured driving lanes.\\nconst parkingShoulder='#aaa28e';\\n\"},{\"start\":7108,\"end\":7117,\"old\":\"'#78897e'\",\"replacement\":\"parkingShoulder\"},{\"start\":7614,\"end\":7623,\"old\":\"'#78897e'\",\"replacement\":\"parkingShoulder\"},{\"start\":7873,\"end\":7882,\"old\":\"'#78897e'\",\"replacement\":\"parkingShoulder\"},{\"start\":20352,\"end\":20352,\"old\":\"\",\"replacement\":\"// The already verified mixed-side approach owns this exact polygon.\\n// Preserve its original fill and extent; paint only clipped stone seams\\n// and a narrow kerb joint to make the existing sidewalk read as continuous.\\n// No cap at either end: the measured and retained paving meet there.\\nfunction paintWalkwayTransition(c,{axis,half,points},local,bounds) {\\n  const rim=(p,side)=>local([p[0]+(axis?side*half:0),p[1]+(axis?0:side*half)]);\\n  const near=points.map(p=>rim(p,-1)),far=points.map(p=>rim(p,1));\\n  const poly=[...near,...far.slice().reverse()];\\n  const l=Math.min(...poly.map(p=>p[0])),t=Math.min(...poly.map(p=>p[1]));\\n  const r=Math.max(...poly.map(p=>p[0])),b=Math.max(...poly.map(p=>p[1]));\\n  if(!overlaps([0,0,bounds[2],bounds[3]],[l,t,r-l,b-t]))return;\\n  c.save();\\n  try {\\n    polygon(c,paving,...poly.flat());\\n    // The very same original path clips every extra stroke/rect, even\\n    // under a scaled or rotated camera. No paint extends the footway.\\n    c.clip();\\n    const trace=(path,color,width)=>{\\n      c.beginPath();c.moveTo(...path[0]);\\n      for(let i=1;i<path.length;i++)c.lineTo(...path[i]);\\n      c.strokeStyle=color;c.lineWidth=width;c.lineJoin='round';c.lineCap='butt';c.stroke();\\n    };\\n    // The standard sidewalk has 1-metre joints. The phase follows this\\n    // tile's original junction centre (streetX/streetY), not the curve's\\n    // first point or camera position. Its 144-unit setback is a whole\\n    // number of metres, so the ordinary surveyed paving phase is kept.\\n    const lo=axis?t:l,hi=axis?b:r;\\n    const anchor=(axis?bounds[3]-280:bounds[2]/2);\\n    for(let q=anchor+Math.ceil((lo-anchor)/metre)*metre;q<hi;q+=metre){\\n      if(q<=lo)continue;\\n      if(axis)rect(c,'#cdb996',l,q-.5,r-l,1);\\n      else rect(c,'#cdb996',q-.5,t,1,b-t);\\n    }\\n    trace(points.map(local),'#dbc5a0',1);\\n    trace(near,'#b09e80',2);trace(far,'#b09e80',2);\\n  } finally {c.restore()}\\n}\\n\\n\"},{\"start\":21797,\"end\":22062,\"old\":\"{axis,half,points} of walkwayTransitions){\\n      const rim=(p,side)=>local([p[0]+(axis?side*half:0),p[1]+(axis?0:side*half)]);\\n      const poly=[...points.map(p=>rim(p,-1)),...points.slice().reverse().map(p=>rim(p,1))];\\n      polygon(c,paving,...poly.flat());\\n    }\",\"replacement\":\"transition of walkwayTransitions)paintWalkwayTransition(c,transition,local,bounds);\"}]},{\"name\":\"city2d-rebuild-game.js\",\"oldRawSHA\":\"83cbdab21d525d946aaac36b752a3dd55779897c3cde37277b28381f4a901f3b\",\"newRawSHA\":\"ae6cff64c343fa75141afa51ed55c9423243089daeb7dfbfa29b6b44d59acaca\",\"oldPackedSHA\":\"2c2c12d2eddf606b31d56b5c6d9a6920a0138ab9933b1a722dc0f1560d9a07fb\",\"newPackedSHA\":\"4be6a2e7267b1eb9d86e30fec3d0fb4f12a5f679e63b45303892347ddc4672de\",\"edits\":[{\"start\":1878,\"end\":1994,\"old\":\"';\\nimport {createStreetPopulation} from './city2d-rebuild-population.js?v=retail-current-model-v1-order-6a11b972e8f1\",\"replacement\":\"-r1263-transition-fb55585dc25a-r1263-shoulder-40d93ca722e4';\\nimport {createStreetPopulation} from './city2d-rebuild-population.js?v=retail-current-model-v1-order-6a11b972e8f1-local-sparse-58fa331f54c0\"},{\"start\":2266,\"end\":2266,\"old\":\"\",\"replacement\":\"-native-door-phase-v1-native-roster-appearance-v1-528010ff9753\"},{\"start\":3310,\"end\":3310,\"old\":\"\",\"replacement\":\"-local-sparse-58fa331f54c0-f57a0d06fa38-r1263-area-labels-a6c3bceb5499\"},{\"start\":7336,\"end\":7336,\"old\":\"\",\"replacement\":\",rosterExpiry=null;\\n  function setRoster(next){\\n    if(rosterExpiry!==null)clearTimeout(rosterExpiry);\\n    rosterExpiry=null;\\n    const now=performance.now();\\n    // A timer delayed by the event loop cannot extend the original card\\n    // lifetime, even if the next refresh happens to contain the same code.\\n    if(next&&(!Number.isFinite(next.at)||now<next.at||now-next.at>=30000))next=null;\\n    const old=roster;roster=next;\\n    // A refresh may retain exactly the same currently authorized card.\\n    // No previous scope or expired card may retain a private appearance.\\n    if(!next||old&&(!Number.isFinite(old.at)||now<old.at||now-old.at>=30000||\\n       old.scope!==next.scope||old.district!==next.district||old.driving!==next.driving||\\n       !sameRevision(old.pin,next.pin)))sampler?.revalidateRosterAppearance?.(null);\\n    else sampler?.revalidateRosterAppearance?.(next.cards);\\n    if(next)rosterExpiry=setTimeout(()=>{if(roster===next)setRoster(null)},Math.max(0,next.at+30000-now));\\n  }\\n  const projectRoster=(people,cards=null)=>sampler?.projectRosterAppearance?.(people,cards)??people\"},{\"start\":7494,\"end\":7505,\"old\":\"roster=null\",\"replacement\":\"setRoster(null)\"},{\"start\":7744,\"end\":7744,\"old\":\"\",\"replacement\":\"    addEventListener('xile-npc-communication-scope',clearRoster);\\n\"},{\"start\":8448,\"end\":8459,\"old\":\"roster=null\",\"replacement\":\"setRoster(null)\"},{\"start\":8845,\"end\":8856,\"old\":\"roster=null\",\"replacement\":\"setRoster(null)\"},{\"start\":9190,\"end\":9201,\"old\":\"roster=null\",\"replacement\":\"setRoster(null)\"},{\"start\":9305,\"end\":9343,\"old\":\"roster={...job,point:q.viewport,cards}\",\"replacement\":\"setRoster({...job,point:q.viewport,cards})\"},{\"start\":9417,\"end\":9428,\"old\":\"roster=null\",\"replacement\":\"setRoster(null)\"},{\"start\":9589,\"end\":9594,\"old\":\"eople\",\"replacement\":\"rojectRoster(people,null)\"},{\"start\":10046,\"end\":10051,\"old\":\"eople\",\"replacement\":\"rojectRoster(people,null)\"},{\"start\":10369,\"end\":10374,\"old\":\"eople\",\"replacement\":\"rojectRoster(people,null)\"},{\"start\":10764,\"end\":10775,\"old\":\"roster=null\",\"replacement\":\"setRoster(null)\"},{\"start\":11100,\"end\":11658,\"old\":\"if(!roster)return people;\\n    for(const p of people){\\n      const row=roster.cards.get(p.originDoor);\\n      if(!row||roster.cards.get(p.destinationDoor)!==row||p.originDoor===p.destinationDoor)continue;\\n      const art=person(parseInt(row.code.slice(0,8),16),0,'stroll',p.x,p.y,p.dir,p.step);\\n      // Keep the transient trip and a durable resident distinct. Only this\\n      // cosmetic palette follows the resident across departures.\\n      Object.assign(p,{residentKey:row.code,color:art.color,hat:art.hat,hair:art.hair,bag:art.bag});\\n    }\\n    return peopl\",\"replacement\":\"return projectRoster(people,roster?.cards??null);\\n  }\\n  // A previously painted card's 250ms hit-test window does not renew\\n  // private authority. Recheck the original live on-foot owner and exact\\n  // existing card before the click reads even a shortened resident key.\\n  function canReadResidentArtwork(p,cardScope,currentScope){\\n    let currentCard=false,sameClickedScope=false;\\n    try{\\n      const scope=session.scope,pin=session.pin,view=session.map.view(),point=context?.point?.(),now=performance.now();\\n      const district=Array.isArray(point)&&point.length===2&&point.every(Number.isFinite)?view?.districtAt(...point):null;\\n      sameClickedScope=cardScope===scope;\\n      currentCard=binding.mode==='approved'&&!document.hidden&&current()==='street'&&\\n        !!scope&&currentScope===scope&&!!district&&!!pin&&!!view?.pin&&sameRevision(pin,view.pin)&&\\n        !!world.pin()&&sameRevision(pin,world.pin())&&population.snapshot().mode==='live-v1'&&\\n        streetMode===false&&!!roster&&roster.driving===false&&roster.scope===scope&&roster.district===district&&\\n        sameRevision(pin,roster.pin)&&closeTo(roster.point,point)&&Number.isFinite(roster.at)&&now>=roster.at&&now-roster.at<30000;\\n    }catch{}\\n    if(!currentCard){clearRoster();sampler?.rejectRosterAppearanceOutput?.(p);return false}\\n    if(!sameClickedScope||sampler?.canReadRosterAppearance?.(p,roster.cards)!==true){sampler?.rejectRosterAppearanceOutput?.(p);return false}\\n    return tru\"},{\"start\":12469,\"end\":12469,\"old\":\"\",\"replacement\":\"clearRoster();\"},{\"start\":13738,\"end\":13738,\"old\":\"\",\"replacement\":\",\\n      binding.mode==='approved'&&pin&&frame?.nativeWalkProjection?.scope===session.scope?frame.nativeWalkProjection:null\"},{\"start\":29419,\"end\":29419,\"old\":\"\",\"replacement\":\"clearRoster();\"},{\"start\":55352,\"end\":55352,\"old\":\"\",\"replacement\":\"clearRoster();\"},{\"start\":56128,\"end\":56149,\"old\":\"population.suspend();\",\"replacement\":\"{clearRoster();population.suspend()}\"},{\"start\":58729,\"end\":58729,\"old\":\"\",\"replacement\":\"canReadResidentArtwork,\"}]},{\"name\":\"city2d-rebuild-population.js\",\"oldRawSHA\":\"6a11b972e8f1abfe8e6f8b469e867be3b3d0c0a856f347dc1b3608c195963628\",\"newRawSHA\":\"58fa331f54c06bbe79e8c91990cc4d6345603b61a5744fa2cb09979872772042\",\"oldPackedSHA\":\"da3b19555d8a935eacb038acb9d4afa680c12be1c932756fa33b4a755bb373ab\",\"newPackedSHA\":\"9085466b85bd2c64f82fd4cd5ea2b4d8116c6472ac92797e656ad0f33210e692\",\"edits\":[{\"start\":2465,\"end\":2465,\"old\":\"\",\"replacement\":\"owDensity=false,l\"},{\"start\":3620,\"end\":3715,\"old\":\"If no verified plan is actually in the current canvas, preserve\\n // the existing local schedule\",\"replacement\":\"For a sparse actual screen preserve the existing local schedule\\n //\"},{\"start\":3791,\"end\":3791,\"old\":\"\",\"replacement\":\" // Local door-to-door artwork is not a sealed resident or an added formal person.\\n // A sparse genuine screen (0–2) may retain its existing natural departures;\\n // 3 holds the last decision, and 4+ drains new local trips. Never change\\n // the original route proof, viewport, clock, packet cap or fetch cadence.\\n\"},{\"start\":3921,\"end\":3930,\"old\":\"shown===0\",\"replacement\":\"lowDensity\"},{\"start\":4497,\"end\":4497,\"old\":\"\",\"replacement\":\"lowDensity=\"},{\"start\":7856,\"end\":7917,\"old\":\"empty frame remains the last evaluated frame. Resetting\\n   //\",\"replacement\":\"low-density decision remains the last evaluated frame.\\n   // Resetting\"},{\"start\":8119,\"end\":8128,\"old\":\"shown===0\",\"replacement\":\"lowDensity\"},{\"start\":8394,\"end\":8394,\"old\":\"\",\"replacement\":\"lowDensity=!!emptyStillEvaluated;\"},{\"start\":12035,\"end\":12042,\"old\":\"n empty\",\"replacement\":\" sparse\"},{\"start\":12176,\"end\":12218,\"old\":\"hown genuine plan immediately\\n  // prevent\",\"replacement\":\"ufficiently populated actual\\n  // screen stop\"},{\"start\":12387,\"end\":12387,\"old\":\"\",\"replacement\":\"  lowDensity=evaluated&&Number.isSafeInteger(n)&&n>=0&&(n<=2||n===3&&lowDensity);\\n\"},{\"start\":18664,\"end\":18664,\"old\":\"\",\"replacement\":\"shown>0?'附近有 '+plans+' 条已核实匿名模型路线，画面内 '+shown+' 个；另保留独立街区步行模型（非正式NPC在场记录）。':\"}]},{\"name\":\"city2d-rebuild-session.js\",\"oldRawSHA\":\"bff302cd8f89a4ef4b836cc032238f8249aaa6045c5f631d126a93b554aaee9b\",\"newRawSHA\":\"e8c99f4efd159b70cbc0e8d9bde282c29078467d501fa53410512f75ebbd7529\",\"oldPackedSHA\":\"3999b59d6702b2e2cd2d01ec10cdf905acd189355e49a68164ca43323da71fc0\",\"newPackedSHA\":\"c1f60a57e9d2ed6b746482e2da90cd74b32650da3df6dce1f72112fd0cb8d00b\",\"edits\":[{\"start\":747,\"end\":747,\"old\":\"\",\"replacement\":\"-r1263-transition-fb55585dc25a-r1263-shoulder-40d93ca722e4\"}]},{\"name\":\"city2d-rebuild-walkers.js\",\"oldRawSHA\":\"f7b613bc107b4476a93331b7ec5884b97e14d36ca0e3a7372db6c33a94a69a56\",\"newRawSHA\":\"528010ff9753756ef6c28ef05e2808c5c0ffcddc6c9a3e344d98263ea61caedd\",\"oldPackedSHA\":\"e637de27bacb212828d4f379ba7297c6e519365350c632555a76bc83bf340e19\",\"newPackedSHA\":\"4aa84c838d1e8bf49665d0152a873ac110cc25526d9bd8db7af63b683035d82c\",\"edits\":[{\"start\":6751,\"end\":6751,\"old\":\"\",\"replacement\":\"// Pure, private visual clock reconciliation. Use only the exact current\\n// authenticated clock owner's token and monotonically accepted anchor.\\n// The already observed visual phase may wait for a lower estimate to catch\\n// up after pause/rate/revision corrections; it never creates elapsed time.\\nfunction nativeWalkPhase(previous,evidence){\\n  if(!evidence||typeof evidence.token!=='object'||evidence.token===null||\\n    evidence.epoch!=='world63-dual-phase-v1'||typeof evidence.scope!=='string'||!/^[a-f0-9]{64}$/.test(evidence.scope)||\\n    typeof evidence.cid!=='string'||!evidence.cid||!Number.isSafeInteger(evidence.generation)||evidence.generation<1||\\n    !Number.isSafeInteger(evidence.revision)||evidence.revision<0||\\n    !Number.isSafeInteger(evidence.scene)||evidence.scene<0||!Number.isSafeInteger(evidence.worldVersion)||evidence.worldVersion<1||\\n    !Number.isSafeInteger(evidence.anchorWorldMs)||evidence.anchorWorldMs<0||\\n    !Number.isSafeInteger(evidence.anchorMotionMs)||evidence.anchorMotionMs<0||\\n    typeof evidence.paused!=='boolean'||!Number.isFinite(evidence.phase)||\\n    evidence.phase<evidence.anchorMotionMs||evidence.phase-evidence.anchorMotionMs>36000||\\n    evidence.paused&&evidence.phase!==evidence.anchorMotionMs)return null;\\n  const same=!!previous&&previous.token===evidence.token&&previous.epoch===evidence.epoch&&\\n    previous.scope===evidence.scope&&previous.cid===evidence.cid&&previous.generation===evidence.generation&&previous.scene===evidence.scene;\\n  if(same&&(evidence.revision<previous.revision||evidence.worldVersion<previous.worldVersion||evidence.anchorWorldMs<previous.anchorWorldMs||\\n    evidence.anchorMotionMs<previous.anchorMotionMs))return {invalid:true,fence:previous};\\n  // A true original owner rejection keeps an accepted fence even before\\n  // the first tile has admitted any local visual path.\\n  if(evidence.contradiction===true)return {invalid:true,fence:{...evidence,contradiction:false,\\n    high:same?Math.max(previous.high,evidence.phase):evidence.phase}};\\n  if(previous&&!same)return {continuous:false,reset:true,state:{...evidence,high:evidence.phase},seconds:0};\\n  const high=same?Math.max(previous.high,evidence.phase):evidence.phase;\\n  return {continuous:same,reset:false,state:{...evidence,high},seconds:same?(high-previous.high)/1000:0};\\n}\\n// A local model trip has one visual admission, not a durable resident\\n// identity. Keep its first anonymous/verified appearance choice only on\\n// that already admitted route row. Revocation strips every private value\\n// from the current rendered object and makes this trip anonymous thereafter.\\nfunction createRosterAppearanceLedger(person,isCurrent){\\n  const outputs=new WeakMap(),visuals=new Map(),residentRows=new Set();\\n  const currentCode=(row,cards)=>{\\n    if(!(cards instanceof Map))return null;\\n    const a=cards.get(row.doorA),b=cards.get(row.doorB);\\n    return a&&a===b&&row.doorA!==row.doorB&&typeof a.code==='string'&&/^[a-f0-9]{24}$/.test(a.code)?a.code:null;\\n  };\\n  function eraseVisual(row){\\n    const held=visuals.get(row);\\n    if(!held)return;\\n    // Only a current, already painted local object is referenced. Its\\n    // deterministic anonymous fields predate the private decoration.\\n    Object.assign(held.p,held.anonymous);\\n    delete held.p.residentKey;delete held.p.avatar;\\n    visuals.delete(row);\\n  }\\n  function revoke(row){\\n    eraseVisual(row);residentRows.delete(row);delete row.rosterAppearanceCode;\\n    row.rosterAppearance='anonymous';\\n  }\\n  function revalidate(cards=null){\\n    // Only rows holding a current private decoration need scanning. Empty\\n    // or anonymous street frames do not rescan every admitted model trip.\\n    for(const row of residentRows)\\n      if(!isCurrent(row)||!cards||row.invalid||currentCode(row,cards)!==row.rosterAppearanceCode)revoke(row);\\n  }\\n  function releaseVisuals(){for(const row of visuals.keys())eraseVisual(row)}\\n  function link(p,row){outputs.set(p,row);return p}\\n  function project(people,cards){\\n    for(const p of people){\\n      const row=outputs.get(p);\\n      if(!row||!isCurrent(row))continue;\\n      if(row.invalid){revoke(row);continue}\\n      const code=currentCode(row,cards);\\n      if(row.rosterAppearance===undefined){\\n        row.rosterAppearance=code&&typeof person==='function'?'resident':'anonymous';\\n        if(row.rosterAppearance==='resident'){row.rosterAppearanceCode=code;residentRows.add(row)}\\n      }\\n      if(row.rosterAppearance!=='resident'||!code||code!==row.rosterAppearanceCode){revoke(row);continue}\\n      const art=person(parseInt(code.slice(0,8),16),0,'stroll',p.x,p.y,p.dir,p.step);\\n      if(!art){revoke(row);continue}\\n      if(visuals.get(row)?.p!==p){\\n        eraseVisual(row);\\n        visuals.set(row,{p,anonymous:{color:p.color,hat:p.hat,hair:p.hair,bag:p.bag}});\\n      }\\n      Object.assign(p,{residentKey:code,color:art.color,hat:art.hat,hair:art.hair,bag:art.bag});\\n    }\\n    return people;\\n  }\\n  function canRead(p,cards){\\n    const row=outputs.get(p);\\n    if(!row||!isCurrent(row)||row.invalid||row.rosterAppearance!=='resident'||visuals.get(row)?.p!==p)return false;\\n    const code=currentCode(row,cards);\\n    return !!code&&code===row.rosterAppearanceCode&&p.residentKey===code;\\n  }\\n  function rejectOutput(p){\\n    const row=outputs.get(p);\\n    if(row&&visuals.get(row)?.p===p){revoke(row);return}\\n    // An unowned or older object must never disclose a private code. If\\n    // its anonymous provenance is unavailable, do not retain a possibly\\n    // private palette. Known older outputs were already restored by erase.\\n    if(p&&typeof p.residentKey==='string'){\\n      delete p.residentKey;delete p.avatar;delete p.color;delete p.hat;delete p.hair;delete p.bag;\\n    }\\n  }\\n  return Object.freeze({link,revalidate,revoke,releaseVisuals,project,canRead,rejectOutput});\\n}\\n\\n\"},{\"start\":9083,\"end\":9100,\"old\":\"row.invalid=true;\",\"replacement\":\"{row.invalid=true;rosterAppearance.revoke(row)}\"},{\"start\":9721,\"end\":9721,\"old\":\"\",\"replacement\":\"  const rosterAppearance=createRosterAppearanceLedger(person,row=>admitted.get(row.id)===row);\\n\"},{\"start\":9925,\"end\":9925,\"old\":\"\",\"replacement\":\",walkPhase=null,walkPhasePresent=false,walkPhaseRejected=false\"},{\"start\":11149,\"end\":11320,\"old\":\"admitted.clear();pendingProofs.clear();previous=null;previousMs=-1;previousScale=previousMotion=null;admitFrom=-Infinity;firstExpiry=Infinity;\\n    artAnchor=motionAnchor=0\",\"replacement\":\"rosterAppearance.revalidate();admitted.clear();pendingProofs.clear();previous=null;previousMs=-1;previousScale=previousMotion=null;admitFrom=-Infinity;firstExpiry=Infinity;\\n    artAnchor=motionAnchor=0;walkPhase=null;walkPhasePresent=walkPhaseRejected=false\"},{\"start\":11654,\"end\":11688,\"old\":\"ebindDeparture=frameDeparture=null\",\"replacement\":\"osterAppearance.revalidate();rebindDeparture=frameDeparture=null;walkPhasePresent=false\"},{\"start\":12805,\"end\":12805,\"old\":\"\",\"replacement\":\"rosterAppearance.revoke(row);\"},{\"start\":13239,\"end\":13239,\"old\":\"\",\"replacement\":\"rosterAppearance.releaseVisuals();\"},{\"start\":13395,\"end\":13395,\"old\":\"\",\"replacement\":\",clockEvidence=null\"},{\"start\":13823,\"end\":13833,\"old\":\"return [];\",\"replacement\":\"{rosterAppearance.releaseVisuals();return []}\"},{\"start\":13893,\"end\":13984,\"old\":\"return [];\\n    if(ms<previousMs)reset();\\n    if(previousScale!==null&&scale!==previousScale\",\"replacement\":\"{rosterAppearance.releaseVisuals();return []}\\n    const observed=pinKey?nativeWalkPhase(walkPhase,clockEvidence):null;\\n    // Genuine clear/identity/anchor reversal invalidates prior admissions.\\n    // An absent or unsupported clock proof retains the old conservative\\n    // behavior. Only same-owner accepted phase can bridge projection drift.\\n    if(observed?.invalid){\\n      // Do not let another tile in this same contradictory frame become a\\n      // fresh first admission. Retain the last accepted clock fence only.\\n      const last=observed.fence??walkPhase;reset();walkPhase=last;walkPhaseRejected=true;return [];\\n    }\\n    if(!observed&&walkPhaseRejected)return [];\\n    const provenContinuation=!!observed?.continuous&&walkPhasePresent;\\n    if(observed?.reset||ms<previousMs&&!provenContinuation)reset();\\n    const phaseContinuous=provenContinuation&&previousMotion!==null;\\n    if(previousScale!==null&&scale!==previousScale&&!phaseContinuous\"},{\"start\":14631,\"end\":14662,\"old\":\"motionAnchor+(t-artAnchor)/scal\",\"replacement\":\"phaseContinuous?previousMotion+observed.seconds:motionAnchor+(t-artAnchor)/scale;\\n    if(phaseContinuous){\\n      if(previousScale!==scale||ms<previousMs)admitFrom=motion;\\n      artAnchor=t;motionAnchor=motion;\\n    }\\n    if(observed?.state)walkPhase=observed.state;\\n    walkPhasePresent=!!observed?.state;\\n    if(walkPhasePresent)walkPhaseRejected=fals\"},{\"start\":14853,\"end\":14872,\"old\":\"clearFrameRoutes();\",\"replacement\":\"{\\n      rosterAppearance.releaseVisuals();clearFrameRoutes();\\n    }\"},{\"start\":15779,\"end\":15800,\"old\":\"admitted.delete(key);\",\"replacement\":\"{rosterAppearance.revoke(row);admitted.delete(key)}\"},{\"start\":16540,\"end\":16540,\"old\":\"\",\"replacement\":\"rosterAppearance.revoke(old);\"},{\"start\":16891,\"end\":16891,\"old\":\"\",\"replacement\":\"id,doorA:trip.a.id,doorB:trip.b.id,\"},{\"start\":17030,\"end\":17050,\"old\":\"walker(person,trip,q\",\"replacement\":\"rosterAppearance.link(walker(person,trip,q),admitted.get(id)\"},{\"start\":17177,\"end\":17177,\"old\":\"\",\"replacement\":\",\\n    projectRosterAppearance:rosterAppearance.project,\\n    canReadRosterAppearance:rosterAppearance.canRead,rejectRosterAppearanceOutput:rosterAppearance.rejectOutput,\\n    revalidateRosterAppearance(cards=null){rosterAppearance.revalidate(cards)}\\n  \"}]},{\"name\":\"city2d-rebuild-world.js\",\"oldRawSHA\":\"a1418bcc44ccd575f85cdc9bdcec63d2e456a771991d62b18727c9c16f701e45\",\"newRawSHA\":\"3950d6a9738a7467bd381bca53fb134309b8fd4335946d36f175d85a5d17cbd4\",\"oldPackedSHA\":\"40e85db43fd247506ca13cced3eda719ba9532162e6960ce1de670ac4608f36f\",\"newPackedSHA\":\"040e38096bdc23303287fba260a622bdeca929719428b7b8bdb643c2ef2ecb9e\",\"edits\":[{\"start\":865,\"end\":865,\"old\":\"\",\"replacement\":\"-r1263-transition-fb55585dc25a-r1263-shoulder-40d93ca722e4\"}]},{\"name\":\"city2d-vehicles.js\",\"oldRawSHA\":\"4b4ea26b8a2093bd2cddd7c424488cdd6379b962e867dda0fbc943f1f5daa1ce\",\"newRawSHA\":\"9b5952470a5ede566bd0207e3e8e0cd8bc0ec6359a5a4eae3c5f7b39c09016d1\",\"oldPackedSHA\":\"2802dc89759487818de235b0b35a47f0afb78f6c2e21e311258fc4d885a4d559\",\"newPackedSHA\":\"f54d5fe7eb55ac6fbc7e74d8086eb5bf4b9d9d3b4e38f540d3e56ef2709f06af\",\"edits\":[{\"start\":8426,\"end\":8426,\"old\":\"\",\"replacement\":\"function civilianLampStyle(style){\\n const group=catalog[style]?.group;\\n return (['compact','sedan','suv','wagon','van','truck'].includes(style)||Number.isInteger(group)&&group>=1&&group<=12)&&!vehicleIllustration(style);\\n}\\n// Original sill/lower/belt real end-face coordinates. Lamps follow each\\n// sloping cap, not a rectangular plane at the maximum body length.\\nfunction carLampCap(l,w,h,z){\\n const low=h-4,upper=z>low;\\n const t=upper?(z-low)/(h-low):(z-5)/(low-5);\\n return {u:upper?l-t:l-2+2*t,v:upper?w-4-2*t:w-5+t};\\n}\\nfunction civilianCarLampLens(w,h){\\n // The bright lens fits in the existing outer lamp seat [8,w-3]. A\\n // narrow microcar (half-width 15) previously had from===to===9, so\\n // the visible light vanished while its cone still had a 3-unit mouth.\\n const seatWidth=Math.max(0,w-13),inset=Math.min(1,seatWidth/4),from=8+inset;\\n const to=Math.max(from,Math.min(w-5-inset,Math.max(w-6,from+Math.min(2.5,seatWidth/2)))),bottom=h-6,top=h-3;\\n return {from,to,bottom,top,v:(from+to)/2,z:(bottom+top)/2}\\n}\\nfunction civilianLights(ctx,p,x,w,h,front,brake,movement){\\n const {face,stroke}=p;\\n const rect=(l,r,b,t,k,e=ink)=>face([[x,l,b],[x,r,b],[x,r,t],[x,l,t]],k,e,.65);\\n const lampPoint=(v,z)=>{const cap=carLampCap(Math.abs(x),w,h,z);return [Math.sign(x)*cap.u,Math.max(-cap.v,Math.min(cap.v,v)),z]};\\n const lamp=(l,r,b,t,k,e=ink)=>{\\n  const zs=b<h-4&&t>h-4?[b,h-4,t]:[b,t];\\n  for(let i=1;i<zs.length;i++)face([lampPoint(l,zs[i-1]),lampPoint(r,zs[i-1]),lampPoint(r,zs[i]),lampPoint(l,zs[i])],k,null);\\n  if(e)stroke([...zs.map(z=>lampPoint(l,z)),...zs.slice().reverse().map(z=>lampPoint(r,z)),lampPoint(l,b)],e,.65)\\n };\\n rect(-w+3,w-3,5,8,'#5c6864');\\n rect(-7,7,8,h-2,front?'#243739':'#866653');\\n for(let y=9;y<h-1;y+=2)stroke([[x,-6,y],[x,6,y]],'#98a49a',.7);\\n rect(-4,4,6,9,ivory);\\n for(const d of [-1,1]){\\n  const powered=movement.beam==='low'||movement.beam==='high';\\n  lamp(d*8,d*(w-5),h-8,h-2,front?(movement.beam==='off'?'#ccc7ac':'#ffefab'):brake?'#ff432b':powered?'#ff4e39':'#b94033');\\n  const lens=civilianCarLampLens(w,h);\\n  lamp(d*lens.from,d*lens.to,lens.bottom,lens.top,front?(powered||movement.beam===undefined?'#ffffeb':'#e5e0ca'):brake?'#ffbb5b':powered?'#ff987c':'#fd8451',null);\\n  if(!front&&movement.reversing){\\n   const [u,v]=p.P(...lampPoint(d*(4+Math.min(7,w-3))/2,h-5));\\n   const glow=ctx.createRadialGradient(u,v,0,u,v,8);\\n   glow.addColorStop(0,'#ffffffe0');glow.addColorStop(1,'#eff8ff00');\\n   ctx.fillStyle=glow;ctx.fillRect(u-8,v-8,16,16);\\n   lamp(d*4,d*Math.min(7,w-3),h-7,h-3,'#fff',null);\\n  }\\n  if((brake||powered)&&!front){\\n   const [u,v]=p.P(...lampPoint(d*lens.v,lens.z));\\n   const reach=brake?10:7,glow=ctx.createRadialGradient(u,v,0,u,v,reach);\\n   glow.addColorStop(0,brake?'#ff661cb0':'#ff573c90');glow.addColorStop(1,'#fe503000');\\n   ctx.fillStyle=glow;ctx.fillRect(u-reach,v-reach,reach*2,reach*2)\\n  }\\n }\\n}\\n\"},{\"start\":11009,\"end\":11015,\"old\":\"lights\",\"replacement\":\"(civilianLampStyle(style)?civilianLights:lights)\"},{\"start\":25577,\"end\":25608,\"old\":\"lens=coach?endLampStrip(width-6\",\"replacement\":\"civil=!coach&&civilianLampStyle(style);\\n const lens=coach?endLampStrip(width-6):civil?civilianCarLampLens(width,h\"},{\"start\":25694,\"end\":25694,\"old\":\"\",\"replacement\":\" const lensU=civil?carLampCap(length,width,h,lens.z).u:length;\\n\"},{\"start\":26027,\"end\":26050,\"old\":\"gth*ca-v*sa,py=((length\",\"replacement\":\"sU*ca-v*sa,py=((lensU\"}]},{\"name\":\"city2d.js\",\"oldRawSHA\":\"02dd2e8a3ebf209637fd3c46b90d58193a3c058d77b45a9bf2f1ecd92c8d7e72\",\"newRawSHA\":\"b2c74fdddbd85e5129d163cccb7d4040a455d4d81b0b62d5f761b2483091eb1b\",\"oldPackedSHA\":\"e31da5a4a535b2f852cfcc69ec066cf3c53ab0a0be51cf5689f0769de1e69e6d\",\"newPackedSHA\":\"d4d77ea69dc04c7b7472fa5e18117c76b5c224c7545e72db45697676640de2db\",\"edits\":[{\"start\":1502,\"end\":1502,\"old\":\"\",\"replacement\":\"-r1263-daily-815c955241ec\"},{\"start\":21582,\"end\":21980,\"old\":\"';\\nimport * as roadClosureMotion from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2-actualContactHoldR1015v1-measured-opposing-turn-v1-measured-coach-exit-v1-own-civil-portal-solid-v1-watched-outage-view-v1-ambient-bus-pace-v1-shared-door-v1\",\"replacement\":\"-r1263-measured-turn-lifecycle-ed90dece800e';\\nimport * as roadClosureMotion from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2-actualContactHoldR1015v1-measured-opposing-turn-v1-measured-coach-exit-v1-own-civil-portal-solid-v1-watched-outage-view-v1-ambient-bus-pace-v1-shared-door-v1-r1263-measured-turn-lifecycle-ed90dece800e\"},{\"start\":24216,\"end\":24216,\"old\":\"\",\"replacement\":\"-native-door-phase-v1-r1263-trade-b3857c2a7f26\"},{\"start\":31657,\"end\":31657,\"old\":\"\",\"replacement\":\"-native-door-phase-v1-local-sparse-58fa331f54c0-8b23ca9ab9cc-native-roster-appearance-v1-2bbe05c3ec10-r1263-transition-fb55585dc25a-r1263-area-labels-a6c3bceb5499-r1263-shoulder-40d93ca722e4\"},{\"start\":34090,\"end\":34090,\"old\":\"\",\"replacement\":\"-native-door-phase-v1-local-sparse-58fa331f54c0-8b23ca9ab9cc-native-roster-appearance-v1-2bbe05c3ec10-r1263-transition-fb55585dc25a-r1263-area-labels-a6c3bceb5499-r1263-shoulder-40d93ca722e4\"},{\"start\":231551,\"end\":231551,\"old\":\"\",\"replacement\":\"  if(npcFrame&&world63OwnerPlay&&rebuilt&&!rebuilt.managed&&!document.hidden&&!indoor())\\n   Object.defineProperty(npcFrame,'nativeWalkProjection',{value:society?.npcWalkProjection?.()??null});\\n\"},{\"start\":338361,\"end\":338398,\"old\":\"c.scope===society?.visualReturnScope(\",\"replacement\":\"\\n     typeof c.p?.residentKey==='string'&&/^[a-f0-9]{24}$/.test(c.p.residentKey\"},{\"start\":338585,\"end\":338708,\"old\":\"}=match[0];\\n     tell('关联居民 '+p.residentKey.slice(0,10).toUpperCase()+' · 模型路线 '+p.origin+' → '+p.destination);\\n     return\",\"replacement\":\",scope:cardScope}=match[0],currentScope=society?.visualReturnScope();\\n     if(rebuilt.canReadResidentArtwork?.(p,cardScope,currentScope)===true&&cardScope===currentScope&&\\n        typeof p.residentKey==='string'&&/^[a-f0-9]{24}$/.test(p.residentKey)){\\n      tell('关联居民 '+p.residentKey.slice(0,10).toUpperCase()+' · 模型路线 '+p.origin+' → '+p.destination);\\n      return\\n     }\\n     // A mixed or obsolete host without a current proof must not disclose\\n     // its key or retain a possibly private appearance. The next ordinary\\n     // frame supplies the original anonymous model.\\n     if(typeof p.residentKey==='string'){\\n      delete p.residentKey;delete p.avatar;delete p.color;delete p.hat;delete p.hair;delete p.bag;\\n     }\\n     streetCards=streetCards.filter(c=>c.p!==p);\"},{\"start\":583748,\"end\":583813,\"old\":\"brakePointer=e.pointerId;\\n  pedal.setPointerCapture(e.pointerId);\",\"replacement\":\"\\n  // Like the primary stick, a held brake needs a confirmed capture.\\n  // A failed capture must not leave a sticky brake on an ended touch.\\n  try{\\n   pedal.setPointerCapture(e.pointerId);\\n   if(typeof pedal.hasPointerCapture==='function'&&pedal.hasPointerCapture(e.pointerId))brakePointer=e.pointerId;\\n  }catch{return}\\n  \"},{\"start\":765792,\"end\":765917,\"old\":\"area=known?' · 占地 '+(metresFor(physical[2])*metresFor(physical[3])).toFixed(1)+' ㎡ · 总楼面 '+lot.spec.grossM2.toFixed(1)+' ㎡':'\",\"replacement\":\"homes={detached:'独立住宅',lowrise:'低层住宅',midrise:'多层公寓',tower:'高层公寓'};\\n   const area=known?' · 建筑基底面积 '+(metresFor(physical[2])*metresFor(physical[3])).toFixed(1)+\\n    ' ㎡（非用地或产权面积） · 外轮廓东西×南北 约 '+metresFor(physical[2]).toFixed(2)+' × '+metresFor(physical[3]).toFixed(2)+' 米 · 当前地图设计类型 '+\\n    (Object.hasOwn(homes,lot.spec.type)?homes[lot.spec.type]:'未知')+' · '+lot.spec.levels+' 层 · 总楼面 '+lot.spec.grossM2.toFixed(1)+' ㎡':' · 建筑面积待核实\"}]},{\"name\":\"city2d-ambient-motion.js\",\"oldRawSHA\":\"dca5c275fe6c2ad8eaec273c58c094d85ffb962eb6bbb604c6e2f76961214455\",\"newRawSHA\":\"ed90dece800e00f6f3ec37db9174a9260ead743c2b686e14750716b22cb7b7bd\",\"oldPackedSHA\":\"ae839d8f43783cde6a7054bc828c2790cca50742f603764891f6182dd835029a\",\"newPackedSHA\":\"0da2d4768305769889db1cb8b64dedc84bc43d784bb1e2fbbe399d30572f170b\",\"edits\":[{\"start\":15788,\"end\":15788,\"old\":\"\",\"replacement\":\"}\\n// A completed measured right turn is not a permanent reservation or a\\n// reason to stop querying real downstream T junctions. The *accepted* whole\\n// vehicle must first clear the original receiving arm, using the same rear\\n// clearance as coastTurnReservations. Retain only a local continuation bit;\\n// the original analytic route ID and actual pose are never changed.\\nfunction releaseCompletedMeasuredTurn(car,body){\\n const turn=car?.parkTurn;\\n if(!ordinaryStreet(car)||turn?.measured!==true||body?.level!=='surface'||\\n    ![turn.x,turn.y,turn.radius,body.x,body.y,body.c,body.s,body.halfLength,body.halfWidth].every(Number.isFinite)||\\n    ![0,1].includes(turn.axis)||Math.abs(turn.d)!==1||turn.radius<=0||body.halfLength<=0||body.halfWidth<=0||\\n    body.x!==car.x||body.y!==car.y)return car;\\n const axis=1-turn.axis,dir=turn.axis?-turn.d:turn.d,u=axis?'y':'x',v=axis?'x':'y',\\n  along=axis?body.s:body.c,across=axis?body.c:body.s;\\n if(car.axis!==axis||car.d!==dir||along*dir<.98||\\n    Math.abs(body[v]-turn[v]-(axis?-dir:dir)*localLane/2)>8)return car;\\n const rear=(body[u]-turn[u])*dir-Math.abs(along)*body.halfLength-Math.abs(across)*body.halfWidth;\\n if(rear<localLane/2+turn.radius+4)return car;\\n const {parkTurn,...rest}=car;\\n return {...rest,continuedMeasuredTurn:true};\\n}\\n// Once the anonymous measured car has turned off its analytic route, only\\n// its verified *current* lane may establish a geometric continuation.\\n// No replacement route key, inferred owner, or old route row/column.\\nfunction continuedMeasuredFrame(world,car){\\n if(!ordinaryStreet(car)||car.continuedMeasuredTurn!==true||![0,1].includes(car.axis)||Math.abs(car.d)!==1||\\n    ![car.x,car.y,car.angle].every(Number.isFinite))return null;\\n const t=world?.at?.(car.x,car.y);\\n if(!t||t.lake||t.network?.tunnel||![t.x,t.y,t.dy??0].every(Number.isFinite)||!onRoad(t,car.x,car.y))return null;\\n return {axis:car.axis,d:car.d,anchor:car.axis?t.x+420:t.y+280+(t.dy??0)};\\n}\\nfunction continuedMeasuredCentre(world,frame,pos){\\n if(!frame||!Number.isFinite(pos))return null;\\n const {axis,d,anchor}=frame,point=axis?[anchor,pos]:[pos,anchor],tile=world.at(...point);\\n if(!tile||tile.lake||tile.network?.tunnel||![tile.x,tile.y,tile.dy??0].every(Number.isFinite))return null;\\n let pose;\\n if(!axis){\\n  if(tile.y+280+(tile.dy??0)!==anchor)return null;\\n  const mid=u=>tile.avenue?tile.y+section(tile.avenue,u-tile.x).mid:anchor;\\n  pose={x:pos,y:mid(pos)+d*localLane/2,angle:(d>0?0:Math.PI)+Math.atan((mid(pos+2)-mid(pos-2))/4)};\\n }else{\\n  if(tile.x+420!==anchor)return null;\\n  if(tile.avenue){\\n   pose={x:anchor-d*localLane/2,y:pos,angle:d*Math.PI/2};\\n  }else{\\n   // Same original inner-lane native bend calculation as curvedQueuePose,\\n   // but the anchor comes from the accepted current tile, not a route ID.\\n   const usable=t=>t&&!t.lake&&!t.avenue&&!t.network?.spine&&!t.network?.tunnel&&!t.place?.promenade&&!t.network?.closed;\\n   if(!usable(tile))return null;\\n   const left=world.at(anchor,pos-4),right=world.at(anchor,pos+4);\\n   if(!left||!right)return null;\\n   const sample=(at,t)=>usable(t)?t.x+roadCenter(t,at-t.y):tile.x+roadCenter(tile,at-tile.y);\\n   const rise=sample(pos+4,right)-sample(pos-4,left);\\n   pose={x:anchor+roadCenter(tile,pos-tile.y)-d*localLane/2-420,y:pos,angle:Math.atan2(d*8,d*rise)};\\n  }\\n }\\n const t=world.at(pose.x,pose.y);\\n return t&&[pose.x,pose.y,pose.angle].every(Number.isFinite)&&onRoad(t,pose.x,pose.y)?pose:null;\\n}\\nfunction continuedMeasuredOffset(world,frame,car){\\n const along=frame.axis?'y':'x',side=frame.axis?'x':'y',p=continuedMeasuredCentre(world,frame,car[along]);\\n if(!p)return null;\\n const lateral=car[side]-p[side],yaw=angleBetween(p.angle,car.angle);\\n return Math.abs(lateral)<=8&&Math.abs(yaw)<=.35?{lateral,yaw}:null;\\n}\\nfunction continuedMeasuredAt(world,frame,pos,offset){\\n const p=continuedMeasuredCentre(world,frame,pos);if(!p||!offset)return null;\\n const side=frame.axis?'x':'y';p[side]+=offset.lateral;p.angle+=offset.yaw;\\n const tile=world.at(p.x,p.y);return tile&&onRoad(tile,p.x,p.y)?p:null;\\n}\\nfunction continuedMeasuredTarget(world,car,pos){\\n const frame=continuedMeasuredFrame(world,car);if(!frame)return null;\\n const offset=continuedMeasuredOffset(world,frame,car),along=frame.axis?'y':'x',from=car[along];\\n if(!offset||!Number.isFinite(pos)||Math.abs(pos-from)>30.000001)return null;\\n const n=Math.max(1,Math.ceil(Math.abs(pos-from)/4));let p;\\n for(let k=1;k<=n;k++){p=continuedMeasuredAt(world,frame,from+(pos-from)*k/n,offset);if(!p)return null}\\n return p;\\n}\\nfunction continuedMeasuredInterpolator(world,from,to){\\n const frame=continuedMeasuredFrame(world,from);if(!frame||from.route!==to.route||from.axis!==to.axis||from.d!==to.d)return null;\\n const along=frame.axis?'y':'x',a=continuedMeasuredOffset(world,frame,from),b=continuedMeasuredOffset(world,frame,to),length=Math.abs(to[along]-from[along]);\\n if(!a||!b||!Number.isFinite(length)||length>30.000001)return null;\\n const at=f=>continuedMeasuredAt(world,frame,from[along]+(to[along]-from[along])*f,{lateral:a.lateral+(b.lateral-a.lateral)*f,yaw:a.yaw+(b.yaw-a.yaw)*f});\\n const n=Math.max(1,Math.ceil(length/4));for(let k=0;k<=n;k++)if(!at(k/n))return null;\\n return at;\\n\"},{\"start\":59613,\"end\":59613,\"old\":\"\",\"replacement\":\"car.continuedMeasuredTurn!==true&&\"},{\"start\":60120,\"end\":60120,\"old\":\"\",\"replacement\":\"ar.continuedMeasuredTurn===true?continuedMeasuredTarget(world,car,pos):\\n    c\"},{\"start\":60648,\"end\":60648,\"old\":\"\",\"replacement\":\"   if(!next){pending.set(key,{...car,stopped:true,brake:true});continue}\\n\"},{\"start\":73693,\"end\":73812,\"old\":\"wantedStep=dt===0||back<-.01?0:ratio;\\n   const lane=wanted.parkTurn?null:verticalLaneInterpolator(world,current,wanted)\",\"replacement\":\"localMeasured=current.continuedMeasuredTurn===true;\\n   const lane=wanted.parkTurn?null:localMeasured?continuedMeasuredInterpolator(world,current,wanted):verticalLaneInterpolator(world,current,wanted);\\n   const wantedStep=dt===0||back<-.01||localMeasured&&!wanted.parkTurn&&!lane?0:ratio\"},{\"start\":77533,\"end\":77754,\"old\":\"held?{...pose,brake:true,spin,stopped,hazard:!!scare,panicCue:scare?.cue}:{...pose,spin,stopped:!!wanted.stopped&&Math.hypot(pose.x-current.x,pose.y-current.y)<1e-4,hazard:!!scare,panicCue:scare?.cue,brake:!!wanted.brake}\",\"replacement\":\"releaseCompletedMeasuredTurn(held?{...pose,brake:true,spin,stopped,hazard:!!scare,panicCue:scare?.cue}:{...pose,spin,stopped:!!wanted.stopped&&Math.hypot(pose.x-current.x,pose.y-current.y)<1e-4,hazard:!!scare,panicCue:scare?.cue,brake:!!wanted.brake},body)\"}]},{\"name\":\"city2d-society.js\",\"oldRawSHA\":\"e11644c0db295577afe8a6b98d5041eef47f66c02a7b6f4a137a90a3eb8cb27e\",\"newRawSHA\":\"a478fdc7781b2e2b40e92b65a1efd3a7f6bb3be3a2f85fc3ac5802fe367df6d7\",\"oldPackedSHA\":\"626702331c472c5e5899d3012a9e5075201d11d2df0aa7151a3b8cee006cd603\",\"newPackedSHA\":\"3235e7281ad1f43f2ef4ea2d4e2cb639dddfce2d2852c70dce86320fd406d1cd\",\"edits\":[{\"start\":13882,\"end\":13882,\"old\":\"\",\"replacement\":\"-native-door-phase-v1\"},{\"start\":81753,\"end\":81767,\"old\":\"近一游戏日有已记贸易观察单位\",\"replacement\":\"按原记录时标近1日分组有已记贸易观察单位（未核真实累计经过）\"},{\"start\":193433,\"end\":193433,\"old\":\"\",\"replacement\":\" // A private local-artwork fence is bound only to an already accepted\\n // original scene clock and the original current identity. Rejected raw\\n // anchors must not disappear into the ordinary legacy/missing proof path.\\n let nativeWalkClockOwner=null;\\n const nativeWalkIdentity=result=>{\\n  const scope=visualReturnScope,me=result?.me,generation=roleGeneration(result);\\n  if(!world63OwnerPlay||world63ReadOnly||sessionRejected||document.hidden||sceneWakePending||sceneAsleep||!me||me.suspended||\\n   typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||result.visualReturnScope!==scope||\\n   typeof me.cid!=='string'||!me.cid||!Number.isSafeInteger(generation)||generation<1||\\n   !Number.isSafeInteger(result.worldVersion)||result.worldVersion<1||!Number.isSafeInteger(sceneWakeEpoch)||sceneWakeEpoch<0)return null;\\n  return {scope,cid:me.cid,generation,scene:sceneWakeEpoch,worldVersion:result.worldVersion};\\n };\\n const sameNativeWalkOwner=(a,b)=>!!a&&!!b&&a.scope===b.scope&&a.cid===b.cid&&a.generation===b.generation&&a.scene===b.scene;\\n const nativeWalkMatches=(clock,observed)=>!!clock&&!!observed&&clock.epoch===observed.epoch&&clock.revision===observed.revision&&\\n  clock.worldMs===observed.anchorWorldMs&&clock.phase===observed.anchorMotionMs&&clock.paused===observed.paused;\\n const rememberNativeWalkClockOwner=(result,accepted)=>{\\n  const identity=nativeWalkIdentity(result);\\n  if(nativeWalkClockOwner&&!sameNativeWalkOwner(nativeWalkClockOwner,identity))nativeWalkClockOwner=null;\\n  if(!identity)return;\\n  const observed=sceneClock.localWalkProjection?.(performance.now()),clock=readPublicClock(result.trafficClock);\\n  if(observed&&nativeWalkClockOwner?.token===observed.token&&sameNativeWalkOwner(nativeWalkClockOwner,identity)&&\\n     identity.worldVersion<nativeWalkClockOwner.worldVersion){\\n   // Record the actual same-owner version contradiction at installation,\\n   // before any tile can sample it. A later missing raw clock must not\\n   // discard the already known fence even if it carries a larger version.\\n   nativeWalkClockOwner=Object.freeze({...nativeWalkClockOwner,versionContradiction:true});return;\\n  }\\n  if(accepted!==true||!observed||observed.contradiction||!nativeWalkMatches(clock,observed))return;\\n  nativeWalkClockOwner=Object.freeze({...identity,token:observed.token,versionContradiction:false});\\n };\\n const npcWalkProjection=()=>{\\n  const identity=nativeWalkIdentity(data),observed=sceneClock.localWalkProjection?.(performance.now()),owner=nativeWalkClockOwner;\\n  if(!identity||!observed||!owner||owner.token!==observed.token||!sameNativeWalkOwner(owner,identity))return null;\\n  // The original scene-clock owner explicitly rejected a lower raw anchor.\\n  // Even if the ordinary overview subsequently installs that result into\\n  // data, this typed marker stays bound to the previously accepted owner.\\n  if(observed.contradiction||owner.versionContradiction||identity.worldVersion<owner.worldVersion)\\n   return Object.freeze({...observed,...identity,worldVersion:owner.worldVersion,contradiction:true});\\n  if(identity.worldVersion!==owner.worldVersion||!nativeWalkMatches(readPublicClock(data.trafficClock),observed))return null;\\n  return Object.freeze({...observed,...identity});\\n };\\n\"},{\"start\":199717,\"end\":199717,\"old\":\"\",\"replacement\":\"  if(next==null||changed)nativeWalkClockOwner=null;\\n\"},{\"start\":346926,\"end\":346926,\"old\":\"\",\"replacement\":\"    nativeWalkClockOwner=null;\\n\"},{\"start\":349159,\"end\":349159,\"old\":\"\",\"replacement\":\"   rememberNativeWalkClockOwner(result,effortClockAccepted);\\n\"},{\"start\":375304,\"end\":375304,\"old\":\"\",\"replacement\":\"npcWalkProjection,\"}]}]},{\"name\":\"worker.js\",\"originalSHA\":\"d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b\",\"candidateSHA\":\"ca0dc36a1d9e82dd0dfe91647dcce3eb75b30ebf6f8475d986ef6a784e134392\",\"originalBytes\":5823946,\"candidateBytes\":5824402,\"slots\":[{\"name\":\"city2d-world-calendar.js\",\"oldRawSHA\":\"4ac688361b35ab210daf60755fac3412f7b7f18ae505e3c06a2beaf21967223c\",\"newRawSHA\":\"6e1e3dce83e3649d875c0ca2e155d5412c6b0fe4b4602ded872f77ff55900a01\",\"oldPackedSHA\":\"f9c9c5fd85347b7da40b3dcbc49c0f710587a6de19a64ba949abb4cd5bb6cce4\",\"newPackedSHA\":\"6d22851a1de55ba8365d1a7470aa949ccf9703dca7e2b1045271c4e6b6ada8f8\",\"edits\":[{\"start\":1439,\"end\":1439,\"old\":\"\",\"replacement\":\",walkGeneration=Object.freeze({}),walkRejectedAnchor=false\"},{\"start\":1977,\"end\":1990,\"old\":\"return false;\",\"replacement\":\"{\\n    // This is the original owner's actual raw-anchor rejection, not an\\n    // inferred missing data read. It is private to local walker projection.\\n    if(sample?.epoch==='world63-dual-phase-v1'&&next?.epoch===sample.epoch&&\\n       (next.revision<sample.revision||next.worldMs<sample.worldMs||next.phase<sample.phase))walkRejectedAnchor=true;\\n    return false;\\n   }\"},{\"start\":2974,\"end\":3021,\"old\":\"sample={...next,offset,floorWorldMs,receivedAt}\",\"replacement\":\"if(!sample||sample.epoch!==next.epoch)walkGeneration=Object.freeze({});\\n   sample={...next,offset,floorWorldMs,receivedAt};walkRejectedAnchor=false\"},{\"start\":3046,\"end\":3065,\"old\":\"clear(){sample=null\",\"replacement\":\"// Private visual phase only. No scene/business clock or persisted time is changed.\\n  localWalkProjection(frameAt){\\n   if(sample?.epoch!=='world63-dual-phase-v1'||!Number.isFinite(frameAt)||frameAt<sample.receivedAt)return null;\\n   const phase=sample.phase+(sample.paused?0:Math.min(36000,frameAt-sample.receivedAt));\\n   return Object.freeze({token:walkGeneration,epoch:sample.epoch,revision:sample.revision,\\n    anchorWorldMs:sample.worldMs,anchorMotionMs:sample.phase,phase,paused:sample.paused,\\n    contradiction:walkRejectedAnchor});\\n  },\\n  clear(){sample=null;walkGeneration=Object.freeze({});walkRejectedAnchor=false\"}]}]}],\"directModules\":[{\"name\":\"pop-formal-workforce-capacity-runtime.mjs\",\"originalSHA\":\"b34eeb8410c666cf057b19bbb26d00a358e6048d556a8aed47cb25b8160aeb16\",\"candidateSHA\":\"fc021247064a102b1d702dbc4cc2bd14b6b0ec0080a0ac9fe6ca4c53e8fefe16\",\"originalBytes\":33610,\"candidateBytes\":33712,\"edits\":[{\"start\":32305,\"end\":32475,\"old\":\"coverage:report.coverage,readOnly:true,snapshotTimeBasis:'committed-world-head',displayClockRequired:false,writes:0,positionsCreated:0,appointmentsCreated:0,wagesIssued:0\",\"replacement\":\"coverage:report.coverage,tradeObservationTimeBasis:'recorded-world-ms-1-day-window',tradeObservationElapsedClockVerified:false,readOnly:true,snapshotTimeBasis:'committed-world-head',displayClockRequired:false,writes:0,positionsCreated:0,appointmentsCreated:0,wagesIssued:0\"}]},{\"name\":\"world63-statistics-runtime.mjs\",\"originalSHA\":\"9ff4f94c1f3d64af8a67ef36780d60ee31776ce26545b0fb9e77d643f40902e7\",\"candidateSHA\":\"d6854186e65705b3eedc62870f7b8d23ca5580ac1b673c853f94a2367e61fff8\",\"originalBytes\":552300,\"candidateBytes\":553416,\"edits\":[{\"start\":412089,\"end\":412162,\"old\":\"return{events:D,byArea:u,fromWorldMs:Math.max(e.epochAt,e.worldMs-y1[a])}\",\"replacement\":\"return{events:D,byArea:u,fromWorldMs:Math.max(e.epochAt,e.worldMs-y1[a]),mobilityTimeBasis:'recorded-world-ms-window-v1',mobilityElapsedClockVerified:false}\"},{\"start\":416843,\"end\":416911,\"old\":\"asOf:m0(h,i),fromWorldMs:Math.max(h.epochAt,h.worldMs-y1[l])}:void 0\",\"replacement\":\"asOf:m0(h,i),fromWorldMs:Math.max(h.epochAt,h.worldMs-y1[l]),mobilityTimeBasis:\\\"recorded-world-ms-window-v1\\\",mobilityElapsedClockVerified:false}:void 0\"},{\"start\":424415,\"end\":424513,\"old\":\"function g4(s){let d=s.events,g=s.period===\\\"hour\\\"?\\\"\\\\u8FD1 1 \\\\u5C0F\\\\u65F6\\\":\\\"\\\\u8FD1 24 \\\\u5C0F\\\\u65F6\\\"\",\"replacement\":\"function g4(s){let d=s.events,g=s.period===\\\"hour\\\"?\\\"原时标近 1 小时\\\":\\\"原时标近 24 小时\\\"\"},{\"start\":424691,\"end\":424893,\"old\":\"[[\\\"settlement\\\",\\\"\\\\u7ED3\\\\u7B97\\\\u65F6\\\\u70B9\\\"],[\\\"hour\\\",\\\"\\\\u8FD1 1 \\\\u5C0F\\\\u65F6\\\"],[\\\"day\\\",\\\"\\\\u8FD1 24 \\\\u5C0F\\\\u65F6\\\"]],\\\"\\\\u901A\\\\u52E4\\\\u53CA\\\\u51FA\\\\u884C\\\\u7EDF\\\\u8BA1\\\\u65F6\\\\u95F4\\\\uFF08\\\\u6E38\\\\u620F\\\\u65F6\\\\u95F4\\\\uFF09\\\"\",\"replacement\":\"[[\\\"settlement\\\",\\\"原提交时点\\\"],[\\\"hour\\\",\\\"原时标近 1 小时\\\"],[\\\"day\\\",\\\"原时标近 24 小时\\\"]],\\\"通勤及出行统计原记录时窗（未核累计经过）\\\"\"},{\"start\":425711,\"end\":425967,\"old\":\"k(\\\"commute\\\",\\\"\\\\u901A\\\\u52E4\\\\u4EBA\\\\u6570\\\",X?\\\"commuting\\\":\\\"commuted\\\",(X?\\\"\\\\u7ED3\\\\u7B97\\\\u65F6\\\\u70B9\\\":g)+\\\" \\\\xB7 \\\\u6B65\\\\u884C\\\\u4E0A\\\\u73ED\\\"),k(\\\"walk\\\",\\\"\\\\u51FA\\\\u884C\\\\u4EBA\\\\u6570\\\",X?\\\"moving\\\":\\\"travelled\\\",(X?\\\"\\\\u7ED3\\\\u7B97\\\\u65F6\\\\u70B9\\\":g)+\\\" \\\\xB7 \\\\u5B9E\\\\u9645\\\\u6B65\\\\u884C\\\")\",\"replacement\":\"k(\\\"commute\\\",\\\"\\\\u901A\\\\u52E4\\\\u4EBA\\\\u6570\\\",X?\\\"commuting\\\":\\\"commuted\\\",(X?\\\"原提交时点\\\":g)+\\\" \\\\xB7 \\\\u6B65\\\\u884C\\\\u4E0A\\\\u73ED\\\"),k(\\\"walk\\\",\\\"\\\\u51FA\\\\u884C\\\\u4EBA\\\\u6570\\\",X?\\\"moving\\\":\\\"travelled\\\",(X?\\\"原提交时点\\\":g)+\\\" \\\\xB7 \\\\u5B9E\\\\u9645\\\\u6B65\\\\u884C\\\")\"},{\"start\":427484,\"end\":427739,\"old\":\"I(\\\"\\\\u7ED3\\\\u7B97\\\\u65F6\\\\u70B9\\\\u6700\\\\u540E\\\\u4E00\\\\u6761\\\\u8BB0\\\\u5F55\\\\u4E3A\\\\u6B65\\\\u884C\\\\u7684\\\\u6709 \\\"+f(d.moving)+\\\"\\\\uFF0C\\\\u5176\\\\u4E2D\\\\u6709\\\\u901A\\\\u52E4\\\\u51ED\\\\u8BC1 \\\"+f(d.commuting)+\\\"\\\\u3002\\\\u65F6\\\\u95F4\\\\u7A97\\\\u4EE5\\\\u7ED3\\\\u7B97\\\\u65F6\\\\u70B9\\\\u4E3A\\\\u7EC8\\\\u70B9\\\\u3002\\\"\",\"replacement\":\"I(\\\"原提交时点最后一条记录为步行的有 \\\"+f(d.moving)+\\\"，其中有通勤凭证 \\\"+f(d.commuting)+\\\"。时间窗按原回执时间坐标分组，以原提交时点为终点；未核权威累计经过时长。\\\"\"},{\"start\":427773,\"end\":428091,\"old\":\"(X?\\\"\\\\u4EC5\\\\u8BA1\\\\u7ED3\\\\u7B97\\\\u65F6\\\\u523B\\\\u6700\\\\u540E\\\\u4E00\\\\u6761\\\\u56DE\\\\u6267\\\\u4E3A\\\\u6B65\\\\u884C\\\\u7684\\\\u4EBA\\\\u3002\\\":\\\"\\\\u51FA\\\\u884C\\\\u53EA\\\\u8BA1\\\\u65F6\\\\u95F4\\\\u7A97\\\\u53E3\\\\u5185\\\\u6709\\\\u6B65\\\\u884C\\\\u56DE\\\\u6267\\\\u7684\\\\u4EBA\\\\u3002\\\")+\\\"\\\\u901A\\\\u52E4\\\\u9650\\\\u4E8E\\\\u53EF\\\\u6838\\\\u5B9E\\\\u7684\\\\u9762\\\\u5305\\\\u5E97\\\\u4E0A\\\\u73ED\\\\u884C\\\\u7A0B\\\\u3002\\\"\",\"replacement\":\"(X?\\\"仅计原提交时点最后一条回执为步行的人。\\\":\\\"出行只计原记录时窗内有步行回执的人，不代表真实累计经过时长。\\\")+\\\"通勤限于可核实的面包店上班行程。\\\"\"},{\"start\":428153,\"end\":428205,\"old\":\"B=S.local||\\\"\\\\u5EFA\\\\u6863\\\\u540E \\\"+A(S.elapsedMs),Z=!X\",\"replacement\":\"B=S.local||\\\"原建档时标差 \\\"+A(S.elapsedMs),Z=!X\"},{\"start\":428341,\"end\":428621,\"old\":\"(J?\\\"\\\\u76F8\\\\u9694 \\\"+A(J):\\\"\\\\u540C\\\\u4E00\\\\u7ED3\\\\u7B97\\\\u65F6\\\\u70B9\\\")+\\\"\\\\u3002\\\\u5BF9\\\\u7167\\\\u4EC5\\\\u4FDD\\\\u7559\\\\u5728\\\\u672C\\\\u9875\\\\u3002\\\"+(Z?\\\"\\\\u4E24\\\\u6B21\\\\u5B9E\\\\u9645\\\\u8986\\\\u76D6\\\\u7684\\\\u65F6\\\\u957F\\\\u4E0D\\\\u540C\\\\uFF0C\\\\u901A\\\\u52E4\\\\u4E0E\\\\u51FA\\\\u884C\\\\u4EBA\\\\u6570\\\\u6682\\\\u4E0D\\\\u6BD4\\\\u8F83\\\\u3002\\\":\\\"\\\")\",\"replacement\":\"(J?\\\"原记录时标差 \\\"+A(J):\\\"同一原记录时点\\\")+\\\"。对照仅保留在本页；时标差未核为累计经过。\\\"+(Z?\\\"两次原记录时窗宽度不同，通勤与出行人数暂不比较。\\\":\\\"\\\")\"},{\"start\":428713,\"end\":428763,\"old\":\"Y(\\\"pair\\\",b(\\\"\\\\u6E38\\\\u620F\\\\u65F6\\\\u95F4\\\"),v)),T,e1,q)\",\"replacement\":\"Y(\\\"pair\\\",b(\\\"原记录时窗\\\"),v)),T,e1,q)\"},{\"start\":439127,\"end\":439368,\"old\":\"(X?\\\" \\\\xB7 \\\\u901A\\\\u52E4\\\\u4E0E\\\\u51FA\\\\u884C\\\\u7EDF\\\\u8BA1\\\\u7ED3\\\\u7B97\\\\u65F6\\\\u70B9\\\\u7684\\\\u6700\\\\u540E\\\\u4E00\\\\u6B65\\\\u3002\\\":\\\" \\\\xB7 \\\\u901A\\\\u52E4\\\\u4E0E\\\\u51FA\\\\u884C\\\\u7EDF\\\\u8BA1\\\\u8FD1 \\\"+(s.period===\\\"hour\\\"?\\\"1\\\":\\\"24\\\")+\\\" \\\\u4E2A\\\\u6E38\\\\u620F\\\\u5C0F\\\\u65F6\\\\u3002\\\")\",\"replacement\":\"(X?\\\" \\\\xB7 通勤与出行统计原提交时点的最后一步。\\\":\\\" \\\\xB7 通勤与出行按原记录时标近 \\\"+(s.period===\\\"hour\\\"?\\\"1\\\":\\\"24\\\")+\\\" 小时分组，未核真实累计经过。\\\")\"},{\"start\":440170,\"end\":440444,\"old\":\" const m=s.modelActivity;if(m?.schema!=='world63-public-closed-model-activity-v1'||m.formal!==false||m.modelOnly!==true||m.actualAssignment!==false||m.readOnly!==true||m.area!==s.area)return null;\\n const c=m.counts;if(!c||c.population!==s.cohort.modelPopulation)return null;\",\"replacement\":\" const fallback=()=>{const x=s.modelActivityStatus;return x?.schema==='world63-public-closed-model-activity-status-v1'&&x.available===false&&x.formal===false&&x.modelOnly===true&&x.actualAssignment===false&&x.readOnly===true&&x.area===s.area?F(L(\\\"人口模型 · 封存活动未核验\\\"),I(\\\"本次未取得可核验的封存模型活动；不补零，不以基础人口或现役正式活动代替。\\\",\\\"fine\\\")):null};\\n const m=s.modelActivity;if(m?.schema!=='world63-public-closed-model-activity-v1'||m.source!=='national-settled-model-v1'||m.formal!==false||m.modelOnly!==true||m.actualAssignment!==false||m.readOnly!==true||m.area!==s.area||!Number.isSafeInteger(m.day)||m.day<1||typeof m.seal!=='string'||!/^[a-f0-9]{64}$/.test(m.seal)||!Number.isSafeInteger(m.throughWorldMs)||m.throughWorldMs<0||!Number.isSafeInteger(m.asOfWorldMs)||m.asOfWorldMs!==s.asOf?.worldMs||m.throughWorldMs>m.asOfWorldMs||m.recordedWorldClockLagMs!==m.asOfWorldMs-m.throughWorldMs||m.modelLagGameMs!==null||m.elapsedClockVerified!==false)return fallback();\\n const c=m.counts;if(!c||c.population!==s.cohort?.modelPopulation)return fallback();\"},{\"start\":440483,\"end\":440606,\"old\":\"  I(\\\"第 \\\"+p(m.day)+\\\" 模型日 · 封存 \\\"+String(m.seal).slice(0,12)+\\\"… · 原记录时间坐标差 \\\"+A(m.recordedWorldClockLagMs)+\\\"（非累计经过时长）\\\",\\\"fine\\\"),\",\"replacement\":\"  I(\\\"第 \\\"+p(m.day)+\\\" 模型日 · 封存 \\\"+String(m.seal).slice(0,12)+\\\"… · 封存截止原记录时间坐标 \\\"+p(m.throughWorldMs)+\\\" ms · 原记录时间坐标差 \\\"+A(m.recordedWorldClockLagMs)+\\\"（非累计经过时长）\\\",\\\"fine\\\"),\\n  I(\\\"仅展示已经完整封存的模型日；下一模型日的处理进度和完成状态不由本读口提供。\\\",\\\"fine\\\"),\"},{\"start\":517437,\"end\":517573,\"old\":\"   report.asOf.elapsedMs>report.asOf.worldMs||!nat(report.cohort?.modelPopulation))return report;\\n  try{\\n   const h=await readHead(env);\",\"replacement\":\"   report.asOf.elapsedMs>report.asOf.worldMs||!nat(report.cohort?.modelPopulation))return report;\\n  const unavailable=()=>active()?{...report,modelActivityStatus:{schema:'world63-public-closed-model-activity-status-v1',available:false,formal:false,modelOnly:true,actualAssignment:false,readOnly:true,area:report.area}}:report;\\n  try{\\n   const h=await readHead(env);\"},{\"start\":517574,\"end\":517750,\"old\":\"   if(!active()||!epoch(h?.epochId)||h.epochAt!==report.asOf.worldMs-report.asOf.elapsedMs||h.worldVersion!==report.asOf.version||h.worldMs!==report.asOf.worldMs)return report;\",\"replacement\":\"   if(!active()||!epoch(h?.epochId)||h.epochAt!==report.asOf.worldMs-report.asOf.elapsedMs||h.worldVersion!==report.asOf.version||h.worldMs!==report.asOf.worldMs)return unavailable();\"},{\"start\":518344,\"end\":518542,\"old\":\"   if(!active()||!snapshot||!equal(await readHead(env),h)||!active())return report;\\n   const row=snapshot.rows.get(report.area);if(!row||row.population!==report.cohort.modelPopulation)return report;\",\"replacement\":\"   if(!active()||!snapshot||!equal(await readHead(env),h)||!active())return unavailable();\\n   const row=snapshot.rows.get(report.area);if(!row||row.population!==report.cohort.modelPopulation)return unavailable();\"},{\"start\":518975,\"end\":519050,\"old\":\"  }catch{return report}\\n };\\n}\\n\\nreturn {createPublicModelRegionReader};})();\",\"replacement\":\"  }catch{return unavailable()}\\n };\\n}\\n\\nreturn {createPublicModelRegionReader};})();\"}]}],\"format\":\"r1263-ordinary-visual-public-brake-full-source-plan-v1\"}\n",priorMetadata={"versionId":"4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf","deploymentId":"ea276459-809b-482b-b8ab-b68c22863c9c","mainModule":"world63-map296-entry.mjs","percentage":100,"bindingCount":91,"bindingDigest":"27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9","settingsDigest":"0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b","runtimeDigest":"bb52ec22e802d2ff250fa11e51092091baa6a33199dfe5d83023165830d0bc86","scriptEtag":"aed4c2e7be798acf8729417d51cd2768a044661fec8ee315bc096379d0042d81","keepOriginalAssets":true},shaSync=function sha256(src){const K=Uint32Array.from([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);let H=Uint32Array.from([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]),L=src.length,p=new Uint8Array(Math.ceil((L+9)/64)*64);p.set(src);p[L]=128;new DataView(p.buffer).setUint32(p.length-4,L*8);let w=new Uint32Array(64),rot=(x,y)=>(x>>>y)|(x<<(32-y)),dv=new DataView(p.buffer);for(let j=0;j<p.length;j+=64){for(let i=0;i<16;i++)w[i]=dv.getUint32(j+i*4);for(let i=16;i<64;i++){let x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rot(x,7)^rot(x,18)^(x>>>3))+w[i-7]+(rot(y,17)^rot(y,19)^(y>>>10)))>>>0}let a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];for(let i=0;i<64;i++){let T=(h+(rot(e,6)^rot(e,11)^rot(e,25))+((e&f)^(~e&g))+K[i]+w[i])>>>0,U=((rot(a,2)^rot(a,13)^rot(a,22))+((a&b)^(a&c)^(b&c)))>>>0;h=g;g=f;f=e;e=(d+T)>>>0;d=c;c=b;b=a;a=(T+U)>>>0}H[0]=(H[0]+a)>>>0;H[1]=(H[1]+b)>>>0;H[2]=(H[2]+c)>>>0;H[3]=(H[3]+d)>>>0;H[4]=(H[4]+e)>>>0;H[5]=(H[5]+f)>>>0;H[6]=(H[6]+g)>>>0;H[7]=(H[7]+h)>>>0}return Array.from(H,x=>x.toString(16).padStart(8,"0")).join("")};const enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true}),H=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',typeof x==='string'?enc.encode(x):x)),b=>b.toString(16).padStart(2,'0')).join(''),stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x,hashObject=x=>H(JSON.stringify(stable(x))),ck=(x,m)=>{if(!x)throw Error(m)},createHash=alg=>{ck(alg==='sha256','only sha256');return {update(x){return{digest(t){ck(t==='hex','only hex');return shaSync(typeof x==='string'?enc.encode(x):x)}}}}},Buffer={byteLength:x=>enc.encode(x).length};const M0=(()=>{// Optional integrated ordinary-visual/public-readout/brake source composition, NOT a publisher.
+// Exact parent-derived data plan only. No credentials, game, network, account or data writes.
+const enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true}),sha=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',typeof x==='string'?enc.encode(x):x)),b=>b.toString(16).padStart(2,'0')).join(''),ck=(x,m)=>{if(!x)throw Error(m)};
+const exactR1263OrdinaryVisualPublicBrake=Object.freeze({
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "metadata": {
+    "versionId": "4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf",
+    "deploymentId": "ea276459-809b-482b-b8ab-b68c22863c9c",
+    "percentage": 100,
+    "bindingCount": 91,
+    "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+    "runtimeDigest": "bb52ec22e802d2ff250fa11e51092091baa6a33199dfe5d83023165830d0bc86",
+    "scriptEtag": "aed4c2e7be798acf8729417d51cd2768a044661fec8ee315bc096379d0042d81",
+    "keepOriginalAssets": true
+  },
+  "originalRoster": "db7a96fab6c53d1f5af8e9b3bd9b5913ecac8d0fbda40cbd89716934363ea158",
+  "planSHA": "7e0a28ad8790b51b1577ed4978aba949a3b84a2d52aafd48fe954f1caf7b4577",
+  "candidate": {
+    "frame": "f7a3ccea8407b6e7c8bed1dd742646184cbec49f871aa32832f2d15d584a35b7",
+    "roster": "5df04775c91866b8a38aa4b5f7111229d45abaa2547468bb8370a4882c12908e",
+    "framed": 36927046,
+    "changed": [
+      {
+        "name": "pop-formal-workforce-capacity-runtime.mjs",
+        "bytes": 33712,
+        "sha": "fc021247064a102b1d702dbc4cc2bd14b6b0ec0080a0ac9fe6ca4c53e8fefe16"
+      },
+      {
+        "name": "worker.js",
+        "bytes": 5824402,
+        "sha": "ca0dc36a1d9e82dd0dfe91647dcce3eb75b30ebf6f8475d986ef6a784e134392"
+      },
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2929392,
+        "sha": "6976c70ff67f36d3204e5d319928d5314d537f71a18f2d9fa9f1b9fc789a4d18"
+      },
+      {
+        "name": "world63-statistics-runtime.mjs",
+        "bytes": 553416,
+        "sha": "d6854186e65705b3eedc62870f7b8d23ca5580ac1b673c853f94a2367e61fff8"
+      }
+    ]
+  },
+  "unchangedOtherModules": 68,
+  "exactAllInverses": true,
+  "owners": [
+    {
+      "name": "world63-map296-entry.mjs",
+      "leaves": 12,
+      "spans": 93
+    },
+    {
+      "name": "worker.js",
+      "leaves": 1,
+      "spans": 4
+    }
+  ],
+  "directSpans": [
+    {
+      "name": "pop-formal-workforce-capacity-runtime.mjs",
+      "spans": 1
+    },
+    {
+      "name": "world63-statistics-runtime.mjs",
+      "spans": 17
+    }
+  ]
+});
+const requiredMainModule='world63-map296-entry.mjs';
+const originalFrame='0843209e075692f6a96fe5f8f8e969cea3edea4022af8ca88448997867d180b8',originalFramed=36913936;
+const unpack=async z=>dec.decode(await new Response(new Blob([Uint8Array.from(atob(z),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),pack=async t=>{const a=new Uint8Array(await new Response(new Blob([enc.encode(t)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());let b='';for(let i=0;i<a.length;i+=32768)b+=String.fromCharCode(...a.slice(i,i+32768));return btoa(b)};
+function apply(raw,ed){let last=-1;for(const x of ed){ck(Number.isSafeInteger(x.start)&&Number.isSafeInteger(x.end)&&x.start>=last&&x.end>=x.start&&raw.slice(x.start,x.end)===x.old,'exact ordered nonoverlap original content');last=x.end}let out=raw;for(const x of [...ed].reverse())out=out.slice(0,x.start)+x.replacement+out.slice(x.end);let inv=out;for(const x of ed){ck(inv.slice(x.start,x.start+x.replacement.length)===x.replacement,'inverse exact span');inv=inv.slice(0,x.start)+x.old+inv.slice(x.start+x.replacement.length)}ck(inv===raw,'whole source inverse');return out}
+async function stageR1263OrdinaryVisualPublicBrakePlan({originalModules,planRaw}){
+ const x=exactR1263OrdinaryVisualPublicBrake;ck(originalModules instanceof Map&&typeof planRaw==='string'&&await sha(planRaw)===x.planSHA,'exact parent-derived plan bytes');
+ const plan=JSON.parse(planRaw);ck(plan.format==='r1263-ordinary-visual-public-brake-full-source-plan-v1'&&plan.sourceOnly===true&&plan.mayDeploy===false&&plan.officialAcceptance===false&&plan.owners.length===2&&plan.directModules.length===2,'exact source-only plan');
+ const active=new Map(),names=new Set();for(const q of plan.owners){ck(!names.has(q.name),'unique owner');names.add(q.name);const old=originalModules.get(q.name);ck(typeof old==='string'&&await sha(old)===q.originalSHA&&enc.encode(old).length===q.originalBytes,'exact original packed owner '+q.name);const edits=[],seen=new Set();
+  for(const t of q.slots){ck(!seen.has(t.name),'unique packed leaf');seen.add(t.name);const anchor=JSON.stringify('/'+t.name)+':"',i=old.indexOf(anchor),start=i+anchor.length,end=old.indexOf('"',start),z=old.slice(start,end);ck(i>=0&&old.lastIndexOf(anchor)===i&&end>start&&await sha(z)===t.oldPackedSHA,'exact original packed leaf '+t.name);const original=await unpack(z);ck(await sha(original)===t.oldRawSHA,'exact original raw leaf');const next=apply(original,t.edits),packed=await pack(next);ck(await sha(next)===t.newRawSHA&&await sha(packed)===t.newPackedSHA&&await unpack(packed)===next,'exact final leaf');edits.push({start,end,old:z,replacement:packed})}
+  const next=apply(old,edits.sort((a,b)=>a.start-b.start));ck(await sha(next)===q.candidateSHA&&enc.encode(next).length===q.candidateBytes,'exact owner candidate');active.set(q.name,next)
+ }
+ for(const q of plan.directModules){ck(!names.has(q.name),'unique direct module');names.add(q.name);const old=originalModules.get(q.name);ck(typeof old==='string'&&await sha(old)===q.originalSHA&&enc.encode(old).length===q.originalBytes,'exact direct original');const next=apply(old,q.edits);ck(await sha(next)===q.candidateSHA&&enc.encode(next).length===q.candidateBytes,'exact direct candidate');active.set(q.name,next)}
+ ck(active.size===4&&x.candidate.changed.every(r=>active.has(r.name)),'exact four changed source modules');for(const r of x.candidate.changed)ck(await sha(active.get(r.name))===r.sha&&enc.encode(active.get(r.name)).length===r.bytes,'exact final module pin');
+ return active;
+}
+async function summary(mods){const rows=[];for(const name of [...mods.keys()].sort()){const raw=mods.get(name);ck(typeof raw==='string','immutable original module');rows.push({name,bytes:enc.encode(raw).length,sha:await sha(raw)})}const heads=rows.map(r=>enc.encode(JSON.stringify([r.name,r.bytes,'application/javascript+module'])+'\n')),size=rows.reduce((n,r,i)=>n+r.bytes+heads[i].length,0),frame=new Uint8Array(size);let pos=0;for(let i=0;i<rows.length;i++){const b=enc.encode(mods.get(rows[i].name));frame.set(heads[i],pos);pos+=heads[i].length;frame.set(b,pos);pos+=b.length}return{rows,roster:await sha(JSON.stringify(rows)+'\n'),frame:await sha(frame),framed:size}}
+async function prepareR1263OrdinaryVisualPublicBrakeFull({originalModules,observed,planRaw}){
+ const x=exactR1263OrdinaryVisualPublicBrake;ck(originalModules instanceof Map&&originalModules.size===72&&observed?.mainModule===requiredMainModule,'actual modern main and 72 originals');
+ for(const [k,v]of Object.entries(x.metadata))ck(observed[k]===v,'exact original metadata '+k);
+ const o=await summary(originalModules);ck(o.roster===x.originalRoster&&o.frame===originalFrame&&o.framed===originalFramed,'exact original full frame and roster');
+ const changes=await stageR1263OrdinaryVisualPublicBrakePlan({originalModules,planRaw}),mods=new Map(originalModules);for(const [n,t]of changes)mods.set(n,t);const z=await summary(mods),changed=z.rows.filter((r,i)=>r.sha!==o.rows[i].sha);ck(JSON.stringify(changed)===JSON.stringify(x.candidate.changed)&&z.roster===x.candidate.roster&&z.frame===x.candidate.frame&&z.framed===x.candidate.framed,'exact final complete candidate');ck([...mods].filter(([n])=>!changes.has(n)).length===68&&[...mods].every(([n,r])=>changes.has(n)||originalModules.get(n)===r),'68 original modules untouched');
+ return{modules:mods,proof:x};
+}
+
+
+return {exactR1263OrdinaryVisualPublicBrake,requiredMainModule,stageR1263OrdinaryVisualPublicBrakePlan,prepareR1263OrdinaryVisualPublicBrakeFull};})();
+const M1=(()=>{// Exact current R1260 and two existing V6 source candidates. No deployment.
+
+const sha=s=>createHash('sha256').update(s).digest('hex');
+const visitorEdits=Object.freeze([
+  {
+    "start": 1466,
+    "end": 1503,
+    "before": "function sameRetailHandoffScope(a,b){",
+    "after": "// Render-only time of an already accepted native retail-floor packet. The\n// server's final same-owner time selected this original shopping window.\n// A delayed independent local clock must not erase a confirmed model at\n// the door. The old local time remains the rollback detector, never a\n// new business clock. No seal, TTL, role, identity or geometry is renewed.\nexport function retailModelVisualTime(packet,raw,viewerScope,district,venue,pin){\n if(!validTime(raw)||typeof viewerScope!=='string'||!viewerScope||typeof district!=='string'||!district||typeof venue!=='string'||!venue||\n    typeof pin?.manifestDigest!=='string'||packet?.ok!==true||packet.available!==true||\n    packet.source!=='anonymous-current-street-scene-v1'||packet.mode!=='live-v1'||packet.surface!=='retail-floor'||\n    packet.modelOnly!==true||packet.formalPresence!==false||packet.formalWrites!==0||packet.modelPopulation!==25000000||packet.actualAttendance!==null||packet.actualPositions!==null||\n    packet.viewerScope!==viewerScope||packet.district!==district||packet.venue!==venue||!verifiedRetailClockPair(packet)||\n    typeof packet.scope?.epochId!=='string'||!packet.scope.epochId||!validTime(packet.scope.epochAt)||!validTime(packet.scope.worldVersion)||packet.scope.worldVersion===0||\n    packet.sealAsOfWorldMs<packet.scope.epochAt||packet.scope.topologyRevision!==parseInt(pin.manifestDigest.slice(0,13),16))return null;\n try{if(!sameRevision(packet.pin,pin))return null}catch{return null}\n const visual=Math.max(raw,packet.worldMs);\n return visual-packet.sealAsOfWorldMs<=LAG?visual:null;\n}\nfunction sameRetailHandoffScope(a,b){"
+  },
+  {
+    "start": 5201,
+    "end": 5330,
+    "before": "    // deadline. A future packet is retained but sample() still renders\n    // nothing from it before the original owner worldMs.",
+    "after": "    // deadline. Sampling uses only the admitted final owner worldMs or\n    // later raw elapsed time under the same original viewer."
+  },
+  {
+    "start": 5331,
+    "end": 5563,
+    "before": "    const retained=(p,deadline)=>p&&stamp<deadline&&verifiedRetailClockPair(p)&&\n     p.viewerScope===session.scope&&p.venue===lot?.id&&p.district===lot?.district&&\n     sameRevision(p.pin,session.pin)&&prior-p.sealAsOfWorldMs<=LAG;",
+    "after": "    const retained=(p,deadline)=>p&&stamp<deadline&&\n     retailModelVisualTime(p,prior,session.scope,lot?.district,lot?.id,session.pin)!==null;"
+  },
+  {
+    "start": 7314,
+    "end": 7534,
+    "before": "    // Old metadata and its absolute deadline remain unchanged. Only the\n    // exact individually re-verified intersection is sampled until the\n    // new packet's own world time. Never keep a vanished/changed identity.",
+    "after": "    // Retain only the exact common old proofs and original deadline as\n    // staging metadata. Sampling promotes the valid new owner packet at\n    // its own final time; no old identity receives extended authority."
+  },
+  {
+    "start": 8591,
+    "end": 9112,
+    "before": "  if(handoff){\n   if(stamp>=handoffExpires||t-handoff.sealAsOfWorldMs>LAG)discardHandoff();\n   else if(t>=handoff.worldMs){packet=handoff;expires=handoffExpires;discardHandoff()}\n  }\n  if(!packet)return [];\n  if(stamp>=expires||t-packet.sealAsOfWorldMs>LAG){packet=null;expires=0;return []}\n  if(t<packet.worldMs)return [];\n  const out=[];\n  for(const {plan} of uniqueRetailProofs(packet,false).values()){\n   const q=projectSealedShopThreshold({packet,plan,lot,floor:pose,view:floorView(packet,session,lot,pose,t,plan)});",
+    "after": "  if(handoff){\n   const nextVisual=retailModelVisualTime(handoff,t,session.scope,lot.district,lot.id,session.pin);\n   if(stamp>=handoffExpires||nextVisual===null)discardHandoff();\n   else{packet=handoff;expires=handoffExpires;discardHandoff()}\n  }\n  if(!packet)return [];\n  const visual=retailModelVisualTime(packet,t,session.scope,lot.district,lot.id,session.pin);\n  if(stamp>=expires||visual===null){packet=null;expires=0;return []}\n  const out=[];\n  for(const {plan} of uniqueRetailProofs(packet,false).values()){\n   const q=projectSealedShopThreshold({packet,plan,lot,floor:pose,view:floorView(packet,session,lot,pose,visual,plan)});"
+  }
+]);
+const variants=Object.freeze({
+  "actual": {
+    "visitor": {
+      "source": "82afd47637a3d9f3c563d6694bd068758c8d3631ea0ebc8a470e2a6c8535b186",
+      "candidate": "dca836d17b48433a7b75298d671af3a9507d9fe0126ae802554f50c854bb809e",
+      "spans": [
+        [
+          1466,
+          1503
+        ],
+        [
+          5201,
+          5330
+        ],
+        [
+          5331,
+          5563
+        ],
+        [
+          7314,
+          7534
+        ],
+        [
+          8591,
+          9112
+        ]
+      ]
+    },
+    "game": {
+      "source": "8d21bc55d8717b7514c4202f2e4bfbaf771ae2ee0ac0a5bc25fe0021f6f5b6c7",
+      "candidate": "408001cde7d823132bc09d3e59335e5a0c494272f3bb22dfed93e34a266cfa9d",
+      "start": 1953,
+      "end": 2064,
+      "before": "'./city2d-retail-model-visitors.js?v=retail-foyer-gait-v1-handoff-timeout-1ce1aaf6-signed-building-vertical-v1'",
+      "after": "'./city2d-retail-model-visitors.js?v=retail-foyer-gait-v1-handoff-timeout-1ce1aaf6-signed-building-vertical-v1-retail-final-floor-dca836d17b48'"
+    },
+    "threshold": "ebe42a4435763dbaa61053fecc223ad4bc5d08da8539690586b707b283915289"
+  },
+  "currentIndependentV6": {
+    "visitor": {
+      "source": "c5cc26b6e6a20f60581d6aa1fece1797ac3521da17de84e880b1fb330bcb472a",
+      "candidate": "8add998e398472ca10b72be54519566eb67c6060a39621317fc3469f8d42039b",
+      "spans": [
+        [
+          1492,
+          1529
+        ],
+        [
+          5227,
+          5356
+        ],
+        [
+          5357,
+          5589
+        ],
+        [
+          7340,
+          7560
+        ],
+        [
+          8617,
+          9138
+        ]
+      ]
+    },
+    "game": {
+      "source": "0e120982d3f7ada887051c57c3165bb4d83a7d964912f88fa7c211947afd6a6d",
+      "candidate": "f8f0222ddca1ec7df68dbef477d907f9daa5236a80ce4c7bb6ec1c7f793f63ac",
+      "start": 2005,
+      "end": 2142,
+      "before": "'./city2d-retail-model-visitors.js?v=retail-foyer-gait-v1-handoff-timeout-1ce1aaf6-signed-building-vertical-v1-r1260-v6-05d2fd5878481355'",
+      "after": "'./city2d-retail-model-visitors.js?v=retail-foyer-gait-v1-handoff-timeout-1ce1aaf6-signed-building-vertical-v1-r1260-v6-05d2fd5878481355-retail-final-floor-8add998e3984'"
+    },
+    "threshold": "ac5bc43daf42cd8e7a8e8c723d750d42914743a5c09de1fb5c9a1aa9151a50f4"
+  },
+  "ordinaryEvidenceV6": {
+    "visitor": {
+      "source": "bff72b24e6bde9886f605354f99f4f0dfaf49230e4d7836b8d0788ea6113225e",
+      "candidate": "4d0d5d25a6ddf40ddbabbf54e570ca8f799bb8e9b8d30befbed69df3dcf5a009",
+      "spans": [
+        [
+          1492,
+          1529
+        ],
+        [
+          5227,
+          5356
+        ],
+        [
+          5357,
+          5589
+        ],
+        [
+          7340,
+          7560
+        ],
+        [
+          8617,
+          9138
+        ]
+      ]
+    },
+    "game": {
+      "source": "a31f470774b64f6d9835c342a0ebcb4a2f9947bac2fdb77c44c69e6cc523d546",
+      "candidate": "9bc4b58dcbbdbe5fc881de33c8a6ad0884dd2578187952949368389acb5467b4",
+      "start": 2005,
+      "end": 2142,
+      "before": "'./city2d-retail-model-visitors.js?v=retail-foyer-gait-v1-handoff-timeout-1ce1aaf6-signed-building-vertical-v1-r1260-v6-0d85fd6f54c110d0'",
+      "after": "'./city2d-retail-model-visitors.js?v=retail-foyer-gait-v1-handoff-timeout-1ce1aaf6-signed-building-vertical-v1-r1260-v6-0d85fd6f54c110d0-retail-final-floor-4d0d5d25a6dd'"
+    },
+    "threshold": "df0bc6168e08b9750a8eaed7abdd76cd7e2ab4e19240532357853a8baa4fe062"
+  }
+});
+function applyUnique(source,edits,from='before',to='after'){
+ let t=source;
+ for(const e of edits){if(!e[from]||t.indexOf(e[from])<0||t.indexOf(e[from])!==t.lastIndexOf(e[from]))throw Error('exact unique span');t=t.replace(e[from],()=>e[to])}
+ return t;
+}
+function get(variant,kind){const p=variants[variant]?.[kind];if(!p||!['visitor','game'].includes(kind))throw Error('unknown pinned variant');return p}
+function compose(variant,kind,source){
+ const p=get(variant,kind);if(sha(source)!==p.source)throw Error('exact source required');
+ const edits=kind==='visitor'?visitorEdits:[p],t=applyUnique(source,edits);
+ if(sha(t)!==p.candidate)throw Error('candidate digest');
+ return t;
+}
+function inverse(variant,kind,candidate){
+ const p=get(variant,kind);if(sha(candidate)!==p.candidate)throw Error('exact candidate required');
+ const edits=kind==='visitor'?visitorEdits:[p],raw=applyUnique(candidate,edits.slice().reverse(),'after','before');
+ if(sha(raw)!==p.source)throw Error('inverse digest');
+ return raw;
+}
+
+return {visitorEdits,variants,compose,inverse};})();
+const M2=(()=>{// Source-only R1263 rebase of exact previously reviewed #2672 retail visual clock floor.
+const {visitorEdits}=M1;
+const enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true}),ck=(x,m)=>{if(!x)throw Error(m)},sha=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',typeof x==='string'?enc.encode(x):x)),b=>b.toString(16).padStart(2,'0')).join('');
+const unpack=async x=>dec.decode(await new Response(new Blob([Uint8Array.from(atob(x),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),pack=async x=>{const a=new Uint8Array(await new Response(new Blob([enc.encode(x)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode(...a.subarray(i,i+32768));return btoa(s)};
+const main='world63-map296-entry.mjs',visitor='city2d-retail-model-visitors.js',game='city2d-rebuild-game.js',city='city2d.js',threshold='city2d-sealed-shop-threshold.js',parentPin='dca836d17b48433a7b75298d671af3a9507d9fe0126ae802554f50c854bb809e';
+const slot=(s,n)=>{const k=JSON.stringify('/'+n)+':"',i=s.indexOf(k);ck(i>=0&&s.lastIndexOf(k)===i,'unique packed '+n);const start=i+k.length,end=s.indexOf('"',start);return{name:n,start,end,encoded:s.slice(start,end)}};
+function transform(source,edits){let out=source;for(const e of edits.slice().sort((a,b)=>b.start-a.start)){ck(e.start>=0&&source.slice(e.start,e.end)===e.old,'actual source span');out=out.slice(0,e.start)+e.replacement+out.slice(e.end)}let inv=out;for(const e of edits.slice().sort((a,b)=>a.start-b.start)){ck(inv.slice(e.start,e.start+e.replacement.length)===e.replacement,'inverse span');inv=inv.slice(0,e.start)+e.old+inv.slice(e.start+e.replacement.length)}ck(inv===source,'whole inverse');return out}
+function cache(source,n,tag,count){const key="'./"+n+'?v=',edges=[];let at=0;while((at=source.indexOf(key,at))>=0){const start=at+key.length,end=source.indexOf("'",start),old=source.slice(start,end);ck(/^[A-Za-z0-9.-]+(?:&retry=1)?$/.test(old)&&!old.includes(tag),'exact cache source');const replacement=old.replace(/(&retry=1)?$/,(_,r='')=>'-'+tag+r);edges.push({start,end,old,replacement});at=end+1}ck(edges.length===count,'actual cache edge count');return edges}
+async function stageR1263RetailModelClockFloorEntry(entry){
+ ck(await sha(entry)==='966e99f1a78de84164177093fc330a9c35dd4b3dfe7743fa3710810f727e8a6d','exact original R1263 modern owner');
+ const names=[visitor,game,city],original={},leaves={},details=[];
+ for(const n of names){const q=slot(entry,n),raw=await unpack(q.encoded);original[n]={...q,raw}}
+ ck(await sha(original[visitor].raw)==='82afd47637a3d9f3c563d6694bd068758c8d3631ea0ebc8a470e2a6c8535b186'&&await sha(original[game].raw)==='83cbdab21d525d946aaac36b752a3dd55779897c3cde37277b28381f4a901f3b'&&await sha(original[city].raw)==='02dd2e8a3ebf209637fd3c46b90d58193a3c058d77b45a9bf2f1ecd92c8d7e72','actual three original leaves');
+ const ve=visitorEdits.map(e=>({start:e.start,end:e.end,old:e.before,replacement:e.after}));ck(ve.length===5&&ve.every(e=>original[visitor].raw.indexOf(e.old)===e.start&&original[visitor].raw.lastIndexOf(e.old)===e.start),'exact previously reviewed five spans');
+ leaves[visitor]=transform(original[visitor].raw,ve);ck(await sha(leaves[visitor])===parentPin,'exact #2672 reviewed visitor result');
+ const ge=cache(original[game].raw,visitor,'retail-final-floor-'+parentPin.slice(0,12),1);ck(ge[0].old==='retail-foyer-gait-v1-handoff-timeout-1ce1aaf6-signed-building-vertical-v1','same original parent visitor import');
+ leaves[game]=transform(original[game].raw,ge);const gHash=await sha(leaves[game]),ce=cache(original[city].raw,game,'r1263-retail-final-floor-'+gHash.slice(0,12),2);
+ leaves[city]=transform(original[city].raw,ce);
+ const edits=[];for(const n of names){const old=original[n],replacement=await pack(leaves[n]);ck(await unpack(replacement)===leaves[n],'exact gzip readback');edits.push({start:old.start,end:old.end,old:old.encoded,replacement});details.push({name:n,start:old.start,end:old.end,original:await sha(old.raw),candidate:await sha(leaves[n]),originalEncoded:await sha(old.encoded),candidateEncoded:await sha(replacement),spans:await Promise.all((n===visitor?ve:n===game?ge:ce).map(async e=>({start:e.start,end:e.end,old:await sha(e.old),replacement:await sha(e.replacement)})))})}
+ const next=transform(entry,edits);const rawThreshold=await unpack(slot(entry,threshold).encoded);ck(await sha(rawThreshold)==='ebe42a4435763dbaa61053fecc223ad4bc5d08da8539690586b707b283915289'&&slot(next,threshold).encoded===slot(entry,threshold).encoded,'unchanged verified ground floor threshold');
+ return{entry:next,leaves,details,thresholdSHA:await sha(rawThreshold),inverse:true};
+}
+async function summary(mods){const rows=[];for(const [name,raw]of [...mods].sort((a,b)=>a[0].localeCompare(b[0],'en'))){ck(typeof raw==='string','actual text module');rows.push({name,bytes:enc.encode(raw).length,sha:await sha(raw)})}const heads=rows.map(x=>enc.encode(JSON.stringify([x.name,x.bytes,'application/javascript+module'])+'\n')),size=rows.reduce((s,x,i)=>s+x.bytes+heads[i].length,0),frame=new Uint8Array(size);let pos=0;for(let i=0;i<rows.length;i++){const b=enc.encode(mods.get(rows[i].name));frame.set(heads[i],pos);pos+=heads[i].length;frame.set(b,pos);pos+=b.length}return{rows,roster:await sha(JSON.stringify(rows)+'\n'),frame:await sha(frame),framed:pos}}
+const originalPin={"roster":"db7a96fab6c53d1f5af8e9b3bd9b5913ecac8d0fbda40cbd89716934363ea158","frame":"0843209e075692f6a96fe5f8f8e969cea3edea4022af8ca88448997867d180b8","framed":36913936},metadataPin={"versionId":"4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf","deploymentId":"ea276459-809b-482b-b8ab-b68c22863c9c","mainModule":"world63-map296-entry.mjs","percentage":100,"bindingCount":91,"bindingDigest":"27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9","settingsDigest":"0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b","runtimeDigest":"bb52ec22e802d2ff250fa11e51092091baa6a33199dfe5d83023165830d0bc86","scriptEtag":"aed4c2e7be798acf8729417d51cd2768a044661fec8ee315bc096379d0042d81","keepOriginalAssets":true};
+const expectedRetailR1263={
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "formalWrites": 0,
+  "metadata": {
+    "versionId": "4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf",
+    "deploymentId": "ea276459-809b-482b-b8ab-b68c22863c9c",
+    "mainModule": "world63-map296-entry.mjs",
+    "percentage": 100,
+    "bindingCount": 91,
+    "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+    "runtimeDigest": "bb52ec22e802d2ff250fa11e51092091baa6a33199dfe5d83023165830d0bc86",
+    "scriptEtag": "aed4c2e7be798acf8729417d51cd2768a044661fec8ee315bc096379d0042d81",
+    "keepOriginalAssets": true
+  },
+  "original": {
+    "roster": "db7a96fab6c53d1f5af8e9b3bd9b5913ecac8d0fbda40cbd89716934363ea158",
+    "frame": "0843209e075692f6a96fe5f8f8e969cea3edea4022af8ca88448997867d180b8",
+    "framed": 36913936
+  },
+  "candidate": {
+    "roster": "83ae573591e089cea05878982fc5943e1b0b13ea184cbc64c9298f7e968cd8a6",
+    "frame": "f2f393e5045b944cdd880711896727465dc6d8993109a428f43794be93749286",
+    "framed": 36914596,
+    "changed": [
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2918616,
+        "sha": "25cfd6cd4a17d5bf930de71a8578b686174f7ab45542348fd52f52c6fc9ce2dd"
+      }
+    ]
+  },
+  "details": [
+    {
+      "name": "city2d-retail-model-visitors.js",
+      "start": 2521627,
+      "end": 2527943,
+      "original": "82afd47637a3d9f3c563d6694bd068758c8d3631ea0ebc8a470e2a6c8535b186",
+      "candidate": "dca836d17b48433a7b75298d671af3a9507d9fe0126ae802554f50c854bb809e",
+      "originalEncoded": "85f0566a50a2a7b66ae8ed4fd9efda97efa43f99954fa3ad410bca21aa2b2469",
+      "candidateEncoded": "7f8498a22b16c1ec15650bfc9a62143bc40c570a327c2e384833f62671c670e8",
+      "spans": [
+        {
+          "start": 1466,
+          "end": 1503,
+          "old": "09017cfc730589ddbe0e9029a4d4af27c1ca5e35d77ecc8b43ada18cfdff609d",
+          "replacement": "df84585097c737fbe50bdb8b3a0bba28aad15b34ffdab061a8c8e9091ce784c8"
+        },
+        {
+          "start": 5201,
+          "end": 5330,
+          "old": "37bf1a4537ca0ccbc177ccc0788d7fcb2e43be04f06906a9eb27ce58310b0e84",
+          "replacement": "f0c09db40f67420742896fed768cf38c9ebd6f33feabec828614dc26b4ff4d33"
+        },
+        {
+          "start": 5331,
+          "end": 5563,
+          "old": "ac8e8db5244a21f06aa31bf928718b35a5c4f3da8466e4e67a05dc08e62f1c6d",
+          "replacement": "50cda33917faa9b7faec17afd18c5f533b243bb4d5411084aa5b04d546242cc4"
+        },
+        {
+          "start": 7314,
+          "end": 7534,
+          "old": "25504bae2ab7051d09a0255fd32812bf446b6e70a6c703346e93056d2236951b",
+          "replacement": "0dc2a92fff3ff8e7e8e0aae59936adbda441ce8838a32bbaaccba91c4d3f3dfc"
+        },
+        {
+          "start": 8591,
+          "end": 9112,
+          "old": "95a687a24fdbdf4cf71be0dc51dce9f9753ef8532bdba5ba8b614c77002608a9",
+          "replacement": "e8f5f3e4dd87f51a6e8a427ee783c1056d5824caf01555174666a3658de2d5ad"
+        }
+      ]
+    },
+    {
+      "name": "city2d-rebuild-game.js",
+      "start": 1017363,
+      "end": 1044175,
+      "original": "83cbdab21d525d946aaac36b752a3dd55779897c3cde37277b28381f4a901f3b",
+      "candidate": "407f45735545e48a2ff111ba44354206e1461540bd2f9299780af061fd5081fc",
+      "originalEncoded": "2c2c12d2eddf606b31d56b5c6d9a6920a0138ab9933b1a722dc0f1560d9a07fb",
+      "candidateEncoded": "747d9ec96fbe0c6d91fb7206d374667bba420d25e2a7fc72cc8028f15b077962",
+      "spans": [
+        {
+          "start": 2099,
+          "end": 2172,
+          "old": "bf912d65b8c8a7fa52881068ab1e670d323ad64bbf2535226acd2cbacd47ee0b",
+          "replacement": "9e476b5435f82c4e41ad2d38f4250add801d743671a104b058a0daab265d43fb"
+        }
+      ]
+    },
+    {
+      "name": "city2d.js",
+      "start": 1967550,
+      "end": 2382394,
+      "original": "02dd2e8a3ebf209637fd3c46b90d58193a3c058d77b45a9bf2f1ecd92c8d7e72",
+      "candidate": "76f9c07ed8c50a71e22c0fbbd9c758648a7d62f0191592163cada6af73bec458",
+      "originalEncoded": "e31da5a4a535b2f852cfcc69ec066cf3c53ab0a0be51cf5689f0769de1e69e6d",
+      "candidateEncoded": "a67a2b54fe37e9c8cd17face58c91d7f96827d114a02f084ff09a074442749d6",
+      "spans": [
+        {
+          "start": 30280,
+          "end": 31657,
+          "old": "6530807145d6754b26d77b929bc9813396c065d1c1eb2ff7afbbf90e9b00fb30",
+          "replacement": "c74dc17a89d8164cc396a33c85f0161d4d7261f95852e2277ddd4a43ad1f2dcd"
+        },
+        {
+          "start": 32713,
+          "end": 34098,
+          "old": "98f9be34a82d681ec2dceee02fd2c5dd591d3e2665ce20cdc52a03cdefba6261",
+          "replacement": "a94cc0a068a6d7bc8b7d4b49b9dca9b02a590c9cebb7e628551cbaddc1ade00e"
+        }
+      ]
+    }
+  ],
+  "thresholdSHA": "ebe42a4435763dbaa61053fecc223ad4bc5d08da8539690586b707b283915289",
+  "exactInverse": true,
+  "unchangedOtherModules": 71,
+  "sourceFloorLevel": 1
+};
+async function prepareR1263RetailModelClockFloorFull({originalModules,observed}){
+ ck(originalModules instanceof Map&&originalModules.size===72&&Object.keys(metadataPin).every(k=>observed?.[k]===metadataPin[k]),'actual immutable modern metadata');
+ const b=await summary(originalModules),original={roster:b.roster,frame:b.frame,framed:b.framed};ck(JSON.stringify(original)===JSON.stringify(originalPin),'actual original full frame');
+ const q=await stageR1263RetailModelClockFloorEntry(originalModules.get(main)),modules=new Map(originalModules);modules.set(main,q.entry);const a=await summary(modules),candidate={roster:a.roster,frame:a.frame,framed:a.framed,changed:a.rows.filter((r,i)=>r.sha!==b.rows[i].sha)};
+ ck(candidate.changed.length===1&&candidate.changed[0].name===main&&[...modules].filter(([n,raw])=>n!==main&&raw===originalModules.get(n)).length===71,'only modern owner');
+ const proof={sourceOnly:true,mayDeploy:false,officialAcceptance:false,formalWrites:0,metadata:observed,original,candidate,details:q.details,thresholdSHA:q.thresholdSHA,exactInverse:q.inverse,unchangedOtherModules:71,sourceFloorLevel:1};ck(JSON.stringify(proof)===JSON.stringify(expectedRetailR1263),'exact verified full artifact');return{modules,proof};
+}
+
+
+return {stageR1263RetailModelClockFloorEntry,prepareR1263RetailModelClockFloorFull,expectedRetailR1263};})();
+const M3=(()=>{// Actual R1263 ground-floor common corridor rebase of reviewed #2639; source only.
+const {visitorEdits}=M1;
+const {prepareR1263RetailModelClockFloorFull}=M2;
+const enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true}),ck=(x,m)=>{if(!x)throw Error(m)},sha=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',typeof x==='string'?enc.encode(x):x)),b=>b.toString(16).padStart(2,'0')).join('');
+const unpack=async x=>dec.decode(await new Response(new Blob([Uint8Array.from(atob(x),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),pack=async x=>{const a=new Uint8Array(await new Response(new Blob([enc.encode(x)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode(...a.subarray(i,i+32768));return btoa(s)};
+const main='world63-map296-entry.mjs',tag='mall-common-v1';
+const actualPins={"threshold":"ebe42a4435763dbaa61053fecc223ad4bc5d08da8539690586b707b283915289","floor":"b4385bd5ea55bd8ab7160e3ab1c32cb2f0f5e81766cd084af83b572940157fa3","services":"647dad72c9f36fde371daf0d24e97bf2e004ee4074b1498d3c9a9a00b652f0a9","physics":"1e4ed55cd93496d88d3d23013a12146616d744d639ef44c8f71879eddbfaca99","visitors":"82afd47637a3d9f3c563d6694bd068758c8d3631ea0ebc8a470e2a6c8535b186","interior3d":"847f4a2ce264f47e919201e66fcfa5fd53567e6ffd709c95fbb15ab83c9980e4","activity":"210b7c243c6b55e80a1140c52a868a7abd9bd1cba8788c2ed04dc3eb5cce1dc5","session":"bff302cd8f89a4ef4b836cc032238f8249aaa6045c5f631d126a93b554aaee9b","game":"83cbdab21d525d946aaac36b752a3dd55779897c3cde37277b28381f4a901f3b","city":"02dd2e8a3ebf209637fd3c46b90d58193a3c058d77b45a9bf2f1ecd92c8d7e72","grid":"cc1eebfd4ebaca7d15c3ebbd04a38a06b34a64eb911b73dadcef1a40b734dd0e","block":"ce9859d03e184c14ef476388121920d4ed425512f16ade3659f4c334899f8bb4","mapContract":"0821aae9c125a36a2cdcf5625e158f5d28e6d90f6062fb78ef2357add1239d14"},semantic=[["function checkedRoutes(spec,plan,venue){","// An already admitted mall window may walk only the original common\n// circulation, never an unknown tenant shop or staff room. This is a\n// model-only continuation of the same threshold receipt, not admission.\n// The original signed mall ground geometry is explicit; future map shapes\n// need a new review. Every segment excludes ALL native rooms with 8u margin.\nfunction commonMallRows(spec,plan,venue){\n if(spec?.type!=='multi-tenant-shopping-centre'||metre!==24||spec.frontage!==1276||spec.depth!==596||\n    !same(plan.entry,[638,572])||!same(plan.corridor,[638,298])||\n    !Array.isArray(plan.rooms)||plan.rooms.length!==8||\n    JSON.stringify(plan.rooms.map(r=>r.kind))!=='[\"stock\",\"loading\",\"reception\",\"sanitary\",\"tenant\",\"tenant\",\"tenant\",\"tenant\"]')return [];\n const entry=plan.entry,foyer=[entry[0],entry[1]-2*metre],central=plan.corridor,\n  half=[entry[0],(foyer[1]+central[1])/2];\n const paths=[[entry,foyer,half],[entry,foyer,central],\n  [entry,foyer,central,[central[0]-4*metre,central[1]]],\n  [entry,foyer,central,[central[0]+4*metre,central[1]]]];\n return paths.flatMap(points=>{\n  const pts=points.map(p=>p.slice());\n  if(!pts.slice(1).every((p,i)=>dist(pts[i],p)>0&&floorClear(spec,plan,pts[i],p)&&\n    floorClear(spec,plan,p,pts[i])&&!plan.rooms.some(r=>clip(r.rect,pts[i],p,8))))return [];\n  const lengths=[0];for(let i=1;i<pts.length;i++)lengths.push(lengths.at(-1)+dist(pts[i-1],pts[i]));\n  const total=lengths.at(-1),legMs=Math.ceil(total/(2*metre)*100000);\n  if(!Number.isFinite(total)||total<=2*metre||total>96*metre||!time(legMs))return [];\n  const key=JSON.stringify([venue,'common-circulation',pts]);\n  if(key.length>2048)return [];\n  return [{key,roomId:null,targetKind:'common-circulation',pts,lengths,total,legMs}];\n });\n}\nfunction checkedRoutes(spec,plan,venue){"],[" // The actual native visit owns deeply frozen plan/spec objects."," // Only where no prior verified public-room route exists. Preserve every\n // old ordinary retail route and its deterministic identity assignment.\n if(!rows.length)rows.push(...commonMallRows(spec,plan,venue));\n // The actual native visit owns deeply frozen plan/spec objects."],["  room:publicRoom,publicTargetRoomId:r.roomId,positionAuthority:PUBLIC_ROUTE,routeProof:r.key,windowMs,elapsedMs};","  room:publicRoom,publicTargetRoomId:r.roomId,...(r.targetKind?{publicTargetKind:r.targetKind}:{}),\n  positionAuthority:PUBLIC_ROUTE,routeProof:r.key,windowMs,elapsedMs};"],["   ['phase','publicTargetRoomId','routeProof'].every(k=>p[k]===q[k]);","   ['phase','publicTargetRoomId','publicTargetKind','routeProof'].every(k=>p[k]===q[k]);"]];
+const names={threshold:'city2d-sealed-shop-threshold.js',visitors:'city2d-retail-model-visitors.js',interior3d:'city2d-rebuild-interior3d.js',floor:'city2d-rebuild-floor.js',activity:'city2d-rebuild-activity.js',session:'city2d-rebuild-session.js',game:'city2d-rebuild-game.js',city:'city2d.js',services:'city2d-rebuild-services.js',physics:'city2d-rebuild-physics.js',grid:'city2d-grid.js',block:'city2d-rebuild-block.js',mapContract:'city2d-map-contract.js'};
+const cacheEdges={threshold:['city2d-rebuild-floor.js'],visitors:['city2d-sealed-shop-threshold.js'],interior3d:['city2d-sealed-shop-threshold.js'],floor:['city2d-rebuild-interior3d.js'],activity:['city2d-rebuild-floor.js'],session:['city2d-rebuild-floor.js'],game:['city2d-retail-model-visitors.js','city2d-rebuild-session.js'],city:['city2d-rebuild-game.js']};
+const changedKeys=Object.keys(cacheEdges);
+const slot=(s,n)=>{const k=JSON.stringify('/'+n)+':"',i=s.indexOf(k);ck(i>=0&&s.lastIndexOf(k)===i,'unique packed '+n);const start=i+k.length,end=s.indexOf('"',start);return{name:n,start,end,encoded:s.slice(start,end)}};
+function apply(source,edits){let out=source;for(const e of edits.slice().sort((a,b)=>b.start-a.start)){ck(e.start>=0&&source.slice(e.start,e.end)===e.old,'exact source span');out=out.slice(0,e.start)+e.replacement+out.slice(e.end)}let inv=out;for(const e of edits.slice().sort((a,b)=>a.start-b.start)){ck(inv.slice(e.start,e.start+e.replacement.length)===e.replacement,'inverse exact span');inv=inv.slice(0,e.start)+e.old+inv.slice(e.start+e.replacement.length)}ck(inv===source,'whole source inverse');return out}
+function cache(source,target,count){const key="'./"+target+'?v=',edges=[];let at=0;while((at=source.indexOf(key,at))>=0){const start=at+key.length,end=source.indexOf("'",start),old=source.slice(start,end);ck(/^[A-Za-z0-9.-]+(?:&retry=1)?$/.test(old),'exact old cache token');edges.push({start,end,old});at=end+1}ck(edges.length===count,'exact edge cardinality');return edges}
+const stamp=x=>{ck(!x.includes(tag),'no duplicate mall tag');return x.replace(/(&retry=1)?$/,(_,r='')=>'-'+tag+r)};
+function tagLeaf(k,raw){const edges=[];for(const target of cacheEdges[k])for(const e of cache(raw,target,k==='city'?2:1))edges.push({...e,replacement:stamp(e.old)});return{raw:apply(raw,edges),edges}}
+const semEdits=(raw,pairs)=>pairs.map(([old,replacement])=>{const start=raw.indexOf(old);ck(start>=0&&raw.lastIndexOf(old)===start,'unique existing semantic source');return{start,end:start+old.length,old,replacement}});
+async function prepareR1263MallCommonEntry(entry,worker){
+ ck(await sha(entry)==='966e99f1a78de84164177093fc330a9c35dd4b3dfe7743fa3710810f727e8a6d'&&await sha(worker)==='d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b','exact actual modern/prior owners');
+ const old={},leaves={},details=[];for(const [k,n] of Object.entries(names)){const q=slot(k==='grid'?worker:entry,n),raw=await unpack(q.encoded);ck(await sha(raw)===actualPins[k],'actual original geometry/cache parent '+k);old[k]={...q,raw}}
+ const se=semEdits(old.threshold.raw,semantic),unversioned=apply(old.threshold.raw,se),marker='export function projectSealedShopThreshold';ck(await sha(unversioned)==='32c7b404a0e2efa7eb651205525510a37a3a73d5e763fe01703e58d9da92659e'&&old.threshold.raw.slice(old.threshold.raw.indexOf(marker))===unversioned.slice(unversioned.indexOf(marker)),'exact reviewed #2639 four-semantic result; entire admission remains original');
+ const edits=[];for(const k of changedKeys){const before=old[k],tagged=tagLeaf(k,k==='threshold'?unversioned:before.raw),replacement=await pack(tagged.raw);ck(await unpack(replacement)===tagged.raw,'actual gzip roundtrip');leaves[k]=tagged.raw;edits.push({start:before.start,end:before.end,old:before.encoded,replacement});details.push({key:k,name:names[k],start:before.start,end:before.end,original:await sha(before.raw),candidate:await sha(tagged.raw),originalEncoded:await sha(before.encoded),candidateEncoded:await sha(replacement),cacheSpans:tagged.edges.map(e=>({start:e.start,end:e.end,old:e.old,replacement:e.replacement}))})}
+ const candidate=apply(entry,edits);return{entry:candidate,leaves,details,unversioned,exactInverse:true,admissionUnchanged:true};
+}
+function reverseClockCache(old,clock,mall,k,target){
+ const count=k==='city'?2:1,o=cache(old,target,count),c=cache(clock,target,count),m=cache(mall,target,count);
+ const edits=[];for(let i=0;i<count;i++){ck(m[i].old===stamp(o[i].old)&&o[i].old.endsWith('&retry=1')===c[i].old.endsWith('&retry=1'),'same original clock/mall cache scope');edits.push({...m[i],replacement:stamp(c[i].old)})}
+ return apply(mall,edits);
+}
+async function combineR1263MallClockEntry(original,mall,clock,visitorEdits){
+ // Each actual parent is exactly its independent packed change set.
+ for(const [source,keys]of [[mall,changedKeys],[clock,['visitors','game','city']]]){const edits=keys.map(k=>({...slot(original,names[k]),old:slot(original,names[k]).encoded,replacement:slot(source,names[k]).encoded}));ck(apply(original,edits)===source,'exact reviewed packed parent');}
+ const final={},shared=[];for(const k of changedKeys){const n=names[k],o=slot(original,n),m=slot(mall,n),c=slot(clock,n);if(!['visitors','game','city'].includes(k)){ck(c.encoded===o.encoded,'clock parent disjoint');final[k]=m.encoded;continue}
+ const [a,b,d]=await Promise.all([o.encoded,m.encoded,c.encoded].map(unpack)),forward=tagLeaf(k,d).raw;
+ let reverse;
+ if(k==='visitors'){reverse=apply(b,semEdits(b,visitorEdits.map(e=>[e.before,e.after])));ck(await sha(d)==='dca836d17b48433a7b75298d671af3a9507d9fe0126ae802554f50c854bb809e','exact reviewed prior clock leaf')}
+ else reverse=reverseClockCache(a,d,b,k,k==='game'?names.visitors:names.game);
+ ck(reverse===forward,'both source orders exact '+k);final[k]=await pack(forward);ck(await unpack(final[k])===forward,'exact shared source gzip');shared.push({key:k,original:await sha(a),mall:await sha(b),clock:await sha(d),combined:await sha(forward),dualOrder:true});
+ }
+ const candidate=apply(original,changedKeys.map(k=>({...slot(original,names[k]),old:slot(original,names[k]).encoded,replacement:final[k]})));
+ for(const parent of [mall,clock]){const edits=changedKeys.filter(k=>slot(parent,names[k]).encoded!==final[k]).map(k=>({...slot(parent,names[k]),old:slot(parent,names[k]).encoded,replacement:final[k]}));ck(apply(parent,edits)===candidate,'both independent packed parent orders exact')}
+ return{entry:candidate,shared,packedInverse:true,bothOrdersSame:true};
+}
+async function summary(mods){const rows=[];for(const [name,raw]of [...mods].sort((a,b)=>a[0].localeCompare(b[0],'en'))){ck(typeof raw==='string','actual text module');rows.push({name,bytes:enc.encode(raw).length,sha:await sha(raw)})}const heads=rows.map(x=>enc.encode(JSON.stringify([x.name,x.bytes,'application/javascript+module'])+'\n')),size=rows.reduce((s,x,i)=>s+x.bytes+heads[i].length,0),frame=new Uint8Array(size);let pos=0;for(let i=0;i<rows.length;i++){const b=enc.encode(mods.get(rows[i].name));frame.set(heads[i],pos);pos+=heads[i].length;frame.set(b,pos);pos+=b.length}return{rows,roster:await sha(JSON.stringify(rows)+'\n'),frame:await sha(frame),framed:pos}}
+const originalPin={"roster":"db7a96fab6c53d1f5af8e9b3bd9b5913ecac8d0fbda40cbd89716934363ea158","frame":"0843209e075692f6a96fe5f8f8e969cea3edea4022af8ca88448997867d180b8","framed":36913936},metadataPin={"versionId":"4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf","deploymentId":"ea276459-809b-482b-b8ab-b68c22863c9c","mainModule":"world63-map296-entry.mjs","percentage":100,"bindingCount":91,"bindingDigest":"27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9","settingsDigest":"0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b","runtimeDigest":"bb52ec22e802d2ff250fa11e51092091baa6a33199dfe5d83023165830d0bc86","scriptEtag":"aed4c2e7be798acf8729417d51cd2768a044661fec8ee315bc096379d0042d81","keepOriginalAssets":true};
+const expectedR1263MallCommon={
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "formalWrites": 0,
+  "metadata": {
+    "versionId": "4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf",
+    "deploymentId": "ea276459-809b-482b-b8ab-b68c22863c9c",
+    "mainModule": "world63-map296-entry.mjs",
+    "percentage": 100,
+    "bindingCount": 91,
+    "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+    "runtimeDigest": "bb52ec22e802d2ff250fa11e51092091baa6a33199dfe5d83023165830d0bc86",
+    "scriptEtag": "aed4c2e7be798acf8729417d51cd2768a044661fec8ee315bc096379d0042d81",
+    "keepOriginalAssets": true
+  },
+  "original": {
+    "roster": "db7a96fab6c53d1f5af8e9b3bd9b5913ecac8d0fbda40cbd89716934363ea158",
+    "frame": "0843209e075692f6a96fe5f8f8e969cea3edea4022af8ca88448997867d180b8",
+    "framed": 36913936
+  },
+  "candidate": {
+    "roster": "bd4a5f494402783cb32dcbf7b2f65bbb0c71494c260d2d8eba40c3c8546a2cf8",
+    "frame": "10836c8e6d7c604479e955f9e168399dd8fd5ce9e3b467f7769c2cd613a388a3",
+    "framed": 36914872,
+    "changed": [
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2918892,
+        "sha": "cc94971f3f3d917ec950212c02dfb0861507c91df0279aeb037a4095b529f233"
+      }
+    ]
+  },
+  "details": [
+    {
+      "key": "threshold",
+      "name": "city2d-sealed-shop-threshold.js",
+      "start": 2527981,
+      "end": 2534049,
+      "original": "ebe42a4435763dbaa61053fecc223ad4bc5d08da8539690586b707b283915289",
+      "candidate": "72ba83d6f67a2248f94b4a9fe4292eedad1292dbb1479d7ac57858a0db582b6a",
+      "originalEncoded": "2790d942518c597fdf0049fc97a9b72c309cf9b3cf330a9ad6d906ed31188b0a",
+      "candidateEncoded": "15d721422c13b6358487b8c1cc72711cd5a034ca7fcf69ee09eac4d7d037b40a",
+      "cacheSpans": [
+        {
+          "start": 593,
+          "end": 640,
+          "old": "w63owner3-nation296-signed-building-vertical-v1",
+          "replacement": "w63owner3-nation296-signed-building-vertical-v1-mall-common-v1"
+        }
+      ]
+    },
+    {
+      "key": "visitors",
+      "name": "city2d-retail-model-visitors.js",
+      "start": 2521627,
+      "end": 2527943,
+      "original": "82afd47637a3d9f3c563d6694bd068758c8d3631ea0ebc8a470e2a6c8535b186",
+      "candidate": "ffb9587302e525c464f8d17a156452fd7e854d67a8caf7b859190af53b0fad28",
+      "originalEncoded": "85f0566a50a2a7b66ae8ed4fd9efda97efa43f99954fa3ad410bca21aa2b2469",
+      "candidateEncoded": "d70fb0475a47024a90e0e87767ff8dcf7a8993f6b28875db36dbb693cdf78a8c",
+      "cacheSpans": [
+        {
+          "start": 310,
+          "end": 358,
+          "old": "retail-foyer-gait-v1-signed-building-vertical-v1",
+          "replacement": "retail-foyer-gait-v1-signed-building-vertical-v1-mall-common-v1"
+        }
+      ]
+    },
+    {
+      "key": "interior3d",
+      "name": "city2d-rebuild-interior3d.js",
+      "start": 1103832,
+      "end": 1117216,
+      "original": "847f4a2ce264f47e919201e66fcfa5fd53567e6ffd709c95fbb15ab83c9980e4",
+      "candidate": "407608af1df8174ec6963adcb33c48a031bec2b06b6071a47f5da187788601f7",
+      "originalEncoded": "f8bf62eb9cffbbf3d0b37108b19c15518358bda76c56addb90f9bd35940b76b7",
+      "candidateEncoded": "8db3349bfea9f216b8a3adadb02c3be38f0918fc626b25dd70795ad0866b609e",
+      "cacheSpans": [
+        {
+          "start": 889,
+          "end": 937,
+          "old": "retail-foyer-gait-v1-signed-building-vertical-v1",
+          "replacement": "retail-foyer-gait-v1-signed-building-vertical-v1-mall-common-v1"
+        }
+      ]
+    },
+    {
+      "key": "floor",
+      "name": "city2d-rebuild-floor.js",
+      "start": 1011266,
+      "end": 1017334,
+      "original": "b4385bd5ea55bd8ab7160e3ab1c32cb2f0f5e81766cd084af83b572940157fa3",
+      "candidate": "89f1ff43b640b6b4905bb3eba26748b14d546d9a972fa7037e45c7bcbcd9a859",
+      "originalEncoded": "6a3038d443a23b8660dd067b402f240888331bf64f31a5d89540169be64e737a",
+      "candidateEncoded": "d461976f5fc76075fccaefb1be350831790ab2f36552b3f22456a0036dc0b4ef",
+      "cacheSpans": [
+        {
+          "start": 10731,
+          "end": 10779,
+          "old": "retail-foyer-gait-v1-signed-building-vertical-v1",
+          "replacement": "retail-foyer-gait-v1-signed-building-vertical-v1-mall-common-v1"
+        }
+      ]
+    },
+    {
+      "key": "activity",
+      "name": "city2d-rebuild-activity.js",
+      "start": 744574,
+      "end": 751470,
+      "original": "210b7c243c6b55e80a1140c52a868a7abd9bd1cba8788c2ed04dc3eb5cce1dc5",
+      "candidate": "e3f2b6ace3fa2fae65fc7ab8838c182b8a333aaaecbdf23a65375a6916b4e1b7",
+      "originalEncoded": "037888db5317f28d154501378f3509d89a6fa33084f02c2a1cf5b9133ab159a6",
+      "candidateEncoded": "3e686b5bd051485ba2066bfbaf10142aa6bdfa67e6a76ebb8ef8950e8dbc908b",
+      "cacheSpans": [
+        {
+          "start": 457,
+          "end": 504,
+          "old": "w63owner3-nation296-signed-building-vertical-v1",
+          "replacement": "w63owner3-nation296-signed-building-vertical-v1-mall-common-v1"
+        }
+      ]
+    },
+    {
+      "key": "session",
+      "name": "city2d-rebuild-session.js",
+      "start": 1325109,
+      "end": 1384701,
+      "original": "bff302cd8f89a4ef4b836cc032238f8249aaa6045c5f631d126a93b554aaee9b",
+      "candidate": "6688d0438ca85f7e927ffbdbae9fa98a1b94ed1a20866ff8f88d0372ba413eb9",
+      "originalEncoded": "3999b59d6702b2e2cd2d01ec10cdf905acd189355e49a68164ca43323da71fc0",
+      "candidateEncoded": "689889ffd12a3011afd392f430f27ecdf50be5007d67c06f80c4228f64e636b0",
+      "cacheSpans": [
+        {
+          "start": 810,
+          "end": 857,
+          "old": "w63owner3-nation296-signed-building-vertical-v1",
+          "replacement": "w63owner3-nation296-signed-building-vertical-v1-mall-common-v1"
+        }
+      ]
+    },
+    {
+      "key": "game",
+      "name": "city2d-rebuild-game.js",
+      "start": 1017363,
+      "end": 1044175,
+      "original": "83cbdab21d525d946aaac36b752a3dd55779897c3cde37277b28381f4a901f3b",
+      "candidate": "bf9a78484140eb2a4906ab720699f9daaa499094c9ffdb66cfdc953b086b95a8",
+      "originalEncoded": "2c2c12d2eddf606b31d56b5c6d9a6920a0138ab9933b1a722dc0f1560d9a07fb",
+      "candidateEncoded": "6d1049acff6207dc29e841074c62377ef1ae19b8fca0273097a4ce7c47b0aee2",
+      "cacheSpans": [
+        {
+          "start": 2099,
+          "end": 2172,
+          "old": "retail-foyer-gait-v1-handoff-timeout-1ce1aaf6-signed-building-vertical-v1",
+          "replacement": "retail-foyer-gait-v1-handoff-timeout-1ce1aaf6-signed-building-vertical-v1-mall-common-v1"
+        },
+        {
+          "start": 703,
+          "end": 1878,
+          "old": "w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-signed-walk-apron-828a277a3bab-walk-failure-74a2b133fc7e-sliced-walk-799c4d30632d-cold-final-20253da6126d-signed-building-vertical-v1-r1260-narrow-ui-73e470eceedc78da-r1262-readonly-scene-route-clock-a-v1",
+          "replacement": "w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-signed-walk-apron-828a277a3bab-walk-failure-74a2b133fc7e-sliced-walk-799c4d30632d-cold-final-20253da6126d-signed-building-vertical-v1-r1260-narrow-ui-73e470eceedc78da-r1262-readonly-scene-route-clock-a-v1-mall-common-v1"
+        }
+      ]
+    },
+    {
+      "key": "city",
+      "name": "city2d.js",
+      "start": 1967550,
+      "end": 2382394,
+      "original": "02dd2e8a3ebf209637fd3c46b90d58193a3c058d77b45a9bf2f1ecd92c8d7e72",
+      "candidate": "cd3381095bd54b150d970b06a1caca9d9a4973a35028ab633a5339368e7f5308",
+      "originalEncoded": "e31da5a4a535b2f852cfcc69ec066cf3c53ab0a0be51cf5689f0769de1e69e6d",
+      "candidateEncoded": "5d6c9668f8d66d3352e3cf2686fbe5ece64f64367ade14beb7c69ea46bf897ba",
+      "cacheSpans": [
+        {
+          "start": 30280,
+          "end": 31657,
+          "old": "retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-driver-art-v1-curb-status-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-street-order-6a11b972e8f1-park-confirmed-read-7e92fb8316f4-signed-walk-apron-53a1dc648aa8-walk-failure-03b6ea2c6be8-sliced-walk-033754a989f9-cold-final-9bfec6e4c95a-service-floor-104209c632a0-signed-building-vertical-v1-r1260-narrow-ui-73e470eceedc78da-r1262-readonly-scene-route-clock-a-v1",
+          "replacement": "retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-driver-art-v1-curb-status-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-street-order-6a11b972e8f1-park-confirmed-read-7e92fb8316f4-signed-walk-apron-53a1dc648aa8-walk-failure-03b6ea2c6be8-sliced-walk-033754a989f9-cold-final-9bfec6e4c95a-service-floor-104209c632a0-signed-building-vertical-v1-r1260-narrow-ui-73e470eceedc78da-r1262-readonly-scene-route-clock-a-v1-mall-common-v1"
+        },
+        {
+          "start": 32713,
+          "end": 34098,
+          "old": "retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-driver-art-v1-curb-status-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-street-order-6a11b972e8f1-park-confirmed-read-7e92fb8316f4-signed-walk-apron-53a1dc648aa8-walk-failure-03b6ea2c6be8-sliced-walk-033754a989f9-cold-final-9bfec6e4c95a-service-floor-104209c632a0-signed-building-vertical-v1-r1260-narrow-ui-73e470eceedc78da-r1262-readonly-scene-route-clock-a-v1&retry=1",
+          "replacement": "retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-driver-art-v1-curb-status-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-street-order-6a11b972e8f1-park-confirmed-read-7e92fb8316f4-signed-walk-apron-53a1dc648aa8-walk-failure-03b6ea2c6be8-sliced-walk-033754a989f9-cold-final-9bfec6e4c95a-service-floor-104209c632a0-signed-building-vertical-v1-r1260-narrow-ui-73e470eceedc78da-r1262-readonly-scene-route-clock-a-v1-mall-common-v1&retry=1"
+        }
+      ]
+    }
+  ],
+  "admissionUnchanged": true,
+  "exactInverse": true,
+  "unchangedOtherModules": 71,
+  "sourceFloorLevel": 1
+},expectedR1263MallClock={
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "formalWrites": 0,
+  "metadata": {
+    "versionId": "4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf",
+    "deploymentId": "ea276459-809b-482b-b8ab-b68c22863c9c",
+    "mainModule": "world63-map296-entry.mjs",
+    "percentage": 100,
+    "bindingCount": 91,
+    "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+    "runtimeDigest": "bb52ec22e802d2ff250fa11e51092091baa6a33199dfe5d83023165830d0bc86",
+    "scriptEtag": "aed4c2e7be798acf8729417d51cd2768a044661fec8ee315bc096379d0042d81",
+    "keepOriginalAssets": true
+  },
+  "original": {
+    "roster": "db7a96fab6c53d1f5af8e9b3bd9b5913ecac8d0fbda40cbd89716934363ea158",
+    "frame": "0843209e075692f6a96fe5f8f8e969cea3edea4022af8ca88448997867d180b8",
+    "framed": 36913936
+  },
+  "mall": {
+    "roster": "bd4a5f494402783cb32dcbf7b2f65bbb0c71494c260d2d8eba40c3c8546a2cf8",
+    "frame": "10836c8e6d7c604479e955f9e168399dd8fd5ce9e3b467f7769c2cd613a388a3",
+    "framed": 36914872,
+    "changed": [
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2918892,
+        "sha": "cc94971f3f3d917ec950212c02dfb0861507c91df0279aeb037a4095b529f233"
+      }
+    ]
+  },
+  "clock": {
+    "roster": "83ae573591e089cea05878982fc5943e1b0b13ea184cbc64c9298f7e968cd8a6",
+    "frame": "f2f393e5045b944cdd880711896727465dc6d8993109a428f43794be93749286",
+    "framed": 36914596,
+    "changed": [
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2918616,
+        "sha": "25cfd6cd4a17d5bf930de71a8578b686174f7ab45542348fd52f52c6fc9ce2dd"
+      }
+    ]
+  },
+  "candidate": {
+    "roster": "6c29008382b6df99447eeb1a1b582c4da4d741ecfa147d0330f7d8d53348672e",
+    "frame": "3bffb00eb1cecb00c4b679c4dd418e30d99ec88225a702eb3328f03f7e3220bf",
+    "framed": 36915532,
+    "changed": [
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2919552,
+        "sha": "f1fb10f79a31fc8bfa58263d14617b0d692da0c0290082bff4ac833c58d35675"
+      }
+    ]
+  },
+  "shared": [
+    {
+      "key": "visitors",
+      "original": "82afd47637a3d9f3c563d6694bd068758c8d3631ea0ebc8a470e2a6c8535b186",
+      "mall": "ffb9587302e525c464f8d17a156452fd7e854d67a8caf7b859190af53b0fad28",
+      "clock": "dca836d17b48433a7b75298d671af3a9507d9fe0126ae802554f50c854bb809e",
+      "combined": "1f1cea228763b2d839552424196c7d2573064f63cbbdddd44b539ea2fdef9132",
+      "dualOrder": true
+    },
+    {
+      "key": "game",
+      "original": "83cbdab21d525d946aaac36b752a3dd55779897c3cde37277b28381f4a901f3b",
+      "mall": "bf9a78484140eb2a4906ab720699f9daaa499094c9ffdb66cfdc953b086b95a8",
+      "clock": "407f45735545e48a2ff111ba44354206e1461540bd2f9299780af061fd5081fc",
+      "combined": "3dd2b74cc45a9a521baa082a0ea7aa2ebb1c0d1d1afb860eee874eddc9895925",
+      "dualOrder": true
+    },
+    {
+      "key": "city",
+      "original": "02dd2e8a3ebf209637fd3c46b90d58193a3c058d77b45a9bf2f1ecd92c8d7e72",
+      "mall": "cd3381095bd54b150d970b06a1caca9d9a4973a35028ab633a5339368e7f5308",
+      "clock": "76f9c07ed8c50a71e22c0fbbd9c758648a7d62f0191592163cada6af73bec458",
+      "combined": "e0b0b80b3dfe6617aab09adaf6edce626300be09716d6f06f9889a1ec9041949",
+      "dualOrder": true
+    }
+  ],
+  "packedInverse": true,
+  "bothOrdersSame": true,
+  "unchangedOtherModules": 71
+};
+async function prepareR1263MallCommonFull({originalModules,observed}){
+ ck(originalModules instanceof Map&&originalModules.size===72&&Object.keys(metadataPin).every(k=>observed?.[k]===metadataPin[k]),'actual immutable owner metadata');
+ const b=await summary(originalModules),original={roster:b.roster,frame:b.frame,framed:b.framed};ck(JSON.stringify(original)===JSON.stringify(originalPin),'actual original full frame');
+ const q=await prepareR1263MallCommonEntry(originalModules.get(main),originalModules.get('worker.js')),modules=new Map(originalModules);modules.set(main,q.entry);
+ const a=await summary(modules),candidate={roster:a.roster,frame:a.frame,framed:a.framed,changed:a.rows.filter((x,i)=>x.sha!==b.rows[i].sha)};ck(candidate.changed.length===1&&candidate.changed[0].name===main&&[...modules].filter(([n,raw])=>n!==main&&raw===originalModules.get(n)).length===71,'only modern owner');
+ const proof={sourceOnly:true,mayDeploy:false,officialAcceptance:false,formalWrites:0,metadata:observed,original,candidate,details:q.details,admissionUnchanged:q.admissionUnchanged,exactInverse:q.exactInverse,unchangedOtherModules:71,sourceFloorLevel:1};ck(JSON.stringify(proof)===JSON.stringify(expectedR1263MallCommon),'exact standalone full artifact');return{modules,proof};
+}
+async function prepareR1263MallClockFull({originalModules,observed}){
+ const mall=await prepareR1263MallCommonFull({originalModules,observed}),clock=await prepareR1263RetailModelClockFloorFull({originalModules,observed}),o=originalModules.get(main),q=await combineR1263MallClockEntry(o,mall.modules.get(main),clock.modules.get(main),visitorEdits),modules=new Map(originalModules);modules.set(main,q.entry);
+ const b=await summary(originalModules),a=await summary(modules),candidate={roster:a.roster,frame:a.frame,framed:a.framed,changed:a.rows.filter((x,i)=>x.sha!==b.rows[i].sha)};ck(candidate.changed.length===1&&candidate.changed[0].name===main&&[...modules].filter(([n,raw])=>n!==main&&raw===originalModules.get(n)).length===71,'only modern owner');
+ const proof={sourceOnly:true,mayDeploy:false,officialAcceptance:false,formalWrites:0,metadata:observed,original:mall.proof.original,mall:mall.proof.candidate,clock:clock.proof.candidate,candidate,shared:q.shared,packedInverse:q.packedInverse,bothOrdersSame:q.bothOrdersSame,unchangedOtherModules:71};ck(JSON.stringify(proof)===JSON.stringify(expectedR1263MallClock),'exact optional integrated full artifact');return{modules,proof};
+}
+
+
+return {prepareR1263MallCommonEntry,prepareR1263MallCommonFull,combineR1263MallClockEntry,prepareR1263MallClockFull,expectedR1263MallCommon,expectedR1263MallClock};})();
+const M4=(()=>{// Independently reviewed ordinary visual/public and ground-floor retail-model source combination.
+const {prepareR1263OrdinaryVisualPublicBrakeFull}=M0;
+const {prepareR1263MallClockFull}=M3;
+const enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true}),ck=(x,m)=>{if(!x)throw Error(m)},sha=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',typeof x==='string'?enc.encode(x):x)),b=>b.toString(16).padStart(2,'0')).join('');
+const unpack=async x=>dec.decode(await new Response(new Blob([Uint8Array.from(atob(x),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),pack=async x=>{const a=new Uint8Array(await new Response(new Blob([enc.encode(x)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode(...a.subarray(i,i+32768));return btoa(s)};
+const main='world63-map296-entry.mjs',session='city2d-rebuild-session.js',game='city2d-rebuild-game.js',city='city2d.js';
+const ordinaryNames=['city2d-formal-local-scene-overlay.js','city2d-rebuild-access.js','city2d-rebuild-exterior.js',game,'city2d-rebuild-population.js',session,'city2d-rebuild-walkers.js','city2d-rebuild-world.js','city2d-vehicles.js',city,'city2d-ambient-motion.js','city2d-society.js'];
+const indoorNames=['city2d-sealed-shop-threshold.js','city2d-retail-model-visitors.js','city2d-rebuild-interior3d.js','city2d-rebuild-floor.js','city2d-rebuild-activity.js',session,game,city],allNames=[...new Set([...ordinaryNames,...indoorNames])];
+const sharedTargets={ [session]:[['city2d-rebuild-floor.js',1,'-mall-common-v1']], [game]:[['city2d-retail-model-visitors.js',1,'-retail-final-floor-dca836d17b48-mall-common-v1'],['city2d-rebuild-session.js',1,'-mall-common-v1']], [city]:[['city2d-rebuild-game.js',2,'-r1263-retail-final-floor-407f45735545-mall-common-v1']]};
+const slot=(s,n)=>{const key=JSON.stringify('/'+n)+':"',i=s.indexOf(key);ck(i>=0&&s.lastIndexOf(key)===i,'unique packed '+n);const start=i+key.length,end=s.indexOf('"',start);return{name:n,start,end,encoded:s.slice(start,end)}};
+function transform(raw,edits){let out=raw;const ordered=edits.slice().sort((a,b)=>a.start-b.start);let last=0;for(const x of ordered){ck(x.start>=last&&x.end>=x.start&&raw.slice(x.start,x.end)===x.old,'exact nonoverlap source span');last=x.end;}for(const x of ordered.slice().reverse())out=out.slice(0,x.start)+x.replacement+out.slice(x.end);let inv=out;for(const x of ordered){ck(inv.slice(x.start,x.start+x.replacement.length)===x.replacement,'exact inverse span');inv=inv.slice(0,x.start)+x.old+inv.slice(x.start+x.replacement.length)}ck(inv===raw,'whole exact inverse');return out}
+function packed(owner,values){return transform(owner,Object.entries(values).map(([n,replacement])=>({...slot(owner,n),old:slot(owner,n).encoded,replacement})))}
+function split(raw,targets){
+ const spans=[];for(const [target,count,suffix]of targets){const key="'./"+target+'?v=';let at=0,i=0;while((at=raw.indexOf(key,at))>=0){const start=at+key.length,end=raw.indexOf("'",start),value=raw.slice(start,end);ck(/^[A-Za-z0-9.-]+(?:&retry=1)?$/.test(value),'exact original cache token');spans.push({id:target+':'+i++,target,suffix,start,end,value});at=end+1}ck(i===count,'exact edge cardinality '+target)}
+ spans.sort((a,b)=>a.start-b.start);const pieces=[];let at=0;for(const e of spans){ck(e.start>=at,'disjoint cache ranges');pieces.push(raw.slice(at,e.start));at=e.end}pieces.push(raw.slice(at));return{pieces,spans};
+}
+const join=(pieces,values)=>pieces.map((x,i)=>x+(values[i]??'')).join('');
+const token=(value,suffix)=>value.replace(/(&retry=1)?$/,(_,r='')=>suffix+r);
+async function mergeShared(name,original,ordinary,indoor){
+ const targets=sharedTargets[name],o=split(original,targets),a=split(ordinary,targets),b=split(indoor,targets),ids=p=>p.spans.map(x=>x.id).join();
+ ck(ids(o)===ids(a)&&ids(o)===ids(b)&&o.pieces.every((x,i)=>x===b.pieces[i]),'indoor parent cache-only and same edge order');
+ const values=o.spans.map((x,i)=>{const y=a.spans[i],z=b.spans[i],base=x.value.split('&')[0],parent=y.value.split('&')[0];ck((parent===base||parent.startsWith(base+'-'))&&x.value.endsWith('&retry=1')===y.value.endsWith('&retry=1')&&z.value===token(x.value,x.suffix)&&!parent.includes('mall-common-v1')&&!parent.includes('retail-final-floor-'),'exact original cache base, parent tag additions, and unchanged retry');return token(y.value,x.suffix)});
+ const forward=transform(ordinary,a.spans.map((x,i)=>({start:x.start,end:x.end,old:x.value,replacement:values[i]})));
+ const reverse=join(b.pieces.map((x,i)=>{ck(x===o.pieces[i],'exact original indoor gaps');return a.pieces[i]}),b.spans.map((x,i)=>{ck(x.value===token(o.spans[i].value,x.suffix),'actual indoor stamp');return token(a.spans[i].value,x.suffix)}));
+ ck(reverse===forward,'both logical orders identical');
+ const c=split(forward,targets);ck(a.pieces.every((x,i)=>x===c.pieces[i])&&c.spans.every((x,i)=>x.value===values[i]),'all unrelated ordinary native/area/brake source exact');
+ const remove=(x,i)=>{const old=a.spans[i].value,expected=token(old,x.suffix);ck(x.value===expected,'one exact canonical added tag');return old};
+ ck(join(c.pieces,c.spans.map(remove))===ordinary&&join(o.pieces,c.spans.map((x,i)=>{remove(x,i);return token(o.spans[i].value,x.suffix)}))===indoor,'exact full raw inverse to both parents');
+ const proof=[];for(let i=0;i<values.length;i++)proof.push({owner:name,target:o.spans[i].target,original:await sha(o.spans[i].value),ordinary:await sha(a.spans[i].value),indoor:await sha(b.spans[i].value),combined:await sha(values[i]),suffix:o.spans[i].suffix,retry:values[i].endsWith('&retry=1'),bothOrders:true});
+ return{raw:forward,proof};
+}
+async function combineOrdinaryIndoorEntries(original,ordinary,indoor){
+ for(const [p,names] of [[ordinary,ordinaryNames],[indoor,indoorNames]])ck(packed(original,Object.fromEntries(names.map(n=>[n,slot(p,n).encoded])))===p,'exact parent only declared original packed slots');
+ const final={},edges=[];for(const n of allNames){const x=ordinaryNames.includes(n),y=indoorNames.includes(n);if(x&&y){ck(Object.hasOwn(sharedTargets,n),'only declared shared cache owners');const [a,b,c]=await Promise.all([original,ordinary,indoor].map(s=>unpack(slot(s,n).encoded))),p=await mergeShared(n,a,b,c);final[n]=await pack(p.raw);ck(await unpack(final[n])===p.raw,'exact packed merged leaf');edges.push(...p.proof)}else{const owner=x?ordinary:indoor,other=x?indoor:ordinary;ck(slot(other,n).encoded===slot(original,n).encoded,'independent parent slot unchanged');final[n]=slot(owner,n).encoded}}
+ const entry=packed(original,final);for(const p of [ordinary,indoor])ck(packed(p,Object.fromEntries(allNames.filter(n=>slot(p,n).encoded!==final[n]).map(n=>[n,final[n]])))===entry,'both actual packed parent orders identical');
+ const leaves=[];for(const n of allNames){const q=slot(original,n);leaves.push({name:n,start:q.start,end:q.end,originalEncoded:await sha(q.encoded),candidateEncoded:await sha(final[n]),originalRaw:await sha(await unpack(q.encoded)),candidateRaw:await sha(await unpack(final[n]))})}
+ for(const n of ['city2d-steering.js','city2d-rebuild-vehicle-resume.js'])ck(slot(entry,n).encoded===slot(original,n).encoded,'private car B excluded');
+ return{entry,leaves,edges,bothOrdersSame:true,exactPackedInverse:true};
+}
+
+async function summary(mods){const rows=[];for(const [name,raw]of [...mods].sort((a,b)=>a[0].localeCompare(b[0],'en'))){ck(typeof raw==='string','actual text module');rows.push({name,bytes:enc.encode(raw).length,sha:await sha(raw)})}const heads=rows.map(x=>enc.encode(JSON.stringify([x.name,x.bytes,'application/javascript+module'])+'\n')),size=rows.reduce((s,x,i)=>s+x.bytes+heads[i].length,0),frame=new Uint8Array(size);let pos=0;for(let i=0;i<rows.length;i++){const b=enc.encode(mods.get(rows[i].name));frame.set(heads[i],pos);pos+=heads[i].length;frame.set(b,pos);pos+=b.length}return{rows,roster:await sha(JSON.stringify(rows)+'\n'),frame:await sha(frame),framed:pos}}
+const expectedR1263OrdinaryIndoor={
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "formalWrites": 0,
+  "metadata": {
+    "versionId": "4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf",
+    "deploymentId": "ea276459-809b-482b-b8ab-b68c22863c9c",
+    "mainModule": "world63-map296-entry.mjs",
+    "percentage": 100,
+    "bindingCount": 91,
+    "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+    "runtimeDigest": "bb52ec22e802d2ff250fa11e51092091baa6a33199dfe5d83023165830d0bc86",
+    "scriptEtag": "aed4c2e7be798acf8729417d51cd2768a044661fec8ee315bc096379d0042d81",
+    "keepOriginalAssets": true
+  },
+  "original": {
+    "roster": "db7a96fab6c53d1f5af8e9b3bd9b5913ecac8d0fbda40cbd89716934363ea158",
+    "frame": "0843209e075692f6a96fe5f8f8e969cea3edea4022af8ca88448997867d180b8",
+    "framed": 36913936
+  },
+  "ordinary": {
+    "roster": "5df04775c91866b8a38aa4b5f7111229d45abaa2547468bb8370a4882c12908e",
+    "frame": "f7a3ccea8407b6e7c8bed1dd742646184cbec49f871aa32832f2d15d584a35b7",
+    "framed": 36927046,
+    "changed": [
+      {
+        "name": "pop-formal-workforce-capacity-runtime.mjs",
+        "bytes": 33712,
+        "sha": "fc021247064a102b1d702dbc4cc2bd14b6b0ec0080a0ac9fe6ca4c53e8fefe16"
+      },
+      {
+        "name": "worker.js",
+        "bytes": 5824402,
+        "sha": "ca0dc36a1d9e82dd0dfe91647dcce3eb75b30ebf6f8475d986ef6a784e134392"
+      },
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2929392,
+        "sha": "6976c70ff67f36d3204e5d319928d5314d537f71a18f2d9fa9f1b9fc789a4d18"
+      },
+      {
+        "name": "world63-statistics-runtime.mjs",
+        "bytes": 553416,
+        "sha": "d6854186e65705b3eedc62870f7b8d23ca5580ac1b673c853f94a2367e61fff8"
+      }
+    ]
+  },
+  "indoor": {
+    "roster": "6c29008382b6df99447eeb1a1b582c4da4d741ecfa147d0330f7d8d53348672e",
+    "frame": "3bffb00eb1cecb00c4b679c4dd418e30d99ec88225a702eb3328f03f7e3220bf",
+    "framed": 36915532,
+    "changed": [
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2919552,
+        "sha": "f1fb10f79a31fc8bfa58263d14617b0d692da0c0290082bff4ac833c58d35675"
+      }
+    ]
+  },
+  "candidate": {
+    "roster": "b99b4dfd316e5ffc6d4f6dfa8c802fcae84311f1df734994fe438456a0917347",
+    "frame": "613fab0517414fe48508bc3d52107d195938a1eb290d6d9372ec843fc4e518b3",
+    "framed": 36928630,
+    "changed": [
+      {
+        "name": "pop-formal-workforce-capacity-runtime.mjs",
+        "bytes": 33712,
+        "sha": "fc021247064a102b1d702dbc4cc2bd14b6b0ec0080a0ac9fe6ca4c53e8fefe16"
+      },
+      {
+        "name": "worker.js",
+        "bytes": 5824402,
+        "sha": "ca0dc36a1d9e82dd0dfe91647dcce3eb75b30ebf6f8475d986ef6a784e134392"
+      },
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2930976,
+        "sha": "b04312a6eed53a3414b8de8a559aae770f747eb0ed6324a0e70fb80719314e87"
+      },
+      {
+        "name": "world63-statistics-runtime.mjs",
+        "bytes": 553416,
+        "sha": "d6854186e65705b3eedc62870f7b8d23ca5580ac1b673c853f94a2367e61fff8"
+      }
+    ]
+  },
+  "leaves": [
+    {
+      "name": "city2d-formal-local-scene-overlay.js",
+      "start": 672016,
+      "end": 682680,
+      "originalEncoded": "5f8ba831610e690462376a80fb61a9a55b705263f3b29f2b29f7eff11720668d",
+      "candidateEncoded": "9374c9a46bd00863001ce988cf67dac8cc15691d077fca5e91fd148481a3ae2d",
+      "originalRaw": "d95724bdc1a6383d5739ea76f3541961cd0f21d985dc2989cc6566851362acd7",
+      "candidateRaw": "815c955241ecc1d60c80f64806da352dbffae9f5fd154fec22827eac136f6261"
+    },
+    {
+      "name": "city2d-rebuild-access.js",
+      "start": 733693,
+      "end": 744541,
+      "originalEncoded": "4f6f585222c196c15c99e254ab12ee265f4fef9631e79d911d1c9e35ae7d6e51",
+      "candidateEncoded": "32feb259b3d84d65ad321a15fc57257e000e8446a6f36b5f25bcfd7b63f0e7a9",
+      "originalRaw": "4b55a8862252392c7cd6f2ec09e73fe1b182d4c5a52ad6bced5ae4c96cd8f0c5",
+      "candidateRaw": "7c534d2f0e02e1ab32a1821c891185fb7f8e765d7d7eae63ad5f87ec3d631c65"
+    },
+    {
+      "name": "city2d-rebuild-exterior.js",
+      "start": 997390,
+      "end": 1009118,
+      "originalEncoded": "173d200500af6f11cd4fd5163ba811e9486b13b5e3e28c77dd1abc5a6586022b",
+      "candidateEncoded": "142e0c3aa88c7ba1c2937b805fe7b99b40bb022dfc4ad19aacd35fcf7db9c9a2",
+      "originalRaw": "968b2056316d8ed76b7e41698e43a25bb6f250698e56f336db942bb1c453a071",
+      "candidateRaw": "f6460e3b231ab53caabfbae8dd5290cdc6ebd11c91377b6f251e3b2d8d99ca52"
+    },
+    {
+      "name": "city2d-rebuild-game.js",
+      "start": 1017363,
+      "end": 1044175,
+      "originalEncoded": "2c2c12d2eddf606b31d56b5c6d9a6920a0138ab9933b1a722dc0f1560d9a07fb",
+      "candidateEncoded": "1d3974d791f7d06fcf9081bdbf03392ae8d415e50372847d74cda8f8021424a0",
+      "originalRaw": "83cbdab21d525d946aaac36b752a3dd55779897c3cde37277b28381f4a901f3b",
+      "candidateRaw": "494420b8c7841d9058e907c3b1bcb84e996d01abffc1ca647237bbc7fe390f7e"
+    },
+    {
+      "name": "city2d-rebuild-population.js",
+      "start": 1302133,
+      "end": 1312645,
+      "originalEncoded": "da3b19555d8a935eacb038acb9d4afa680c12be1c932756fa33b4a755bb373ab",
+      "candidateEncoded": "9085466b85bd2c64f82fd4cd5ea2b4d8116c6472ac92797e656ad0f33210e692",
+      "originalRaw": "6a11b972e8f1abfe8e6f8b469e867be3b3d0c0a856f347dc1b3608c195963628",
+      "candidateRaw": "58fa331f54c06bbe79e8c91990cc4d6345603b61a5744fa2cb09979872772042"
+    },
+    {
+      "name": "city2d-rebuild-session.js",
+      "start": 1325109,
+      "end": 1384701,
+      "originalEncoded": "3999b59d6702b2e2cd2d01ec10cdf905acd189355e49a68164ca43323da71fc0",
+      "candidateEncoded": "2eb35284d65c653a2a759f438d94fd6fbdb031bf9f98b894d5f1f3dc3d7eacfa",
+      "originalRaw": "bff302cd8f89a4ef4b836cc032238f8249aaa6045c5f631d126a93b554aaee9b",
+      "candidateRaw": "a1638e20baf079315847b33c4cbb4cf2a4ad0ff5b7c9a72a69d84f6b2da9fc6f"
+    },
+    {
+      "name": "city2d-rebuild-walkers.js",
+      "start": 1408205,
+      "end": 1417121,
+      "originalEncoded": "e637de27bacb212828d4f379ba7297c6e519365350c632555a76bc83bf340e19",
+      "candidateEncoded": "4aa84c838d1e8bf49665d0152a873ac110cc25526d9bd8db7af63b683035d82c",
+      "originalRaw": "f7b613bc107b4476a93331b7ec5884b97e14d36ca0e3a7372db6c33a94a69a56",
+      "candidateRaw": "528010ff9753756ef6c28ef05e2808c5c0ffcddc6c9a3e344d98263ea61caedd"
+    },
+    {
+      "name": "city2d-rebuild-world.js",
+      "start": 1426381,
+      "end": 1435533,
+      "originalEncoded": "40e85db43fd247506ca13cced3eda719ba9532162e6960ce1de670ac4608f36f",
+      "candidateEncoded": "040e38096bdc23303287fba260a622bdeca929719428b7b8bdb643c2ef2ecb9e",
+      "originalRaw": "a1418bcc44ccd575f85cdc9bdcec63d2e456a771991d62b18727c9c16f701e45",
+      "candidateRaw": "3950d6a9738a7467bd381bca53fb134309b8fd4335946d36f175d85a5d17cbd4"
+    },
+    {
+      "name": "city2d-vehicles.js",
+      "start": 1946351,
+      "end": 1963219,
+      "originalEncoded": "2802dc89759487818de235b0b35a47f0afb78f6c2e21e311258fc4d885a4d559",
+      "candidateEncoded": "f54d5fe7eb55ac6fbc7e74d8086eb5bf4b9d9d3b4e38f540d3e56ef2709f06af",
+      "originalRaw": "4b4ea26b8a2093bd2cddd7c424488cdd6379b962e867dda0fbc943f1f5daa1ce",
+      "candidateRaw": "9b5952470a5ede566bd0207e3e8e0cd8bc0ec6359a5a4eae3c5f7b39c09016d1"
+    },
+    {
+      "name": "city2d.js",
+      "start": 1967550,
+      "end": 2382394,
+      "originalEncoded": "e31da5a4a535b2f852cfcc69ec066cf3c53ab0a0be51cf5689f0769de1e69e6d",
+      "candidateEncoded": "096ce61dd876fa81cffc983b48b891a850b0d86c9f0d1313a620bc53bebbff39",
+      "originalRaw": "02dd2e8a3ebf209637fd3c46b90d58193a3c058d77b45a9bf2f1ecd92c8d7e72",
+      "candidateRaw": "bdcff5ae30e60b91a768ef383468e55887c17f7c9b6d966c1e878a77c177a1cc"
+    },
+    {
+      "name": "city2d-ambient-motion.js",
+      "start": 2382425,
+      "end": 2417149,
+      "originalEncoded": "ae839d8f43783cde6a7054bc828c2790cca50742f603764891f6182dd835029a",
+      "candidateEncoded": "0da2d4768305769889db1cb8b64dedc84bc43d784bb1e2fbbe399d30572f170b",
+      "originalRaw": "dca5c275fe6c2ad8eaec273c58c094d85ffb962eb6bbb604c6e2f76961214455",
+      "candidateRaw": "ed90dece800e00f6f3ec37db9174a9260ead743c2b686e14750716b22cb7b7bd"
+    },
+    {
+      "name": "city2d-society.js",
+      "start": 2562845,
+      "end": 2737153,
+      "originalEncoded": "626702331c472c5e5899d3012a9e5075201d11d2df0aa7151a3b8cee006cd603",
+      "candidateEncoded": "3235e7281ad1f43f2ef4ea2d4e2cb639dddfce2d2852c70dce86320fd406d1cd",
+      "originalRaw": "e11644c0db295577afe8a6b98d5041eef47f66c02a7b6f4a137a90a3eb8cb27e",
+      "candidateRaw": "a478fdc7781b2e2b40e92b65a1efd3a7f6bb3be3a2f85fc3ac5802fe367df6d7"
+    },
+    {
+      "name": "city2d-sealed-shop-threshold.js",
+      "start": 2527981,
+      "end": 2534049,
+      "originalEncoded": "2790d942518c597fdf0049fc97a9b72c309cf9b3cf330a9ad6d906ed31188b0a",
+      "candidateEncoded": "15d721422c13b6358487b8c1cc72711cd5a034ca7fcf69ee09eac4d7d037b40a",
+      "originalRaw": "ebe42a4435763dbaa61053fecc223ad4bc5d08da8539690586b707b283915289",
+      "candidateRaw": "72ba83d6f67a2248f94b4a9fe4292eedad1292dbb1479d7ac57858a0db582b6a"
+    },
+    {
+      "name": "city2d-retail-model-visitors.js",
+      "start": 2521627,
+      "end": 2527943,
+      "originalEncoded": "85f0566a50a2a7b66ae8ed4fd9efda97efa43f99954fa3ad410bca21aa2b2469",
+      "candidateEncoded": "07560585e9b64206b2d554bcd2e9638525e13ee4979c7512fb16bc0aa4790b01",
+      "originalRaw": "82afd47637a3d9f3c563d6694bd068758c8d3631ea0ebc8a470e2a6c8535b186",
+      "candidateRaw": "1f1cea228763b2d839552424196c7d2573064f63cbbdddd44b539ea2fdef9132"
+    },
+    {
+      "name": "city2d-rebuild-interior3d.js",
+      "start": 1103832,
+      "end": 1117216,
+      "originalEncoded": "f8bf62eb9cffbbf3d0b37108b19c15518358bda76c56addb90f9bd35940b76b7",
+      "candidateEncoded": "8db3349bfea9f216b8a3adadb02c3be38f0918fc626b25dd70795ad0866b609e",
+      "originalRaw": "847f4a2ce264f47e919201e66fcfa5fd53567e6ffd709c95fbb15ab83c9980e4",
+      "candidateRaw": "407608af1df8174ec6963adcb33c48a031bec2b06b6071a47f5da187788601f7"
+    },
+    {
+      "name": "city2d-rebuild-floor.js",
+      "start": 1011266,
+      "end": 1017334,
+      "originalEncoded": "6a3038d443a23b8660dd067b402f240888331bf64f31a5d89540169be64e737a",
+      "candidateEncoded": "d461976f5fc76075fccaefb1be350831790ab2f36552b3f22456a0036dc0b4ef",
+      "originalRaw": "b4385bd5ea55bd8ab7160e3ab1c32cb2f0f5e81766cd084af83b572940157fa3",
+      "candidateRaw": "89f1ff43b640b6b4905bb3eba26748b14d546d9a972fa7037e45c7bcbcd9a859"
+    },
+    {
+      "name": "city2d-rebuild-activity.js",
+      "start": 744574,
+      "end": 751470,
+      "originalEncoded": "037888db5317f28d154501378f3509d89a6fa33084f02c2a1cf5b9133ab159a6",
+      "candidateEncoded": "3e686b5bd051485ba2066bfbaf10142aa6bdfa67e6a76ebb8ef8950e8dbc908b",
+      "originalRaw": "210b7c243c6b55e80a1140c52a868a7abd9bd1cba8788c2ed04dc3eb5cce1dc5",
+      "candidateRaw": "e3f2b6ace3fa2fae65fc7ab8838c182b8a333aaaecbdf23a65375a6916b4e1b7"
+    }
+  ],
+  "edges": [
+    {
+      "owner": "city2d-rebuild-game.js",
+      "target": "city2d-rebuild-session.js",
+      "original": "6439c0d50fe75fbcbb9cb4f2c5250c9d68c85fa4a2a9b2e36893f549d390a2b4",
+      "ordinary": "6422d30b13b3a6fffccb65de4868dd6d7a7425538775f6e7a0322eab6fa2faf7",
+      "indoor": "3e6422ce9b05776e4a496b429ade134ba7cfa194cbdadb6077037d261453341e",
+      "combined": "809abc2a7f135cd757e0f79ed0bb93e428118c334e9ad9680e92362145e41618",
+      "suffix": "-mall-common-v1",
+      "retry": false,
+      "bothOrders": true
+    },
+    {
+      "owner": "city2d-rebuild-game.js",
+      "target": "city2d-retail-model-visitors.js",
+      "original": "bf912d65b8c8a7fa52881068ab1e670d323ad64bbf2535226acd2cbacd47ee0b",
+      "ordinary": "bf912d65b8c8a7fa52881068ab1e670d323ad64bbf2535226acd2cbacd47ee0b",
+      "indoor": "d74f6b120882ec5f5fae261145bf09c08828a40049ee85b2f03816ad1eba0fb0",
+      "combined": "d74f6b120882ec5f5fae261145bf09c08828a40049ee85b2f03816ad1eba0fb0",
+      "suffix": "-retail-final-floor-dca836d17b48-mall-common-v1",
+      "retry": false,
+      "bothOrders": true
+    },
+    {
+      "owner": "city2d-rebuild-session.js",
+      "target": "city2d-rebuild-floor.js",
+      "original": "574be58b73245f69129591031b53caaed6b6bfd4ec859406b50728fc3bfba856",
+      "ordinary": "574be58b73245f69129591031b53caaed6b6bfd4ec859406b50728fc3bfba856",
+      "indoor": "c09462388103c1cf066b193384f5120506ca00e099cf65508ac815458cf1d61a",
+      "combined": "c09462388103c1cf066b193384f5120506ca00e099cf65508ac815458cf1d61a",
+      "suffix": "-mall-common-v1",
+      "retry": false,
+      "bothOrders": true
+    },
+    {
+      "owner": "city2d.js",
+      "target": "city2d-rebuild-game.js",
+      "original": "6530807145d6754b26d77b929bc9813396c065d1c1eb2ff7afbbf90e9b00fb30",
+      "ordinary": "d3d5536741ed7c005c10fb64ff49f080c8c7716a5d0f71cd05fab05f7dd7348e",
+      "indoor": "048b2ffbaffdb257464757c9ffec513070847f6b9292d429cd6b632e653b53ac",
+      "combined": "4d8cb9a7560b86e21708950099a8925ffeb0938d102651845da86f4c63cd39b7",
+      "suffix": "-r1263-retail-final-floor-407f45735545-mall-common-v1",
+      "retry": false,
+      "bothOrders": true
+    },
+    {
+      "owner": "city2d.js",
+      "target": "city2d-rebuild-game.js",
+      "original": "98f9be34a82d681ec2dceee02fd2c5dd591d3e2665ce20cdc52a03cdefba6261",
+      "ordinary": "1e76f8e32829c1fc3d7a91df580194370a5ead93480916bfe6cb038023f8c628",
+      "indoor": "5e4ca8444fc1d875f12615a02abfd3fa3196d9da8a36cd1eb7974c0c4ee16d6a",
+      "combined": "fcd9bb54b7f0f585a56ffa0cf4f84e9d050741863b38311ab0f6c30146c369e8",
+      "suffix": "-r1263-retail-final-floor-407f45735545-mall-common-v1",
+      "retry": true,
+      "bothOrders": true
+    }
+  ],
+  "bothOrdersSame": true,
+  "exactPackedInverse": true,
+  "unchangedOtherModules": 68,
+  "sourceFloorLevel": 1
+};
+async function prepareR1263OrdinaryIndoorFull({originalModules,observed,planRaw}){
+ const ordinary=await prepareR1263OrdinaryVisualPublicBrakeFull({originalModules,observed,planRaw}),indoor=await prepareR1263MallClockFull({originalModules,observed}),original=originalModules.get(main),q=await combineOrdinaryIndoorEntries(original,ordinary.modules.get(main),indoor.modules.get(main)),modules=new Map(ordinary.modules);modules.set(main,q.entry);
+ ck([...indoor.modules].filter(([n,raw])=>n!==main&&raw===originalModules.get(n)).length===71,'indoor parent changes modern source only');
+ const b=await summary(originalModules),summ=async m=>{const x=await summary(m);return{roster:x.roster,frame:x.frame,framed:x.framed,changed:x.rows.filter((r,i)=>r.sha!==b.rows[i].sha)}};
+ const o={roster:b.roster,frame:b.frame,framed:b.framed},ordinaryProof=await summ(ordinary.modules),indoorProof=await summ(indoor.modules),candidate=await summ(modules);
+ const unchangedOtherModules=[...modules].filter(([n,raw])=>raw===originalModules.get(n)).length;ck(unchangedOtherModules===68&&candidate.changed.length===4&&[...modules].every(([n,raw])=>n===main||raw===ordinary.modules.get(n)),'only modern entry changes vs reviewed ordinary parent, 68 original other modules');
+ const proof={sourceOnly:true,mayDeploy:false,officialAcceptance:false,formalWrites:0,metadata:observed,original:o,ordinary:ordinaryProof,indoor:indoorProof,candidate,leaves:q.leaves,edges:q.edges,bothOrdersSame:q.bothOrdersSame,exactPackedInverse:q.exactPackedInverse,unchangedOtherModules,sourceFloorLevel:1};ck(JSON.stringify(proof)===JSON.stringify(expectedR1263OrdinaryIndoor),'exact independently reproduced final full artifact');return{modules,proof};
+}
+
+
+return {prepareR1263OrdinaryIndoorFull,combineOrdinaryIndoorEntries,expectedR1263OrdinaryIndoor};})();
+const M5=(()=>{// Source-only exact R1263 ordinary public freight door lookup. Does not authorize any pickup.
+
+const sha=x=>createHash('sha256').update(x).digest('hex'),ck=(x,m)=>{if(!x)throw Error(m)};
+const originalCitySHA='02dd2e8a3ebf209637fd3c46b90d58193a3c058d77b45a9bf2f1ecd92c8d7e72';
+const freightPublicDoorEdits=Object.freeze([
+  {
+    "before": " if(!parked){tell('该车型暂无可用的正式提车位。');return}\n return guideParkedCar(parked.spot,record.model,record.key)",
+    "after": " if(!parked){\n  const title=society?.tradeSnapshot()?.me?.caravan;\n  // The first-pickup selector still uses the former freight tile. An exact\n  // current public freight door can be looked up, but is not a parking pose.\n  if(title&&title.vehicleParking==null&&!title.waterIncident?.recoveryDeparturePending&&\n     !drivingRegistered&&!travelling()&&title.city===record.city&&title.model===record.model&&\n     title.plate===record.plate&&registeredTitle(record.model)?.key===record.key&&\n     openIndexedFreightPublicDoor(address(record.city,8)))return false;\n  tell('该车型暂无可用的正式提车位。');return\n }\n return guideParkedCar(parked.spot,record.model,record.key)"
+  },
+  {
+    "before": "function openVehicleDeliveryRoute(target){\n const scope=society?.visualReturnScope();",
+    "after": "// The old counter is still usable when its real apron and actual indexed\n// door agree. Do not use a former unverified freight tile on the signed map.\nfunction currentFreightPickupCounter(w,id){\n if(!rebuilt?.measuredKey('door:'+id))return freightPickupCounter(w,id);\n const signed=rebuilt.world.door(id);\n if(!signed||signed.id!==id||!Array.isArray(signed.point)||signed.point.length!==2||!signed.point.every(Number.isFinite))return null;\n const counter=freightPickupCounter(w,id);\n return counter?.id===id&&counter.point?.[0]===signed.point[0]&&counter.point?.[1]===signed.point[1]?counter:null;\n}\nfunction openIndexedFreightPublicDoor(target){\n const scope=society?.visualReturnScope();\n if(!world63OwnerPlay||typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||\n    society?.live()!==true||society.sessionRejected()||document.hidden||inDetention()||\n    typeof target?.id!=='string'||!/^district-(0|[1-9][0-9]?)-8$/.test(target.id))return false;\n const city=Number(target.id.split('-')[1]);\n if(!Number.isSafeInteger(city)||city<0||city>=63)return false;\n const original=address(city,8);\n if(!original||target.id!==original.id||target.i!==original.i||target.j!==original.j||target.name!==original.name||\n    !rebuilt?.measuredKey('door:'+original.id))return false;\n $('society')?.close();\n // Use the existing exact-ID Finder and its own real selection/route guards.\n // No local coordinates, car marker, pickup request, permit or boarding.\n openDestinationFinder(null,original.id,false);\n $('tripIntro').textContent='已找到货运站的正式公共入口；当前正式提车车位尚未核实。可选择公共入口查看到站路线，抵达不代表已获得提车许可。';\n return true;\n}\nfunction openVehicleDeliveryRoute(target){\n const scope=society?.visualReturnScope();"
+  },
+  {
+    "before": " const resolve=()=>current()?resolveVehicleDeliveryCounter(target,{address,world,freightPickupCounter,resolveMapAccess}):null;\n const selected=resolve();\n if(!selected)return false;\n $('society').close();",
+    "after": " const resolve=()=>current()?resolveVehicleDeliveryCounter(target,{address,world,freightPickupCounter:currentFreightPickupCounter,resolveMapAccess}):null;\n const selected=resolve();\n if(!selected)return current()?openIndexedFreightPublicDoor(target):false;\n $('society').close();"
+  },
+  {
+    "before": "    const legacy=native.filter(q=>!known.has(q.key)&&!rebuilt.measuredKey(q.key));",
+    "after": "    const legacy=native.filter(q=>{\n     if(known.has(q.key)||rebuilt.measuredKey(q.key))return false;\n     // Keep a genuinely verified counter. Suppress only its old unverified\n     // duplicate when a real current signed public door is indexed.\n     if(q.key.startsWith('pickup:')){\n      const id=q.key.slice(7);\n      if(rebuilt.measuredKey('door:'+id)&&!currentFreightPickupCounter(world,id))return false;\n     }\n     return true;\n    });"
+  }
+]);
+function once(s,a,b){ck(typeof s==='string'&&s.split(a).length===2,'exact unique original freight source span');return s.replace(a,()=>b)}
+function stageR1263FreightPublicDoor(city){ck(typeof city==='string'&&sha(city)===originalCitySHA,'exact actual R1263 modern city source');let next=city;for(const e of freightPublicDoorEdits)next=once(next,e.before,e.after);let inverse=next;for(const e of [...freightPublicDoorEdits].reverse())inverse=once(inverse,e.after,e.before);ck(inverse===city,'exact original whole city inverse');return{city:next,sourceOnly:true,mayDeploy:false,officialAcceptance:false,mayAuthorizePickup:false,originalSHA:sha(city),candidateSHA:sha(next),originalBytes:Buffer.byteLength(city),candidateBytes:Buffer.byteLength(next),inverseExact:true}}
+
+return {originalCitySHA,freightPublicDoorEdits,stageR1263FreightPublicDoor};})();
+const M6=(()=>{// Optional same-original public freight door navigation plus reviewed ordinary indoor source package.
+const {prepareR1263OrdinaryIndoorFull}=M4;
+const {freightPublicDoorEdits}=M5;
+const enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true}),ck=(x,m)=>{if(!x)throw Error(m)},sha=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',typeof x==='string'?enc.encode(x):x)),b=>b.toString(16).padStart(2,'0')).join('');
+const unpack=async x=>dec.decode(await new Response(new Blob([Uint8Array.from(atob(x),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),pack=async x=>{const a=new Uint8Array(await new Response(new Blob([enc.encode(x)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode(...a.subarray(i,i+32768));return btoa(s)};
+const main='world63-map296-entry.mjs',city='city2d.js',wideNames=["city2d-formal-local-scene-overlay.js","city2d-rebuild-access.js","city2d-rebuild-exterior.js","city2d-rebuild-game.js","city2d-rebuild-population.js","city2d-rebuild-session.js","city2d-rebuild-walkers.js","city2d-rebuild-world.js","city2d-vehicles.js","city2d.js","city2d-ambient-motion.js","city2d-society.js","city2d-sealed-shop-threshold.js","city2d-retail-model-visitors.js","city2d-rebuild-interior3d.js","city2d-rebuild-floor.js","city2d-rebuild-activity.js"];
+const slot=(s,n)=>{const k=JSON.stringify('/'+n)+':"',i=s.indexOf(k);ck(i>=0&&s.lastIndexOf(k)===i,'unique packed '+n);const start=i+k.length,end=s.indexOf('"',start);return {start,end,encoded:s.slice(start,end)}};
+function parts(raw,edits,changed){const spans=edits.map((e,i)=>{const value=changed?e.after:e.before,start=raw.indexOf(value);ck(start>=0&&start===raw.lastIndexOf(value),'unique exact freight span '+i);return{id:i,start,end:start+value.length,value,replacement:e.after}}).sort((a,b)=>a.start-b.start),pieces=[];let at=0;for(const x of spans){ck(x.start>=at,'exact nonoverlap source');pieces.push(raw.slice(at,x.start));at=x.end}pieces.push(raw.slice(at));return{spans,pieces}}
+const join=(pieces,values)=>pieces.map((x,i)=>x+(values[i]??'')).join('');
+function replaceCity(owner,encoded){const q=slot(owner,city),next=owner.slice(0,q.start)+encoded+owner.slice(q.end);ck(next.slice(0,q.start)+q.encoded+next.slice(q.start+encoded.length)===owner,'exact packed owner inverse');return next}
+function replaceSlots(owner,values){const edits=Object.entries(values).map(([n,replacement])=>({...slot(owner,n),replacement})).sort((a,b)=>b.start-a.start);let out=owner;for(const x of edits)out=out.slice(0,x.start)+x.replacement+out.slice(x.end);let inv=out;for(const x of edits.slice().reverse()){ck(inv.slice(x.start,x.start+x.replacement.length)===x.replacement,'exact reverse packed span');inv=inv.slice(0,x.start)+x.encoded+inv.slice(x.start+x.replacement.length)}ck(inv===owner,'complete packed inverse');return out}
+async function combineFreightCity(originalEntry,wideEntry,edits){
+ ck(await sha(originalEntry)==='966e99f1a78de84164177093fc330a9c35dd4b3dfe7743fa3710810f727e8a6d'&&await sha(wideEntry)==='b04312a6eed53a3414b8de8a559aae770f747eb0ed6324a0e70fb80719314e87','exact original/ordinary-indoor owner');
+ const oSlot=slot(originalEntry,city),wSlot=slot(wideEntry,city),o=await unpack(oSlot.encoded),w=await unpack(wSlot.encoded);ck(await sha(o)==='02dd2e8a3ebf209637fd3c46b90d58193a3c058d77b45a9bf2f1ecd92c8d7e72'&&await sha(w)==='bdcff5ae30e60b91a768ef383468e55887c17f7c9b6d966c1e878a77c177a1cc','actual exact city parents');
+ const a=parts(o,edits,false),b=parts(w,edits,false),ids=q=>q.spans.map(x=>x.id).join();ck(a.spans.length===4&&ids(a)===ids(b)&&a.spans.every((x,i)=>x.value===b.spans[i].value),'four original freight anchors untouched by ordinary indoor');
+ const freight=join(a.pieces,a.spans.map(x=>x.replacement));ck(await sha(freight)==='6ea0170c36cea0665c862b50d56ea4772f9018a21a233cc66c282a3bd3d5b1ce','reviewed #2826 exact standalone city');
+ const q=parts(freight,edits,true);ck(ids(q)===ids(a)&&q.pieces.every((x,i)=>x===a.pieces[i]),'standalone freight only four spans');
+ const forward=join(b.pieces,b.spans.map(x=>x.replacement)),reverse=join(q.pieces.map((x,i)=>{ck(x===a.pieces[i],'exact unchanged freight gaps');return b.pieces[i]}),q.spans.map(x=>x.value));ck(reverse===forward,'both independent logical orders exact');
+ const combined=parts(forward,edits,true);ck(await sha(forward)==='d69e6f1370a3aaf965b4565f28b9e2b36a35801d7ab883e221fb5aa1f3661eca'&&b.pieces.every((x,i)=>x===combined.pieces[i]),'exact ordinary source gaps preserved');
+ ck(join(combined.pieces,b.spans.map(x=>x.value))===w&&join(a.pieces,combined.spans.map(x=>x.value))===freight,'complete logical inverse to both city parents');
+ const freightEncoded=await pack(freight),candidateEncoded=await pack(forward),freightEntry=replaceCity(originalEntry,freightEncoded),entry=replaceCity(wideEntry,candidateEncoded);ck(await unpack(freightEncoded)===freight&&await unpack(candidateEncoded)===forward,'packed actual leaf roundtrip');
+ // Reverse packed order applies exactly the already-approved wide-parent
+ // outside-city bytes while retaining the freight semantic result.
+ const wideReplacements=Object.fromEntries(wideNames.map(n=>[n,slot(wideEntry,n).encoded]));ck(replaceSlots(originalEntry,wideReplacements)===wideEntry,'actual wide parent only reviewed packed slots');const reversePacked={...wideReplacements,[city]:candidateEncoded};ck(replaceSlots(freightEntry,reversePacked)===entry&&replaceCity(entry,wSlot.encoded)===wideEntry&&replaceCity(freightEntry,oSlot.encoded)===originalEntry,'both exact packed parent compositions and both full inverses');
+ const spans=[];for(let i=0;i<a.spans.length;i++)spans.push({id:a.spans[i].id,originalStart:a.spans[i].start,originalEnd:a.spans[i].end,ordinaryIndoorStart:b.spans[i].start,ordinaryIndoorEnd:b.spans[i].end,original:await sha(a.spans[i].value),ordinaryIndoor:await sha(b.spans[i].value),freight:await sha(q.spans[i].value),combined:await sha(combined.spans[i].value)});
+ return{entry,freightEntry,city:forward,proof:{originalCity:await sha(o),ordinaryIndoorCity:await sha(w),freightCity:await sha(freight),combinedCity:await sha(forward),originalEncoded:await sha(oSlot.encoded),ordinaryIndoorEncoded:await sha(wSlot.encoded),freightEncoded:await sha(freightEncoded),combinedEncoded:await sha(candidateEncoded),originalStart:oSlot.start,originalEnd:oSlot.end,ordinaryIndoorStart:wSlot.start,ordinaryIndoorEnd:wSlot.end,spans,bothOrdersSame:true,exactInverse:true}};
+}
+async function summary(mods){const rows=[];for(const [name,raw]of [...mods].sort((a,b)=>a[0].localeCompare(b[0],'en'))){ck(typeof raw==='string','actual text module');rows.push({name,bytes:enc.encode(raw).length,sha:await sha(raw)})}const heads=rows.map(x=>enc.encode(JSON.stringify([x.name,x.bytes,'application/javascript+module'])+'\n')),size=rows.reduce((s,x,i)=>s+x.bytes+heads[i].length,0),frame=new Uint8Array(size);let pos=0;for(let i=0;i<rows.length;i++){const b=enc.encode(mods.get(rows[i].name));frame.set(heads[i],pos);pos+=heads[i].length;frame.set(b,pos);pos+=b.length}return{rows,roster:await sha(JSON.stringify(rows)+'\n'),frame:await sha(frame),framed:pos}}
+const expectedR1263OrdinaryIndoorFreight={
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "formalWrites": 0,
+  "mayAuthorizePickup": false,
+  "metadata": {
+    "versionId": "4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf",
+    "deploymentId": "ea276459-809b-482b-b8ab-b68c22863c9c",
+    "mainModule": "world63-map296-entry.mjs",
+    "percentage": 100,
+    "bindingCount": 91,
+    "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+    "runtimeDigest": "bb52ec22e802d2ff250fa11e51092091baa6a33199dfe5d83023165830d0bc86",
+    "scriptEtag": "aed4c2e7be798acf8729417d51cd2768a044661fec8ee315bc096379d0042d81",
+    "keepOriginalAssets": true
+  },
+  "original": {
+    "roster": "db7a96fab6c53d1f5af8e9b3bd9b5913ecac8d0fbda40cbd89716934363ea158",
+    "frame": "0843209e075692f6a96fe5f8f8e969cea3edea4022af8ca88448997867d180b8",
+    "framed": 36913936
+  },
+  "ordinaryIndoor": {
+    "roster": "b99b4dfd316e5ffc6d4f6dfa8c802fcae84311f1df734994fe438456a0917347",
+    "frame": "613fab0517414fe48508bc3d52107d195938a1eb290d6d9372ec843fc4e518b3",
+    "framed": 36928630,
+    "changed": [
+      {
+        "name": "pop-formal-workforce-capacity-runtime.mjs",
+        "bytes": 33712,
+        "sha": "fc021247064a102b1d702dbc4cc2bd14b6b0ec0080a0ac9fe6ca4c53e8fefe16"
+      },
+      {
+        "name": "worker.js",
+        "bytes": 5824402,
+        "sha": "ca0dc36a1d9e82dd0dfe91647dcce3eb75b30ebf6f8475d986ef6a784e134392"
+      },
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2930976,
+        "sha": "b04312a6eed53a3414b8de8a559aae770f747eb0ed6324a0e70fb80719314e87"
+      },
+      {
+        "name": "world63-statistics-runtime.mjs",
+        "bytes": 553416,
+        "sha": "d6854186e65705b3eedc62870f7b8d23ca5580ac1b673c853f94a2367e61fff8"
+      }
+    ]
+  },
+  "freightParentEvidenceOnly": {
+    "roster": "f15b6486bc28898861f127f2dd8f3bbb8722619126f020efa360c82bbdee6b67",
+    "frame": "47651fda1eb85be991ffd783c142af64fd17d61bdfc4fac5f96cf5b338f5b3df",
+    "framed": 36914856,
+    "changed": [
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2918876,
+        "sha": "65580a3382c669a0621d6149efd9c30db0f6a7f0bf173aa6515a5cf7882842af"
+      }
+    ]
+  },
+  "candidate": {
+    "roster": "921f3b3f121824a1dc5c818d4a89a63e5da045bff10b560df8582fc17bcbf8b2",
+    "frame": "09cea53259102218a3e2984231accf78179ee0c1b4ee16c337d90a841cad33fc",
+    "framed": 36929534,
+    "changed": [
+      {
+        "name": "pop-formal-workforce-capacity-runtime.mjs",
+        "bytes": 33712,
+        "sha": "fc021247064a102b1d702dbc4cc2bd14b6b0ec0080a0ac9fe6ca4c53e8fefe16"
+      },
+      {
+        "name": "worker.js",
+        "bytes": 5824402,
+        "sha": "ca0dc36a1d9e82dd0dfe91647dcce3eb75b30ebf6f8475d986ef6a784e134392"
+      },
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2931880,
+        "sha": "80266da99c66eff2544e65ccb5120c02242341f8766fe34f76867ecac3f6922f"
+      },
+      {
+        "name": "world63-statistics-runtime.mjs",
+        "bytes": 553416,
+        "sha": "d6854186e65705b3eedc62870f7b8d23ca5580ac1b673c853f94a2367e61fff8"
+      }
+    ]
+  },
+  "cityProof": {
+    "originalCity": "02dd2e8a3ebf209637fd3c46b90d58193a3c058d77b45a9bf2f1ecd92c8d7e72",
+    "ordinaryIndoorCity": "bdcff5ae30e60b91a768ef383468e55887c17f7c9b6d966c1e878a77c177a1cc",
+    "freightCity": "6ea0170c36cea0665c862b50d56ea4772f9018a21a233cc66c282a3bd3d5b1ce",
+    "combinedCity": "d69e6f1370a3aaf965b4565f28b9e2b36a35801d7ab883e221fb5aa1f3661eca",
+    "originalEncoded": "e31da5a4a535b2f852cfcc69ec066cf3c53ab0a0be51cf5689f0769de1e69e6d",
+    "ordinaryIndoorEncoded": "096ce61dd876fa81cffc983b48b891a850b0d86c9f0d1313a620bc53bebbff39",
+    "freightEncoded": "5fc9a2f08fa241e1c96c297651fda2c86c12b726ad523314c842d6c71eb29ad9",
+    "combinedEncoded": "399b63f7b20d43510632d767d25637e488f3ee5b4e38d933826c56ff8585f770",
+    "originalStart": 1967550,
+    "originalEnd": 2382394,
+    "ordinaryIndoorStart": 1974290,
+    "ordinaryIndoorEnd": 2390278,
+    "spans": [
+      {
+        "id": 0,
+        "originalStart": 561565,
+        "originalEnd": 561668,
+        "ordinaryIndoorStart": 563092,
+        "ordinaryIndoorEnd": 563195,
+        "original": "8cb7d7b00b2d22399334f0aec1d262261f8651b2557260e9a7317f7fb256e7ba",
+        "ordinaryIndoor": "8cb7d7b00b2d22399334f0aec1d262261f8651b2557260e9a7317f7fb256e7ba",
+        "freight": "60166f3d02edc2192118ecc33d6f9fb9f65c18628b830832881806b4fba8a9d0",
+        "combined": "60166f3d02edc2192118ecc33d6f9fb9f65c18628b830832881806b4fba8a9d0"
+      },
+      {
+        "id": 1,
+        "originalStart": 760685,
+        "originalEnd": 760770,
+        "ordinaryIndoorStart": 762469,
+        "ordinaryIndoorEnd": 762554,
+        "original": "da6715e07259e7d2752ab8c6095b895c2592bc748bfa2b9e3c8a6e4edfcc6ccb",
+        "ordinaryIndoor": "da6715e07259e7d2752ab8c6095b895c2592bc748bfa2b9e3c8a6e4edfcc6ccb",
+        "freight": "97b8c448a7d8d83b4a490dc4d3feb51d47cb952dc72faf0215495ae746616822",
+        "combined": "97b8c448a7d8d83b4a490dc4d3feb51d47cb952dc72faf0215495ae746616822"
+      },
+      {
+        "id": 2,
+        "originalStart": 760987,
+        "originalEnd": 761191,
+        "ordinaryIndoorStart": 762771,
+        "ordinaryIndoorEnd": 762975,
+        "original": "fd98e335a0e9740cc9d3fb9eb6b5f09adda8a490c325c563c0a570ac3bdb7e58",
+        "ordinaryIndoor": "fd98e335a0e9740cc9d3fb9eb6b5f09adda8a490c325c563c0a570ac3bdb7e58",
+        "freight": "5690b73b421fd82814451b7f90590dd23805be1b1002dd2239086272f4dd1e1f",
+        "combined": "5690b73b421fd82814451b7f90590dd23805be1b1002dd2239086272f4dd1e1f"
+      },
+      {
+        "id": 3,
+        "originalStart": 820764,
+        "originalEnd": 820846,
+        "ordinaryIndoorStart": 822854,
+        "ordinaryIndoorEnd": 822936,
+        "original": "7d9212122767989497c8a8bc5b393881f222df9b01f07985706498685621d467",
+        "ordinaryIndoor": "7d9212122767989497c8a8bc5b393881f222df9b01f07985706498685621d467",
+        "freight": "2054d21a7d537bc564b09385b0b86718eb71cb80c5d5b2037779f6c269edaccd",
+        "combined": "2054d21a7d537bc564b09385b0b86718eb71cb80c5d5b2037779f6c269edaccd"
+      }
+    ],
+    "bothOrdersSame": true,
+    "exactInverse": true
+  },
+  "unchangedOtherModules": 68
+};
+async function prepareR1263OrdinaryIndoorFreightFull({originalModules,observed,planRaw}){
+ const wide=await prepareR1263OrdinaryIndoorFull({originalModules,observed,planRaw}),q=await combineFreightCity(originalModules.get(main),wide.modules.get(main),freightPublicDoorEdits),modules=new Map(wide.modules);modules.set(main,q.entry);
+ const freight=new Map(originalModules);freight.set(main,q.freightEntry);
+ const b=await summary(originalModules),summ=async m=>{const x=await summary(m);return{roster:x.roster,frame:x.frame,framed:x.framed,changed:x.rows.filter((r,i)=>r.sha!==b.rows[i].sha)}};
+ const original={roster:b.roster,frame:b.frame,framed:b.framed},wideProof=await summ(wide.modules),freightEvidence=await summ(freight),candidate=await summ(modules),unchangedOtherModules=[...modules].filter(([n,raw])=>raw===originalModules.get(n)).length;
+ ck(unchangedOtherModules===68&&candidate.changed.length===4&&freightEvidence.changed.length===1&&freightEvidence.changed[0].name===main&&[...modules].every(([n,raw])=>n===main||raw===wide.modules.get(n)),'only exact modern city slot delta vs reviewed ordinary indoor parent; other approved owners fixed');
+ const proof={sourceOnly:true,mayDeploy:false,officialAcceptance:false,formalWrites:0,mayAuthorizePickup:false,metadata:observed,original,ordinaryIndoor:wideProof,freightParentEvidenceOnly:freightEvidence,candidate,cityProof:q.proof,unchangedOtherModules};ck(JSON.stringify(proof)===JSON.stringify(expectedR1263OrdinaryIndoorFreight),'exact independently reproduced complete final artifact');return{modules,proof};
+}
+
+
+return {prepareR1263OrdinaryIndoorFreightFull,combineFreightCity,expectedR1263OrdinaryIndoorFreight};})();
+const compose=M6;
+const p='/accounts/'+accountId+'/workers/scripts/xile-world63-official',q='/accounts/'+accountId+'/workers/workers/xile-world63-official',scripts='/accounts/'+accountId+'/workers/scripts',id=priorMetadata.versionId;
+async function state(include){const [d,l,s,sc,v]=await Promise.all([cloudflare.request({method:'GET',path:p+'/deployments'}),cloudflare.request({method:'GET',path:q+'/versions',query:{limit:1}}),cloudflare.request({method:'GET',path:p+'/settings'}),cloudflare.request({method:'GET',path:scripts}),cloudflare.request({method:'GET',path:q+'/versions/'+id,query:include?{include:'modules'}:undefined})]);const deployment=(d.result.deployments??d.result)[0],latest=(l.result.items??l.result.versions??l.result)[0],script=sc.result.find(x=>x.id==='xile-world63-official'),vv=v.result,{bindings,...meta}=s.result,bd=await hashObject([...bindings].sort((a,b)=>a.name.localeCompare(b.name,'en'))),vb=await hashObject([...vv.bindings].sort((a,b)=>a.name.localeCompare(b.name,'en'))),sd=await hashObject(meta),rt={versionCompatibilityDate:vv.compatibility_date,scriptCompatibilityDate:meta.compatibility_date,compatibilityFlags:meta.compatibility_flags,versionUsageModel:vv.usage_model,scriptUsageModel:meta.usage_model,versionEnv:vv.env??null,versionAssets:vv.assets??null,scriptHasAssets:script.has_assets,scriptHasModules:script.has_modules,handlers:script.handlers};const safe={versionId:vv.id,deploymentId:deployment.id,traffic:deployment.versions,latestId:latest.id,mainModule:vv.main_module,bindingCount:bindings.length,versionBindingCount:vv.bindings.length,bindingDigest:bd,versionBindingDigest:vb,settingsDigest:sd,scriptEtag:script.etag,actualRuntimeCanonicalDigest:await hashObject(rt),runtimeSummary:{compatibilityDate:vv.compatibility_date,compatibilityFlags:meta.compatibility_flags,usageModel:vv.usage_model,hasAssets:script.has_assets,hasModules:script.has_modules,handlerCount:script.handlers.length,assetFieldCount:Object.keys(vv.assets??{}).length,envFieldCount:Object.keys(vv.env??{}).length}};return{safe,vv}}
+const before=await state(true);const x=before.safe;ck(x.versionId===id&&x.deploymentId===priorMetadata.deploymentId&&x.traffic.length===1&&x.traffic[0].version_id===id&&x.traffic[0].percentage===100&&x.latestId===id&&x.mainModule===priorMetadata.mainModule&&x.bindingCount===91&&x.versionBindingCount===91&&x.bindingDigest===priorMetadata.bindingDigest&&x.versionBindingDigest===priorMetadata.bindingDigest&&x.settingsDigest===priorMetadata.settingsDigest&&x.scriptEtag===priorMetadata.scriptEtag&&x.runtimeSummary.hasAssets&&x.runtimeSummary.hasModules&&x.actualRuntimeCanonicalDigest==='c3dd3f1b57c3e0d5278902ecbcb4289bf81eab7d724dbf99647f58511acb1b26','actual baseline metadata mismatch');
+const originalModules=new Map();let rawBytes=0;for(const m of before.vv.modules){ck(m.content_type==='application/javascript+module'&&!originalModules.has(m.name),'actual module shape');const bytes=Uint8Array.from(atob(m.content_base64),x=>x.charCodeAt(0)),raw=dec.decode(bytes);ck(enc.encode(raw).length===bytes.length,'actual UTF8');originalModules.set(m.name,raw);rawBytes+=bytes.length}
+ck(originalModules.size===72,'actual original72');const prepared=await compose.prepareR1263OrdinaryIndoorFreightFull({originalModules,observed:priorMetadata,planRaw});
+// The exact approved #2832 graph and plan have been reconstructed above.
+// Any downstream reviewed variant uses only in-memory finalModules; never
+// use these source maps to upload, switch traffic or modify formal state.
+const baseModules=new Map(prepared.modules),finalModules=new Map(baseModules);
+const appendedExpected=null; // Optional exact separately reviewed final roster/frame.
+const allowUnpinnedSourcePreview=false; // For dry discovery only; never authorizes release.
+// ROOT_SOURCE_ONLY_EXTENSION_POINT: insert reviewed deterministic source transforms here.
+// This template contains no appended crossing/scope/vehicle edits.
+const after=await state(false);ck(JSON.stringify(after.safe)===JSON.stringify(x),'active version/metadata changed during read-only assembly');
+async function frameOf(modules){
+ ck(modules.size===72&&[...modules.keys()].every(n=>originalModules.has(n)),'exact original module roster required');
+ const rows=[];for(const [name,raw] of [...modules].sort((a,b)=>a[0].localeCompare(b[0],'en'))){ck(typeof raw==='string','module must remain exact UTF-8 source');rows.push({name,bytes:enc.encode(raw).length,sha:await H(raw)})}
+ const headers=rows.map(r=>enc.encode(JSON.stringify([r.name,r.bytes,'application/javascript+module'])+'\n')),framed=rows.reduce((n,r,i)=>n+r.bytes+headers[i].length,0),rawBytes=rows.reduce((n,r)=>n+r.bytes,0),buffer=new Uint8Array(framed);
+ let at=0;for(let i=0;i<rows.length;i++){const b=enc.encode(modules.get(rows[i].name));buffer.set(headers[i],at);at+=headers[i].length;buffer.set(b,at);at+=b.length}
+ const changed=rows.filter(r=>modules.get(r.name)!==originalModules.get(r.name)),deltaFrom2832=rows.filter(r=>modules.get(r.name)!==baseModules.get(r.name));
+ return{roster:await H(JSON.stringify(rows)+'\n'),frame:await H(buffer),framed,rawBytes,changed,deltaFrom2832,unchanged:72-changed.length};
+}
+const finalCandidate=await frameOf(finalModules),baseCandidate=prepared.proof.candidate;if(appendedExpected===null){if(!allowUnpinnedSourcePreview)ck(finalCandidate.deltaFrom2832.length===0&&finalCandidate.roster===baseCandidate.roster&&finalCandidate.frame===baseCandidate.frame&&finalCandidate.framed===baseCandidate.framed,'unreviewed extension or base frame mismatch')}else ck(finalCandidate.roster===appendedExpected.roster&&finalCandidate.frame===appendedExpected.frame&&finalCandidate.framed===appendedExpected.framed,'appended full frame not the independently reviewed exact commitment');
+return {sourceOnly:true,mayDeploy:false,officialAcceptance:false,original:prepared.proof.original,baseCandidate,finalCandidate,appendedFrameIndependentlyPinned:finalCandidate.deltaFrom2832.length===0||appendedExpected!==null,originalRawBytes:rawBytes,actualCurrentBefore:x,actualCurrentAfterSame:true,exactPlanSHA:await H(planRaw),gitSourceCount:7,rollback:{versionId:id,mainModule:priorMetadata.mainModule,originalRoster:prepared.proof.original.roster,originalFrame:prepared.proof.original.frame,bindingDigest:x.bindingDigest,settingsDigest:x.settingsDigest,actualRuntimeCanonicalDigest:x.actualRuntimeCanonicalDigest},metadataDigestNote:'Current immutable/version/runtime directly compared; historical runtimeDigest canonical definition unavailable, prior expected value used only for source recipe. No source export, upload, deployment, permission, player or data write.'};
+}

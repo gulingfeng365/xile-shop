@@ -1,0 +1,102 @@
+{
+  "schema": "r1263-2832-read-only-dry-composer-artifact-v1",
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "actualFormalWrites": 0,
+  "sourceMerge": "248a21d5a76ccedcde739e2367f5fd98e710d4f8",
+  "sourcePR": "f496027391cc14116e6607695ac63aff4e123ff4",
+  "plan": {
+    "ref": "3d9b98d324dfe72c44281aa1acce49472363488a",
+    "path": "development/evidence/r1263-ordinary-visual-public-brake-plan.json",
+    "sha": "7e0a28ad8790b51b1577ed4978aba949a3b84a2d52aafd48fe954f1caf7b4577"
+  },
+  "sources": [
+    {
+      "order": 0,
+      "path": "tools/compose-r1263-ordinary-visual-public-brake-full.mjs",
+      "sha": "62a13c23d7e8845235b12f9ede1e0603fc02953a16d0b021a015d8ebffd0eb63"
+    },
+    {
+      "order": 1,
+      "path": "tools/compose-r1260-retail-model-visual-clock-floor.mjs",
+      "sha": "3dbbffb1aa3771e12225da7e40070b1255721ae2b9930b42ebfa311959c70461"
+    },
+    {
+      "order": 2,
+      "path": "tools/compose-r1263-retail-model-clock-floor.mjs",
+      "sha": "7986fe86f3865c3a3b3f9f8fd7560f3a62700943ae3c27b5c18d0694251fcae9"
+    },
+    {
+      "order": 3,
+      "path": "tools/compose-r1263-mall-common-model.mjs",
+      "sha": "3aadb60db7561eb6dfbe4f87982ce79fc38f627750f50670439e27f5981b170d"
+    },
+    {
+      "order": 4,
+      "path": "tools/compose-r1263-ordinary-indoor-full.mjs",
+      "sha": "7ca38f47cef485a360ad84fba8f0d9075658855f1fb54987fbd1b95417e262c9"
+    },
+    {
+      "order": 5,
+      "path": "tools/stage-r1263-freight-public-door.mjs",
+      "sha": "6770151ba867f15a779dd02e0d9a118ff6be3f171568978433bf237ccca7201f"
+    },
+    {
+      "order": 6,
+      "path": "tools/compose-r1263-ordinary-indoor-freight-full.mjs",
+      "sha": "1053faa72d2e2ee67495cdcd02ef8583cda5b6e539cfc3b1db6b96bf1faff55f"
+    }
+  ],
+  "artifact": {
+    "file": "cloud-dry-composer.js.txt",
+    "sha": "cff0c5e776a9e2851b87cc3af4b9c5ccd65b5a589f26113687d7c92fbefc015b",
+    "bytes": 177883,
+    "syntaxChecked": true,
+    "getOnly": true,
+    "containsNoSecretValuesOrNames": true,
+    "sourceLinking": "Static IIFEs; original anchored import/export declarations transformed, no dynamic eval."
+  },
+  "actualOriginalBase": {
+    "version": "4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf",
+    "deployment": "ea276459-809b-482b-b8ab-b68c22863c9c",
+    "mainModule": "world63-map296-entry.mjs",
+    "modules": 72,
+    "bindings": 91,
+    "roster": "db7a96fab6c53d1f5af8e9b3bd9b5913ecac8d0fbda40cbd89716934363ea158",
+    "frame": "0843209e075692f6a96fe5f8f8e969cea3edea4022af8ca88448997867d180b8",
+    "framed": 36913936,
+    "actualRuntimeCanonicalDigest": "c3dd3f1b57c3e0d5278902ecbcb4289bf81eab7d724dbf99647f58511acb1b26",
+    "historicalRuntimeDigestCanonicalIndependentlyRecomputed": false
+  },
+  "actual2832BaseWrapperPreviouslyRan": true,
+  "baseCandidate": {
+    "roster": "921f3b3f121824a1dc5c818d4a89a63e5da045bff10b560df8582fc17bcbf8b2",
+    "frame": "09cea53259102218a3e2984231accf78179ee0c1b4ee16c337d90a841cad33fc",
+    "framed": 36929534,
+    "changed": [
+      {
+        "name": "pop-formal-workforce-capacity-runtime.mjs",
+        "bytes": 33712,
+        "sha": "fc021247064a102b1d702dbc4cc2bd14b6b0ec0080a0ac9fe6ca4c53e8fefe16"
+      },
+      {
+        "name": "worker.js",
+        "bytes": 5824402,
+        "sha": "ca0dc36a1d9e82dd0dfe91647dcce3eb75b30ebf6f8475d986ef6a784e134392"
+      },
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2931880,
+        "sha": "80266da99c66eff2544e65ccb5120c02242341f8766fe34f76867ecac3f6922f"
+      },
+      {
+        "name": "world63-statistics-runtime.mjs",
+        "bytes": 553416,
+        "sha": "d6854186e65705b3eedc62870f7b8d23ca5580ac1b673c853f94a2367e61fff8"
+      }
+    ]
+  },
+  "reusableExtensionWrapperFullImmutableExecuted": false,
+  "reason": "Previous exact same seven linked source modules and plan did run in actual read-only immutable wrapper. Reusable version adds independent final frame computation, sanitized runtime metadata and explicit optional in-memory extension markers. Syntax and only-GET checks performed; no repeat network or claimed final extension QA."
+}
