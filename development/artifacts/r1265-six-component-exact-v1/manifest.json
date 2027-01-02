@@ -258,7 +258,8 @@
     "allSubsetsReverse": 64,
     "actualStandaloneEntries": 6,
     "actualCombinedEntries": 1,
-    "hostedReadOnlyDryRuns": 2,
-    "localAndHostedExact": true
+    "hostedReadOnlyDryRuns": 3,
+    "localAndHostedExact": true,
+    "hostedComponentPlanAwaited": true
   }
 }
