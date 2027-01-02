@@ -1,0 +1,138 @@
+{
+  "actualActiveVersion": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
+  "actualActivePercentage": 100,
+  "actualDeployment": "028236cb-d356-42a5-9323-7fffa6493ed9",
+  "actualCloudflareFullSourceHashAndInverse": {
+    "source": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+    "candidate": "47a53f2150fd9d1f90d43504e2ae49038de929c35ee51fdfff768921cea582ee",
+    "sourceLen": 5813319,
+    "candidateLen": 5815432,
+    "edits": [
+      {
+        "start": 2278249,
+        "end": 2279906,
+        "beforeSHA": "6e1833a3c21fab24eccd5027811679d83bfe782fcd6aa4969933da91ba20d283",
+        "afterSHA": "e5537a659843386d46ea1d5013538107cfba6c89242ae7d093f25ccea3670e2f"
+      },
+      {
+        "start": 2376659,
+        "end": 2376825,
+        "beforeSHA": "04086579e5ce5319b4a91d7b51ff4921d1f505d65c8f92b7380176c16ada9545",
+        "afterSHA": "bb745e02006c55c7d7b553ca13e91ad7e7c3e0ce5f0bdd4ed96ab259bac207fb"
+      }
+    ],
+    "inverse": true,
+    "otherModules": "unchanged"
+  },
+  "sourceInput": "original Worker content/v2 GET",
+  "composerSHA256": "9017659ba9871b8293815adcf80891439bd8691dde8368dea316a8bc56030abb",
+  "testSHA256": "77dc2007e5f73f057e05b18200d8dbbf70c82d919cefb280c5a609738788178f",
+  "pureStaticCases": {
+    "count": 24,
+    "cases": [
+      [
+        "current same-role parked foot",
+        true
+      ],
+      [
+        "current same-role stopped foot",
+        true
+      ],
+      [
+        "no original ordinary marker",
+        false
+      ],
+      [
+        "different position",
+        false
+      ],
+      [
+        "other room",
+        false
+      ],
+      [
+        "different vehicle occupant",
+        false
+      ],
+      [
+        "seat resume",
+        false
+      ],
+      [
+        "invalid original seen",
+        false
+      ],
+      [
+        "other actor",
+        false
+      ],
+      [
+        "other generation",
+        false
+      ],
+      [
+        "legacy formal head",
+        false
+      ],
+      [
+        "different epoch",
+        false
+      ],
+      [
+        "different topology",
+        false
+      ],
+      [
+        "paused clock",
+        false
+      ],
+      [
+        "wrong native scope",
+        false
+      ],
+      [
+        "invalid map receipt",
+        false
+      ],
+      [
+        "unknown native world version",
+        false
+      ],
+      [
+        "raw registered motion non-null",
+        false
+      ],
+      [
+        "depart unchanged",
+        false
+      ],
+      [
+        "park unchanged",
+        false
+      ],
+      [
+        "startArrivalFoot unchanged",
+        false
+      ],
+      [
+        "missing vehicle title",
+        false
+      ],
+      [
+        "not persisted stationary",
+        false
+      ],
+      [
+        "actual original ordinary marker from mapped true only",
+        true
+      ]
+    ],
+    "allOtherOriginalBranchesByteIdentical": true,
+    "pureStaticSourceOnly": true
+  },
+  "wholeWorkerNodeSyntaxExecuted": false,
+  "officialWebsiteTest": false,
+  "actualFormalWrite": false,
+  "sourceOnly": true,
+  "mayDeploy": false
+}
