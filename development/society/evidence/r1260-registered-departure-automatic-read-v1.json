@@ -1,0 +1,184 @@
+{
+  "actualActiveVersion": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
+  "actualModernEntrySHA": "50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724",
+  "actualLeafProof": {
+    "source": "acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156",
+    "candidate": "33dc689dd6ea7519e17fb21731b8e8b29db4dc4ce73af80b1807dffb2612ee31",
+    "sourceLen": 915186,
+    "candidateLen": 917470,
+    "edits": [
+      {
+        "start": 182759,
+        "end": 182851,
+        "beforeSHA": "f5a755268762745bd23cb4bf2a673e4b44b9d2ab7aa9918ad255170355e580c9",
+        "afterSHA": "f165e31b88104199d1ca87992791c8c2d71ab87dd730886ef437cda2023debe1",
+        "label": "automatic frame read only"
+      },
+      {
+        "start": 551983,
+        "end": 556638,
+        "beforeSHA": "108d6b52e327cbd55dd185f66ff2c8f47503b290dfa47ffb8d25c85ce6dea976",
+        "afterSHA": "68e7948d332f95949658f4108f4103ccd90cb1b8869861ca35789f030240dbae",
+        "label": "original departure read and frame pump"
+      },
+      {
+        "start": 568667,
+        "end": 568947,
+        "beforeSHA": "065c0e6b4981155dc6ac2348c135da589f4b99d5f82d78a78e8d076639d2c859",
+        "afterSHA": "d277007203aa1cf2b20aa5c4efa46cd183ca631b5c8a9eb356ab804808476308",
+        "label": "prevent no-claim new mount and remove manual retry shortcut"
+      },
+      {
+        "start": 584962,
+        "end": 585520,
+        "beforeSHA": "ea966ade6887953794a92c9c835f3bc0624bda7b32f18b2109a481ab52889047",
+        "afterSHA": "651c1f67ff95cf978cdd184a76a6cd8b7634a23cf7392cfab53db360dbdc783b",
+        "label": "remove original manual departure button"
+      },
+      {
+        "start": 908846,
+        "end": 909059,
+        "beforeSHA": "5c6842f3c5cc6c290defa4f081427c82191a1bbaef3fbb7c2fcb2a33de0bec22",
+        "afterSHA": "39e210a8c3605e351e492f23fdb6c423279de27d0fb5ba5fb6e2bf65d98a8715",
+        "label": "remove street duplicate manual departure button"
+      }
+    ],
+    "inverse": true
+  },
+  "actualRootCombinedProof": {
+    "standalone": "33dc689dd6ea7519e17fb21731b8e8b29db4dc4ce73af80b1807dffb2612ee31",
+    "prior": "ce36f06e7f2b233fe6181a6aec7152baae62691e8f140ff3155b462037ac26e8",
+    "combined": "8368959804d242a3e9e51ec267bb30c8f52fc869b7ced64a01ce90fd18a1a8a4",
+    "len": 921918,
+    "wholeStandaloneAndCombinedSyntax": 0,
+    "exactInverse": true
+  },
+  "actualSourceReuse": [
+    "#1831 existing original registered-departure confirmation",
+    "existing original current registered park receipt frame pump",
+    "#2392 checked same-pose driving draft; changed-pose/dynamic authority not reused because unproved"
+  ],
+  "originalPoseHelperSHA": "798699137d565acf6014ce37048ff662b935c2681624917ef574cab4ceedd3f9",
+  "composerSHA256": "cd350dc0af30e4001682dbe571463a76bb4c3d13459c8708f3f1939260fe0a8d",
+  "testSHA256": "5319b1d670ae41decce71ea2d467c96a7471b80168131a93d3ac2b235a4ea7a3",
+  "staticTests": {
+    "count": 27,
+    "cases": [
+      {
+        "label": "same original actor map and held pose due",
+        "expected": true
+      },
+      {
+        "label": "same original definite refusal may read",
+        "expected": false
+      },
+      {
+        "label": "same identity definite refused outcome also read",
+        "expected": true
+      },
+      {
+        "label": "not current",
+        "expected": false
+      },
+      {
+        "label": "no authority ready",
+        "expected": false
+      },
+      {
+        "label": "hidden foreground",
+        "expected": false
+      },
+      {
+        "label": "offline",
+        "expected": false
+      },
+      {
+        "label": "other parking business in progress",
+        "expected": false
+      },
+      {
+        "label": "different scope",
+        "expected": false
+      },
+      {
+        "label": "different key",
+        "expected": false
+      },
+      {
+        "label": "different role",
+        "expected": false
+      },
+      {
+        "label": "different generation",
+        "expected": false
+      },
+      {
+        "label": "different current session scope",
+        "expected": false
+      },
+      {
+        "label": "different signed map",
+        "expected": false
+      },
+      {
+        "label": "moved original pose",
+        "expected": false
+      },
+      {
+        "label": "different actual angle",
+        "expected": false
+      },
+      {
+        "label": "before due",
+        "expected": false
+      },
+      {
+        "label": "invalid monotonic clock",
+        "expected": false
+      },
+      {
+        "label": "new hold not same item",
+        "expected": false
+      },
+      {
+        "label": "already one read in flight",
+        "expected": false
+      },
+      {
+        "label": "no original verified claim",
+        "expected": false
+      },
+      {
+        "label": "invalid old original pose",
+        "expected": false
+      },
+      {
+        "label": "same angle modulo full turn",
+        "expected": true
+      },
+      {
+        "label": "same actual map scope with reconstructed session object",
+        "expected": true
+      },
+      {
+        "label": "background only one existing read, no input clear or new POST",
+        "expected": true
+      },
+      {
+        "label": "existing accepted and refused owner confirmation preserved, original depart once",
+        "expected": true
+      },
+      {
+        "label": "no manual departure check button and no new claimless mount",
+        "expected": true
+      }
+    ],
+    "pureSourceOnly": true
+  },
+  "wholeStandaloneAndCombinedSyntaxExitCode": 0,
+  "sourceOnly": true,
+  "officialQA": false,
+  "actualDeparture": false,
+  "actualFormalWrite": false,
+  "mayDeploy": false
+}
