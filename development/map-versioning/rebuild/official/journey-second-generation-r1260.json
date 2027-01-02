@@ -1,0 +1,192 @@
+{
+  "kind": "xl-exact-r1260-second-generation-scope-source-v1",
+  "source": {
+    "path": "development/map-versioning/rebuild/official/journey-revision.mjs",
+    "oldGitBlob": "9065140d471431348a9867efe2e5cdf4e0f9b532",
+    "oldSHA": "f5977b9cf5309eddd8d5c525e846a112d9464c0913e10645983cf99f31998e65",
+    "newSHA": "c91535bfd457e108cffb4400f8daac52731f3a821924843438c1c93866297aed",
+    "anchors": [
+      {
+        "old": "const table='world63_map_journeys_v1';",
+        "next": "const table='world63_map_journeys_v1';\n// Immutable verified public lineage of the actual R1260 national map.\n// The first parent has no stationReview; the live signed map names it as\n// its exact parent. Unknown lineage is never a new-life initialization.\nconst signedRootPin=Object.freeze({\"world\":\"YD\",\"major\":1,\"minor\":0,\"frame\":\"XL-KM-SE-1\",\"unitsPerMetre\":24,\"revision\":\"xl-map-02-abaac880d253f4eb34be3271\",\"manifestDigest\":\"83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee\"});\nconst signedR1260Pin=Object.freeze({\"world\":\"YD\",\"major\":1,\"minor\":0,\"frame\":\"XL-KM-SE-1\",\"unitsPerMetre\":24,\"revision\":\"xl-map-02-05f56dbbb7a3b6f9ac5af2f9\",\"manifestDigest\":\"306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27\"});\nfunction parentLineage(parent){\n if(same(parent,signedR1260Pin))return signedRootPin;\n check(same(parent,signedRootPin));\n return null;\n}\nconst readWithAncestor=read.replace('c.state_json currentState',\n 'c.state_json currentState, a.revision ancestorRevision,a.seq ancestorSeq,a.state_json ancestorState')+\n ' LEFT JOIN world63_map_journeys_v1 a ON a.scope=?3';"
+      },
+      {
+        "old": "function prepared(ownerGuard){",
+        "next": "function prepared(ownerGuard,lineage=false){"
+      },
+      {
+        "old": "  (?12>0 AND EXISTS(SELECT 1 FROM ${table} WHERE scope=?9 AND revision=?10 AND seq=?12 AND state_json=?11)))`;",
+        "next": "  (?12>0 AND EXISTS(SELECT 1 FROM ${table} WHERE scope=?9 AND revision=?10 AND seq=?12 AND state_json=?11)))`+\n (lineage?` AND ((?21=0 AND NOT EXISTS(SELECT 1 FROM ${table} WHERE scope=?18)) OR\n  (?21>0 AND EXISTS(SELECT 1 FROM ${table} WHERE scope=?18 AND revision=?19 AND seq=?21 AND state_json=?20)))`:'');"
+      },
+      {
+        "old": " const retired=new Set(review.retired),added=new Set();",
+        "next": " const lineage=parentLineage(parent);\n const retired=new Set(review.retired),added=new Set();"
+      },
+      {
+        "old": " const sql=prepared(ownerGuard);",
+        "next": " const sql=prepared(ownerGuard,!!lineage);"
+      },
+      {
+        "old": "  check(child!==key);\n  const pair=await db.prepare(read).bind(key,child).first();",
+        "next": "  const priorKey=lineage?await digest(JSON.stringify(['world63-map-child-v1',key,lineage.revision,lineage.manifestDigest,\n   parent.revision,parent.manifestDigest])):key;\n  check(child!==key&&child!==priorKey);\n  const pair=await db.prepare(lineage?readWithAncestor:read).bind(...(lineage?[priorKey,child,key]:[priorKey,child])).first();"
+      },
+      {
+        "old": "  const origin={pin:parent,seq:prior,digest:prior?await digest(pair.previousState):null};",
+        "next": "  // For a second child, the exact parent record MUST exist and still\n  // descend from the original root snapshot. A missing current parent\n  // is not evidence of an initial location or an unused life key.\n  let ancestor=0;\n  if(lineage){\n   ancestor=pair.ancestorSeq??0;\n   check(seq(ancestor)&&(!ancestor||pair.ancestorRevision===lineage.revision)&&\n    (ancestor>0?typeof pair.ancestorState==='string':pair.ancestorState==null));\n   if(!prior)hold('unverified-parent-scope');\n   if(ancestor)valid(JSON.parse(pair.ancestorState),key,lineage);\n   const previous=JSON.parse(pair.previousState);\n   valid(previous,priorKey,parent);\n   const checkpoint={pin:lineage,seq:ancestor,digest:ancestor?await digest(pair.ancestorState):null};\n   if(prior<=ancestor||!same(previous.parentCheckpoint,checkpoint))hold('ancestor-progress-changed');\n  }\n  function appendAncestor(args){\n   if(!lineage)return;\n   if(args.length===16)args.push(null);\n   check(args.length===17);\n   args.push(key,lineage.revision,pair.ancestorState,ancestor);\n  }\n  const origin={pin:parent,seq:prior,digest:prior?await digest(pair.previousState):null};"
+      },
+      {
+        "old": "   valid(source,key,parent);",
+        "next": "   valid(source,priorKey,parent);"
+      },
+      {
+        "old": "   const args=[...ownerArgs,key,parent.revision,pair.previousState,prior,child,pin.revision];",
+        "next": "   const args=[...ownerArgs,priorKey,parent.revision,pair.previousState,prior,child,pin.revision];"
+      },
+      {
+        "old": "    check(current);\n    return (await db.prepare(sql.confirm).bind(...args).first())?.seq===current;",
+        "next": "    check(current);\n    appendAncestor(args);\n    return (await db.prepare(sql.confirm).bind(...args).first())?.seq===current;"
+      },
+      {
+        "old": "   if(!current)args.push(Number(moved));\n   const change=",
+        "next": "   if(!current)args.push(Number(moved));\n   appendAncestor(args);\n   const change="
+      }
+    ]
+  },
+  "packed": {
+    "module": "world63-map296-runtime.mjs",
+    "baseR1260": "bfe1c8b48906de58c6fb66ba8af9b4d4e0bc6a7b6fe08406b57113b202609562",
+    "after2591": "e637b557d13fa7c883cdc564d896b2882c8acfa1c1222589d8c9506f4116afdd",
+    "anchors": [
+      {
+        "old": ",ie=\"world63_map_journeys_v1\";function LT(t){",
+        "next": ",ie=\"world63_map_journeys_v1\";const __xileSignedRootPinR1260=Object.freeze({\"world\":\"YD\",\"major\":1,\"minor\":0,\"frame\":\"XL-KM-SE-1\",\"unitsPerMetre\":24,\"revision\":\"xl-map-02-abaac880d253f4eb34be3271\",\"manifestDigest\":\"83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee\"}),__xileSignedParentPinR1260=Object.freeze({\"world\":\"YD\",\"major\":1,\"minor\":0,\"frame\":\"XL-KM-SE-1\",\"unitsPerMetre\":24,\"revision\":\"xl-map-02-05f56dbbb7a3b6f9ac5af2f9\",\"manifestDigest\":\"306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27\"}),__xileLineageReadR1260=BT.replace(\"c.state_json currentState\",\"c.state_json currentState, a.revision ancestorRevision,a.seq ancestorSeq,a.state_json ancestorState\")+\" LEFT JOIN world63_map_journeys_v1 a ON a.scope=?3\";function LT(t,__lineage=false){"
+      },
+      {
+        "old": "  (?12>0 AND EXISTS(SELECT 1 FROM ${ie} WHERE scope=?9 AND revision=?10 AND seq=?12 AND state_json=?11)))`,n=",
+        "next": "  (?12>0 AND EXISTS(SELECT 1 FROM ${ie} WHERE scope=?9 AND revision=?10 AND seq=?12 AND state_json=?11)))`+(__lineage?` AND ((?21=0 AND NOT EXISTS(SELECT 1 FROM ${ie} WHERE scope=?18)) OR\n  (?21>0 AND EXISTS(SELECT 1 FROM ${ie} WHERE scope=?18 AND revision=?19 AND seq=?21 AND state_json=?20)))`:\"\"),n="
+      },
+      {
+        "old": "&&Array.isArray(i.retired));let a=new Set(i.retired),c=new Set;",
+        "next": "&&Array.isArray(i.retired));const __lineage=m0(s,__xileSignedParentPinR1260)?__xileSignedRootPinR1260:null;g4(__lineage!==null||m0(s,__xileSignedRootPinR1260));let a=new Set(i.retired),c=new Set;"
+      },
+      {
+        "old": "let l=LT(e),A=eM(t,i,o);",
+        "next": "let l=LT(e,!!__lineage),A=eM(t,i,o);"
+      },
+      {
+        "old": "g4(g!==p);let y=await u.prepare(BT).bind(p,g).first(),x=y.previousSeq??0,D=y.currentSeq??0;",
+        "next": "const __priorKey=__lineage?await nM(JSON.stringify([\"world63-map-child-v1\",p,__lineage.revision,__lineage.manifestDigest,s.revision,s.manifestDigest])):p;g4(g!==p&&g!==__priorKey);let y=await u.prepare(__lineage?__xileLineageReadR1260:BT).bind(...(__lineage?[__priorKey,g,p]:[__priorKey,g])).first(),x=y.previousSeq??0,D=y.currentSeq??0;"
+      },
+      {
+        "old": "let k={pin:s,seq:x,digest:x?await nM(y.previousState):null},w=null,M=!1;",
+        "next": "let __ancestor=0;if(__lineage){__ancestor=y.ancestorSeq??0;g4(lr(__ancestor)&&(!__ancestor||y.ancestorRevision===__lineage.revision)&&(__ancestor>0?typeof y.ancestorState===\"string\":y.ancestorState==null));if(!x)d(\"unverified-parent-scope\");if(__ancestor)Rd(JSON.parse(y.ancestorState),p,__lineage);const __previous=JSON.parse(y.previousState);Rd(__previous,__priorKey,s);const __checkpoint={pin:__lineage,seq:__ancestor,digest:__ancestor?await nM(y.ancestorState):null};if(x<=__ancestor||!m0(__previous.parentCheckpoint,__checkpoint))d(\"ancestor-progress-changed\")}function __appendAncestor(args){if(!__lineage)return;if(args.length===16)args.push(null);g4(args.length===17);args.push(p,__lineage.revision,y.ancestorState,__ancestor)}let k={pin:s,seq:x,digest:x?await nM(y.previousState):null},w=null,M=!1;"
+      },
+      {
+        "old": "let Y=JSON.parse(y.previousState);Rd(Y,p,s);",
+        "next": "let Y=JSON.parse(y.previousState);Rd(Y,__priorKey,s);"
+      },
+      {
+        "old": "let v=[...Y,p,s.revision,y.previousState,x,g,r.revision];",
+        "next": "let v=[...Y,__priorKey,s.revision,y.previousState,x,g,r.revision];"
+      },
+      {
+        "old": "if(D&&v.push(D,y.currentState),!C)return g4(D),(await u.prepare(l.confirm).bind(...v).first())?.seq===D;",
+        "next": "if(D&&v.push(D,y.currentState),!C)return g4(D),__appendAncestor(v),(await u.prepare(l.confirm).bind(...v).first())?.seq===D;"
+      },
+      {
+        "old": "v.push(I),D||v.push(Number(M));let G=u.prepare",
+        "next": "v.push(I),D||v.push(Number(M));__appendAncestor(v);let G=u.prepare"
+      }
+    ],
+    "candidate": {
+      "actualSHA": "bfe1c8b48906de58c6fb66ba8af9b4d4e0bc6a7b6fe08406b57113b202609562",
+      "priorSHA": "e637b557d13fa7c883cdc564d896b2882c8acfa1c1222589d8c9506f4116afdd",
+      "candidateSHA": "e73f14812c79b7a5fa3668bb0c9833777921e6e34c36e7c6fd74399758018ee0",
+      "actualBytes": 2212509,
+      "priorBytes": 2212535,
+      "candidateBytes": 2214647,
+      "unique": 11,
+      "inverse": true
+    }
+  },
+  "signedPublic": {
+    "root": {
+      "world": "YD",
+      "major": 1,
+      "minor": 0,
+      "frame": "XL-KM-SE-1",
+      "unitsPerMetre": 24,
+      "revision": "xl-map-02-abaac880d253f4eb34be3271",
+      "manifestDigest": "83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee"
+    },
+    "current": {
+      "world": "YD",
+      "major": 1,
+      "minor": 0,
+      "frame": "XL-KM-SE-1",
+      "unitsPerMetre": 24,
+      "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+      "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+    },
+    "rootHasStationReview": false,
+    "currentParent": {
+      "world": "YD",
+      "major": 1,
+      "minor": 0,
+      "frame": "XL-KM-SE-1",
+      "unitsPerMetre": 24,
+      "revision": "xl-map-02-abaac880d253f4eb34be3271",
+      "manifestDigest": "83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee"
+    },
+    "sourceRef": "0aa2aa5ea4ee1c5f0192d77ca75ccc0f35b245c4",
+    "rootManifestPath": "development/map-versioning/rebuild/candidate/manifest.json",
+    "currentManifestPath": "development/map-versioning/rebuild/rail-map/manifest.json"
+  },
+  "noOfficialMigration": true,
+  "noOfficialActivation": true,
+  "unknownLineageRejected": true,
+  "secondChildMissingPriorRejected": true,
+  "firstChildUnchanged": true,
+  "actualCurrentParentInventoryComplete": false,
+  "activationBlockers": [
+    "native original private owner must reconcile every current/legacy/formal scope and countersigned exact parent/child map",
+    "any first-life after switch requires actual native owner proof (empty prior row never enough)",
+    "all old active/idle transport and retained exact geometry/scene/level/anchor must be verified and gate-deferred otherwise"
+  ],
+  "officialReadOnlyExplain": {
+    "read": {
+      "success": true,
+      "planRows": 6,
+      "changes": 0,
+      "changed_db": false
+    },
+    "confirm": {
+      "success": true,
+      "planRows": 20,
+      "changes": 0,
+      "changed_db": false
+    },
+    "insert": {
+      "success": true,
+      "planRows": 22,
+      "changes": 0,
+      "changed_db": false
+    },
+    "update": {
+      "success": true,
+      "planRows": 20,
+      "changes": 0,
+      "changed_db": false
+    }
+  },
+  "staticChecks": {
+    "sourceSyntax": true,
+    "packedFunctionSyntax": true,
+    "sourceInverse": true,
+    "packedInverse": true,
+    "firstGenerationSQLIdentical": true,
+    "actualRootManifestSHA": true,
+    "actualCurrentManifestSHA": true,
+    "sourceSeamPass": true
+  }
+}
