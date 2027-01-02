@@ -1,0 +1,1075 @@
+{
+ "schema": "school-v74-original-fully-occupied-whole-campus-targets",
+ "sourceProofSHA": "bdff4923a9834629a2082cf6b00be4ccff8e206ff56baa6fd630227026021b75",
+ "sourceOnly": true,
+ "observed": 672,
+ "districts": [
+  {
+   "district": "YD-BC-01-D01",
+   "targets": [
+    "xlb-yd-bc-01-main-0001-1y6",
+    "xlb-yd-bc-01-main-0001-2y4",
+    "xlb-yd-bc-01-main-0001-31s",
+    "xlb-yd-bc-01-main-0001-374",
+    "xlb-yd-bc-01-main-0001-389",
+    "xlb-yd-bc-01-main-0001-3hx",
+    "xlb-yd-bc-01-main-0001-3je",
+    "xlb-yd-bc-01-main-0001-3mb"
+   ],
+   "priority": 71
+  },
+  {
+   "district": "YD-BC-01-D02",
+   "targets": [
+    "xlb-yd-bc-01-town-0009-1"
+   ],
+   "priority": 0
+  },
+  {
+   "district": "YD-BC-01-D04",
+   "targets": [
+    "xlb-yd-bc-01-town-0021-4"
+   ],
+   "priority": 0
+  },
+  {
+   "district": "YD-BC-01-D06",
+   "targets": [
+    "road-685465492",
+    "xlb-yd-bc-01-satellite-0001-1i",
+    "xlb-yd-bc-01-satellite-0001-2f",
+    "xlb-yd-bc-01-satellite-0001-32",
+    "xlb-yd-bc-01-satellite-0001-3z",
+    "xlb-yd-bc-01-satellite-0001-4m",
+    "xlb-yd-bc-01-satellite-0001-99",
+    "xlb-yd-bc-01-satellite-0001-9w",
+    "xlb-yd-bc-01-satellite-0001-c6"
+   ],
+   "priority": 0
+  },
+  {
+   "district": "YD-CG-01-D01",
+   "targets": [
+    "xlb-yd-cg-01-main-0001-bz",
+    "xlb-yd-cg-01-main-0001-eg",
+    "xlb-yd-cg-01-main-0001-l7",
+    "xlb-yd-cg-01-main-0001-sb",
+    "xlb-yd-cg-01-main-0001-ur",
+    "xlb-yd-cg-01-main-0001-uz",
+    "xlb-yd-cg-01-main-0001-yj",
+    "xlb-yd-cg-01-main-0001-12i",
+    "xlb-yd-cg-01-main-0001-17r",
+    "xlb-yd-cg-01-main-0001-1e1",
+    "xlb-yd-cg-01-main-0001-1iz",
+    "xlb-yd-cg-01-main-0001-1ow",
+    "xlb-yd-cg-01-main-0001-1s0",
+    "xlb-yd-cg-01-main-0001-1x3",
+    "xlb-yd-cg-01-main-0001-1yq",
+    "xlb-yd-cg-01-main-0001-21j",
+    "xlb-yd-cg-01-main-0001-233",
+    "xlb-yd-cg-01-main-0001-25q",
+    "xlb-yd-cg-01-main-0001-26t",
+    "xlb-yd-cg-01-main-0001-28a",
+    "xlb-yd-cg-01-main-0001-2ap",
+    "xlb-yd-cg-01-main-0001-2ek",
+    "xlb-yd-cg-01-main-0001-2f1",
+    "xlb-yd-cg-01-main-0001-2fe",
+    "xlb-yd-cg-01-main-0001-2i5",
+    "xlb-yd-cg-01-main-0001-2j8",
+    "xlb-yd-cg-01-main-0001-2mr",
+    "xlb-yd-cg-01-main-0001-2ql",
+    "xlb-yd-cg-01-main-0001-2qv",
+    "xlb-yd-cg-01-main-0001-2r8",
+    "xlb-yd-cg-01-main-0001-2yl",
+    "xlb-yd-cg-01-main-0001-2zo",
+    "xlb-yd-cg-01-main-0001-312",
+    "xlb-yd-cg-01-main-0001-31f",
+    "xlb-yd-cg-01-main-0001-39a",
+    "xlb-yd-cg-01-main-0001-3be",
+    "xlb-yd-cg-01-main-0001-3co",
+    "xlb-yd-cg-01-main-0001-3d5",
+    "xlb-yd-cg-01-main-0001-3f4",
+    "xlb-yd-cg-01-main-0001-3g5",
+    "xlb-yd-cg-01-main-0001-3gj",
+    "xlb-yd-cg-01-main-0001-3in",
+    "xlb-yd-cg-01-main-0001-3j0",
+    "xlb-yd-cg-01-main-0001-3kr",
+    "xlb-yd-cg-01-main-0001-3lh",
+    "xlb-yd-cg-01-main-0001-3nl",
+    "xlb-yd-cg-01-main-0001-3pt",
+    "xlb-yd-cg-01-main-0001-3qq",
+    "xlb-yd-cg-01-main-0001-3uy",
+    "xlb-yd-cg-01-main-0001-3vo",
+    "xlb-yd-cg-01-main-0001-3x6",
+    "xlb-yd-cg-01-main-0001-3yk",
+    "xlb-yd-cg-01-main-0001-3zb",
+    "xlb-yd-cg-01-main-0001-40y",
+    "xlb-yd-cg-01-main-0001-41f",
+    "xlb-yd-cg-01-main-0001-42p",
+    "xlb-yd-cg-01-town-0002-1",
+    "xlb-yd-cg-01-town-0004-1",
+    "xlb-yd-cg-01-town-0006-4",
+    "xlb-yd-cg-01-town-0007-1"
+   ],
+   "priority": 168
+  },
+  {
+   "district": "YD-CG-01-D03",
+   "targets": [
+    "road-220467504",
+    "xlb-yd-cg-01-satellite-0002-5w",
+    "xlb-yd-cg-01-satellite-0002-88",
+    "xlb-yd-cg-01-satellite-0002-a0",
+    "xlb-yd-cg-01-satellite-0002-bp",
+    "xlb-yd-cg-01-satellite-0002-db",
+    "xlb-yd-cg-01-town-0024-1"
+   ],
+   "priority": 0
+  },
+  {
+   "district": "YD-CG-01-D04",
+   "targets": [
+    "xlb-yd-cg-01-town-0028-1",
+    "xlb-yd-cg-01-town-0030-1",
+    "xlb-yd-cg-01-town-0033-1"
+   ],
+   "priority": 0
+  },
+  {
+   "district": "YD-CG-01-D05",
+   "targets": [
+    "xlb-yd-cg-01-satellite-0001-1",
+    "xlb-yd-cg-01-satellite-0001-1k",
+    "xlb-yd-cg-01-satellite-0001-4q",
+    "xlb-yd-cg-01-satellite-0001-66",
+    "road-299537548"
+   ],
+   "priority": 0
+  },
+  {
+   "district": "YD-CG-02-D01",
+   "targets": [
+    "road-235208844",
+    "road-235208760",
+    "xlb-yd-cg-02-main-0001-n7",
+    "xlb-yd-cg-02-main-0001-q6",
+    "xlb-yd-cg-02-main-0001-va",
+    "xlb-yd-cg-02-satellite-0001-9f",
+    "xlb-yd-cg-02-satellite-0001-a7",
+    "xlb-yd-cg-02-satellite-0001-i3",
+    "xlb-yd-cg-02-satellite-0001-lc",
+    "xlb-yd-cg-02-satellite-0001-my",
+    "xlb-yd-cg-02-satellite-0001-q2",
+    "xlb-yd-cg-02-satellite-0001-qv",
+    "xlb-yd-cg-02-satellite-0001-t5",
+    "xlb-yd-cg-02-satellite-0001-ty"
+   ],
+   "priority": 50
+  },
+  {
+   "district": "YD-CG-02-D03",
+   "targets": [
+    "road-320269992"
+   ],
+   "priority": 0
+  },
+  {
+   "district": "YD-CG-03-D01",
+   "targets": [
+    "xlb-yd-cg-03-main-0001-253",
+    "xlb-yd-cg-03-main-0001-274",
+    "xlb-yd-cg-03-main-0001-27l"
+   ],
+   "priority": 45
+  },
+  {
+   "district": "YD-CG-03-D02",
+   "targets": [
+    "xlb-yd-cg-03-satellite-0001-5z",
+    "xlb-yd-cg-03-satellite-0001-nr",
+    "xlb-yd-cg-03-satellite-0001-rh",
+    "xlb-yd-cg-03-satellite-0001-zk"
+   ],
+   "priority": 8
+  },
+  {
+   "district": "YD-CG-04-D01",
+   "targets": [
+    "road-273969268"
+   ],
+   "priority": 18
+  },
+  {
+   "district": "YD-FY-01-D01",
+   "targets": [
+    "xlb-yd-fy-01-main-0001-h9",
+    "xlb-yd-fy-01-main-0001-k1",
+    "xlb-yd-fy-01-main-0001-x4",
+    "xlb-yd-fy-01-main-0001-11m",
+    "xlb-yd-fy-01-main-0001-12n",
+    "xlb-yd-fy-01-main-0001-146",
+    "xlb-yd-fy-01-main-0001-170",
+    "xlb-yd-fy-01-main-0001-1bd",
+    "xlb-yd-fy-01-main-0001-1ci",
+    "xlb-yd-fy-01-main-0001-1dc",
+    "xlb-yd-fy-01-main-0001-1e0",
+    "xlb-yd-fy-01-main-0001-1if",
+    "xlb-yd-fy-01-main-0001-1jw",
+    "xlb-yd-fy-01-main-0001-1k5",
+    "xlb-yd-fy-01-main-0001-1kq",
+    "xlb-yd-fy-01-main-0001-1kz",
+    "xlb-yd-fy-01-main-0001-1lj",
+    "xlb-yd-fy-01-main-0001-1q7",
+    "xlb-yd-fy-01-main-0001-1qg",
+    "xlb-yd-fy-01-main-0001-1r1",
+    "xlb-yd-fy-01-main-0001-1to",
+    "xlb-yd-fy-01-main-0001-1xz",
+    "xlb-yd-fy-01-main-0001-1ya",
+    "xlb-yd-fy-01-main-0001-1z4",
+    "xlb-yd-fy-01-main-0001-217",
+    "xlb-yd-fy-01-main-0001-25l",
+    "xlb-yd-fy-01-main-0001-272",
+    "xlb-yd-fy-01-main-0001-27b",
+    "xlb-yd-fy-01-main-0001-285",
+    "xlb-yd-fy-01-main-0001-28l",
+    "xlb-yd-fy-01-main-0001-29a",
+    "xlb-yd-fy-01-main-0001-2c2",
+    "xlb-yd-fy-01-main-0001-2di",
+    "xlb-yd-fy-01-main-0001-2dm"
+   ],
+   "priority": 82
+  },
+  {
+   "district": "YD-FY-01-D04",
+   "targets": [
+    "xlb-yd-fy-01-town-0018-4"
+   ],
+   "priority": 0
+  },
+  {
+   "district": "YD-FY-01-D05",
+   "targets": [
+    "road-1470197588",
+    "xlb-yd-fy-01-satellite-0001-1i",
+    "xlb-yd-fy-01-satellite-0001-2a",
+    "xlb-yd-fy-01-satellite-0001-36",
+    "xlb-yd-fy-01-satellite-0001-5a",
+    "xlb-yd-fy-01-satellite-0001-6p",
+    "xlb-yd-fy-01-satellite-0001-9r",
+    "xlb-yd-fy-01-satellite-0001-aj",
+    "xlb-yd-fy-01-satellite-0001-by",
+    "xlb-yd-fy-01-satellite-0001-ec",
+    "xlb-yd-fy-01-satellite-0001-f4",
+    "xlb-yd-fy-01-satellite-0001-fw"
+   ],
+   "priority": 0
+  },
+  {
+   "district": "YD-FY-02-D01",
+   "targets": [
+    "road-1330307048",
+    "road-1329807180",
+    "xlb-yd-fy-02-satellite-0001-x",
+    "xlb-yd-fy-02-satellite-0001-1s",
+    "xlb-yd-fy-02-satellite-0001-38",
+    "xlb-yd-fy-02-satellite-0001-42",
+    "xlb-yd-fy-02-satellite-0001-5j",
+    "xlb-yd-fy-02-satellite-0001-7u",
+    "xlb-yd-fy-02-satellite-0001-9g",
+    "xlb-yd-fy-02-satellite-0001-bv"
+   ],
+   "priority": 29
+  },
+  {
+   "district": "YD-HT-01-D01",
+   "targets": [
+    "xlb-yd-ht-01-main-0001-sd",
+    "xlb-yd-ht-01-main-0001-17e",
+    "xlb-yd-ht-01-main-0001-18v",
+    "xlb-yd-ht-01-main-0001-1ps",
+    "xlb-yd-ht-01-main-0001-1q4",
+    "xlb-yd-ht-01-main-0001-215",
+    "xlb-yd-ht-01-main-0001-21l",
+    "xlb-yd-ht-01-main-0001-253",
+    "xlb-yd-ht-01-main-0001-25g",
+    "xlb-yd-ht-01-main-0001-25w",
+    "xlb-yd-ht-01-main-0001-2cd",
+    "xlb-yd-ht-01-main-0001-2o3",
+    "xlb-yd-ht-01-main-0001-2re",
+    "xlb-yd-ht-01-main-0001-2ro",
+    "xlb-yd-ht-01-main-0001-2t6",
+    "xlb-yd-ht-01-main-0001-2tw",
+    "xlb-yd-ht-01-main-0001-309",
+    "xlb-yd-ht-01-main-0001-30z",
+    "xlb-yd-ht-01-main-0001-31t",
+    "xlb-yd-ht-01-main-0001-32j",
+    "xlb-yd-ht-01-main-0001-38z",
+    "xlb-yd-ht-01-main-0001-3dz",
+    "xlb-yd-ht-01-main-0001-3e9",
+    "xlb-yd-ht-01-main-0001-3eq",
+    "xlb-yd-ht-01-main-0001-3g1",
+    "xlb-yd-ht-01-main-0001-3gr",
+    "xlb-yd-ht-01-main-0001-3jq",
+    "xlb-yd-ht-01-main-0001-3nb",
+    "xlb-yd-ht-01-main-0001-3p0",
+    "xlb-yd-ht-01-main-0001-3qw",
+    "xlb-yd-ht-01-main-0001-3u0",
+    "xlb-yd-ht-01-main-0001-3uq",
+    "xlb-yd-ht-01-main-0001-3v3"
+   ],
+   "priority": 188
+  },
+  {
+   "district": "YD-HT-01-D02",
+   "targets": [
+    "xlb-yd-ht-01-town-0011-1",
+    "xlb-yd-ht-01-town-0015-4"
+   ],
+   "priority": 0
+  },
+  {
+   "district": "YD-HT-01-D03",
+   "targets": [
+    "xlb-yd-ht-01-town-0018-6",
+    "xlb-yd-ht-01-town-0024-2y"
+   ],
+   "priority": 0
+  },
+  {
+   "district": "YD-HT-01-D04",
+   "targets": [
+    "road-72223804",
+    "xlb-yd-ht-01-satellite-0004-6i",
+    "xlb-yd-ht-01-satellite-0004-8y",
+    "xlb-yd-ht-01-satellite-0004-9w",
+    "xlb-yd-ht-01-satellite-0004-cd",
+    "xlb-yd-ht-01-satellite-0004-d1",
+    "xlb-yd-ht-01-satellite-0004-et",
+    "xlb-yd-ht-01-satellite-0004-im",
+    "xlb-yd-ht-01-satellite-0004-jf",
+    "xlb-yd-ht-01-satellite-0004-mu"
+   ],
+   "priority": 2
+  },
+  {
+   "district": "YD-HT-01-D05",
+   "targets": [
+    "xlb-yd-ht-01-satellite-0002-7x"
+   ],
+   "priority": 7
+  },
+  {
+   "district": "YD-HT-01-D06",
+   "targets": [
+    "xlb-yd-ht-01-satellite-0001-aj",
+    "xlb-yd-ht-01-satellite-0001-c5",
+    "xlb-yd-ht-01-town-0042-4",
+    "xlb-yd-ht-01-town-0042-1i"
+   ],
+   "priority": 8
+  },
+  {
+   "district": "YD-HT-02-D01",
+   "targets": [
+    "xlb-yd-ht-02-satellite-0001-41",
+    "xlb-yd-ht-02-satellite-0001-4u",
+    "xlb-yd-ht-02-satellite-0001-5m",
+    "xlb-yd-ht-02-satellite-0001-6j",
+    "xlb-yd-ht-02-satellite-0001-9o",
+    "xlb-yd-ht-02-satellite-0001-ah",
+    "xlb-yd-ht-02-satellite-0001-dl",
+    "xlb-yd-ht-02-satellite-0001-g7",
+    "xlb-yd-ht-02-satellite-0001-h1",
+    "xlb-yd-ht-02-satellite-0001-k0",
+    "xlb-yd-ht-02-satellite-0001-kt"
+   ],
+   "priority": 51
+  },
+  {
+   "district": "YD-HT-02-D02",
+   "targets": [
+    "xlb-yd-ht-02-town-0010-1"
+   ],
+   "priority": 1
+  },
+  {
+   "district": "YD-JC-01-D01",
+   "targets": [
+    "road-1415981232",
+    "road-1415481532",
+    "xlb-yd-jc-01-main-0001-kk",
+    "xlb-yd-jc-01-main-0001-wk",
+    "xlb-yd-jc-01-main-0001-105",
+    "xlb-yd-jc-01-main-0001-10q",
+    "xlb-yd-jc-01-main-0001-14z",
+    "xlb-yd-jc-01-main-0001-1a8",
+    "xlb-yd-jc-01-main-0001-1dj",
+    "xlb-yd-jc-01-main-0001-1ed",
+    "xlb-yd-jc-01-main-0001-1j7",
+    "xlb-yd-jc-01-main-0001-1mh",
+    "xlb-yd-jc-01-main-0001-1oq",
+    "xlb-yd-jc-01-main-0001-1r2",
+    "xlb-yd-jc-01-main-0001-1rg",
+    "xlb-yd-jc-01-main-0001-1s0",
+    "xlb-yd-jc-01-main-0001-1uw",
+    "xlb-yd-jc-01-main-0001-1v7",
+    "xlb-yd-jc-01-main-0001-1vw",
+    "xlb-yd-jc-01-main-0001-1wa",
+    "xlb-yd-jc-01-main-0001-20v",
+    "xlb-yd-jc-01-main-0001-281",
+    "xlb-yd-jc-01-main-0001-28f",
+    "xlb-yd-jc-01-main-0001-28v",
+    "xlb-yd-jc-01-main-0001-28z",
+    "xlb-yd-jc-01-main-0001-2dk",
+    "xlb-yd-jc-01-main-0001-2e9",
+    "xlb-yd-jc-01-main-0001-2lv",
+    "xlb-yd-jc-01-main-0001-2mo",
+    "xlb-yd-jc-01-main-0001-2qu",
+    "xlb-yd-jc-01-main-0001-2s0",
+    "xlb-yd-jc-01-main-0001-2sl",
+    "xlb-yd-jc-01-main-0001-2tz",
+    "xlb-yd-jc-01-main-0001-2v8",
+    "xlb-yd-jc-01-main-0001-2wi",
+    "xlb-yd-jc-01-satellite-0001-41",
+    "xlb-yd-jc-01-satellite-0001-4z",
+    "xlb-yd-jc-01-satellite-0001-5m",
+    "xlb-yd-jc-01-satellite-0001-6j",
+    "xlb-yd-jc-01-satellite-0001-77",
+    "xlb-yd-jc-01-satellite-0001-80",
+    "xlb-yd-jc-01-satellite-0001-8x",
+    "xlb-yd-jc-01-satellite-0001-cq",
+    "xlb-yd-jc-01-satellite-0001-dp",
+    "xlb-yd-jc-01-satellite-0001-fb",
+    "xlb-yd-jc-01-satellite-0001-g4",
+    "xlb-yd-jc-01-satellite-0001-gs",
+    "xlb-yd-jc-01-satellite-0001-hq"
+   ],
+   "priority": 93
+  },
+  {
+   "district": "YD-JC-01-D06",
+   "targets": [
+    "xlb-yd-jc-01-town-0030-46"
+   ],
+   "priority": 0
+  },
+  {
+   "district": "YD-JC-02-D01",
+   "targets": [
+    "xlb-yd-jc-02-main-0001-ty",
+    "xlb-yd-jc-02-main-0001-ya",
+    "xlb-yd-jc-02-satellite-0001-36",
+    "xlb-yd-jc-02-satellite-0001-5h",
+    "xlb-yd-jc-02-satellite-0001-72",
+    "xlb-yd-jc-02-satellite-0001-a9",
+    "xlb-yd-jc-02-satellite-0001-bq",
+    "xlb-yd-jc-02-satellite-0001-e1",
+    "xlb-yd-jc-02-satellite-0001-gi"
+   ],
+   "priority": 47
+  },
+  {
+   "district": "YD-JC-02-D04",
+   "targets": [
+    "xlb-yd-jc-02-town-0024-1"
+   ],
+   "priority": 0
+  },
+  {
+   "district": "YD-JC-03-D01",
+   "targets": [
+    "xlb-yd-jc-03-main-0001-5n"
+   ],
+   "priority": 43
+  },
+  {
+   "district": "YD-JC-03-D03",
+   "targets": [
+    "road-1266270892",
+    "xlb-yd-jc-03-satellite-0001-1o",
+    "xlb-yd-jc-03-satellite-0001-2g",
+    "xlb-yd-jc-03-satellite-0001-3t",
+    "xlb-yd-jc-03-satellite-0001-4l",
+    "xlb-yd-jc-03-satellite-0001-7b",
+    "xlb-yd-jc-03-satellite-0001-8a",
+    "xlb-yd-jc-03-satellite-0001-9o",
+    "xlb-yd-jc-03-satellite-0001-ag"
+   ],
+   "priority": 0
+  },
+  {
+   "district": "YD-JH-01-D01",
+   "targets": [
+    "xlb-yd-jh-01-main-0001-1fp",
+    "xlb-yd-jh-01-main-0001-1mf",
+    "xlb-yd-jh-01-main-0001-1tn",
+    "xlb-yd-jh-01-main-0001-20h",
+    "xlb-yd-jh-01-main-0001-20x",
+    "xlb-yd-jh-01-main-0001-217",
+    "xlb-yd-jh-01-main-0001-220",
+    "xlb-yd-jh-01-main-0001-22q",
+    "xlb-yd-jh-01-main-0001-24j",
+    "xlb-yd-jh-01-main-0001-29h",
+    "xlb-yd-jh-01-main-0001-2ac",
+    "xlb-yd-jh-01-main-0001-2c4",
+    "xlb-yd-jh-01-main-0001-2fz",
+    "xlb-yd-jh-01-main-0001-2iz",
+    "xlb-yd-jh-01-main-0001-2lu",
+    "xlb-yd-jh-01-main-0001-2qs",
+    "xlb-yd-jh-01-satellite-0003-1"
+   ],
+   "priority": 159
+  },
+  {
+   "district": "YD-JH-01-D02",
+   "targets": [
+    "xlb-yd-jh-01-town-0015-1"
+   ],
+   "priority": 0
+  },
+  {
+   "district": "YD-JH-01-D03",
+   "targets": [
+    "xlb-yd-jh-01-town-0022-1",
+    "xlb-yd-jh-01-town-0022-1i",
+    "xlb-yd-jh-01-town-0024-1",
+    "xlb-yd-jh-01-town-0025-1"
+   ],
+   "priority": 9
+  },
+  {
+   "district": "YD-JH-01-D04",
+   "targets": [
+    "road-1002723828",
+    "xlb-yd-jh-01-satellite-0002-6n",
+    "xlb-yd-jh-01-satellite-0002-94",
+    "xlb-yd-jh-01-satellite-0002-ar",
+    "xlb-yd-jh-01-satellite-0002-ce",
+    "xlb-yd-jh-01-satellite-0002-d7",
+    "xlb-yd-jh-01-satellite-0002-e0",
+    "xlb-yd-jh-01-satellite-0002-fi",
+    "xlb-yd-jh-01-satellite-0002-gb",
+    "xlb-yd-jh-01-satellite-0002-h5",
+    "xlb-yd-jh-01-town-0033-1",
+    "xlb-yd-jh-01-town-0033-4q"
+   ],
+   "priority": 0
+  },
+  {
+   "district": "YD-JH-02-D01",
+   "targets": [
+    "xlb-yd-jh-02-main-0001-1dm"
+   ],
+   "priority": 40
+  },
+  {
+   "district": "YD-JH-02-D03",
+   "targets": [
+    "road-842417096",
+    "xlb-yd-jh-02-satellite-0001-1j",
+    "xlb-yd-jh-02-satellite-0001-2h",
+    "xlb-yd-jh-02-satellite-0001-34",
+    "xlb-yd-jh-02-satellite-0001-41",
+    "xlb-yd-jh-02-satellite-0001-4p",
+    "xlb-yd-jh-02-satellite-0001-5n",
+    "xlb-yd-jh-02-satellite-0001-6f",
+    "xlb-yd-jh-02-satellite-0001-73",
+    "xlb-yd-jh-02-satellite-0001-9h",
+    "xlb-yd-jh-02-satellite-0001-aa"
+   ],
+   "priority": 0
+  },
+  {
+   "district": "YD-QL-01-D01",
+   "targets": [
+    "xlb-yd-ql-01-main-0001-ex",
+    "xlb-yd-ql-01-main-0001-li",
+    "xlb-yd-ql-01-main-0001-oe",
+    "xlb-yd-ql-01-main-0001-zq",
+    "xlb-yd-ql-01-main-0001-136",
+    "xlb-yd-ql-01-main-0001-17b",
+    "xlb-yd-ql-01-main-0001-185",
+    "xlb-yd-ql-01-main-0001-1jl",
+    "xlb-yd-ql-01-main-0001-1u7",
+    "xlb-yd-ql-01-main-0001-1wa",
+    "xlb-yd-ql-01-main-0001-1xs",
+    "xlb-yd-ql-01-main-0001-27v",
+    "xlb-yd-ql-01-main-0001-284",
+    "xlb-yd-ql-01-main-0001-28f",
+    "xlb-yd-ql-01-main-0001-2c9",
+    "xlb-yd-ql-01-main-0001-2cp",
+    "xlb-yd-ql-01-main-0001-2fc",
+    "xlb-yd-ql-01-main-0001-2iv",
+    "xlb-yd-ql-01-main-0001-2ln",
+    "xlb-yd-ql-01-main-0001-2m2",
+    "xlb-yd-ql-01-main-0001-2nb",
+    "xlb-yd-ql-01-main-0001-2pe",
+    "xlb-yd-ql-01-main-0001-2r5",
+    "xlb-yd-ql-01-satellite-0002-1j",
+    "xlb-yd-ql-01-satellite-0002-2h",
+    "xlb-yd-ql-01-satellite-0002-5i",
+    "xlb-yd-ql-01-satellite-0002-7u",
+    "xlb-yd-ql-01-satellite-0002-bj",
+    "xlb-yd-ql-01-satellite-0002-ep",
+    "xlb-yd-ql-01-town-0003-1"
+   ],
+   "priority": 104
+  },
+  {
+   "district": "YD-QL-01-D03",
+   "targets": [
+    "xlb-yd-ql-01-town-0023-1"
+   ],
+   "priority": 0
+  },
+  {
+   "district": "YD-QL-01-D05",
+   "targets": [
+    "road-659757168",
+    "xlb-yd-ql-01-satellite-0001-1o",
+    "xlb-yd-ql-01-satellite-0001-2w",
+    "xlb-yd-ql-01-satellite-0001-3t",
+    "xlb-yd-ql-01-satellite-0001-58",
+    "xlb-yd-ql-01-satellite-0001-7f",
+    "xlb-yd-ql-01-satellite-0001-8o",
+    "xlb-yd-ql-01-satellite-0001-9g",
+    "xlb-yd-ql-01-satellite-0001-b0"
+   ],
+   "priority": 0
+  },
+  {
+   "district": "YD-QL-02-D04",
+   "targets": [
+    "xlb-yd-ql-02-satellite-0001-5k",
+    "xlb-yd-ql-02-satellite-0001-8v",
+    "xlb-yd-ql-02-satellite-0001-b7",
+    "xlb-yd-ql-02-satellite-0001-cs",
+    "xlb-yd-ql-02-satellite-0001-ef"
+   ],
+   "priority": 3
+  },
+  {
+   "district": "YD-QL-04-D01",
+   "targets": [
+    "road-740742812",
+    "road-740742868"
+   ],
+   "priority": 15
+  },
+  {
+   "district": "YD-SY-01-D01",
+   "targets": [
+    "xlb-yd-sy-01-main-0001-14c",
+    "xlb-yd-sy-01-main-0001-1ie",
+    "xlb-yd-sy-01-main-0001-1j8",
+    "xlb-yd-sy-01-main-0001-1w9"
+   ],
+   "priority": 64
+  },
+  {
+   "district": "YD-SY-01-D03",
+   "targets": [
+    "xlb-yd-sy-01-town-0015-1"
+   ],
+   "priority": 2
+  },
+  {
+   "district": "YD-SY-01-D04",
+   "targets": [
+    "road-991350652",
+    "xlb-yd-sy-01-satellite-0002-1m",
+    "xlb-yd-sy-01-satellite-0002-9z"
+   ],
+   "priority": 0
+  },
+  {
+   "district": "YD-SY-02-D01",
+   "targets": [
+    "xlb-yd-sy-02-satellite-0001-1",
+    "xlb-yd-sy-02-satellite-0001-4s",
+    "xlb-yd-sy-02-satellite-0001-aw",
+    "xlb-yd-sy-02-satellite-0001-d5"
+   ],
+   "priority": 22
+  },
+  {
+   "district": "YD-XL-02-D01",
+   "targets": [
+    "xlb-yd-xl-02-main-0001-x7",
+    "xlb-yd-xl-02-main-0001-1ny",
+    "xlb-yd-xl-02-main-0001-1sr",
+    "xlb-yd-xl-02-main-0001-1zt",
+    "xlb-yd-xl-02-main-0001-21q",
+    "xlb-yd-xl-02-main-0001-23j",
+    "xlb-yd-xl-02-main-0001-258",
+    "xlb-yd-xl-02-main-0001-260",
+    "xlb-yd-xl-02-main-0001-26n",
+    "xlb-yd-xl-02-main-0001-294",
+    "xlb-yd-xl-02-main-0001-29r",
+    "xlb-yd-xl-02-main-0001-2ao",
+    "xlb-yd-xl-02-main-0001-2bg",
+    "xlb-yd-xl-02-main-0001-2fz",
+    "xlb-yd-xl-02-main-0001-2gk",
+    "xlb-yd-xl-02-main-0001-2l3"
+   ],
+   "priority": 31
+  },
+  {
+   "district": "YD-XL-02-D02",
+   "targets": [
+    "road-835822812",
+    "xlb-yd-xl-02-satellite-0001-8x",
+    "xlb-yd-xl-02-satellite-0001-9q",
+    "xlb-yd-xl-02-satellite-0001-c1",
+    "xlb-yd-xl-02-satellite-0001-g0",
+    "xlb-yd-xl-02-satellite-0001-ib",
+    "xlb-yd-xl-02-satellite-0001-j9",
+    "xlb-yd-xl-02-satellite-0001-n6",
+    "xlb-yd-xl-02-satellite-0001-o4",
+    "xlb-yd-xl-02-satellite-0001-ox",
+    "xlb-yd-xl-02-satellite-0001-rw",
+    "xlb-yd-xl-02-satellite-0001-su",
+    "xlb-yd-xl-02-satellite-0001-v6",
+    "xlb-yd-xl-02-satellite-0001-yg",
+    "xlb-yd-xl-02-satellite-0001-z4",
+    "xlb-yd-xl-02-satellite-0001-zx"
+   ],
+   "priority": 0
+  },
+  {
+   "district": "YD-XL-03-D01",
+   "targets": [
+    "xlb-yd-xl-03-satellite-0001-u",
+    "xlb-yd-xl-03-satellite-0001-1s",
+    "xlb-yd-xl-03-satellite-0001-38",
+    "xlb-yd-xl-03-satellite-0001-4s",
+    "xlb-yd-xl-03-satellite-0001-6d",
+    "xlb-yd-xl-03-satellite-0001-7y",
+    "xlb-yd-xl-03-satellite-0001-9n"
+   ],
+   "priority": 50
+  },
+  {
+   "district": "YD-XL-03-D04",
+   "targets": [
+    "xlb-yd-xl-03-town-0019-1"
+   ],
+   "priority": 0
+  },
+  {
+   "district": "YD-XL-XLC-D05",
+   "targets": [
+    "xlb-yd-xl-xlc-town-0053-1",
+    "xlb-yd-xl-xlc-town-0054-6",
+    "xlb-yd-xl-xlc-town-0057-1",
+    "xlb-yd-xl-xlc-town-0060-1"
+   ],
+   "priority": 7
+  },
+  {
+   "district": "YD-XL-XLC-D06",
+   "targets": [
+    "xlb-yd-xl-xlc-satellite-0002-6",
+    "xlb-yd-xl-xlc-satellite-0002-x",
+    "xlb-yd-xl-xlc-satellite-0002-1k",
+    "xlb-yd-xl-xlc-town-0065-1",
+    "xlb-yd-xl-xlc-town-0065-1q",
+    "xlb-yd-xl-xlc-town-0065-4m",
+    "xlb-yd-xl-xlc-town-0070-1",
+    "xlb-yd-xl-xlc-town-0070-1p"
+   ],
+   "priority": 3
+  },
+  {
+   "district": "YD-XL-XLC-DH",
+   "targets": [
+    "xlb-yd-xl-xlc-town-0046-1",
+    "xlb-yd-xl-xlc-town-0049-1",
+    "xlb-yd-xl-xlc-town-0049-31",
+    "road-1024945784",
+    "xlb-yd-xl-xlc-town-0052-3n",
+    "xlb-yd-xl-xlc-town-0052-ay"
+   ],
+   "priority": 1
+  },
+  {
+   "district": "YD-XL-XLC-NW",
+   "targets": [
+    "xlb-yd-xl-xlc-satellite-0003-4q",
+    "xlb-yd-xl-xlc-satellite-0003-a9",
+    "xlb-yd-xl-xlc-town-0035-1",
+    "xlb-yd-xl-xlc-town-0035-1j",
+    "xlb-yd-xl-xlc-town-0036-6",
+    "xlb-yd-xl-xlc-town-0036-1o",
+    "xlb-yd-xl-xlc-town-0039-1",
+    "xlb-yd-xl-xlc-town-0045-6"
+   ],
+   "priority": 4
+  },
+  {
+   "district": "YD-XL-XLC-SQ",
+   "targets": [
+    "xlb-yd-xl-xlc-town-0025-3g",
+    "xlb-yd-xl-xlc-town-0025-9z"
+   ],
+   "priority": 1
+  },
+  {
+   "district": "YD-XL-XLC-YX",
+   "targets": [
+    "xlb-yd-xl-xlc-main-0001-1kg",
+    "xlb-yd-xl-xlc-main-0001-1z3",
+    "xlb-yd-xl-xlc-main-0001-228",
+    "xlb-yd-xl-xlc-main-0001-288",
+    "xlb-yd-xl-xlc-main-0001-2a1",
+    "xlb-yd-xl-xlc-main-0001-2e8",
+    "xlb-yd-xl-xlc-main-0001-2ey",
+    "xlb-yd-xl-xlc-main-0001-2fs",
+    "xlb-yd-xl-xlc-main-0001-2mq",
+    "xlb-yd-xl-xlc-main-0001-2n7",
+    "xlb-yd-xl-xlc-main-0001-2t5",
+    "xlb-yd-xl-xlc-main-0001-2tx",
+    "xlb-yd-xl-xlc-main-0001-2vk",
+    "xlb-yd-xl-xlc-main-0001-30w",
+    "xlb-yd-xl-xlc-main-0001-31d",
+    "xlb-yd-xl-xlc-main-0001-357",
+    "xlb-yd-xl-xlc-main-0001-35v",
+    "xlb-yd-xl-xlc-main-0001-38p",
+    "xlb-yd-xl-xlc-main-0001-3ff",
+    "xlb-yd-xl-xlc-main-0001-3id",
+    "xlb-yd-xl-xlc-main-0001-3kr",
+    "xlb-yd-xl-xlc-main-0001-3l8",
+    "xlb-yd-xl-xlc-main-0001-3nc",
+    "xlb-yd-xl-xlc-main-0001-3nq",
+    "xlb-yd-xl-xlc-main-0001-3pd",
+    "xlb-yd-xl-xlc-main-0001-3q6",
+    "xlb-yd-xl-xlc-main-0001-3v4",
+    "xlb-yd-xl-xlc-main-0001-3y0",
+    "xlb-yd-xl-xlc-main-0001-3y8",
+    "xlb-yd-xl-xlc-main-0001-3zn",
+    "xlb-yd-xl-xlc-main-0001-40h",
+    "xlb-yd-xl-xlc-main-0001-41w",
+    "xlb-yd-xl-xlc-main-0001-424",
+    "xlb-yd-xl-xlc-main-0001-45f",
+    "xlb-yd-xl-xlc-main-0001-48m",
+    "xlb-yd-xl-xlc-main-0001-4b0",
+    "xlb-yd-xl-xlc-main-0001-4ci",
+    "xlb-yd-xl-xlc-main-0001-4cs",
+    "xlb-yd-xl-xlc-main-0001-4d5",
+    "xlb-yd-xl-xlc-main-0001-4dh",
+    "xlb-yd-xl-xlc-main-0001-4pm",
+    "xlb-yd-xl-xlc-main-0001-4rr",
+    "xlb-yd-xl-xlc-main-0001-4t7",
+    "xlb-yd-xl-xlc-main-0001-4we",
+    "xlb-yd-xl-xlc-main-0001-4wm",
+    "xlb-yd-xl-xlc-main-0001-4ye",
+    "xlb-yd-xl-xlc-main-0001-4zx",
+    "xlb-yd-xl-xlc-main-0001-530",
+    "xlb-yd-xl-xlc-main-0001-54j",
+    "xlb-yd-xl-xlc-main-0001-55m",
+    "xlb-yd-xl-xlc-main-0001-5a7",
+    "xlb-yd-xl-xlc-main-0001-5dn",
+    "xlb-yd-xl-xlc-main-0001-5ed",
+    "xlb-yd-xl-xlc-main-0001-5fr",
+    "xlb-yd-xl-xlc-main-0001-5ic",
+    "xlb-yd-xl-xlc-main-0001-5iz",
+    "xlb-yd-xl-xlc-main-0001-5r8",
+    "xlb-yd-xl-xlc-main-0001-5sj",
+    "xlb-yd-xl-xlc-main-0001-5tq",
+    "xlb-yd-xl-xlc-main-0001-5y8",
+    "xlb-yd-xl-xlc-main-0001-5yl",
+    "xlb-yd-xl-xlc-main-0001-61i",
+    "xlb-yd-xl-xlc-main-0001-62y",
+    "xlb-yd-xl-xlc-main-0001-67v",
+    "xlb-yd-xl-xlc-main-0001-68m",
+    "xlb-yd-xl-xlc-main-0001-6a9",
+    "xlb-yd-xl-xlc-main-0001-6aq",
+    "xlb-yd-xl-xlc-main-0001-6b4",
+    "xlb-yd-xl-xlc-main-0001-6d8",
+    "xlb-yd-xl-xlc-main-0001-6dy",
+    "xlb-yd-xl-xlc-main-0001-6fb",
+    "xlb-yd-xl-xlc-main-0001-6hh",
+    "xlb-yd-xl-xlc-main-0001-6n1",
+    "xlb-yd-xl-xlc-main-0001-6sp",
+    "xlb-yd-xl-xlc-main-0001-6u8",
+    "xlb-yd-xl-xlc-main-0001-6uh",
+    "xlb-yd-xl-xlc-main-0001-6wl",
+    "xlb-yd-xl-xlc-main-0001-6xt",
+    "xlb-yd-xl-xlc-main-0001-6z3",
+    "xlb-yd-xl-xlc-main-0001-71b",
+    "xlb-yd-xl-xlc-main-0001-71k",
+    "xlb-yd-xl-xlc-main-0001-71y",
+    "xlb-yd-xl-xlc-main-0001-72a",
+    "xlb-yd-xl-xlc-main-0001-746",
+    "xlb-yd-xl-xlc-main-0001-757",
+    "xlb-yd-xl-xlc-main-0001-75x",
+    "xlb-yd-xl-xlc-main-0001-767",
+    "xlb-yd-xl-xlc-main-0001-782",
+    "xlb-yd-xl-xlc-main-0001-7cp",
+    "xlb-yd-xl-xlc-main-0001-7cy",
+    "xlb-yd-xl-xlc-main-0001-7ef",
+    "xlb-yd-xl-xlc-main-0001-7ep",
+    "xlb-yd-xl-xlc-main-0001-7f6",
+    "xlb-yd-xl-xlc-main-0001-7fj",
+    "xlb-yd-xl-xlc-main-0001-7gg",
+    "xlb-yd-xl-xlc-satellite-0001-5j",
+    "xlb-yd-xl-xlc-satellite-0001-74",
+    "xlb-yd-xl-xlc-satellite-0004-7x",
+    "xlb-yd-xl-xlc-satellite-0004-8q",
+    "xlb-yd-xl-xlc-satellite-0004-bz",
+    "xlb-yd-xl-xlc-satellite-0004-df",
+    "xlb-yd-xl-xlc-satellite-0004-e8",
+    "xlb-yd-xl-xlc-satellite-0004-f1",
+    "xlb-yd-xl-xlc-satellite-0004-ix",
+    "xlb-yd-xl-xlc-satellite-0004-jq",
+    "xlb-yd-xl-xlc-satellite-0004-kn",
+    "xlb-yd-xl-xlc-town-0003-1",
+    "xlb-yd-xl-xlc-town-0005-1",
+    "xlb-yd-xl-xlc-town-0012-6",
+    "xlb-yd-xl-xlc-town-0012-1j"
+   ],
+   "priority": 335
+  },
+  {
+   "district": "YD-XL2-01-D02",
+   "targets": [
+    "road-1267554592",
+    "xlb-yd-xl2-01-satellite-0002-29",
+    "xlb-yd-xl2-01-satellite-0002-36",
+    "xlb-yd-xl2-01-satellite-0002-5d",
+    "xlb-yd-xl2-01-satellite-0002-6s",
+    "xlb-yd-xl2-01-satellite-0002-8d",
+    "xlb-yd-xl2-01-satellite-0002-9q",
+    "xlb-yd-xl2-01-satellite-0002-ai",
+    "xlb-yd-xl2-01-satellite-0002-by",
+    "xlb-yd-xl2-01-satellite-0002-gf",
+    "xlb-yd-xl2-01-satellite-0002-j7",
+    "xlb-yd-xl2-01-satellite-0002-jy",
+    "xlb-yd-xl2-01-town-0009-6"
+   ],
+   "priority": 0
+  },
+  {
+   "district": "YD-XL2-02-D01",
+   "targets": [
+    "road-1301042376",
+    "road-1299209400",
+    "xlb-yd-xl2-02-satellite-0001-6",
+    "xlb-yd-xl2-02-satellite-0001-x",
+    "xlb-yd-xl2-02-satellite-0001-1k",
+    "xlb-yd-xl2-02-satellite-0001-2d",
+    "xlb-yd-xl2-02-satellite-0001-35"
+   ],
+   "priority": 21
+  },
+  {
+   "district": "YD-YJ-01-D01",
+   "targets": [
+    "xlb-yd-yj-01-main-0001-126",
+    "xlb-yd-yj-01-main-0001-1q4",
+    "xlb-yd-yj-01-main-0001-1sx",
+    "xlb-yd-yj-01-main-0001-1ud",
+    "xlb-yd-yj-01-main-0001-1zz",
+    "xlb-yd-yj-01-main-0001-26q",
+    "xlb-yd-yj-01-main-0001-2e7",
+    "xlb-yd-yj-01-main-0001-2i9",
+    "xlb-yd-yj-01-main-0001-2ip",
+    "xlb-yd-yj-01-main-0001-2op",
+    "xlb-yd-yj-01-main-0001-2q6",
+    "xlb-yd-yj-01-main-0001-2sa",
+    "xlb-yd-yj-01-main-0001-2u8",
+    "xlb-yd-yj-01-main-0001-2uj",
+    "xlb-yd-yj-01-main-0001-347",
+    "xlb-yd-yj-01-main-0001-369",
+    "xlb-yd-yj-01-main-0001-39z",
+    "xlb-yd-yj-01-main-0001-3lu",
+    "xlb-yd-yj-01-main-0001-3qh",
+    "xlb-yd-yj-01-main-0001-40s",
+    "xlb-yd-yj-01-main-0001-42u",
+    "xlb-yd-yj-01-main-0001-4a5",
+    "xlb-yd-yj-01-main-0001-4bs",
+    "xlb-yd-yj-01-main-0001-4e1",
+    "xlb-yd-yj-01-main-0001-4hm",
+    "xlb-yd-yj-01-main-0001-4ks",
+    "xlb-yd-yj-01-main-0001-4lk",
+    "xlb-yd-yj-01-satellite-0002-41",
+    "xlb-yd-yj-01-satellite-0002-5s",
+    "xlb-yd-yj-01-satellite-0002-al",
+    "xlb-yd-yj-01-satellite-0002-el",
+    "xlb-yd-yj-01-satellite-0002-g2",
+    "xlb-yd-yj-01-satellite-0002-po",
+    "xlb-yd-yj-01-satellite-0002-vb"
+   ],
+   "priority": 84
+  },
+  {
+   "district": "YD-YJ-01-D03",
+   "targets": [
+    "road-313315876",
+    "xlb-yd-yj-01-satellite-0001-1l",
+    "xlb-yd-yj-01-satellite-0001-2k",
+    "xlb-yd-yj-01-satellite-0001-4t",
+    "xlb-yd-yj-01-satellite-0001-5s",
+    "xlb-yd-yj-01-satellite-0001-6k"
+   ],
+   "priority": 0
+  },
+  {
+   "district": "YD-YL-01-D01",
+   "targets": [
+    "xlb-yd-yl-01-main-0001-1qg",
+    "xlb-yd-yl-01-main-0001-1ut",
+    "xlb-yd-yl-01-main-0001-2g2",
+    "xlb-yd-yl-01-main-0001-2k6",
+    "xlb-yd-yl-01-main-0001-2m4",
+    "xlb-yd-yl-01-main-0001-2u2",
+    "xlb-yd-yl-01-main-0001-2xp"
+   ],
+   "priority": 86
+  },
+  {
+   "district": "YD-YL-01-D02",
+   "targets": [
+    "xlb-yd-yl-01-town-0007-1"
+   ],
+   "priority": 0
+  },
+  {
+   "district": "YD-YL-01-D06",
+   "targets": [
+    "xlb-yd-yl-01-satellite-0001-36",
+    "xlb-yd-yl-01-satellite-0001-7m",
+    "xlb-yd-yl-01-satellite-0001-ba",
+    "xlb-yd-yl-01-satellite-0001-et",
+    "xlb-yd-yl-01-satellite-0001-fk"
+   ],
+   "priority": 4
+  },
+  {
+   "district": "YD-YL-02-D01",
+   "targets": [
+    "road-480307904",
+    "road-480307792",
+    "road-481390832",
+    "xlb-yd-yl-02-satellite-0001-2d",
+    "xlb-yd-yl-02-satellite-0001-3x",
+    "xlb-yd-yl-02-satellite-0001-68",
+    "xlb-yd-yl-02-satellite-0001-8j",
+    "xlb-yd-yl-02-satellite-0001-au",
+    "xlb-yd-yl-02-satellite-0001-d6"
+   ],
+   "priority": 25
+  }
+ ],
+ "independentNoPriority": {
+  "districts": 25,
+  "schools": 129
+ },
+ "mixedNeedsVerifiedPriorPriority": {
+  "districts": 39,
+  "schools": 543
+ },
+ "formalWriteAuthorized": false,
+ "actualLandRights": null,
+ "mayActivate": false
+}
