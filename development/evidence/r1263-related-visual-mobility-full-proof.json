@@ -1,0 +1,100 @@
+{
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "formalWrites": 0,
+  "actual": "4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf",
+  "main": "world63-map296-entry.mjs",
+  "modules": 72,
+  "bindingCount": 91,
+  "original": {
+    "roster": "db7a96fab6c53d1f5af8e9b3bd9b5913ecac8d0fbda40cbd89716934363ea158",
+    "frame": "0843209e075692f6a96fe5f8f8e969cea3edea4022af8ca88448997867d180b8",
+    "framed": 36913936
+  },
+  "walkerAmbient": {
+    "roster": "21090ba95c87e1e9c6302c25c6e2acbecd7822814487559a7ef3f84ce007bcc3",
+    "frame": "c1c0d6d4dd78b34f12e01db4de88dcb20df36235a55659fdedb2e846f208b501",
+    "framed": 36919624,
+    "changed": [
+      {
+        "name": "worker.js",
+        "bytes": 5824402,
+        "sha": "ca0dc36a1d9e82dd0dfe91647dcce3eb75b30ebf6f8475d986ef6a784e134392"
+      },
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2923188,
+        "sha": "41d5db952de48e8d40235ce4d435dbd4f358a0064be47b215290f10eb0dd5c35"
+      }
+    ]
+  },
+  "sparse": {
+    "roster": "370cfaae70d46a5e5633adb187ecf6dc599cc17ae6c43207f2bff283fae7a492",
+    "frame": "9e84a786abe8d71fe7c9d9a2d515441602ed3d31aaa091014b3df6620f205c26",
+    "framed": 36914356,
+    "changed": [
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2918376,
+        "sha": "7a4e5fd2664cf4895dd55ee56217760eed65aff33ae8ffd5a842a67a3d56a6c2"
+      }
+    ]
+  },
+  "candidate": {
+    "roster": "aca1b7a2bb810de5d2b06510a9bc9abeda2bd2590738fc0dc24a7ff184b0a9a2",
+    "frame": "04d4d1e472cf22c29abc259c86aafc3a79d77dc42b7a530f9b2f797be590b24c",
+    "framed": 36920036,
+    "changed": [
+      {
+        "name": "worker.js",
+        "bytes": 5824402,
+        "sha": "ca0dc36a1d9e82dd0dfe91647dcce3eb75b30ebf6f8475d986ef6a784e134392"
+      },
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2923600,
+        "sha": "c07f1b58ade33ee50bf3ee5c0b456bb1599a5eb5ac325b3951b688780462a8d2"
+      }
+    ]
+  },
+  "leaves": [
+    {
+      "name": "city2d-rebuild-population.js",
+      "old": "6a11b972e8f1abfe8e6f8b469e867be3b3d0c0a856f347dc1b3608c195963628",
+      "parentWalker": "6a11b972e8f1abfe8e6f8b469e867be3b3d0c0a856f347dc1b3608c195963628",
+      "parentSparse": "58fa331f54c06bbe79e8c91990cc4d6345603b61a5744fa2cb09979872772042",
+      "new": "58fa331f54c06bbe79e8c91990cc4d6345603b61a5744fa2cb09979872772042",
+      "bytes": 20597,
+      "gzip": "9085466b85bd2c64f82fd4cd5ea2b4d8116c6472ac92797e656ad0f33210e692"
+    },
+    {
+      "name": "city2d-rebuild-access.js",
+      "old": "4b55a8862252392c7cd6f2ec09e73fe1b182d4c5a52ad6bced5ae4c96cd8f0c5",
+      "parentWalker": "4b55a8862252392c7cd6f2ec09e73fe1b182d4c5a52ad6bced5ae4c96cd8f0c5",
+      "parentSparse": "f57a0d06fa38fba8e747604caf4d82afba18b8ee69dce55e263686070af70928",
+      "new": "f57a0d06fa38fba8e747604caf4d82afba18b8ee69dce55e263686070af70928",
+      "bytes": 20123,
+      "gzip": "f021029399e15918b57ad0d13c6c02af45350be3373698509cde3ed0e5edd92a"
+    },
+    {
+      "name": "city2d-rebuild-game.js",
+      "old": "83cbdab21d525d946aaac36b752a3dd55779897c3cde37277b28381f4a901f3b",
+      "parentWalker": "379f8f5ae73bd50b5165309bdf0371a5d655cd6d23f3819ce4539cf28b95a119",
+      "parentSparse": "96800c2352a4e45ac53a2b625ac1888d5efb203bbb4b802c379026d06951ea0e",
+      "new": "8b23ca9ab9cc81bb4a170e257009a5a6716f6b357f4d4eaa1480ee344bbb087d",
+      "bytes": 62010,
+      "gzip": "601b4065b1db2047e00c0eb550ef19013556435dc2dd3cbf18c27b3ffcc9fac9"
+    },
+    {
+      "name": "city2d.js",
+      "old": "02dd2e8a3ebf209637fd3c46b90d58193a3c058d77b45a9bf2f1ecd92c8d7e72",
+      "parentWalker": "1acf4c96de25f1abecf4d505f5197adaada18f7d4f0d1502f17ac3ed3b546a8f",
+      "parentSparse": "0bd31b5e8a14582a0d35cee9750400e379c648dd3d92b0ec79354e06bb203fa6",
+      "new": "d7e6b9214d7608718eeab30e534efc5aedbea5e1b37b0fb3e92c1eed6edd9084",
+      "bytes": 962103,
+      "gzip": "a83f45c46a1d9103e98a32e077e01636406779ef70590692f99eefc85cdc2fee"
+    }
+  ],
+  "packedInverse": true
+}
