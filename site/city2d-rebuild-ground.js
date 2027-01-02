@@ -1,7 +1,7 @@
 // Connections to unchanged streets are tested against the pre-existing
 // junctions, crosswalks, bridge decks, walls and verge objects. A missing
 // district or a failed terrain sample never authorizes travel.
-import {streetRow,streetTop,streetInset,blockKey,across,deep} from './city2d-grid.js';
+import {streetRow,streetTop,streetInset,blockKey,across,deep,metre} from './city2d-grid.js';
 import {streetX,streetY,lane,walkLine} from './city2d-rebuild-block.js';
 import {terrainClear,clip} from './city2d-rebuild-physics.js';
 import {streetId,createStreetNetwork} from './city2d-rebuild-streets.js?v=mixed-walkway-v3';
@@ -11,10 +11,74 @@ import {settlementStreets,crossesWater} from './city2d-rebuild-links.js';
 import {airfieldShaft} from './city2d-rebuild-air-airport.js';
 import {section} from './city2d-corridors.js';
 import {coastPortFootway,coastCrossingTile} from './city2d-coast-port-access.js';
+import {reviewedStreetMasksForView} from './city2d-reviewed-map-reader-core.js';
+// New hooks are neutral for every ordinary/unreviewed view; unknown caller
+// properties cannot install a mask in the shared native compiler.
+const ordinarySourceHooks=Object.freeze({edgeAllowed:null,crossingAllowed:null,
+  sourceTurnAllowed:null,walkTransitionAllowed:null,walkTransitionPath:undefined});
+const rp=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
+const rpk=(i,j)=>i+'/'+j,rnk=n=>[n.i,n.j,n.x,n.y].join('/'),rsk=(a,b,id)=>JSON.stringify([rnk(a),rnk(b),id]);
+const rtk=(to,turn,direction)=>JSON.stringify([to,turn,direction]);
+function compileReviewedRetention(view,original){
+ const masks=reviewedStreetMasksForView(view);
+ if(!masks)return null;
+ if(!original||typeof original.at!=='function')throw Error('reviewed original native ground required');
+ const affected=new Map(),touched=new Set(),edges=[],walks=new Set(),paths=new Map();
+ // These masks come only from the canonical reader's internal view WeakMap.
+ // No raw getter, external policy function or third streetGround argument is
+ // used. Cross-district scopes must remain disjoint as reviewed originally.
+ for(const m of masks){
+   for(const [id,e] of m.targets)edges.push(e);
+   for(const a of m.affectedEdges){
+     const [id,e,allow,target,cross,turns,oldRules]=a;
+     if(affected.has(id))throw Error('overlapping reviewed original street arms');
+     affected.set(id,{allow,target,cross:new Set(cross),turns:new Set(turns),oldRules});
+   }
+   for(const p of m.touchedJunctions){const k=rpk(...p);if(touched.has(k))throw Error('overlapping reviewed original junction');touched.add(k);}
+   for(const k of m.allowedDirectedWalkKeys){if(walks.has(k))throw Error('overlapping reviewed original walk');walks.add(k);}
+   for(const [k,p] of m.priorSameSideNativePaths){if(paths.has(k))throw Error('overlapping reviewed original path');paths.set(k,p);}
+ }
+ return {
+   edges,
+   edgeAllowed(id,i,j,axis){const row=affected.get(id);return row?row.allow:!touched.has(rpk(i,j))&&!touched.has(rpk(i+1-axis,j+axis));},
+   crossingAllowed(id,endpoint,rect){return !affected.has(id)||affected.get(id).cross.has(JSON.stringify(rect));},
+   turnAllowed(from,to,turn,direction,i,j){
+     if(!touched.has(rpk(i,j)))return true;
+     if(!affected.has(from)&&!affected.has(to))return false;
+     if(affected.has(from)&&!affected.get(from).allow||affected.has(to)&&!affected.get(to).allow)return false;
+     return affected.has(from)&&affected.get(from).turns.has(rtk(to,turn,direction));
+   },
+   walkTransitionAllowed(a,b,id){if(!touched.has(rpk(a.i,a.j))&&!touched.has(rpk(b.i,b.j)))return true;return walks.has(rsk(a,b,id));},
+   walkTransitionPath(a,b,id){
+     // The original private exact source compiler's same-side seam guard;
+     // current geometry's checkedLink still validates every real leg.
+     const path=paths.get(rsk(a,b,id));if(!path||!rp(a.p)||!rp(b.p))return null;
+     const dx=b.i-a.i,dy=b.j-a.j;if(Math.abs(dx)+Math.abs(dy)!==1)return null;
+     const axis=dx?0:1,side=axis?a.x:a.y;
+     if(side!==(axis?b.x:b.y)||streetId(Math.min(a.i,b.i),Math.min(a.j,b.j),axis)!==id)return null;
+     const distance=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
+     if(distance(a.p,path[0])>2.5*metre||distance(path.at(-1),b.p)>2.5*metre)return null;
+     const center=axis?streetX(a.i):streetY(a.j),points=[a.p,...path,b.p];
+     if(points.some(p=>(p[1-axis]-center)*side<lane))return null;
+     const out=[];for(const p of points)if(!out.length||distance(out.at(-1),p)>0)out.push([...p]);
+     return out;
+   },
+   rules(id,base=[]){
+     if(!Array.isArray(base)||!base.every(x=>typeof x==='string'))throw Error('invalid original road restrictions');
+     const original=affected.get(id)?.oldRules;
+     return original?[...new Set([...original,...base])]:base;
+   }
+ };
+}
+
 
 export function streetGround(view,original=null) {
-  const local=settlementStreets(view.footways);
-  const verifyBanks=!!(view.footways?.roads?.length||view.footways?.transfers?.length);
+  const retention=compileReviewedRetention(view,original);
+  // Only a verified active owner view can overlay admitted original edge IDs.
+  // The signed/current footways object is never mutated or implicitly trusted.
+  const declared=view.footways, footwaySource=retention?{...declared,roads:[...(declared?.roads??[]),...retention.edges]}:declared;
+  const local=settlementStreets(footwaySource);
+  const verifyBanks=!!(footwaySource?.roads?.length||footwaySource?.transfers?.length);
   const shared=new Set(view.metro?.links?.map(e=>streetId(...e))??[]);
   const ties=new Set();
   for(const [i,j,axis] of view.metro?.links??[]){
@@ -468,7 +532,15 @@ export function streetGround(view,original=null) {
     if(!marker||tile.terminal?.name!==t.name||marker[0]!==p[0]||marker[1]!==p[1])return [];
     return t.anchors;
   }
-  const network=createStreetNetwork({...view,external,groundClear,cornerPoint,walkEdge,preferredWalkEdge,driveLanePoint,driveLaneLine,drivePavement,
+  const filter=retention?{
+    edgeAllowed:(...a)=>retention.edgeAllowed(...a),
+    crossingAllowed:(...a)=>retention.crossingAllowed(...a),
+    sourceTurnAllowed:(...a)=>retention.turnAllowed(...a),
+    walkTransitionAllowed:(...a)=>retention.walkTransitionAllowed(...a),
+    walkTransitionPath:(...a)=>retention.walkTransitionPath(...a),
+    rules:(id,...a)=>retention.rules(id,typeof view.rules==='function'?view.rules(id,...a):[])
+  }:ordinarySourceHooks;
+  const network=createStreetNetwork({...view,...filter,external,groundClear,cornerPoint,walkEdge,preferredWalkEdge,driveLanePoint,driveLaneLine,drivePavement,
     footways,retainedFootwayContact});
   function walkwayTransitions(i,j){
     if(!lookup(i,j).changed)return [];
