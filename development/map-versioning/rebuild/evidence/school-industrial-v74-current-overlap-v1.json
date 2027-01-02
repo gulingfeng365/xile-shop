@@ -1,0 +1,4899 @@
+{
+  "schema": "school-v74-priority-industrial-planar-overlap-v1",
+  "sourceScope": "school current complete source snapshot prior to government owner adjustments; not signed, not final",
+  "pins": {
+    "primary": {
+      "school": {
+        "path": "development/map-versioning/rebuild/evidence/school-multiparcel-v74-priority-national-summary.json",
+        "ref": "71378114318ef05daed92cfdc91370585f9b8630",
+        "sha": "d85bb5ed268b59cb4f56576e8fa19c7f9eecf7b9ca67b47c637759d9e794b270"
+      },
+      "industry": {
+        "path": "development/map-versioning/rebuild/evidence/industrial-current-rail-reservation-overlay-v1.json",
+        "ref": "ca614232ff0373e7f7f8001c9fdf6bc66fc1f2d9",
+        "sha": "2e278c30332365c5b2a84c9c59531d1d30ce9b00eac913c4c0f48b0a05ceb327"
+      },
+      "shared": {
+        "path": "development/map-versioning/rebuild/evidence/shared-industry-current-reservations-v2.json",
+        "ref": "83732d22e79d1e58468ac5016ad479ce39f3a28c",
+        "sha": "fff846708f097f9d31de8a435dd2a7018957830d5bf4ca0c419071a204354291"
+      },
+      "expansion": {
+        "path": "development/map-versioning/rebuild/evidence/industrial-designated-expansion-current-v1.json",
+        "ref": "ad55073ff768d7a8055044f7c6749662d507c341",
+        "sha": "455159fdfc98a1f57be7e36992f0f909dbe83515245bee1c838fb8202277aa68"
+      }
+    },
+    "ownerManifest": {
+      "path": "development/map-versioning/rebuild/evidence/industrial-candidate-owner-index-v1/manifest.json",
+      "ref": "3142d0f74ff6dd1139b9672da2de98fd27a463ea",
+      "sha": "af560ca8c8883a7b8d0d7038bc4e79fdc8413f488576a5b3c2f46155788d3c40"
+    },
+    "partitions": [
+      {
+        "state": "BC",
+        "districts": 20,
+        "raw": "5c767d1f8d6e608d8f5cc072ba281befda674e9297ad9f9b5366c8d8fc4426a9",
+        "decoded": "069eb267104360aab193f2183c8dcb5aa09823088a585d81df23e930cde82e24",
+        "path": "development/map-versioning/rebuild/evidence/industrial-candidate-owner-index-v1/BC.json",
+        "ref": "3142d0f74ff6dd1139b9672da2de98fd27a463ea"
+      },
+      {
+        "state": "CG",
+        "districts": 27,
+        "raw": "9dfdce31e7cc2c42c4878db1fab7363fc6780e0dbd0e584a2fc879784f2d7a22",
+        "decoded": "0024fded058cfbc3c31e9b4936f1d1f27aefee26f12a6afe581a534fbbd142fe",
+        "path": "development/map-versioning/rebuild/evidence/industrial-candidate-owner-index-v1/CG.json",
+        "ref": "3142d0f74ff6dd1139b9672da2de98fd27a463ea"
+      },
+      {
+        "state": "FY",
+        "districts": 24,
+        "raw": "e2fcd8de39ad3f429874bcaa00ed6c1a0c055b196b52bcfedf9a1bf27d120341",
+        "decoded": "594ffe6288eacf27527d233fb6456566be6fe4aa0d48df40203a6ad97e6bf8b7",
+        "path": "development/map-versioning/rebuild/evidence/industrial-candidate-owner-index-v1/FY.json",
+        "ref": "3142d0f74ff6dd1139b9672da2de98fd27a463ea"
+      },
+      {
+        "state": "HT",
+        "districts": 27,
+        "raw": "f4248148b72d85856d1375aa36423eae2897e41f9922e2b1b461a7ccccc6a3ce",
+        "decoded": "811f6e158cf5392625829608fd47f8c3477c68d079b4ca02633588099997adb8",
+        "path": "development/map-versioning/rebuild/evidence/industrial-candidate-owner-index-v1/HT.json",
+        "ref": "3142d0f74ff6dd1139b9672da2de98fd27a463ea"
+      },
+      {
+        "state": "JC",
+        "districts": 27,
+        "raw": "0155a03b4a4aa4b1253aa01f30a921e49223ae262f0c25a2a3e64bb3834f87dd",
+        "decoded": "1b634b7e1b5f1bcce2ba87fdbd56b4f97f7e985ee1c48b9628073bf59568071b",
+        "path": "development/map-versioning/rebuild/evidence/industrial-candidate-owner-index-v1/JC.json",
+        "ref": "3142d0f74ff6dd1139b9672da2de98fd27a463ea"
+      },
+      {
+        "state": "JH",
+        "districts": 24,
+        "raw": "ba23b25cc7661df6e151b92b97530ada30a3827f8f943cb2fb33d99ab417b13b",
+        "decoded": "a368bfa35c7c1b67f468f5092e60c4d8b2ab2106a597e0e517f0a1546414eb6d",
+        "path": "development/map-versioning/rebuild/evidence/industrial-candidate-owner-index-v1/JH.json",
+        "ref": "3142d0f74ff6dd1139b9672da2de98fd27a463ea"
+      },
+      {
+        "state": "QL",
+        "districts": 24,
+        "raw": "12fa013315322ccc8f12ac73b2ae11a03fdf7c61f99847dd841f16c151fbf167",
+        "decoded": "618f54a02894fdbe2575f3de29d7bd0984862be4f9c043d8d620858038483df9",
+        "path": "development/map-versioning/rebuild/evidence/industrial-candidate-owner-index-v1/QL.json",
+        "ref": "3142d0f74ff6dd1139b9672da2de98fd27a463ea"
+      },
+      {
+        "state": "SY",
+        "districts": 24,
+        "raw": "8438b20b5698d98c38e6b1077fc9e6cecff06901faff3c2d490cc485690e6fcd",
+        "decoded": "a17169d3c4630c7a8a6542bc42948203329b3ca5d7d14f132d112527c823e574",
+        "path": "development/map-versioning/rebuild/evidence/industrial-candidate-owner-index-v1/SY.json",
+        "ref": "3142d0f74ff6dd1139b9672da2de98fd27a463ea"
+      },
+      {
+        "state": "XL",
+        "districts": 27,
+        "raw": "a30d3b85c859a2ef317b53708a9750e7aedb513346a5edb3960395061d261147",
+        "decoded": "52d93ee242f6123efc40992f9e1f30fcad3d9b486b163e895d9b83d98ebdee12",
+        "path": "development/map-versioning/rebuild/evidence/industrial-candidate-owner-index-v1/XL.json",
+        "ref": "3142d0f74ff6dd1139b9672da2de98fd27a463ea"
+      },
+      {
+        "state": "XL2",
+        "districts": 24,
+        "raw": "cc4ee09ad9d5c69a2459261869f287e22fce6a9119908cf88f655eb9972397e8",
+        "decoded": "037976d7cd47dcba8b1b9e4c3ac619057093bdcf387d29012e2c88e5d124c974",
+        "path": "development/map-versioning/rebuild/evidence/industrial-candidate-owner-index-v1/XL2.json",
+        "ref": "3142d0f74ff6dd1139b9672da2de98fd27a463ea"
+      },
+      {
+        "state": "YJ",
+        "districts": 24,
+        "raw": "575f6dc5f0787955a6d9d0514efc1e1369a05ea0bd7392c275d0ac3481f48b53",
+        "decoded": "8c341e956a49b8c0da94040b2df2fe244bd72eda1db590507934c6610ae10a2b",
+        "path": "development/map-versioning/rebuild/evidence/industrial-candidate-owner-index-v1/YJ.json",
+        "ref": "3142d0f74ff6dd1139b9672da2de98fd27a463ea"
+      }
+    ],
+    "changes": [
+      {
+        "path": "development/map-versioning/rebuild/evidence/industrial-annex-school-reconcile-v1.json",
+        "ref": "d209b3e24bacc79fed3dd3a6b98dc558fea24a7c",
+        "sha": "c6157f889b216eda4e9a133d1330075ff0ef76d007934b77e2868d35337c2c1d",
+        "key": "industrial-annex-school-reconcile-v1.json"
+      },
+      {
+        "path": "development/map-versioning/rebuild/evidence/industrial-annex-school304-reconcile-v1.json",
+        "ref": "d209b3e24bacc79fed3dd3a6b98dc558fea24a7c",
+        "sha": "0047f5571607521686420411f4ead5a84f2672941021eb2b12d616e8fa0131c7",
+        "key": "industrial-annex-school304-reconcile-v1.json"
+      },
+      {
+        "path": "development/map-versioning/rebuild/evidence/factory-annex-rail-campus-repair-v2.json",
+        "ref": "d209b3e24bacc79fed3dd3a6b98dc558fea24a7c",
+        "sha": "bc6614e5942f8ddc3d4acc0417e71ead6edbc8d4305ab0b1d83d77b1e20126aa",
+        "key": "factory-annex-rail-campus-repair-v2.json"
+      },
+      {
+        "path": "development/map-versioning/rebuild/evidence/legacy-factory-serial-continuation-v1.json",
+        "ref": "a290615dd31131e6b8ec9d1ce0d867326671987c",
+        "sha": "4ae179ad51d468373eb05fac47c6aa0397e9a521e9cfe937e9c8d0696a98a679",
+        "key": "legacy-factory-serial-continuation-v1.json"
+      },
+      {
+        "path": "development/map-versioning/rebuild/evidence/freight-terminal-annex-plan-v3.json",
+        "ref": "d209b3e24bacc79fed3dd3a6b98dc558fea24a7c",
+        "sha": "07e3a56145e819ea562119006a82b7037df3bd7feaffeb1bd47d45964752c6f3",
+        "key": "freight-terminal-annex-plan-v3.json"
+      },
+      {
+        "path": "development/map-versioning/rebuild/evidence/shared-industry-rail-contact-owners-v1.json",
+        "ref": "83732d22e79d1e58468ac5016ad479ce39f3a28c",
+        "sha": "e6e2204f59d30800b93e56d34ce7ecf631dd78d986e06ae55ca21ae199328ff4",
+        "key": "shared-industry-rail-contact-owners-v1.json"
+      }
+    ]
+  },
+  "schoolComponents": 1532,
+  "schools": 383,
+  "counts": [
+    {
+      "kind": "factoryCurrent",
+      "industrialCount": 6935,
+      "strictPairs": 54,
+      "strictSchools": 30,
+      "strictIndustrial": 54,
+      "edgeCount": 39,
+      "strictCrossDistrict": 0
+    },
+    {
+      "kind": "factoryProtected",
+      "industrialCount": 7339,
+      "strictPairs": 57,
+      "strictSchools": 32,
+      "strictIndustrial": 57,
+      "edgeCount": 43,
+      "strictCrossDistrict": 0
+    },
+    {
+      "kind": "sharedCurrent",
+      "industrialCount": 1480,
+      "strictPairs": 21,
+      "strictSchools": 20,
+      "strictIndustrial": 21,
+      "edgeCount": 22,
+      "strictCrossDistrict": 0
+    },
+    {
+      "kind": "sharedProtected",
+      "industrialCount": 1557,
+      "strictPairs": 22,
+      "strictSchools": 21,
+      "strictIndustrial": 22,
+      "edgeCount": 25,
+      "strictCrossDistrict": 0
+    },
+    {
+      "kind": "freightCurrent",
+      "industrialCount": 59,
+      "strictPairs": 4,
+      "strictSchools": 4,
+      "strictIndustrial": 4,
+      "edgeCount": 2,
+      "strictCrossDistrict": 0
+    },
+    {
+      "kind": "freightProtected",
+      "industrialCount": 70,
+      "strictPairs": 7,
+      "strictSchools": 7,
+      "strictIndustrial": 7,
+      "edgeCount": 4,
+      "strictCrossDistrict": 0
+    },
+    {
+      "kind": "industrialExpansion",
+      "industrialCount": 3,
+      "strictPairs": 0,
+      "strictSchools": 0,
+      "strictIndustrial": 0,
+      "edgeCount": 0,
+      "strictCrossDistrict": 0
+    }
+  ],
+  "current": {
+    "pairs": 79,
+    "schools": 42,
+    "districts": 22,
+    "industrial": 79
+  },
+  "conservative": {
+    "pairs": 86,
+    "schools": 46,
+    "districts": 25,
+    "industrial": 86
+  },
+  "currentExactOwners": [
+    {
+      "schoolDistrict": "YD-BC-01-D01",
+      "sourceId": "road-622060960",
+      "component": "court",
+      "schoolQ": [
+        16804,
+        7529,
+        2,
+        2
+      ],
+      "industrialDistrict": "YD-BC-01-D01",
+      "industrialQ": [
+        16804,
+        7529,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-bc-01-main-0001-3ka",
+        "source": "original #2478 index",
+        "originalDoor": [
+          14115014.5,
+          5422952
+        ],
+        "originalQ": [
+          16801,
+          7531,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-BC-01-D01",
+      "sourceId": "road-622060960",
+      "component": "court",
+      "schoolQ": [
+        16804,
+        7529,
+        2,
+        2
+      ],
+      "industrialDistrict": "YD-BC-01-D01",
+      "industrialQ": [
+        16805,
+        7529,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-bc-01-main-0001-6q5",
+        "source": "industrial-current-rail-reservation-overlay-v1.json",
+        "originalDoor": [
+          14119073,
+          5429768
+        ],
+        "originalQ": [
+          16807,
+          7539,
+          3,
+          2
+        ],
+        "oldQ": [
+          16806,
+          7539,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-BC-01-D01",
+      "sourceId": "road-623060752",
+      "component": "wing",
+      "schoolQ": [
+        16820,
+        7463,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-BC-01-D01",
+      "industrialQ": [
+        16820,
+        7465,
+        2,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-bc-01-main-0001-4vg",
+        "source": "original #2478 index",
+        "originalDoor": [
+          14134185,
+          5376488
+        ],
+        "originalQ": [
+          16825,
+          7465,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-BC-01-D01",
+      "sourceId": "road-623060752",
+      "component": "wing",
+      "schoolQ": [
+        16820,
+        7463,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-BC-01-D01",
+      "industrialQ": [
+        16821,
+        7463,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-bc-01-main-0001-5wo",
+        "source": "original #2478 index",
+        "originalDoor": [
+          14134188,
+          5369672
+        ],
+        "originalQ": [
+          16825,
+          7457,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-BC-01-D01",
+      "sourceId": "xlb-yd-bc-01-main-0001-1oy",
+      "component": "wing",
+      "schoolQ": [
+        16756,
+        7438,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-BC-01-D01",
+      "industrialQ": [
+        16756,
+        7438,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-bc-01-main-0001-4w6",
+        "source": "original #2478 index",
+        "originalDoor": [
+          14073705,
+          5354888
+        ],
+        "originalQ": [
+          16753,
+          7435,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-CG-02-D01",
+      "sourceId": "xlb-yd-cg-02-main-0001-aq",
+      "component": "gym",
+      "schoolQ": [
+        12732,
+        2827,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-CG-02-D01",
+      "industrialQ": [
+        12732,
+        2828,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "district-53-7",
+        "source": "original #2478 index",
+        "originalDoor": [
+          10697762,
+          2038232
+        ],
+        "originalQ": [
+          12734,
+          2830,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-CG-02-D01",
+      "sourceId": "xlb-yd-cg-02-main-0001-aq",
+      "component": "wing",
+      "schoolQ": [
+        12728,
+        2821,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-CG-02-D01",
+      "industrialQ": [
+        12728,
+        2820,
+        2,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-cg-02-main-0001-235",
+        "source": "original #2478 index",
+        "originalDoor": [
+          10692702.5,
+          2028152
+        ],
+        "originalQ": [
+          12728,
+          2816,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-CG-02-D01",
+      "sourceId": "xlb-yd-cg-02-main-0001-ev",
+      "component": "wing",
+      "schoolQ": [
+        12774,
+        2820,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-CG-02-D01",
+      "industrialQ": [
+        12775,
+        2820,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-cg-02-main-0001-2tp",
+        "source": "original #2478 index",
+        "originalDoor": [
+          10733025,
+          2026712
+        ],
+        "originalQ": [
+          12776,
+          2814,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-CG-04-D01",
+      "sourceId": "road-274469136",
+      "component": "wing",
+      "schoolQ": [
+        17383,
+        3279,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-CG-04-D01",
+      "industrialQ": [
+        17383,
+        3280,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-cg-04-main-0001-2z4",
+        "source": "original #2478 index",
+        "originalDoor": [
+          14602070.5,
+          2363672
+        ],
+        "originalQ": [
+          17382,
+          3282,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-CG-05-D01",
+      "sourceId": "road-383188100",
+      "component": "wing",
+      "schoolQ": [
+        15282,
+        4586,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-CG-05-D01",
+      "industrialQ": [
+        15282,
+        4585,
+        2,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-cg-05-main-0001-257",
+        "source": "original #2478 index",
+        "originalDoor": [
+          12834132,
+          3301759
+        ],
+        "originalQ": [
+          15278,
+          4584,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-CG-05-D01",
+      "sourceId": "road-383604936",
+      "component": "wing",
+      "schoolQ": [
+        15349,
+        4599,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-CG-05-D01",
+      "industrialQ": [
+        15350,
+        4599,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-cg-05-main-0001-2yn",
+        "source": "original #2478 index",
+        "originalDoor": [
+          12897972,
+          3310881
+        ],
+        "originalQ": [
+          15354,
+          4596,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-FY-01-D01",
+      "sourceId": "xlb-yd-fy-01-main-0001-1rl",
+      "component": "wing",
+      "schoolQ": [
+        12049,
+        17745,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-FY-01-D01",
+      "industrialQ": [
+        12049,
+        17744,
+        1,
+        2
+      ],
+      "overlapCells": 1,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-fy-01-main-0001-5df",
+        "source": "original #2478 index",
+        "originalDoor": [
+          10117302.5,
+          12771832
+        ],
+        "originalQ": [
+          12043,
+          17738,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-HT-02-D01",
+      "sourceId": "road-162699060",
+      "component": "wing",
+      "schoolQ": [
+        6554,
+        1951,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-HT-02-D01",
+      "industrialQ": [
+        6555,
+        1952,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-ht-02-main-0001-46r",
+        "source": "original #2478 index",
+        "originalDoor": [
+          5509415.5,
+          1411448
+        ],
+        "originalQ": [
+          6557,
+          1958,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-HT-02-D01",
+      "sourceId": "xlb-yd-ht-02-main-0001-qy",
+      "component": "wing",
+      "schoolQ": [
+        6617,
+        1867,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-HT-02-D01",
+      "industrialQ": [
+        6617,
+        1866,
+        1,
+        2
+      ],
+      "overlapCells": 1,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-ht-02-main-0001-28l",
+        "source": "original #2478 index",
+        "originalDoor": [
+          5556942.5,
+          1345208
+        ],
+        "originalQ": [
+          6614,
+          1866,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-HT-02-D01",
+      "sourceId": "xlb-yd-ht-02-main-0001-qy",
+      "component": "wing",
+      "schoolQ": [
+        6617,
+        1867,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-HT-02-D01",
+      "industrialQ": [
+        6618,
+        1866,
+        1,
+        2
+      ],
+      "overlapCells": 1,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-ht-02-main-0001-303",
+        "source": "original #2478 index",
+        "originalDoor": [
+          5556945,
+          1341272
+        ],
+        "originalQ": [
+          6614,
+          1862,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-HT-02-D01",
+      "sourceId": "xlb-yd-ht-02-main-0001-w0",
+      "component": "wing",
+      "schoolQ": [
+        6558,
+        1873,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-HT-02-D01",
+      "industrialQ": [
+        6559,
+        1874,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "district-7-7",
+        "source": "original #2478 index",
+        "originalDoor": [
+          5511602,
+          1351352
+        ],
+        "originalQ": [
+          6560,
+          1876,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-HT-03-D01",
+      "sourceId": "road-218865704",
+      "component": "court",
+      "schoolQ": [
+        9486,
+        2641,
+        2,
+        2
+      ],
+      "industrialDistrict": "YD-HT-03-D01",
+      "industrialQ": [
+        9486,
+        2641,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "district-8-7",
+        "source": "legacy-factory-serial-continuation-v1.json",
+        "originalDoor": [
+          7968468,
+          1902724
+        ],
+        "originalQ": [
+          9484,
+          2641,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-HT-03-D01",
+      "sourceId": "xlb-yd-ht-03-main-0001-226",
+      "component": "field",
+      "schoolQ": [
+        9485,
+        2711,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-HT-03-D01",
+      "industrialQ": [
+        9485,
+        2711,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-ht-03-main-0001-29w",
+        "source": "original #2478 index",
+        "originalDoor": [
+          7968468,
+          1957357
+        ],
+        "originalQ": [
+          9484,
+          2716,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-HT-03-D01",
+      "sourceId": "xlb-yd-ht-03-main-0001-226",
+      "component": "wing",
+      "schoolQ": [
+        9471,
+        2711,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-HT-03-D01",
+      "industrialQ": [
+        9471,
+        2711,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-ht-03-main-0001-41p",
+        "source": "original #2478 index",
+        "originalDoor": [
+          7956708,
+          1957341
+        ],
+        "originalQ": [
+          9470,
+          2716,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-HT-03-D01",
+      "sourceId": "xlb-yd-ht-03-main-0001-226",
+      "component": "wing",
+      "schoolQ": [
+        9471,
+        2711,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-HT-03-D01",
+      "industrialQ": [
+        9473,
+        2711,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-ht-03-main-0001-2sh",
+        "source": "original #2478 index",
+        "originalDoor": [
+          7958772,
+          1955189
+        ],
+        "originalQ": [
+          9474,
+          2713,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-HT-03-D01",
+      "sourceId": "xlb-yd-ht-03-main-0001-226",
+      "component": "court",
+      "schoolQ": [
+        9478,
+        2711,
+        2,
+        2
+      ],
+      "industrialDistrict": "YD-HT-03-D01",
+      "industrialQ": [
+        9478,
+        2711,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-ht-03-main-0001-3ek",
+        "source": "original #2478 index",
+        "originalDoor": [
+          7960068,
+          1957345
+        ],
+        "originalQ": [
+          9474,
+          2716,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-HT-03-D01",
+      "sourceId": "xlb-yd-ht-03-main-0001-2a9",
+      "component": "wing",
+      "schoolQ": [
+        9470,
+        2705,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-HT-03-D01",
+      "industrialQ": [
+        9470,
+        2705,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-ht-03-main-0001-2in",
+        "source": "original #2478 index",
+        "originalDoor": [
+          7953348,
+          1948713
+        ],
+        "originalQ": [
+          9466,
+          2704,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-JC-02-D01",
+      "sourceId": "road-1291169588",
+      "component": "field",
+      "schoolQ": [
+        16205,
+        15493,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-JC-02-D01",
+      "industrialQ": [
+        16205,
+        15493,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-jc-02-main-0001-33w",
+        "source": "original #2478 index",
+        "originalDoor": [
+          13611972,
+          11153919
+        ],
+        "originalQ": [
+          16204,
+          15490,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-JC-02-D01",
+      "sourceId": "road-1291169588",
+      "component": "field",
+      "schoolQ": [
+        16205,
+        15493,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-JC-02-D01",
+      "industrialQ": [
+        16206,
+        15493,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-jc-02-main-0001-3ca",
+        "source": "original #2478 index",
+        "originalDoor": [
+          13614948,
+          11151759
+        ],
+        "originalQ": [
+          16206,
+          15487,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-JC-02-D01",
+      "sourceId": "road-1291169588",
+      "component": "field",
+      "schoolQ": [
+        16205,
+        15493,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-JC-02-D01",
+      "industrialQ": [
+        16207,
+        15493,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-jc-02-main-0001-31g",
+        "source": "original #2478 index",
+        "originalDoor": [
+          13616628,
+          11151691
+        ],
+        "originalQ": [
+          16208,
+          15487,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-JC-02-D01",
+      "sourceId": "road-1291169588",
+      "component": "gym",
+      "schoolQ": [
+        16205,
+        15497,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-JC-02-D01",
+      "industrialQ": [
+        16204,
+        15497,
+        2,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-jc-02-main-0001-2ia",
+        "source": "original #2478 index",
+        "originalDoor": [
+          13610292,
+          11158239
+        ],
+        "originalQ": [
+          16202,
+          15496,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-JC-02-D01",
+      "sourceId": "road-1291169588",
+      "component": "gym",
+      "schoolQ": [
+        16205,
+        15497,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-JC-02-D01",
+      "industrialQ": [
+        16206,
+        15497,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-jc-02-main-0001-3ru",
+        "source": "original #2478 index",
+        "originalDoor": [
+          13609908,
+          11153855
+        ],
+        "originalQ": [
+          16200,
+          15490,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-JC-02-D01",
+      "sourceId": "road-1291169588",
+      "component": "wing",
+      "schoolQ": [
+        16205,
+        15499,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-JC-02-D01",
+      "industrialQ": [
+        16204,
+        15499,
+        2,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-jc-02-main-0001-2rx",
+        "source": "original #2478 index",
+        "originalDoor": [
+          13608228,
+          11160327
+        ],
+        "originalQ": [
+          16198,
+          15499,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-JC-02-D01",
+      "sourceId": "road-1291169756",
+      "component": "wing",
+      "schoolQ": [
+        16260,
+        15493,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-JC-02-D01",
+      "industrialQ": [
+        16260,
+        15493,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-jc-02-main-0001-2gj",
+        "source": "original #2478 index",
+        "originalDoor": [
+          13657332,
+          11153843
+        ],
+        "originalQ": [
+          16258,
+          15490,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-JC-02-D01",
+      "sourceId": "road-1291169756",
+      "component": "wing",
+      "schoolQ": [
+        16260,
+        15493,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-JC-02-D01",
+      "industrialQ": [
+        16262,
+        15493,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-jc-02-main-0001-3gm",
+        "source": "original #2478 index",
+        "originalDoor": [
+          13661988,
+          11151759
+        ],
+        "originalQ": [
+          16262,
+          15487,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-JH-01-D01",
+      "sourceId": "road-991974084",
+      "component": "court",
+      "schoolQ": [
+        14245,
+        11903,
+        2,
+        2
+      ],
+      "industrialDistrict": "YD-JH-01-D01",
+      "industrialQ": [
+        14245,
+        11903,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "district-22-7",
+        "source": "legacy-factory-serial-continuation-v1.json",
+        "originalDoor": [
+          11966412,
+          8572644
+        ],
+        "originalQ": [
+          14245,
+          11905,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-QL-01-D01",
+      "sourceId": "xlb-yd-ql-01-main-0001-2de",
+      "component": "wing",
+      "schoolQ": [
+        4894,
+        7653,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-QL-01-D01",
+      "industrialQ": [
+        4894,
+        7653,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-ql-01-main-0001-53w",
+        "source": "original #2478 index",
+        "originalDoor": [
+          4111967.5,
+          5507912
+        ],
+        "originalQ": [
+          4893,
+          7649,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-QL-02-D01",
+      "sourceId": "road-549856284",
+      "component": "gym",
+      "schoolQ": [
+        3505,
+        6599,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-QL-02-D01",
+      "industrialQ": [
+        3506,
+        6599,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-ql-02-main-0001-317",
+        "source": "original #2478 index",
+        "originalDoor": [
+          2946108,
+          4756099
+        ],
+        "originalQ": [
+          3505,
+          6604,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-QL-02-D01",
+      "sourceId": "xlb-yd-ql-02-main-0001-6o",
+      "component": "wing",
+      "schoolQ": [
+        3479,
+        6538,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-QL-02-D01",
+      "industrialQ": [
+        3479,
+        6538,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-ql-02-main-0001-1n6",
+        "source": "original #2478 index",
+        "originalDoor": [
+          2924268,
+          4704243
+        ],
+        "originalQ": [
+          3479,
+          6532,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-QL-02-D01",
+      "sourceId": "xlb-yd-ql-02-main-0001-6o",
+      "component": "wing",
+      "schoolQ": [
+        3479,
+        6538,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-QL-02-D01",
+      "industrialQ": [
+        3480,
+        6538,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-ql-02-main-0001-1cu",
+        "source": "original #2478 index",
+        "originalDoor": [
+          2924652,
+          4706403
+        ],
+        "originalQ": [
+          3481,
+          6535,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-QL-03-D01",
+      "sourceId": "road-569279876",
+      "component": "wing",
+      "schoolQ": [
+        6233,
+        6827,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-QL-03-D01",
+      "industrialQ": [
+        6234,
+        6827,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "district-14-7",
+        "source": "original #2478 index",
+        "originalDoor": [
+          5239442,
+          4915688
+        ],
+        "originalQ": [
+          6236,
+          6825,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-QL-05-D01",
+      "sourceId": "road-716737176",
+      "component": "gym",
+      "schoolQ": [
+        3254,
+        8595,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-QL-05-D01",
+      "industrialQ": [
+        3254,
+        8596,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-ql-05-main-0001-bz",
+        "source": "original #2478 index",
+        "originalDoor": [
+          2732023.5,
+          6191192
+        ],
+        "originalQ": [
+          3251,
+          8598,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-SY-01-D01",
+      "sourceId": "xlb-yd-sy-01-main-0001-1cc",
+      "component": "gym",
+      "schoolQ": [
+        4319,
+        12585,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-SY-01-D01",
+      "industrialQ": [
+        4319,
+        12585,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-sy-01-main-0001-3dh",
+        "source": "original #2478 index",
+        "originalDoor": [
+          3625668,
+          9060641
+        ],
+        "originalQ": [
+          4314,
+          12582,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-SY-01-D01",
+      "sourceId": "xlb-yd-sy-01-main-0001-1cc",
+      "component": "wing",
+      "schoolQ": [
+        4321,
+        12589,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-SY-01-D01",
+      "industrialQ": [
+        4321,
+        12589,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-sy-01-main-0001-2ud",
+        "source": "original #2478 index",
+        "originalDoor": [
+          3629028,
+          9066563
+        ],
+        "originalQ": [
+          4318,
+          12591,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-SY-02-D01",
+      "sourceId": "xlb-yd-sy-02-main-0001-2a",
+      "component": "gym",
+      "schoolQ": [
+        3058,
+        11335,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-SY-02-D01",
+      "industrialQ": [
+        3058,
+        11334,
+        2,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-sy-02-main-0001-1j8",
+        "source": "original #2478 index",
+        "originalDoor": [
+          2569905,
+          8158232
+        ],
+        "originalQ": [
+          3058,
+          11330,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-SY-02-D01",
+      "sourceId": "xlb-yd-sy-02-main-0001-2a",
+      "component": "wing",
+      "schoolQ": [
+        3041,
+        11334,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-SY-02-D01",
+      "industrialQ": [
+        3041,
+        11334,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-sy-02-main-0001-113",
+        "source": "original #2478 index",
+        "originalDoor": [
+          2554782.5,
+          8156792
+        ],
+        "originalQ": [
+          3040,
+          11328,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-SY-02-D01",
+      "sourceId": "xlb-yd-sy-02-main-0001-2a",
+      "component": "wing",
+      "schoolQ": [
+        3041,
+        11334,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-SY-02-D01",
+      "industrialQ": [
+        3042,
+        11334,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-sy-02-main-0001-11q",
+        "source": "original #2478 index",
+        "originalDoor": [
+          2557302.5,
+          8157848
+        ],
+        "originalQ": [
+          3043,
+          11328,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-XL-03-D01",
+      "sourceId": "xlb-yd-xl-03-main-0001-q9",
+      "component": "wing",
+      "schoolQ": [
+        8310,
+        10876,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-XL-03-D01",
+      "industrialQ": [
+        8310,
+        10876,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-xl-03-main-0001-1m1",
+        "source": "original #2478 index",
+        "originalDoor": [
+          6977652,
+          7835597
+        ],
+        "originalQ": [
+          8306,
+          10881,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-XL-03-D01",
+      "sourceId": "xlb-yd-xl-03-main-0001-q9",
+      "component": "wing",
+      "schoolQ": [
+        8310,
+        10876,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-XL-03-D01",
+      "industrialQ": [
+        8311,
+        10876,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-xl-03-main-0001-21k",
+        "source": "original #2478 index",
+        "originalDoor": [
+          6975972,
+          7835597
+        ],
+        "originalQ": [
+          8304,
+          10881,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-XL2-02-D01",
+      "sourceId": "road-1302458788",
+      "component": "wing",
+      "schoolQ": [
+        5796,
+        15598,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-XL2-02-D01",
+      "industrialQ": [
+        5797,
+        15597,
+        1,
+        2
+      ],
+      "overlapCells": 1,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-xl2-02-main-0001-1ra",
+        "source": "original #2478 index",
+        "originalDoor": [
+          4871505,
+          11231368
+        ],
+        "originalQ": [
+          5798,
+          15597,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-XL2-02-D01",
+      "sourceId": "road-1302458788",
+      "component": "wing",
+      "schoolQ": [
+        5796,
+        15598,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-XL2-02-D01",
+      "industrialQ": [
+        5797,
+        15599,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-xl2-02-main-0001-1ft",
+        "source": "original #2478 index",
+        "originalDoor": [
+          4872159.5,
+          11231752
+        ],
+        "originalQ": [
+          5798,
+          15599,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-XL2-02-D01",
+      "sourceId": "road-1301792252",
+      "component": "field",
+      "schoolQ": [
+        5750,
+        15597,
+        2,
+        4
+      ],
+      "industrialDistrict": "YD-XL2-02-D01",
+      "industrialQ": [
+        5750,
+        15599,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "district-59-7",
+        "source": "original #2478 index",
+        "originalDoor": [
+          4831202,
+          11234248
+        ],
+        "originalQ": [
+          5750,
+          15601,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-XL2-02-D01",
+      "sourceId": "road-1301792252",
+      "component": "gym",
+      "schoolQ": [
+        5750,
+        15592,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-XL2-02-D01",
+      "industrialQ": [
+        5750,
+        15591,
+        1,
+        2
+      ],
+      "overlapCells": 1,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-xl2-02-main-0001-1ky",
+        "source": "original #2478 index",
+        "originalDoor": [
+          4829319.5,
+          11224168
+        ],
+        "originalQ": [
+          5747,
+          15587,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-XL2-02-D01",
+      "sourceId": "road-1301792252",
+      "component": "gym",
+      "schoolQ": [
+        5750,
+        15592,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-XL2-02-D01",
+      "industrialQ": [
+        5751,
+        15591,
+        1,
+        2
+      ],
+      "overlapCells": 1,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-xl2-02-main-0001-1at",
+        "source": "original #2478 index",
+        "originalDoor": [
+          4831847.5,
+          11223112
+        ],
+        "originalQ": [
+          5750,
+          15587,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-XL2-02-D01",
+      "sourceId": "road-1301792252",
+      "component": "wing",
+      "schoolQ": [
+        5754,
+        15592,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-XL2-02-D01",
+      "industrialQ": [
+        5754,
+        15591,
+        1,
+        2
+      ],
+      "overlapCells": 1,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-xl2-02-main-0001-13a",
+        "source": "original #2478 index",
+        "originalDoor": [
+          4833702.5,
+          11223112
+        ],
+        "originalQ": [
+          5753,
+          15587,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-XL2-02-D01",
+      "sourceId": "road-1301792252",
+      "component": "wing",
+      "schoolQ": [
+        5754,
+        15592,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-XL2-02-D01",
+      "industrialQ": [
+        5755,
+        15591,
+        1,
+        2
+      ],
+      "overlapCells": 1,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-xl2-02-main-0001-18e",
+        "source": "original #2478 index",
+        "originalDoor": [
+          4836222.5,
+          11222728
+        ],
+        "originalQ": [
+          5756,
+          15585,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-YJ-02-D01",
+      "sourceId": "road-306575472",
+      "component": "field",
+      "schoolQ": [
+        3982,
+        3676,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-YJ-02-D01",
+      "industrialQ": [
+        3983,
+        3676,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-yj-02-main-0001-1sx",
+        "source": "industrial-current-rail-reservation-overlay-v1.json",
+        "originalDoor": [
+          3348852,
+          2644163
+        ],
+        "originalQ": [
+          3986,
+          3670,
+          2,
+          3
+        ],
+        "oldQ": [
+          3985,
+          3676,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-YJ-02-D01",
+      "sourceId": "road-306575472",
+      "component": "wing",
+      "schoolQ": [
+        3969,
+        3680,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-YJ-02-D01",
+      "industrialQ": [
+        3968,
+        3681,
+        2,
+        2
+      ],
+      "overlapCells": 1,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-yj-02-main-0001-1im",
+        "source": "industrial-current-rail-reservation-overlay-v1.json",
+        "originalDoor": [
+          3331668,
+          2650643
+        ],
+        "originalQ": [
+          3964,
+          3679,
+          2,
+          3
+        ],
+        "oldQ": [
+          3962,
+          3680,
+          2,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-YJ-02-D01",
+      "sourceId": "road-307741812",
+      "component": "wing",
+      "schoolQ": [
+        3997,
+        3676,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-YJ-02-D01",
+      "industrialQ": [
+        3999,
+        3676,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryCurrent",
+      "owner": {
+        "id": "xlb-yd-yj-02-main-0001-1yq",
+        "source": "original #2478 index",
+        "originalDoor": [
+          3360612,
+          2645837
+        ],
+        "originalQ": [
+          4000,
+          3673,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-BC-01-D01",
+      "sourceId": "road-623060752",
+      "component": "wing",
+      "schoolQ": [
+        16820,
+        7463,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-BC-01-D01",
+      "industrialQ": [
+        16820,
+        7463,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "sharedCurrent",
+      "owner": {
+        "members": [
+          {
+            "id": "xlb-yd-bc-01-main-0001-5l4",
+            "originalDoor": [
+              14131665,
+              5367848
+            ]
+          },
+          {
+            "id": "xlb-yd-bc-01-main-0001-6a1",
+            "originalDoor": [
+              14134190.5,
+              5369288
+            ]
+          },
+          {
+            "id": "xlb-yd-bc-01-main-0001-6kf",
+            "originalDoor": [
+              14135166.5,
+              5366792
+            ]
+          }
+        ],
+        "source": "original #2478 index",
+        "oldQ": [
+          16820,
+          7463,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-CG-02-D01",
+      "sourceId": "road-236708444",
+      "component": "wing",
+      "schoolQ": [
+        12749,
+        2821,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-CG-02-D01",
+      "industrialQ": [
+        12750,
+        2820,
+        1,
+        2
+      ],
+      "overlapCells": 1,
+      "kind": "sharedCurrent",
+      "owner": {
+        "members": [
+          {
+            "id": "xlb-yd-cg-02-main-0001-284",
+            "originalDoor": [
+              10711007.5,
+              2022392
+            ]
+          }
+        ],
+        "source": "original #2478 index",
+        "oldQ": [
+          12750,
+          2820,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-CG-02-D01",
+      "sourceId": "road-239041456",
+      "component": "wing",
+      "schoolQ": [
+        12791,
+        2857,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-CG-02-D01",
+      "industrialQ": [
+        12792,
+        2857,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "sharedCurrent",
+      "owner": {
+        "members": [
+          {
+            "id": "xlb-yd-cg-02-main-0001-3gf",
+            "originalDoor": [
+              10753519.5,
+              2056952
+            ]
+          },
+          {
+            "id": "xlb-yd-cg-02-main-0001-4hd",
+            "originalDoor": [
+              10755710.5,
+              2059448
+            ]
+          }
+        ],
+        "source": "original #2478 index",
+        "oldQ": [
+          12792,
+          2857,
+          2,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-CG-02-D01",
+      "sourceId": "xlb-yd-cg-02-main-0001-aq",
+      "component": "field",
+      "schoolQ": [
+        12732,
+        2820,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-CG-02-D01",
+      "industrialQ": [
+        12733,
+        2820,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "sharedCurrent",
+      "owner": {
+        "members": [
+          {
+            "id": "xlb-yd-cg-02-main-0001-27h",
+            "originalDoor": [
+              10697742.5,
+              2026328
+            ]
+          },
+          {
+            "id": "xlb-yd-cg-02-main-0001-32i",
+            "originalDoor": [
+              10695879.5,
+              2023832
+            ]
+          },
+          {
+            "id": "xlb-yd-cg-02-main-0001-37c",
+            "originalDoor": [
+              10697745,
+              2023448
+            ]
+          }
+        ],
+        "source": "original #2478 index",
+        "oldQ": [
+          12733,
+          2820,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-CG-02-D01",
+      "sourceId": "xlb-yd-cg-02-main-0001-ev",
+      "component": "wing",
+      "schoolQ": [
+        12774,
+        2820,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-CG-02-D01",
+      "industrialQ": [
+        12774,
+        2820,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "sharedCurrent",
+      "owner": {
+        "members": [
+          {
+            "id": "xlb-yd-cg-02-main-0001-3v6",
+            "originalDoor": [
+              10731159.5,
+              2022392
+            ]
+          },
+          {
+            "id": "xlb-yd-cg-02-main-0001-515",
+            "originalDoor": [
+              10735554.5,
+              2023448
+            ]
+          }
+        ],
+        "source": "original #2478 index",
+        "oldQ": [
+          12774,
+          2820,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-CG-05-D01",
+      "sourceId": "road-382021788",
+      "component": "wing",
+      "schoolQ": [
+        15303,
+        4581,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-CG-05-D01",
+      "industrialQ": [
+        15305,
+        4581,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "sharedCurrent",
+      "owner": {
+        "members": [
+          {
+            "id": "xlb-yd-cg-05-main-0001-218",
+            "originalDoor": [
+              12857652,
+              3290959
+            ]
+          },
+          {
+            "id": "xlb-yd-cg-05-main-0001-26i",
+            "originalDoor": [
+              12855588,
+              3291441
+            ]
+          }
+        ],
+        "source": "original #2478 index",
+        "oldQ": [
+          15305,
+          4581,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-FY-01-D01",
+      "sourceId": "xlb-yd-fy-01-main-0001-1rl",
+      "component": "wing",
+      "schoolQ": [
+        12049,
+        17745,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-FY-01-D01",
+      "industrialQ": [
+        12050,
+        17744,
+        1,
+        2
+      ],
+      "overlapCells": 1,
+      "kind": "sharedCurrent",
+      "owner": {
+        "members": [
+          {
+            "id": "xlb-yd-fy-01-main-0001-64b",
+            "originalDoor": [
+              10122345,
+              12767128
+            ]
+          }
+        ],
+        "source": "original #2478 index",
+        "oldQ": [
+          12050,
+          17744,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-HT-02-D01",
+      "sourceId": "road-158200152",
+      "component": "wing",
+      "schoolQ": [
+        6596,
+        1867,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-HT-02-D01",
+      "industrialQ": [
+        6596,
+        1866,
+        2,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "sharedCurrent",
+      "owner": {
+        "members": [
+          {
+            "id": "xlb-yd-ht-02-main-0001-2g5",
+            "originalDoor": [
+              5541822.5,
+              1335512
+            ]
+          }
+        ],
+        "source": "original #2478 index",
+        "oldQ": [
+          6596,
+          1866,
+          2,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-HT-02-D01",
+      "sourceId": "xlb-yd-ht-02-main-0001-qy",
+      "component": "wing",
+      "schoolQ": [
+        6617,
+        1867,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-HT-02-D01",
+      "industrialQ": [
+        6617,
+        1868,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "sharedCurrent",
+      "owner": {
+        "members": [
+          {
+            "id": "xlb-yd-ht-02-main-0001-3xe",
+            "originalDoor": [
+              5556948,
+              1339448
+            ]
+          }
+        ],
+        "source": "original #2478 index",
+        "oldQ": [
+          6617,
+          1868,
+          2,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-HT-03-D01",
+      "sourceId": "xlb-yd-ht-03-main-0001-226",
+      "component": "court",
+      "schoolQ": [
+        9478,
+        2711,
+        2,
+        2
+      ],
+      "industrialDistrict": "YD-HT-03-D01",
+      "industrialQ": [
+        9479,
+        2711,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "sharedCurrent",
+      "owner": {
+        "members": [
+          {
+            "id": "xlb-yd-ht-03-main-0001-3sw",
+            "originalDoor": [
+              7961748,
+              1959505
+            ]
+          },
+          {
+            "id": "xlb-yd-ht-03-main-0001-4sd",
+            "originalDoor": [
+              7960068,
+              1961661
+            ]
+          }
+        ],
+        "source": "original #2478 index",
+        "oldQ": [
+          9479,
+          2711,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-JC-01-D01",
+      "sourceId": "xlb-yd-jc-01-main-0001-1ax",
+      "component": "wing",
+      "schoolQ": [
+        17272,
+        16987,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-JC-01-D01",
+      "industrialQ": [
+        17272,
+        16986,
+        1,
+        2
+      ],
+      "overlapCells": 1,
+      "kind": "sharedCurrent",
+      "owner": {
+        "members": [
+          {
+            "id": "xlb-yd-jc-01-main-0001-679",
+            "originalDoor": [
+              14507799.5,
+              12221752
+            ]
+          },
+          {
+            "id": "xlb-yd-jc-01-main-0001-686",
+            "originalDoor": [
+              14502105,
+              12227128
+            ]
+          },
+          {
+            "id": "xlb-yd-jc-01-main-0001-6pu",
+            "originalDoor": [
+              14502105,
+              12225688
+            ]
+          },
+          {
+            "id": "xlb-yd-jc-01-main-0001-6fa",
+            "originalDoor": [
+              14504625,
+              12223192
+            ]
+          }
+        ],
+        "source": "original #2478 index",
+        "oldQ": [
+          17272,
+          16986,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-JC-01-D01",
+      "sourceId": "xlb-yd-jc-01-main-0001-2u3",
+      "component": "wing",
+      "schoolQ": [
+        17272,
+        17071,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-JC-01-D01",
+      "industrialQ": [
+        17272,
+        17070,
+        1,
+        2
+      ],
+      "overlapCells": 1,
+      "kind": "sharedCurrent",
+      "owner": {
+        "members": [
+          {
+            "id": "xlb-yd-jc-01-main-0001-5a7",
+            "originalDoor": [
+              14502767.5,
+              12291928
+            ]
+          },
+          {
+            "id": "xlb-yd-jc-01-main-0001-6ay",
+            "originalDoor": [
+              14502105,
+              12294808
+            ]
+          }
+        ],
+        "source": "original #2478 index",
+        "oldQ": [
+          17272,
+          17070,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-JC-02-D01",
+      "sourceId": "road-1291169588",
+      "component": "wing",
+      "schoolQ": [
+        16205,
+        15499,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-JC-02-D01",
+      "industrialQ": [
+        16206,
+        15499,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "sharedCurrent",
+      "owner": {
+        "members": [
+          {
+            "id": "xlb-yd-jc-02-main-0001-458",
+            "originalDoor": [
+              13608228,
+              11154401
+            ]
+          }
+        ],
+        "source": "original #2478 index",
+        "oldQ": [
+          16206,
+          15499,
+          2,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-JC-02-D01",
+      "sourceId": "road-1291169756",
+      "component": "wing",
+      "schoolQ": [
+        16260,
+        15493,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-JC-02-D01",
+      "industrialQ": [
+        16261,
+        15493,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "sharedCurrent",
+      "owner": {
+        "members": [
+          {
+            "id": "xlb-yd-jc-02-main-0001-42k",
+            "originalDoor": [
+              13660692,
+              11149599
+            ]
+          },
+          {
+            "id": "xlb-yd-jc-02-main-0001-4rs",
+            "originalDoor": [
+              13664052,
+              11149522.5
+            ]
+          }
+        ],
+        "source": "original #2478 index",
+        "oldQ": [
+          16261,
+          15493,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-JC-02-D01",
+      "sourceId": "xlb-yd-jc-02-main-0001-gz",
+      "component": "wing",
+      "schoolQ": [
+        16219,
+        15493,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-JC-02-D01",
+      "industrialQ": [
+        16219,
+        15493,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "sharedCurrent",
+      "owner": {
+        "members": [
+          {
+            "id": "xlb-yd-jc-02-main-0001-3h0",
+            "originalDoor": [
+              13621668,
+              11147439
+            ]
+          }
+        ],
+        "source": "original #2478 index",
+        "oldQ": [
+          16219,
+          15493,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-JC-02-D01",
+      "sourceId": "xlb-yd-jc-02-main-0001-gz",
+      "component": "wing",
+      "schoolQ": [
+        16219,
+        15493,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-JC-02-D01",
+      "industrialQ": [
+        16221,
+        15493,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "sharedCurrent",
+      "owner": {
+        "members": [
+          {
+            "id": "xlb-yd-jc-02-main-0001-29z",
+            "originalDoor": [
+              13627092,
+              11149599
+            ]
+          },
+          {
+            "id": "xlb-yd-jc-02-main-0001-2qj",
+            "originalDoor": [
+              13623348,
+              11149599
+            ]
+          },
+          {
+            "id": "xlb-yd-jc-02-main-0001-34t",
+            "originalDoor": [
+              13619988,
+              11150149
+            ]
+          }
+        ],
+        "source": "original #2478 index",
+        "oldQ": [
+          16221,
+          15493,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-JC-03-D01",
+      "sourceId": "road-1273349444",
+      "component": "wing",
+      "schoolQ": [
+        18594,
+        15250,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-JC-03-D01",
+      "industrialQ": [
+        18594,
+        15249,
+        1,
+        2
+      ],
+      "overlapCells": 1,
+      "kind": "sharedCurrent",
+      "owner": {
+        "members": [
+          {
+            "id": "xlb-yd-jc-03-main-0001-1wh",
+            "originalDoor": [
+              15618287.5,
+              10973608
+            ]
+          },
+          {
+            "id": "xlb-yd-jc-03-main-0001-267",
+            "originalDoor": [
+              15625185,
+              10975048
+            ]
+          },
+          {
+            "id": "xlb-yd-jc-03-main-0001-2cp",
+            "originalDoor": [
+              15622665,
+              10972552
+            ]
+          },
+          {
+            "id": "xlb-yd-jc-03-main-0001-2e4",
+            "originalDoor": [
+              15618279.5,
+              10972168
+            ]
+          }
+        ],
+        "source": "original #2478 index",
+        "oldQ": [
+          18594,
+          15249,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-QL-01-D01",
+      "sourceId": "xlb-yd-ql-01-main-0001-2de",
+      "component": "wing",
+      "schoolQ": [
+        4894,
+        7653,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-QL-01-D01",
+      "industrialQ": [
+        4895,
+        7653,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "sharedCurrent",
+      "owner": {
+        "members": [
+          {
+            "id": "xlb-yd-ql-01-main-0001-56c",
+            "originalDoor": [
+              4119527.5,
+              5506472
+            ]
+          }
+        ],
+        "source": "original #2478 index",
+        "oldQ": [
+          4895,
+          7653,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-XL-03-D01",
+      "sourceId": "xlb-yd-xl-03-main-0001-sl",
+      "component": "wing",
+      "schoolQ": [
+        8347,
+        10842,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-XL-03-D01",
+      "industrialQ": [
+        8349,
+        10842,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "sharedCurrent",
+      "owner": {
+        "members": [
+          {
+            "id": "xlb-yd-xl-03-main-0001-2kj",
+            "originalDoor": [
+              7017588,
+              7801039
+            ]
+          }
+        ],
+        "source": "original #2478 index",
+        "oldQ": [
+          8349,
+          10842,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-XL2-02-D01",
+      "sourceId": "road-1301792252",
+      "component": "gym",
+      "schoolQ": [
+        5750,
+        15592,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-XL2-02-D01",
+      "industrialQ": [
+        5750,
+        15593,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "sharedCurrent",
+      "owner": {
+        "members": [
+          {
+            "id": "xlb-yd-xl2-02-main-0001-25r",
+            "originalDoor": [
+              4831188,
+              11221288
+            ]
+          },
+          {
+            "id": "xlb-yd-xl2-02-main-0001-2i7",
+            "originalDoor": [
+              4828674.5,
+              11220232
+            ]
+          }
+        ],
+        "source": "original #2478 index",
+        "oldQ": [
+          5750,
+          15593,
+          2,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-YJ-01-D01",
+      "sourceId": "xlb-yd-yj-01-main-0001-2rz",
+      "component": "gym",
+      "schoolQ": [
+        2514,
+        4303,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-YJ-01-D01",
+      "industrialQ": [
+        2514,
+        4305,
+        2,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "sharedCurrent",
+      "owner": {
+        "members": [
+          {
+            "id": "xlb-yd-yj-01-main-0001-5nw",
+            "originalDoor": [
+              2122185,
+              3100952
+            ]
+          },
+          {
+            "id": "xlb-yd-yj-01-main-0001-5xm",
+            "originalDoor": [
+              2122185,
+              3099512
+            ]
+          }
+        ],
+        "source": "original #2478 index",
+        "oldQ": [
+          2514,
+          4305,
+          2,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-CG-02-D01",
+      "sourceId": "xlb-yd-cg-02-main-0001-aq",
+      "component": "gym",
+      "schoolQ": [
+        12732,
+        2827,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-CG-02-D01",
+      "industrialQ": [
+        12733,
+        2828,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "freightCurrent",
+      "owner": {
+        "id": "district-53-8",
+        "source": "freight-terminal-annex-plan-v3.json",
+        "originalDoor": [
+          10698818,
+          2038232
+        ],
+        "originalQ": [
+          12734,
+          2830,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-CG-05-D01",
+      "sourceId": "road-382021704",
+      "component": "wing",
+      "schoolQ": [
+        15289,
+        4591,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-CG-05-D01",
+      "industrialQ": [
+        15290,
+        4591,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "freightCurrent",
+      "owner": {
+        "id": "district-56-8",
+        "source": "freight-terminal-annex-plan-v3.json",
+        "originalDoor": [
+          12845892,
+          3305954
+        ],
+        "originalQ": [
+          15292,
+          4590,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-FY-02-D01",
+      "sourceId": "road-1329807124",
+      "component": "wing",
+      "schoolQ": [
+        10947,
+        15967,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-FY-02-D01",
+      "industrialQ": [
+        10947,
+        15967,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "freightCurrent",
+      "owner": {
+        "id": "district-43-8",
+        "source": "freight-terminal-annex-plan-v3.json",
+        "originalDoor": [
+          9197772,
+          11495794
+        ],
+        "originalQ": [
+          10949,
+          15965,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "schoolDistrict": "YD-XL2-02-D01",
+      "sourceId": "road-1301792252",
+      "component": "field",
+      "schoolQ": [
+        5750,
+        15597,
+        2,
+        4
+      ],
+      "industrialDistrict": "YD-XL2-02-D01",
+      "industrialQ": [
+        5751,
+        15599,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "freightCurrent",
+      "owner": {
+        "id": "district-59-8",
+        "source": "freight-terminal-annex-plan-v3.json",
+        "originalDoor": [
+          4832258,
+          11234248
+        ],
+        "originalQ": [
+          5750,
+          15601,
+          3,
+          2
+        ]
+      }
+    }
+  ],
+  "currentDistinctOriginalAssets": 99,
+  "sharedMemberFactories": 41,
+  "conservativeConflicts": [
+    {
+      "schoolDistrict": "YD-BC-01-D01",
+      "sourceId": "road-622060960",
+      "component": "court",
+      "schoolQ": [
+        16804,
+        7529,
+        2,
+        2
+      ],
+      "industrialDistrict": "YD-BC-01-D01",
+      "industrialQ": [
+        16804,
+        7529,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-BC-01-D01",
+      "sourceId": "road-622060960",
+      "component": "court",
+      "schoolQ": [
+        16804,
+        7529,
+        2,
+        2
+      ],
+      "industrialDistrict": "YD-BC-01-D01",
+      "industrialQ": [
+        16805,
+        7529,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-BC-01-D01",
+      "sourceId": "road-623060752",
+      "component": "wing",
+      "schoolQ": [
+        16820,
+        7463,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-BC-01-D01",
+      "industrialQ": [
+        16820,
+        7465,
+        2,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-BC-01-D01",
+      "sourceId": "road-623060752",
+      "component": "wing",
+      "schoolQ": [
+        16820,
+        7463,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-BC-01-D01",
+      "industrialQ": [
+        16821,
+        7463,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-BC-01-D01",
+      "sourceId": "xlb-yd-bc-01-main-0001-1oy",
+      "component": "wing",
+      "schoolQ": [
+        16756,
+        7438,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-BC-01-D01",
+      "industrialQ": [
+        16756,
+        7438,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-CG-02-D01",
+      "sourceId": "xlb-yd-cg-02-main-0001-aq",
+      "component": "gym",
+      "schoolQ": [
+        12732,
+        2827,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-CG-02-D01",
+      "industrialQ": [
+        12732,
+        2828,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-CG-02-D01",
+      "sourceId": "xlb-yd-cg-02-main-0001-aq",
+      "component": "wing",
+      "schoolQ": [
+        12728,
+        2821,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-CG-02-D01",
+      "industrialQ": [
+        12728,
+        2820,
+        2,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-CG-02-D01",
+      "sourceId": "xlb-yd-cg-02-main-0001-ev",
+      "component": "wing",
+      "schoolQ": [
+        12774,
+        2820,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-CG-02-D01",
+      "industrialQ": [
+        12775,
+        2820,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-CG-04-D01",
+      "sourceId": "road-274469136",
+      "component": "wing",
+      "schoolQ": [
+        17383,
+        3279,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-CG-04-D01",
+      "industrialQ": [
+        17383,
+        3280,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-CG-05-D01",
+      "sourceId": "road-383188100",
+      "component": "wing",
+      "schoolQ": [
+        15282,
+        4586,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-CG-05-D01",
+      "industrialQ": [
+        15282,
+        4585,
+        2,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-CG-05-D01",
+      "sourceId": "road-383604936",
+      "component": "wing",
+      "schoolQ": [
+        15349,
+        4599,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-CG-05-D01",
+      "industrialQ": [
+        15350,
+        4599,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-FY-01-D01",
+      "sourceId": "xlb-yd-fy-01-main-0001-1rl",
+      "component": "wing",
+      "schoolQ": [
+        12049,
+        17745,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-FY-01-D01",
+      "industrialQ": [
+        12049,
+        17744,
+        1,
+        2
+      ],
+      "overlapCells": 1,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-HT-02-D01",
+      "sourceId": "road-162699060",
+      "component": "wing",
+      "schoolQ": [
+        6554,
+        1951,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-HT-02-D01",
+      "industrialQ": [
+        6555,
+        1952,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-HT-02-D01",
+      "sourceId": "xlb-yd-ht-02-main-0001-qy",
+      "component": "wing",
+      "schoolQ": [
+        6617,
+        1867,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-HT-02-D01",
+      "industrialQ": [
+        6617,
+        1866,
+        1,
+        2
+      ],
+      "overlapCells": 1,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-HT-02-D01",
+      "sourceId": "xlb-yd-ht-02-main-0001-qy",
+      "component": "wing",
+      "schoolQ": [
+        6617,
+        1867,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-HT-02-D01",
+      "industrialQ": [
+        6618,
+        1866,
+        1,
+        2
+      ],
+      "overlapCells": 1,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-HT-02-D01",
+      "sourceId": "xlb-yd-ht-02-main-0001-w0",
+      "component": "wing",
+      "schoolQ": [
+        6558,
+        1873,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-HT-02-D01",
+      "industrialQ": [
+        6559,
+        1874,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-HT-03-D01",
+      "sourceId": "road-218865704",
+      "component": "court",
+      "schoolQ": [
+        9486,
+        2641,
+        2,
+        2
+      ],
+      "industrialDistrict": "YD-HT-03-D01",
+      "industrialQ": [
+        9486,
+        2641,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-HT-03-D01",
+      "sourceId": "xlb-yd-ht-03-main-0001-226",
+      "component": "field",
+      "schoolQ": [
+        9485,
+        2711,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-HT-03-D01",
+      "industrialQ": [
+        9485,
+        2711,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-HT-03-D01",
+      "sourceId": "xlb-yd-ht-03-main-0001-226",
+      "component": "wing",
+      "schoolQ": [
+        9471,
+        2711,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-HT-03-D01",
+      "industrialQ": [
+        9471,
+        2711,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-HT-03-D01",
+      "sourceId": "xlb-yd-ht-03-main-0001-226",
+      "component": "wing",
+      "schoolQ": [
+        9471,
+        2711,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-HT-03-D01",
+      "industrialQ": [
+        9473,
+        2711,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-HT-03-D01",
+      "sourceId": "xlb-yd-ht-03-main-0001-226",
+      "component": "court",
+      "schoolQ": [
+        9478,
+        2711,
+        2,
+        2
+      ],
+      "industrialDistrict": "YD-HT-03-D01",
+      "industrialQ": [
+        9478,
+        2711,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-HT-03-D01",
+      "sourceId": "xlb-yd-ht-03-main-0001-2a9",
+      "component": "wing",
+      "schoolQ": [
+        9470,
+        2705,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-HT-03-D01",
+      "industrialQ": [
+        9470,
+        2705,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-JC-01-D01",
+      "sourceId": "xlb-yd-jc-01-main-0001-2u3",
+      "component": "wing",
+      "schoolQ": [
+        17272,
+        17071,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-JC-01-D01",
+      "industrialQ": [
+        17272,
+        17072,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-JC-02-D01",
+      "sourceId": "road-1291169588",
+      "component": "field",
+      "schoolQ": [
+        16205,
+        15493,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-JC-02-D01",
+      "industrialQ": [
+        16205,
+        15493,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-JC-02-D01",
+      "sourceId": "road-1291169588",
+      "component": "field",
+      "schoolQ": [
+        16205,
+        15493,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-JC-02-D01",
+      "industrialQ": [
+        16206,
+        15493,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-JC-02-D01",
+      "sourceId": "road-1291169588",
+      "component": "field",
+      "schoolQ": [
+        16205,
+        15493,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-JC-02-D01",
+      "industrialQ": [
+        16207,
+        15493,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-JC-02-D01",
+      "sourceId": "road-1291169588",
+      "component": "gym",
+      "schoolQ": [
+        16205,
+        15497,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-JC-02-D01",
+      "industrialQ": [
+        16204,
+        15497,
+        2,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-JC-02-D01",
+      "sourceId": "road-1291169588",
+      "component": "gym",
+      "schoolQ": [
+        16205,
+        15497,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-JC-02-D01",
+      "industrialQ": [
+        16206,
+        15497,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-JC-02-D01",
+      "sourceId": "road-1291169588",
+      "component": "wing",
+      "schoolQ": [
+        16205,
+        15499,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-JC-02-D01",
+      "industrialQ": [
+        16204,
+        15499,
+        2,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-JC-02-D01",
+      "sourceId": "road-1291169756",
+      "component": "wing",
+      "schoolQ": [
+        16260,
+        15493,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-JC-02-D01",
+      "industrialQ": [
+        16260,
+        15493,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-JC-02-D01",
+      "sourceId": "road-1291169756",
+      "component": "wing",
+      "schoolQ": [
+        16260,
+        15493,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-JC-02-D01",
+      "industrialQ": [
+        16262,
+        15493,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-JC-05-D01",
+      "sourceId": "road-1576531724",
+      "component": "gym",
+      "schoolQ": [
+        17384,
+        18926,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-JC-05-D01",
+      "industrialQ": [
+        17384,
+        18927,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-JC-05-D01",
+      "sourceId": "road-1576531724",
+      "component": "wing",
+      "schoolQ": [
+        17384,
+        18920,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-JC-05-D01",
+      "industrialQ": [
+        17384,
+        18919,
+        2,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-JH-01-D01",
+      "sourceId": "road-991974084",
+      "component": "court",
+      "schoolQ": [
+        14245,
+        11903,
+        2,
+        2
+      ],
+      "industrialDistrict": "YD-JH-01-D01",
+      "industrialQ": [
+        14245,
+        11903,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-QL-01-D01",
+      "sourceId": "xlb-yd-ql-01-main-0001-2de",
+      "component": "wing",
+      "schoolQ": [
+        4894,
+        7653,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-QL-01-D01",
+      "industrialQ": [
+        4894,
+        7653,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-QL-02-D01",
+      "sourceId": "road-549856284",
+      "component": "gym",
+      "schoolQ": [
+        3505,
+        6599,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-QL-02-D01",
+      "industrialQ": [
+        3506,
+        6599,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-QL-02-D01",
+      "sourceId": "xlb-yd-ql-02-main-0001-6o",
+      "component": "wing",
+      "schoolQ": [
+        3479,
+        6538,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-QL-02-D01",
+      "industrialQ": [
+        3479,
+        6538,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-QL-02-D01",
+      "sourceId": "xlb-yd-ql-02-main-0001-6o",
+      "component": "wing",
+      "schoolQ": [
+        3479,
+        6538,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-QL-02-D01",
+      "industrialQ": [
+        3480,
+        6538,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-QL-03-D01",
+      "sourceId": "road-569279876",
+      "component": "wing",
+      "schoolQ": [
+        6233,
+        6827,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-QL-03-D01",
+      "industrialQ": [
+        6234,
+        6827,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-QL-05-D01",
+      "sourceId": "road-716737176",
+      "component": "gym",
+      "schoolQ": [
+        3254,
+        8595,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-QL-05-D01",
+      "industrialQ": [
+        3254,
+        8596,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-SY-01-D01",
+      "sourceId": "xlb-yd-sy-01-main-0001-1cc",
+      "component": "gym",
+      "schoolQ": [
+        4319,
+        12585,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-SY-01-D01",
+      "industrialQ": [
+        4319,
+        12585,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-SY-01-D01",
+      "sourceId": "xlb-yd-sy-01-main-0001-1cc",
+      "component": "wing",
+      "schoolQ": [
+        4321,
+        12589,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-SY-01-D01",
+      "industrialQ": [
+        4321,
+        12589,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-SY-02-D01",
+      "sourceId": "xlb-yd-sy-02-main-0001-2a",
+      "component": "gym",
+      "schoolQ": [
+        3058,
+        11335,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-SY-02-D01",
+      "industrialQ": [
+        3058,
+        11334,
+        2,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-SY-02-D01",
+      "sourceId": "xlb-yd-sy-02-main-0001-2a",
+      "component": "wing",
+      "schoolQ": [
+        3041,
+        11334,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-SY-02-D01",
+      "industrialQ": [
+        3041,
+        11334,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-SY-02-D01",
+      "sourceId": "xlb-yd-sy-02-main-0001-2a",
+      "component": "wing",
+      "schoolQ": [
+        3041,
+        11334,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-SY-02-D01",
+      "industrialQ": [
+        3042,
+        11334,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-XL-03-D01",
+      "sourceId": "xlb-yd-xl-03-main-0001-q9",
+      "component": "wing",
+      "schoolQ": [
+        8310,
+        10876,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-XL-03-D01",
+      "industrialQ": [
+        8310,
+        10876,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-XL-03-D01",
+      "sourceId": "xlb-yd-xl-03-main-0001-q9",
+      "component": "wing",
+      "schoolQ": [
+        8310,
+        10876,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-XL-03-D01",
+      "industrialQ": [
+        8311,
+        10876,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-XL2-02-D01",
+      "sourceId": "road-1302458788",
+      "component": "wing",
+      "schoolQ": [
+        5796,
+        15598,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-XL2-02-D01",
+      "industrialQ": [
+        5797,
+        15597,
+        1,
+        2
+      ],
+      "overlapCells": 1,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-XL2-02-D01",
+      "sourceId": "road-1302458788",
+      "component": "wing",
+      "schoolQ": [
+        5796,
+        15598,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-XL2-02-D01",
+      "industrialQ": [
+        5797,
+        15599,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-XL2-02-D01",
+      "sourceId": "road-1301792252",
+      "component": "field",
+      "schoolQ": [
+        5750,
+        15597,
+        2,
+        4
+      ],
+      "industrialDistrict": "YD-XL2-02-D01",
+      "industrialQ": [
+        5750,
+        15599,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-XL2-02-D01",
+      "sourceId": "road-1301792252",
+      "component": "gym",
+      "schoolQ": [
+        5750,
+        15592,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-XL2-02-D01",
+      "industrialQ": [
+        5750,
+        15591,
+        1,
+        2
+      ],
+      "overlapCells": 1,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-XL2-02-D01",
+      "sourceId": "road-1301792252",
+      "component": "gym",
+      "schoolQ": [
+        5750,
+        15592,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-XL2-02-D01",
+      "industrialQ": [
+        5751,
+        15591,
+        1,
+        2
+      ],
+      "overlapCells": 1,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-XL2-02-D01",
+      "sourceId": "road-1301792252",
+      "component": "wing",
+      "schoolQ": [
+        5754,
+        15592,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-XL2-02-D01",
+      "industrialQ": [
+        5754,
+        15591,
+        1,
+        2
+      ],
+      "overlapCells": 1,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-XL2-02-D01",
+      "sourceId": "road-1301792252",
+      "component": "wing",
+      "schoolQ": [
+        5754,
+        15592,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-XL2-02-D01",
+      "industrialQ": [
+        5755,
+        15591,
+        1,
+        2
+      ],
+      "overlapCells": 1,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-YJ-02-D01",
+      "sourceId": "road-306575472",
+      "component": "field",
+      "schoolQ": [
+        3982,
+        3676,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-YJ-02-D01",
+      "industrialQ": [
+        3983,
+        3676,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-YJ-02-D01",
+      "sourceId": "road-306575472",
+      "component": "wing",
+      "schoolQ": [
+        3969,
+        3680,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-YJ-02-D01",
+      "industrialQ": [
+        3968,
+        3681,
+        2,
+        2
+      ],
+      "overlapCells": 1,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-YJ-02-D01",
+      "sourceId": "road-307741812",
+      "component": "wing",
+      "schoolQ": [
+        3997,
+        3676,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-YJ-02-D01",
+      "industrialQ": [
+        3999,
+        3676,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "factoryProtected"
+    },
+    {
+      "schoolDistrict": "YD-BC-01-D01",
+      "sourceId": "road-623060752",
+      "component": "wing",
+      "schoolQ": [
+        16820,
+        7463,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-BC-01-D01",
+      "industrialQ": [
+        16820,
+        7463,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "sharedProtected"
+    },
+    {
+      "schoolDistrict": "YD-CG-02-D01",
+      "sourceId": "road-236708444",
+      "component": "wing",
+      "schoolQ": [
+        12749,
+        2821,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-CG-02-D01",
+      "industrialQ": [
+        12750,
+        2820,
+        1,
+        2
+      ],
+      "overlapCells": 1,
+      "kind": "sharedProtected"
+    },
+    {
+      "schoolDistrict": "YD-CG-02-D01",
+      "sourceId": "road-239041456",
+      "component": "wing",
+      "schoolQ": [
+        12791,
+        2857,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-CG-02-D01",
+      "industrialQ": [
+        12792,
+        2857,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "sharedProtected"
+    },
+    {
+      "schoolDistrict": "YD-CG-02-D01",
+      "sourceId": "xlb-yd-cg-02-main-0001-aq",
+      "component": "field",
+      "schoolQ": [
+        12732,
+        2820,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-CG-02-D01",
+      "industrialQ": [
+        12733,
+        2820,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "sharedProtected"
+    },
+    {
+      "schoolDistrict": "YD-CG-02-D01",
+      "sourceId": "xlb-yd-cg-02-main-0001-ev",
+      "component": "wing",
+      "schoolQ": [
+        12774,
+        2820,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-CG-02-D01",
+      "industrialQ": [
+        12774,
+        2820,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "sharedProtected"
+    },
+    {
+      "schoolDistrict": "YD-CG-05-D01",
+      "sourceId": "road-382021788",
+      "component": "wing",
+      "schoolQ": [
+        15303,
+        4581,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-CG-05-D01",
+      "industrialQ": [
+        15305,
+        4581,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "sharedProtected"
+    },
+    {
+      "schoolDistrict": "YD-FY-01-D01",
+      "sourceId": "xlb-yd-fy-01-main-0001-1rl",
+      "component": "wing",
+      "schoolQ": [
+        12049,
+        17745,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-FY-01-D01",
+      "industrialQ": [
+        12050,
+        17744,
+        1,
+        2
+      ],
+      "overlapCells": 1,
+      "kind": "sharedProtected"
+    },
+    {
+      "schoolDistrict": "YD-HT-02-D01",
+      "sourceId": "road-158200152",
+      "component": "wing",
+      "schoolQ": [
+        6596,
+        1867,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-HT-02-D01",
+      "industrialQ": [
+        6596,
+        1866,
+        2,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "sharedProtected"
+    },
+    {
+      "schoolDistrict": "YD-HT-02-D01",
+      "sourceId": "xlb-yd-ht-02-main-0001-qy",
+      "component": "wing",
+      "schoolQ": [
+        6617,
+        1867,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-HT-02-D01",
+      "industrialQ": [
+        6617,
+        1868,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "sharedProtected"
+    },
+    {
+      "schoolDistrict": "YD-HT-03-D01",
+      "sourceId": "xlb-yd-ht-03-main-0001-226",
+      "component": "court",
+      "schoolQ": [
+        9478,
+        2711,
+        2,
+        2
+      ],
+      "industrialDistrict": "YD-HT-03-D01",
+      "industrialQ": [
+        9479,
+        2711,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "sharedProtected"
+    },
+    {
+      "schoolDistrict": "YD-JC-01-D01",
+      "sourceId": "xlb-yd-jc-01-main-0001-1ax",
+      "component": "wing",
+      "schoolQ": [
+        17272,
+        16987,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-JC-01-D01",
+      "industrialQ": [
+        17272,
+        16986,
+        1,
+        2
+      ],
+      "overlapCells": 1,
+      "kind": "sharedProtected"
+    },
+    {
+      "schoolDistrict": "YD-JC-01-D01",
+      "sourceId": "xlb-yd-jc-01-main-0001-1un",
+      "component": "wing",
+      "schoolQ": [
+        17335,
+        17070,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-JC-01-D01",
+      "industrialQ": [
+        17336,
+        17072,
+        1,
+        2
+      ],
+      "overlapCells": 1,
+      "kind": "sharedProtected"
+    },
+    {
+      "schoolDistrict": "YD-JC-01-D01",
+      "sourceId": "xlb-yd-jc-01-main-0001-2u3",
+      "component": "wing",
+      "schoolQ": [
+        17272,
+        17071,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-JC-01-D01",
+      "industrialQ": [
+        17272,
+        17070,
+        1,
+        2
+      ],
+      "overlapCells": 1,
+      "kind": "sharedProtected"
+    },
+    {
+      "schoolDistrict": "YD-JC-02-D01",
+      "sourceId": "road-1291169588",
+      "component": "wing",
+      "schoolQ": [
+        16205,
+        15499,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-JC-02-D01",
+      "industrialQ": [
+        16206,
+        15499,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "sharedProtected"
+    },
+    {
+      "schoolDistrict": "YD-JC-02-D01",
+      "sourceId": "road-1291169756",
+      "component": "wing",
+      "schoolQ": [
+        16260,
+        15493,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-JC-02-D01",
+      "industrialQ": [
+        16261,
+        15493,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "sharedProtected"
+    },
+    {
+      "schoolDistrict": "YD-JC-02-D01",
+      "sourceId": "xlb-yd-jc-02-main-0001-gz",
+      "component": "wing",
+      "schoolQ": [
+        16219,
+        15493,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-JC-02-D01",
+      "industrialQ": [
+        16219,
+        15493,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "sharedProtected"
+    },
+    {
+      "schoolDistrict": "YD-JC-02-D01",
+      "sourceId": "xlb-yd-jc-02-main-0001-gz",
+      "component": "wing",
+      "schoolQ": [
+        16219,
+        15493,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-JC-02-D01",
+      "industrialQ": [
+        16221,
+        15493,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "sharedProtected"
+    },
+    {
+      "schoolDistrict": "YD-JC-03-D01",
+      "sourceId": "road-1273349444",
+      "component": "wing",
+      "schoolQ": [
+        18594,
+        15250,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-JC-03-D01",
+      "industrialQ": [
+        18594,
+        15249,
+        1,
+        2
+      ],
+      "overlapCells": 1,
+      "kind": "sharedProtected"
+    },
+    {
+      "schoolDistrict": "YD-QL-01-D01",
+      "sourceId": "xlb-yd-ql-01-main-0001-2de",
+      "component": "wing",
+      "schoolQ": [
+        4894,
+        7653,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-QL-01-D01",
+      "industrialQ": [
+        4895,
+        7653,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "sharedProtected"
+    },
+    {
+      "schoolDistrict": "YD-XL-03-D01",
+      "sourceId": "xlb-yd-xl-03-main-0001-sl",
+      "component": "wing",
+      "schoolQ": [
+        8347,
+        10842,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-XL-03-D01",
+      "industrialQ": [
+        8349,
+        10842,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "sharedProtected"
+    },
+    {
+      "schoolDistrict": "YD-XL2-02-D01",
+      "sourceId": "road-1301792252",
+      "component": "gym",
+      "schoolQ": [
+        5750,
+        15592,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-XL2-02-D01",
+      "industrialQ": [
+        5750,
+        15593,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "sharedProtected"
+    },
+    {
+      "schoolDistrict": "YD-YJ-01-D01",
+      "sourceId": "xlb-yd-yj-01-main-0001-2rz",
+      "component": "gym",
+      "schoolQ": [
+        2514,
+        4303,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-YJ-01-D01",
+      "industrialQ": [
+        2514,
+        4305,
+        2,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "sharedProtected"
+    },
+    {
+      "schoolDistrict": "YD-CG-02-D01",
+      "sourceId": "xlb-yd-cg-02-main-0001-aq",
+      "component": "gym",
+      "schoolQ": [
+        12732,
+        2827,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-CG-02-D01",
+      "industrialQ": [
+        12733,
+        2828,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "freightProtected"
+    },
+    {
+      "schoolDistrict": "YD-CG-05-D01",
+      "sourceId": "road-382021704",
+      "component": "wing",
+      "schoolQ": [
+        15289,
+        4591,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-CG-05-D01",
+      "industrialQ": [
+        15290,
+        4591,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "freightProtected"
+    },
+    {
+      "schoolDistrict": "YD-FY-02-D01",
+      "sourceId": "road-1329807124",
+      "component": "wing",
+      "schoolQ": [
+        10947,
+        15967,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-FY-02-D01",
+      "industrialQ": [
+        10947,
+        15967,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "freightProtected"
+    },
+    {
+      "schoolDistrict": "YD-HT-04-D01",
+      "sourceId": "road-276505556",
+      "component": "wing",
+      "schoolQ": [
+        5765,
+        3294,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-HT-04-D01",
+      "industrialQ": [
+        5765,
+        3294,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "freightProtected"
+    },
+    {
+      "schoolDistrict": "YD-JC-05-D01",
+      "sourceId": "road-1576531724",
+      "component": "gym",
+      "schoolQ": [
+        17384,
+        18926,
+        2,
+        3
+      ],
+      "industrialDistrict": "YD-JC-05-D01",
+      "industrialQ": [
+        17385,
+        18927,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "freightProtected"
+    },
+    {
+      "schoolDistrict": "YD-XL-02-D01",
+      "sourceId": "road-888730812",
+      "component": "wing",
+      "schoolQ": [
+        10581,
+        10642,
+        3,
+        2
+      ],
+      "industrialDistrict": "YD-XL-02-D01",
+      "industrialQ": [
+        10581,
+        10642,
+        2,
+        2
+      ],
+      "overlapCells": 4,
+      "kind": "freightProtected"
+    },
+    {
+      "schoolDistrict": "YD-XL2-02-D01",
+      "sourceId": "road-1301792252",
+      "component": "field",
+      "schoolQ": [
+        5750,
+        15597,
+        2,
+        4
+      ],
+      "industrialDistrict": "YD-XL2-02-D01",
+      "industrialQ": [
+        5751,
+        15599,
+        1,
+        2
+      ],
+      "overlapCells": 2,
+      "kind": "freightProtected"
+    }
+  ],
+  "actualLandRights": null,
+  "actualVehiclePath": null,
+  "actualThreeDimensionalCollision": null,
+  "changesMade": 0,
+  "mayActivate": false
+}
