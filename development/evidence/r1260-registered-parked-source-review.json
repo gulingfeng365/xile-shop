@@ -1,0 +1,295 @@
+{
+  "sourceOnly": true,
+  "actualWorkerSha": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+  "actualOwnerDependencies": {
+    "2641": "2d38b1a458df84fa78114535598da6e829e25211",
+    "2647": "65198380d2601107a8436840f6f1d27b927d96a7",
+    "2401OldParkedBlob": "cc950c8d80acbad0d8989ebfbe462a83801e22a0"
+  },
+  "actualWriterPins": [
+    {
+      "name": "world63_family_npc_park_added_v1",
+      "table": "society_npc_economic_principals",
+      "sha256": "2a5667accd229a15de2dd48c7119fb5c8ccd68a6e17c317d3408aeb9cc1df8d7"
+    },
+    {
+      "name": "world63_family_npc_park_barrier_v1",
+      "table": "society_npc_economic_principals",
+      "sha256": "7efa875a8471de8f3ce914417484786964b161791e414f9ee70327a7bb3b31ad"
+    },
+    {
+      "name": "world63_family_npc_park_removed_v1",
+      "table": "society_npc_economic_principals",
+      "sha256": "da5281027ce8ea8487915eb3afbe85672dee70f106683a3ccec1d28f7936cea6"
+    },
+    {
+      "name": "world63_region_park_delete_fence_v1",
+      "table": "society_entities",
+      "sha256": "2b9e513ee3effc7a31ee0a249fb51d4a5c49081497206a87d87d06c0c6b94ebf"
+    },
+    {
+      "name": "world63_region_park_delete_invalidates_v1",
+      "table": "society_entities",
+      "sha256": "b94b3d49bf362c1bb37eee8bf13fd307f17f40d4dff96ff21fc55ea581a69c02"
+    },
+    {
+      "name": "world63_region_park_insert_fence_v1",
+      "table": "society_entities",
+      "sha256": "0a4a8eaba098d5b10cc40755d3d13dce1a2868259689db25378d51c65a52dd27"
+    },
+    {
+      "name": "world63_region_park_insert_invalidates_v1",
+      "table": "society_entities",
+      "sha256": "0e35e5932db4014e0a1a1da949f3fd43f1bd225da5098f85e2d1ee482f018a1c"
+    },
+    {
+      "name": "world63_region_park_update_fence_v1",
+      "table": "society_entities",
+      "sha256": "3dc16de5f9c17ddae4030a32578fdc9e060deffb6adeb183915d87711c1c9e41"
+    },
+    {
+      "name": "world63_region_park_update_invalidates_v1",
+      "table": "society_entities",
+      "sha256": "ec49bc8f388b2c0cccd18b82603c500b86064bf6f60a1ce909b4ad78617e4f8f"
+    }
+  ],
+  "actualIndexPins": [
+    {
+      "name": "world63_family_vehicle_grid_v1",
+      "table": "society_entities",
+      "sha256": "6c23db3a03415d6c8408b0bfb18ce54846a1b6cec459ccf8ce66b9e15423e677"
+    },
+    {
+      "name": "world63_family_vehicle_instance_v1",
+      "table": "society_entities",
+      "sha256": "380f3f93cbe33538a363d359e9902496f7e28303076130ae3e0d4941afa69a93"
+    },
+    {
+      "name": "world63_family_vehicle_invalid_v1",
+      "table": "society_entities",
+      "sha256": "d86bfedfc4cf6c9abb7212f59e961bcf166707c7f981ed7791112bb98125e026"
+    },
+    {
+      "name": "world63_family_vehicle_missing_v1",
+      "table": "society_entities",
+      "sha256": "d905d62a9702d6f48e2f7815799701c12249611858605ba05e3825456bbe2ed6"
+    },
+    {
+      "name": "world63_family_vehicle_npc_grid_v1",
+      "table": "society_npc_economic_principals",
+      "sha256": "25868054961076e5d5d21616ba595b4568ad225d988e57de6516b4b6e9ecfa59"
+    },
+    {
+      "name": "world63_family_vehicle_npc_instance_v1",
+      "table": "society_npc_economic_principals",
+      "sha256": "34fd7ed0db65b7500bb5e8e3020f031f0639d3baac1c24317fe5914167230da2"
+    },
+    {
+      "name": "world63_family_vehicle_npc_invalid_v1",
+      "table": "society_npc_economic_principals",
+      "sha256": "83321a69f12707c47eeda11b7a95966c9b07016d6b24c3da2aae422aae94415c"
+    },
+    {
+      "name": "world63_family_vehicle_npc_missing_v1",
+      "table": "society_npc_economic_principals",
+      "sha256": "3c6abfd450a46c57db62b6aaa695ce75dd70371dc6b7676f61c89ac7c9ade345"
+    }
+  ],
+  "actualAggregateShadowExists": [
+    {
+      "name": "playerInvalid",
+      "present": false,
+      "rowsWritten": 0
+    },
+    {
+      "name": "npcInvalid",
+      "present": false,
+      "rowsWritten": 0
+    },
+    {
+      "name": "playerMissing",
+      "present": true,
+      "rowsWritten": 0
+    },
+    {
+      "name": "npcMissing",
+      "present": false,
+      "rowsWritten": 0
+    }
+  ],
+  "actualExplainOnly": [
+    {
+      "name": "parked-positive-player",
+      "ok": true,
+      "planRows": 16,
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "binds": 7,
+      "details": [
+        "SEARCH e USING INDEX world63_family_vehicle_grid_v1 (<expr>=? AND <expr>>? AND <expr><?)",
+        "SCAN json_each VIRTUAL TABLE INDEX 1:",
+        "SCAN q",
+        "SEARCH l USING INDEX sqlite_autoindex_world63_family_vehicle_live_v1_1 (vehicle_id=?) LEFT-JOIN",
+        "SEARCH e2 USING COVERING INDEX world63_family_vehicle_instance_v1 (<expr>=?)",
+        "SCAN (subquery-3)",
+        "SEARCH n2 USING COVERING INDEX world63_family_vehicle_npc_instance_v1 (<expr>=?)",
+        "SCAN (subquery-5)"
+      ]
+    },
+    {
+      "name": "parked-positive-npc",
+      "ok": true,
+      "planRows": 17,
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "binds": 9,
+      "details": [
+        "SEARCH n USING INDEX world63_family_vehicle_npc_grid_v1 (<expr>=? AND <expr>>? AND <expr><?)",
+        "SCAN json_each VIRTUAL TABLE INDEX 1:",
+        "SCAN q",
+        "SEARCH m USING INDEX sqlite_autoindex_society_pop_members_1 (epoch_id=? AND epoch_at=? AND ordinal=?) LEFT-JOIN",
+        "SEARCH l USING INDEX sqlite_autoindex_world63_family_vehicle_live_v1_1 (vehicle_id=?) LEFT-JOIN",
+        "SEARCH e2 USING COVERING INDEX world63_family_vehicle_instance_v1 (<expr>=?)",
+        "SCAN (subquery-3)",
+        "SEARCH n2 USING COVERING INDEX world63_family_vehicle_npc_instance_v1 (<expr>=?)"
+      ]
+    },
+    {
+      "name": "playerAll",
+      "ok": true,
+      "planRows": 5,
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "binds": 7,
+      "details": [
+        "SEARCH society_entities USING INDEX world63_family_vehicle_grid_v1 (<expr>=? AND <expr>>? AND <expr><?)",
+        "SCAN json_each VIRTUAL TABLE INDEX 1:",
+        "SCAN (subquery-2)"
+      ]
+    },
+    {
+      "name": "npcAll",
+      "ok": true,
+      "planRows": 5,
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "binds": 9,
+      "details": [
+        "SEARCH society_npc_economic_principals USING INDEX world63_family_vehicle_npc_grid_v1 (<expr>=? AND <expr>>? AND <expr><?)",
+        "SCAN json_each VIRTUAL TABLE INDEX 1:",
+        "SCAN (subquery-2)"
+      ]
+    },
+    {
+      "name": "playerInvalid",
+      "ok": true,
+      "planRows": 1,
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "binds": 0,
+      "details": [
+        "SEARCH society_entities USING COVERING INDEX world63_family_vehicle_invalid_v1 (kind=?)"
+      ]
+    },
+    {
+      "name": "npcInvalid",
+      "ok": true,
+      "planRows": 1,
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "binds": 2,
+      "details": [
+        "SCAN society_npc_economic_principals USING INDEX world63_family_vehicle_npc_invalid_v1"
+      ]
+    },
+    {
+      "name": "playerMissing",
+      "ok": true,
+      "planRows": 1,
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "binds": 0,
+      "details": [
+        "SCAN society_entities USING COVERING INDEX world63_family_vehicle_missing_v1"
+      ]
+    },
+    {
+      "name": "npcMissing",
+      "ok": true,
+      "planRows": 1,
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "binds": 2,
+      "details": [
+        "SCAN society_npc_economic_principals USING INDEX world63_family_vehicle_npc_missing_v1"
+      ]
+    },
+    {
+      "name": "priorWatermark",
+      "ok": true,
+      "planRows": 1,
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "binds": 3,
+      "details": [
+        "SEARCH world63_region_source_watermark_v1 USING INDEX sqlite_autoindex_world63_region_source_watermark_v1_1 (epoch_id=? AND epoch_at=? AND cell_key=? AND category=?)"
+      ]
+    },
+    {
+      "name": "world",
+      "ok": true,
+      "planRows": 5,
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "binds": 0,
+      "details": [
+        "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)",
+        "SEARCH w USING INTEGER PRIMARY KEY (rowid=?)",
+        "SCAN e"
+      ]
+    },
+    {
+      "name": "future-watermark-absent",
+      "ok": true,
+      "planRows": 12,
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "binds": 10
+    },
+    {
+      "name": "future-watermark-existing",
+      "ok": true,
+      "planRows": 11,
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "binds": 28
+    }
+  ],
+  "titleFenceReviewOnly": [
+    {
+      "name": "world63_region_park_update_fence_v1",
+      "newName": "world63_region_park_title_update_r1260_fence_v1",
+      "oldSha": "3dc16de5f9c17ddae4030a32578fdc9e060deffb6adeb183915d87711c1c9e41",
+      "sha": "e5f0fccb9e0215539f63c30934fa9ef15ef29ea0593006e342f96f331b460c73"
+    },
+    {
+      "name": "world63_region_park_update_invalidates_v1",
+      "newName": "world63_region_park_title_update_r1260_invalidates_v1",
+      "oldSha": "ec49bc8f388b2c0cccd18b82603c500b86064bf6f60a1ce909b4ad78617e4f8f",
+      "sha": "da15a98fa1fc5532dc8a99ce1a9e09fbceafd3fa28ec5924700301d8c2120a2b"
+    }
+  ],
+  "worker": {
+    "base": "261d36ada00c59efc681f94bce77a1add8617e978da733de5b67ffae9ee5c8c2",
+    "candidate": "784aec82c982383c4466ebb6d7fe22ca5043568c66093c3f8095c5aa6d094ce6",
+    "span": [
+      2287671,
+      2287744
+    ]
+  },
+  "pureSourceTests": 4,
+  "actualProducerMounted": false,
+  "complete": false,
+  "committable": false,
+  "productionWrites": 0
+}
