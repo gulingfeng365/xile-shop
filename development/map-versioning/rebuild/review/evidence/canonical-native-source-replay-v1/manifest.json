@@ -120,5 +120,12 @@
     "design/world/transport-network.json": "4c38cf1481960e09790fe822dea7aa81b6e0383d"
   },
   "measuredSummaryRecheckedFromGit": true,
-  "pendingFinalRepositoryTestRun": true
+  "pendingFinalRepositoryTestRun": true,
+  "targetedActualReplayNegativeProof": {
+    "path": "targeted-actual-replay-negative-proof.json",
+    "district": "YD-JH-04-D01",
+    "checksPassed": 4,
+    "sourceReplaySHA": "08c1525db4da44669c978ae3ba630fec55f3d164e89b13aaea196dc6031399c6",
+    "typedPlanSHA": "c02963641e9978cf23bffb78bdb86abcb33ab5be54534b071fc8f59c0f337c93"
+  }
 }
