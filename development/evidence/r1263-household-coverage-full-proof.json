@@ -1,0 +1,25 @@
+{
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "formalWrites": 0,
+  "requiredMainModule": "world63-map296-entry.mjs",
+  "original": {
+    "frame": "0843209e075692f6a96fe5f8f8e969cea3edea4022af8ca88448997867d180b8",
+    "roster": "db7a96fab6c53d1f5af8e9b3bd9b5913ecac8d0fbda40cbd89716934363ea158",
+    "framed": 36913936
+  },
+  "candidate": {
+    "frame": "5faed5da25783cd33d25d445f8db993b297e320fc24687a0021eda7a603af911",
+    "roster": "8b995cc2dce498071cc657b4ca96302e23a93ae312e5bb69f83135bc9b23e35f",
+    "framed": 36916950,
+    "changed": [
+      {
+        "name": "formal-household-economy.mjs",
+        "bytes": 158082,
+        "sha": "5410933404936207d0fefb4dcfc93f44b9ffdf76c6ca02f3e7e3b42d37ad3035"
+      }
+    ]
+  },
+  "exactSourceInverse": true
+}
