@@ -1,7 +1,7 @@
 {
   "scope": "exact-priority-four-original-hospital-blocks-and-17-road-restoration",
   "priorOverlaySHA": "0e4af5300320514928a7f557008cf96559c7d5f226b275ad8ec43cb384a4a47a",
-  "inventoryRawSHA": "ccbfbe4985dd339fcf223ce6015aa04db82c353a5fd62e34042ec57c27448c3e",
+  "inventoryRawSHA": "014ae3f82dddfd5a218ce425bf0d0b91027c2481d4fd938984d8df533c55e5a1",
   "proofRawSHA": "db4a2602ab98c6dbaee50acb6b10e000e5ff05b17a763bd227a481e78e8a8bf3",
   "inventoryGitPath": "development/map-versioning/rebuild/evidence/priority-four-road-hospital-restoration-v1/national-overlay-inventory.json",
   "proofGitPath": "development/map-versioning/rebuild/evidence/priority-four-road-hospital-restoration-v1/restoration-proof.json",
@@ -52,5 +52,24 @@
   "allGitReadbackIdentical": true,
   "sourceOnly": true,
   "mayActivate": false,
-  "actualFormalMap": null
+  "actualFormalMap": null,
+  "cumulativeOverlayDistricts": 10,
+  "unchangedPriorRows": 286,
+  "currentParentVerifiedCurrentBytes": 90233384,
+  "historicalV2VerifiedPriorBytes": 90233413,
+  "currentCandidateVerifiedBytes": 90233384,
+  "actualTwoDistrictRawByteDelta": 0,
+  "actualDistrictRawBytes": [
+    {
+      "district": "YD-JC-01-D01",
+      "prior": 545002,
+      "final": 545002
+    },
+    {
+      "district": "YD-JH-01-D01",
+      "prior": 639760,
+      "final": 639760
+    }
+  ],
+  "nativeMetadataReplayCandidateReviewAndProofIdentical": true
 }
