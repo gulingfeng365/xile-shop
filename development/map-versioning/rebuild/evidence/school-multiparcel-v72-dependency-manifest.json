@@ -279,8 +279,10 @@
       "kind": "institution original",
       "sha256": "9ce4db5282026fce427c63f9ea045f9377c4b21479226d102d31b9ed8289bc97",
       "artifactBranch": "evidence/r1256-national-site-source-reports-20270102",
-      "artifactRefPrefix": "42df1f6",
-      "note": "Exact raw digest required. V4 school/joint are NOT substitutes."
+      "note": "Exact raw digest required. V4 school/joint are NOT substitutes.",
+      "artifactRef": "42df1f6054a05420d91ec46f26baec23516c0c93",
+      "manifest": "development/artifacts/r1256-site-source-reports/manifest.json",
+      "manifestBlob": "7f73969a8edd1ca05674212c25bb4905b6f64ef7"
     }
   ],
   "formalWriteAuthorized": false,
