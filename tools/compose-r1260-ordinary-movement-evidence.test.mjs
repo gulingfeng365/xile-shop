@@ -12,13 +12,16 @@ const original={seq:4,point:[1,2],scene:'street',motionMs:120};const request={se
 const same=(a,b)=>!!a&&!!b&&a[0]===b[0]&&a[1]===b[1];
 const prove=new Function('saved','outbox','persistMovement','same','steps',`let draftStored=false;${keep};return preserveOriginalOrdinaryEvidence`);
 {
- let calls=[];const candidate={saved:original,request};let fn=prove(original,{archiveOrdinary:x=>calls.push(['archive',x])},q=>{calls.push(['persist',q]);return true},same,[[6,2]]);
+ let calls=[];const candidate={saved:original,request};let fn=prove(original,{archiveOrdinary:x=>{calls.push(['archive',x]);return true}},q=>{calls.push(['persist',q]);return true},same,[[6,2]]);
  assert.equal(fn(candidate,'real-other-scene'),true);assert.deepEqual(calls,[['persist',candidate],['archive','real-other-scene']]);
- calls=[];fn=prove(original,{archiveOrdinary:x=>calls.push(x)},()=>false,same,[]);assert.equal(fn(candidate,'reason'),false);assert.deepEqual(calls,[]);
+ calls=[];fn=prove(original,{archiveOrdinary:x=>{calls.push(x);return true}},()=>false,same,[]);assert.equal(fn(candidate,'reason'),false);assert.deepEqual(calls,[]);
  const record={saved:original,request,tail:[[6,2]]};const foreign={seq:9,point:[50,50],scene:'indoor',door:'b',level:2,motionMs:400};
- fn=prove(foreign,{read:()=>record,archiveOrdinary:x=>calls.push(x)},()=>assert.fail('foreign steps merged'),same,[[70,80]]);
+ fn=prove(foreign,{read:()=>record,archiveOrdinary:x=>{calls.push(x);return true}},()=>assert.fail('foreign steps merged'),same,[[70,80]]);
  assert.equal(fn(candidate,'old'),true);assert.deepEqual(calls,['old']);
  fn=prove(foreign,{read:()=>({...record,saved:{...original,motionMs:121}}),archiveOrdinary:()=>assert.fail('wrong record archived')},()=>assert.fail('foreign'),same,[]);assert.equal(fn(candidate,'old'),false);
+ fn=prove(original,{archiveOrdinary:()=>false},()=>true,same,[]);assert.equal(fn(candidate,'old'),false);
+ // Existing draftStored flag must never manufacture a successful latest write.
+ const failed=prove(original,{write:()=>false,archiveOrdinary:()=>assert.fail('stale prior draft incorrectly archived')},()=>true,same,[[6,2]]);assert.equal(failed({saved:original,request,localDraft:true},'old'),false);
  const draft={saved:original,request,localDraft:true};fn=prove(original,{write:()=>false,archiveOrdinary:()=>assert.fail('failed write archived')},()=>assert.fail('draft'),same,[]);assert.equal(fn(draft,'old'),false);
  const inB={...original,scene:'indoor',door:'A',level:0};fn=prove(foreign,{read:()=>({...record,saved:{...inB,door:'B'}}),archiveOrdinary:()=>assert.fail('wrong indoor archived')},()=>assert.fail('foreign'),same,[]);assert.equal(fn({saved:inB,request},'old'),false);
 }
@@ -39,11 +42,27 @@ const make=new Function('original','request','same','recoverSource',`return (()=
  for(const e of [{code:'map-tmp'},{status:429},{status:500},new Error('actor map window superseded')]){h=make(original,request,same,recover);h.config({readError:e});assert.equal(await h.run(),false);assert.equal(h.get().retires,0);assert.equal(h.get().fault,'original fault')}
  h=make(original,request,same,recover);h.config({readOnly:true});assert.equal(await h.run(),false);assert.equal(h.get().retires,0);assert.equal(h.get().clearCount,0);
 }
-assert.match(out,/if\(preserveFlight\|\|fault&&movementFault\?\.request!==request\)/);assert.match(out,/preserveOriginalOrdinaryEvidence\(ordinaryFlight,archiveMoveReason\)/);assert.match(out,/if\(saved!==before\)\{paceNotBefore=/);assert.doesNotMatch(recover,/await restore\(/);
+// Actual extracted outbox serialization only; no game/client/network execution.
+const outboxSource=segment('export function ordinaryOutbox(','\n// An ambiguous move').replace('export function','function');
+const memory=new Map(),oldWindow=globalThis.window,oldStorage=globalThis.sessionStorage;
+globalThis.window={};globalThis.sessionStorage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>{memory.set(k,v)},removeItem:k=>memory.delete(k)};
+try{
+ const makeBox=new Function('scope','pin','life','same',`const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite),across=100,deep=100,streetTop=()=>100000,localTailPoints=4096,requirePin=p=>p,expectRevision=(a,b)=>{if(a.manifestDigest!==b.manifestDigest)throw Error('pin')};${outboxSource};return ordinaryOutbox(scope,pin,life)`);
+ const pin={manifestDigest:'a'.repeat(64)},box=makeBox('b'.repeat(64),pin,'c'.repeat(64),same),before={...original,pin},req={...request,pin,action:'move'};
+ assert.ok(box.write(before,req,[[7,2]],false,true));assert.equal(box.read().readOnlyRefusal,true);assert.equal(box.read().draft,undefined);
+ assert.equal(box.write(before,req,[[7,2]],true,true),false);assert.equal(box.read().readOnlyRefusal,true);
+ const reloaded=makeBox('b'.repeat(64),pin,'c'.repeat(64),same);assert.equal(reloaded.read().readOnlyRefusal,true);
+ assert.match(out,/pending.readOnlyRefusal===true\?\{readOnlyRefusal:true\}:\{awaitingCommit:true\}/);assert.match(out,/else if\(pending.readOnlyRefusal===true\)/);assert.match(out,/saved.door===pending.saved.door&&saved.level===pending.saved.level/);
+}finally{if(oldWindow===undefined)delete globalThis.window;else globalThis.window=oldWindow;if(oldStorage===undefined)delete globalThis.sessionStorage;else globalThis.sessionStorage=oldStorage}
+const actualRetire=segment('  function retireMovementFault(','\n  // The original walk');
+const retired=new Function('candidate','source','ok',`let movementFault=candidate,retainedFlight=null,draftStored=true,fault='old';let attempts=0;const preserveOriginalOrdinaryEvidence=()=>{attempts++;return ok};eval('('+source+')')(false);return {movementFault,fault,attempts,draftStored}`);
+let retained=retired({saved:original,request},actualRetire,false);assert.equal(retained.movementFault.retainOnly,true);assert.equal(retained.attempts,1);assert.equal(retained.draftStored,true);assert.match(retained.fault,/自动恢复存储/);
+retained=retired({saved:original,request},actualRetire,true);assert.equal(retained.movementFault,null);assert.equal(retained.draftStored,false);
+assert.match(out,/if\(preserveFlight\|\|fault&&movementFault\?\.request!==request\)/);assert.match(out,/preserveOriginalOrdinaryEvidence\(original,archiveMoveReason\)/);assert.match(out,/if\(saved!==before\)\{paceNotBefore=/);assert.doesNotMatch(recover,/await restore\(/);
 if(process.argv[3]){const v5=readFileSync(process.argv[3],'utf8');const v6=composeOrdinaryMovementEvidenceOnReviewedLeaf(v5);assert.ok(v6.includes('commitMetro=null'));assert.ok(v6.includes('ownMovementCurrent'));}
 console.log('Ordinary movement pure source contracts passed: owner-bound archive, storage failures, stale scene, original full/prefix/unchanged, foreign async owner and fault, transient reads, old and reviewed composition. No game runtime.');
 if(process.argv[4]){
  const {composeR1260OrdinaryMovementEvidenceEntry}=await import('./compose-r1260-ordinary-movement-evidence.mjs');
  const p=composeR1260OrdinaryMovementEvidenceEntry(readFileSync(process.argv[4],'utf8'));
- assert.equal(p.sha,'9d892d8a9b7919dff3e84bf0b6de1513bbffc2f3511128d48f25da91909c2d45');assert.deepEqual(p.cacheEdges,[1,2]);assert.ok(p.inverseExact);assert.equal(p.session,out);
+ assert.equal(p.sha,'7f68d56d8b984b9226ea166304c32efd28d56ca86a686346a0238848ce630ede');assert.deepEqual(p.cacheEdges,[1,2]);assert.ok(p.inverseExact);assert.equal(p.session,out);
 }
