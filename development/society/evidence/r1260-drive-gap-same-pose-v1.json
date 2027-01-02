@@ -1,0 +1,104 @@
+{
+  "officialVersion": "R1260",
+  "deployment": "028236cb-d356-42a5-9323-7fffa6493ed9",
+  "version": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
+  "sourceOwner": "acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156",
+  "originalVehicleResume": "798699137d565acf6014ce37048ff662b935c2681624917ef574cab4ceedd3f9",
+  "originalOnline": "c824c7fcd3946997b5424687713b3acb1aee2dab9e010d27f8018ebc3cb0cabd",
+  "originalRuntime": "651649fe98336be5f6d1fb426c64adb7973b8f9d85644098711dce681a25bc1a",
+  "actualSourceDefect": {
+    "originalGapBranchSha": "808cdaddf885af0b35de23a8e66ef42fde4cf80d85807ed7e876a23fbda67124",
+    "originalTransportSha": "2433afdd5eb7855224e47c390fc0dc923d233c22b95f91aa84e1c00533f17d31",
+    "originalFoSha": "a6d65d73142b91416488b33a4ee71cb76775acdb1ffcc96246b3bf0356e3748d",
+    "originalSweepSha": "e1b456ebed93b9145412feb8c451fd40fc2b47a8d5b4426296591fb636f19546",
+    "heartbeatIntervalMs": 240,
+    "interruptedLimitMs": 3500,
+    "ownerChangedPoseWindowMs": 5000,
+    "ownerSweepDisplacementMaxGameUnits": 40,
+    "derivedNormalSpeedAboveKmh": 25,
+    "oldManualSecondConfirmationReassignsActualCoordinates": true
+  },
+  "candidate": {
+    "source": "acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156",
+    "candidate": "13e038e97ec0b76df0c005131d614ab2de0dc3ea42f7fe785301bd7fbf22775d",
+    "sourceLength": 915186,
+    "candidateLength": 914937,
+    "edits": [
+      {
+        "start": 182852,
+        "end": 182905,
+        "beforeSHA": "6316d8fc28402b3b264f4b591677be99026137c94dfca610160a99586db507fe",
+        "afterSHA": "6ab7a06d8c07450e6d404ae6bf093f72021497ff0bd162874fc3eca5bedfbe6c",
+        "label": "original physical update pump"
+      },
+      {
+        "start": 411534,
+        "end": 411679,
+        "beforeSHA": "91ef179e80d8cb488308c829548f650eb8910c3db8777f155b0e1014e24914a9",
+        "afterSHA": "16a0622f053008a8e19828ac9007a06a91e4d4ae8944fbe0b3ee23d7f6e1354f",
+        "label": "preserve already painted car frame before ordinary reentry"
+      },
+      {
+        "start": 412512,
+        "end": 412592,
+        "beforeSHA": "9e05dd00643c1ebdc798c6063f8aa6148f032c9c1d25d00115d1781ab04c9a44",
+        "afterSHA": "5878e0383e158ec726dfd685af9802fcfeeef25f2c532ef2328dc91d75a01317",
+        "label": "new gap discovered during own reentry cannot trigger loading curtain"
+      },
+      {
+        "start": 502912,
+        "end": 502982,
+        "beforeSHA": "f9a153116e02ec87c66bc2a5da9c4cc4858aebd7f7c6ad351e7624bb5885f117",
+        "afterSHA": "7cdbb7bb597a2cb7ac592e2e1c678ee162660e47b3dde1b905b286fe4438d82d",
+        "label": "independent highway command guard"
+      },
+      {
+        "start": 528784,
+        "end": 534148,
+        "beforeSHA": "808cdaddf885af0b35de23a8e66ef42fde4cf80d85807ed7e876a23fbda67124",
+        "afterSHA": "443dfc442abf7b0537fc048a09a5e2cec39041f6c9e192060cb8ff86e707364d",
+        "label": "automatic exact-stationary recovery without rollback"
+      },
+      {
+        "start": 568705,
+        "end": 568775,
+        "beforeSHA": "efa01b894404daeb3125c38513857f0056e28d9c45427a481dbd1234a4ae9154",
+        "afterSHA": "c31951bd43eae17b287ccb74dbe549ec62cfde7423efc0264ae8603c915d5d4d",
+        "label": "independent new parking command guard"
+      },
+      {
+        "start": 585034,
+        "end": 585151,
+        "beforeSHA": "62d3c5a41cf935879ab6874b02584ee3d7a58a4ddd95617247731b36939f73c4",
+        "afterSHA": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "label": "ordinary vehicle button retains its ordinary name"
+      },
+      {
+        "start": 585457,
+        "end": 585520,
+        "beforeSHA": "734f972bc787a0e0b3ba553afa22197d4e5bcd25a60d54b63d33029b280e4404",
+        "afterSHA": "95695f2da8d9767293a71ddf3409fbf101a59e53bbf6cddcb70deb9d86a1f670",
+        "label": "no manual recheck action"
+      }
+    ],
+    "fullOriginalInverse": true,
+    "scope": "source only; dependent on genuine moving-path recovery before release: no pose mismatch relocation or fake current heartbeat"
+  },
+  "priorCoComposedLeafSha": "c0258c11be272948d974a16fc986b4341d30ef6c06e9199a8078fce7669a8167",
+  "combinedCandidateLeafSha": "015aabbadcee2dbfbec3fee7769f396f091951a5cf0e8e3b1fc5473e02d6603c",
+  "static": {
+    "fullOriginalAndCombinedNodeCheck": 0,
+    "pureSourceContractGroups": 4,
+    "officialRuntimeStarted": false,
+    "officialBrowserAcceptance": false,
+    "productionWrites": 0
+  },
+  "dependency": {
+    "existingOriginalPrivateRawPathClientPR": 2398,
+    "movingPathOwnerPR": 2343,
+    "sameStationaryReadOnlyNotEnoughForMismatchingLocalTail": true,
+    "doNotDeployUntilActualBoundedPathPrefixOwnerAndOfficialQA": true,
+    "neverRollbackToOldOwnerPose": true,
+    "formalNewWriteNeedsOwnerAndSpecificApproval": true
+  }
+}
