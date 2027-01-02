@@ -1,0 +1,67 @@
+{
+  "candidateName": "C: daily scene unknown fallback + workforce recorded time; not #2743 registered position observation",
+  "material": {
+    "commit": "9be2565bd43e9add9916a6583eb9df56198c0589",
+    "path": "development/releases/r1263-b-daily-workforce-readonly-material.json",
+    "blob": "01e3d7dd4f56933edb13fb29677de44943f34ad4",
+    "bytes": 628947
+  },
+  "parent": "4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf",
+  "actualDeployment": "ea276459-809b-482b-b8ab-b68c22863c9c",
+  "existingActivePercentage": 100,
+  "frame": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "unchanged": true
+  },
+  "mainModule": "world63-map296-entry.mjs",
+  "bindings": 91,
+  "compatibilityDate": "2026-12-12",
+  "compatibilityFlags": [],
+  "sourceOnly": true,
+  "moduleCount": 72,
+  "unchangedOtherModules": 70,
+  "actualNodeChecks": [
+    {
+      "module": "world63-map296-entry.mjs",
+      "sha": "05bc670783883ba3441177a9c33097c3dc7986c52c4073056dbcd41f57a7ba88",
+      "bytes": 2918328,
+      "syntaxExit": 0
+    },
+    {
+      "module": "/city2d-formal-local-scene-overlay.js",
+      "sha": "815c955241ecc1d60c80f64806da352dbffae9f5fd154fec22827eac136f6261",
+      "syntaxExit": 0
+    },
+    {
+      "module": "/city2d-society.js",
+      "sha": "b3857c2a7f26cf0d2e83a6a80f91364bfe02b7c282eebae3a114b4c1c1b4137a",
+      "syntaxExit": 0
+    },
+    {
+      "module": "/city2d.js",
+      "sha": "c6629c63852f021aec26cc5c4cf76de1e0c53f9171bf845211d67161f6e4fcab",
+      "syntaxExit": 0
+    },
+    {
+      "module": "pop-formal-workforce-capacity-runtime.mjs",
+      "sha": "fc021247064a102b1d702dbc4cc2bd14b6b0ec0080a0ac9fe6ca4c53e8fefe16",
+      "syntaxExit": 0
+    }
+  ],
+  "cacheEvidence": {
+    "packedReads": "actual runtime modern assets: w returns mM Cache-Control private,no-store Vary Cookie; original signed page p rewrites exact browser.links and emits co private,no-store",
+    "signedHTMLUnchanged": true,
+    "legacyWorkerUnchanged": true,
+    "recoveryGeneric": true,
+    "changedImportEdges": 2
+  },
+  "wholeEntryInverse": true,
+  "wholeWorkforceInverse": true,
+  "officialAcceptance": false
+}
