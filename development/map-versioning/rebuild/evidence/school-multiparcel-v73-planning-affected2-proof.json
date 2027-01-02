@@ -1,0 +1,2297 @@
+{
+ "schema": "school-v73-current-planning-affected2-district-recheck",
+ "sourceOnly": true,
+ "districts": [
+  {
+   "id": "YD-QL-02-D01",
+   "rows": [
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "road-545023852",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "no disjoint four-component route-compatible allocation",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "road-545023936",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "no disjoint four-component route-compatible allocation",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "xlb-yd-ql-02-main-0001-38",
+     "state": "complete-multiparcel-geometry-and-original-road-corner-candidate",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": false,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "activationBlockedByCompetingUnsignedGeometry": false,
+     "softReservationConflicts": [],
+     "actualLandRights": null,
+     "mayActivate": false,
+     "components": [
+      {
+       "kind": "field",
+       "q": [
+        3464,
+        6547,
+        2,
+        3
+       ],
+       "door": [
+        2910372,
+        4715360
+       ],
+       "forward": 263.09148253227033,
+       "reverse": 263.0914825322704,
+       "connector": 40,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "gym",
+       "q": [
+        3452,
+        6542,
+        3,
+        2
+       ],
+       "door": [
+        2901360,
+        4711928
+       ],
+       "forward": 314.5862691630096,
+       "reverse": 314.5862691630096,
+       "connector": 47.5,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "wing",
+       "q": [
+        3452,
+        6544,
+        3,
+        2
+       ],
+       "door": [
+        2901360,
+        4712312
+       ],
+       "forward": 327.5862691630096,
+       "reverse": 327.5862691630096,
+       "connector": 47.5,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "court",
+       "q": [
+        3459,
+        6542,
+        2,
+        2
+       ],
+       "door": [
+        2907468,
+        4711400
+       ],
+       "forward": 101.70833333333333,
+       "reverse": 101.70833333333333,
+       "connector": 25,
+       "softReservationConflicts": []
+      }
+     ]
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "xlb-yd-ql-02-main-0001-4x",
+     "state": "complete-multiparcel-geometry-and-original-road-corner-candidate",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": false,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "activationBlockedByCompetingUnsignedGeometry": false,
+     "softReservationConflicts": [],
+     "actualLandRights": null,
+     "mayActivate": false,
+     "components": [
+      {
+       "kind": "field",
+       "q": [
+        3459,
+        6615,
+        2,
+        3
+       ],
+       "door": [
+        2907468,
+        4764320
+       ],
+       "forward": 87.79166666666667,
+       "reverse": 87.79166666666667,
+       "connector": 40,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "gym",
+       "q": [
+        3452,
+        6616,
+        3,
+        2
+       ],
+       "door": [
+        2901360,
+        4765208
+       ],
+       "forward": 300.66960249634286,
+       "reverse": 300.66960249634286,
+       "connector": 47.5,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "wing",
+       "q": [
+        3460,
+        6609,
+        2,
+        3
+       ],
+       "door": [
+        2908308,
+        4760000
+       ],
+       "forward": 278.9327054968317,
+       "reverse": 278.9327054968317,
+       "connector": 40.58925565098879,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "court",
+       "q": [
+        3459,
+        6620,
+        2,
+        2
+       ],
+       "door": [
+        2907468,
+        4767560
+       ],
+       "forward": 61.208333333333336,
+       "reverse": 61.208333333333336,
+       "connector": 25,
+       "softReservationConflicts": []
+      }
+     ]
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "xlb-yd-ql-02-main-0001-6o",
+     "state": "complete-multiparcel-geometry-soft-owner-resolution-required",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": true,
+     "activationBlockedByCompetingUnsignedGeometry": true,
+     "softReservationConflicts": [
+      {
+       "id": "factory:YD-QL-02-D01:3480,6538,2,2",
+       "category": "factory",
+       "district": "YD-QL-02-D01",
+       "q": [
+        3480,
+        6538,
+        2,
+        2
+       ],
+       "rect": [
+        2923620,
+        4707800,
+        1680,
+        1440
+       ],
+       "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+       "proofSha256": "ccb4cea7a89f849ed5e3e0dcd49fc17bff5180f9ca33e774b829cbb391eeec0a",
+       "ownerIdentity": "xlb-yd-ql-02-main-0001-1cu",
+       "ownerLookupKey": null,
+       "actualLandRights": null,
+       "mayActivate": false,
+       "historicalProofSha256": "6e74b12b92d3e1b8831a9baedd73206adf7ed4c462b0b4ec58e455fe0eea46ca",
+       "reasons": [
+        "parcelOverlap",
+        "originalForward",
+        "originalReverse",
+        "proposedConnector"
+       ],
+       "originalOwnerQ": [
+        3481,
+        6535,
+        2,
+        3
+       ],
+       "originalOwnerDoor": [
+        2924652,
+        4706403
+       ],
+       "ownerIndexSHA": "f1edbbc2620d50f9e1b82d22cbb2ce57880dc2822c11f3183c65a525dc65321c",
+       "schoolComponent": "wing"
+      },
+      {
+       "id": "factory:YD-QL-02-D01:3479,6538,1,2",
+       "category": "factory",
+       "district": "YD-QL-02-D01",
+       "q": [
+        3479,
+        6538,
+        1,
+        2
+       ],
+       "rect": [
+        2922780,
+        4707800,
+        840,
+        1440
+       ],
+       "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+       "proofSha256": "ccb4cea7a89f849ed5e3e0dcd49fc17bff5180f9ca33e774b829cbb391eeec0a",
+       "ownerIdentity": "xlb-yd-ql-02-main-0001-1n6",
+       "ownerLookupKey": null,
+       "actualLandRights": null,
+       "mayActivate": false,
+       "historicalProofSha256": "6e74b12b92d3e1b8831a9baedd73206adf7ed4c462b0b4ec58e455fe0eea46ca",
+       "reasons": [
+        "parcelOverlap"
+       ],
+       "originalOwnerQ": [
+        3479,
+        6532,
+        2,
+        3
+       ],
+       "originalOwnerDoor": [
+        2924268,
+        4704243
+       ],
+       "ownerIndexSHA": "f1edbbc2620d50f9e1b82d22cbb2ce57880dc2822c11f3183c65a525dc65321c",
+       "schoolComponent": "wing"
+      }
+     ],
+     "actualLandRights": null,
+     "mayActivate": false,
+     "components": [
+      {
+       "kind": "field",
+       "q": [
+        3480,
+        6548,
+        3,
+        2
+       ],
+       "door": [
+        2924880,
+        4715192
+       ],
+       "forward": 273.83626916300955,
+       "reverse": 273.83626916300955,
+       "connector": 47.5,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "gym",
+       "q": [
+        3473,
+        6543,
+        2,
+        3
+       ],
+       "door": [
+        2919228,
+        4712480
+       ],
+       "forward": 144.79166666666666,
+       "reverse": 144.79166666666666,
+       "connector": 40,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "wing",
+       "q": [
+        3479,
+        6538,
+        3,
+        2
+       ],
+       "door": [
+        2924040,
+        4709048
+       ],
+       "forward": 344.2306345815048,
+       "reverse": 344.2306345815048,
+       "connector": 48.0892556509888,
+       "softReservationConflicts": [
+        {
+         "id": "factory:YD-QL-02-D01:3480,6538,2,2",
+         "category": "factory",
+         "district": "YD-QL-02-D01",
+         "q": [
+          3480,
+          6538,
+          2,
+          2
+         ],
+         "rect": [
+          2923620,
+          4707800,
+          1680,
+          1440
+         ],
+         "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+         "proofSha256": "ccb4cea7a89f849ed5e3e0dcd49fc17bff5180f9ca33e774b829cbb391eeec0a",
+         "ownerIdentity": "xlb-yd-ql-02-main-0001-1cu",
+         "ownerLookupKey": null,
+         "actualLandRights": null,
+         "mayActivate": false,
+         "historicalProofSha256": "6e74b12b92d3e1b8831a9baedd73206adf7ed4c462b0b4ec58e455fe0eea46ca",
+         "reasons": [
+          "parcelOverlap",
+          "originalForward",
+          "originalReverse",
+          "proposedConnector"
+         ],
+         "originalOwnerQ": [
+          3481,
+          6535,
+          2,
+          3
+         ],
+         "originalOwnerDoor": [
+          2924652,
+          4706403
+         ],
+         "ownerIndexSHA": "f1edbbc2620d50f9e1b82d22cbb2ce57880dc2822c11f3183c65a525dc65321c"
+        },
+        {
+         "id": "factory:YD-QL-02-D01:3479,6538,1,2",
+         "category": "factory",
+         "district": "YD-QL-02-D01",
+         "q": [
+          3479,
+          6538,
+          1,
+          2
+         ],
+         "rect": [
+          2922780,
+          4707800,
+          840,
+          1440
+         ],
+         "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+         "proofSha256": "ccb4cea7a89f849ed5e3e0dcd49fc17bff5180f9ca33e774b829cbb391eeec0a",
+         "ownerIdentity": "xlb-yd-ql-02-main-0001-1n6",
+         "ownerLookupKey": null,
+         "actualLandRights": null,
+         "mayActivate": false,
+         "historicalProofSha256": "6e74b12b92d3e1b8831a9baedd73206adf7ed4c462b0b4ec58e455fe0eea46ca",
+         "reasons": [
+          "parcelOverlap"
+         ],
+         "originalOwnerQ": [
+          3479,
+          6532,
+          2,
+          3
+         ],
+         "originalOwnerDoor": [
+          2924268,
+          4704243
+         ],
+         "ownerIndexSHA": "f1edbbc2620d50f9e1b82d22cbb2ce57880dc2822c11f3183c65a525dc65321c"
+        }
+       ]
+      },
+      {
+       "kind": "court",
+       "q": [
+        3473,
+        6548,
+        2,
+        2
+       ],
+       "door": [
+        2918580,
+        4715192
+       ],
+       "forward": 157.79166666666666,
+       "reverse": 157.79166666666666,
+       "connector": 30,
+       "softReservationConflicts": []
+      }
+     ]
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "xlb-yd-ql-02-main-0001-29",
+     "state": "complete-multiparcel-geometry-and-original-road-corner-candidate",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": false,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "activationBlockedByCompetingUnsignedGeometry": false,
+     "softReservationConflicts": [],
+     "actualLandRights": null,
+     "mayActivate": false,
+     "components": [
+      {
+       "kind": "field",
+       "q": [
+        3448,
+        6610,
+        2,
+        3
+       ],
+       "door": [
+        2898228,
+        4760720
+       ],
+       "forward": 322.7083333333333,
+       "reverse": 322.7083333333333,
+       "connector": 40,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "gym",
+       "q": [
+        3456,
+        6610,
+        2,
+        3
+       ],
+       "door": [
+        2903652,
+        4760720
+       ],
+       "forward": 169.70833333333334,
+       "reverse": 169.70833333333334,
+       "connector": 40,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "wing",
+       "q": [
+        3449,
+        6608,
+        3,
+        2
+       ],
+       "door": [
+        2898840,
+        4759448
+       ],
+       "forward": 345.68270549683166,
+       "reverse": 345.68270549683166,
+       "connector": 48.0892556509888,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "court",
+       "q": [
+        3459,
+        6622,
+        2,
+        2
+       ],
+       "door": [
+        2906172,
+        4769000
+       ],
+       "forward": 338.2916666666667,
+       "reverse": 338.2916666666667,
+       "connector": 25,
+       "softReservationConflicts": []
+      }
+     ]
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "road-551522500",
+     "state": "complete-multiparcel-geometry-and-original-road-corner-candidate",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": false,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "activationBlockedByCompetingUnsignedGeometry": false,
+     "softReservationConflicts": [],
+     "actualLandRights": null,
+     "mayActivate": false,
+     "components": [
+      {
+       "kind": "field",
+       "q": [
+        3438,
+        6620,
+        3,
+        2
+       ],
+       "door": [
+        2889600,
+        4767032
+       ],
+       "forward": 175.20833333333334,
+       "reverse": 175.20833333333334,
+       "connector": 47.5,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "gym",
+       "q": [
+        3438,
+        6622,
+        3,
+        2
+       ],
+       "door": [
+        2889600,
+        4768472
+       ],
+       "forward": 235.20833333333334,
+       "reverse": 235.20833333333334,
+       "connector": 47.5,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "wing",
+       "q": [
+        3436,
+        6610,
+        2,
+        3
+       ],
+       "door": [
+        2888148,
+        4760720
+       ],
+       "forward": 324.9550067450032,
+       "reverse": 324.9550067450031,
+       "connector": 40,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "court",
+       "q": [
+        3445,
+        6616,
+        2,
+        2
+       ],
+       "door": [
+        2894412,
+        4764680
+       ],
+       "forward": 147.79166666666666,
+       "reverse": 149.20833333333334,
+       "connector": 25,
+       "softReservationConflicts": []
+      }
+     ]
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "road-547606592",
+     "state": "complete-multiparcel-geometry-and-original-road-corner-candidate",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": false,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "activationBlockedByCompetingUnsignedGeometry": false,
+     "softReservationConflicts": [],
+     "actualLandRights": null,
+     "mayActivate": false,
+     "components": [
+      {
+       "kind": "field",
+       "q": [
+        3472,
+        6554,
+        2,
+        4
+       ],
+       "door": [
+        2917092,
+        4720760
+       ],
+       "forward": 523.7924935857626,
+       "reverse": 523.7924935857625,
+       "connector": 55.5892556509888,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "gym",
+       "q": [
+        3466,
+        6548,
+        3,
+        2
+       ],
+       "door": [
+        2913120,
+        4716248
+       ],
+       "forward": 253.79166666666666,
+       "reverse": 253.79166666666666,
+       "connector": 47.5,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "wing",
+       "q": [
+        3457,
+        6556,
+        3,
+        2
+       ],
+       "door": [
+        2905560,
+        4720952
+       ],
+       "forward": 259.2837770354386,
+       "reverse": 259.2837770354386,
+       "connector": 48.0892556509888,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "court",
+       "q": [
+        3464,
+        6555,
+        2,
+        2
+       ],
+       "door": [
+        2911020,
+        4720232
+       ],
+       "forward": 227.23167529846225,
+       "reverse": 227.23167529846228,
+       "connector": 30.58925565098879,
+       "softReservationConflicts": []
+      }
+     ]
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "road-550522792",
+     "state": "complete-multiparcel-geometry-and-original-road-corner-candidate",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": false,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "activationBlockedByCompetingUnsignedGeometry": false,
+     "softReservationConflicts": [],
+     "actualLandRights": null,
+     "mayActivate": false,
+     "components": [
+      {
+       "kind": "field",
+       "q": [
+        3496,
+        6610,
+        2,
+        3
+       ],
+       "door": [
+        2937252,
+        4760720
+       ],
+       "forward": 78.79166666666667,
+       "reverse": 78.79166666666667,
+       "connector": 40,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "gym",
+       "q": [
+        3493,
+        6608,
+        3,
+        2
+       ],
+       "door": [
+        2935800,
+        4759448
+       ],
+       "forward": 157.9327054968317,
+       "reverse": 157.93270549683172,
+       "connector": 48.0892556509888,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "wing",
+       "q": [
+        3488,
+        6606,
+        2,
+        3
+       ],
+       "door": [
+        2931828,
+        4757840
+       ],
+       "forward": 349.0570636214711,
+       "reverse": 349.0570636214711,
+       "connector": 40.58925565098879,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "court",
+       "q": [
+        3493,
+        6613,
+        2,
+        2
+       ],
+       "door": [
+        2935380,
+        4761992
+       ],
+       "forward": 43.791666666666664,
+       "reverse": 43.791666666666664,
+       "connector": 30,
+       "softReservationConflicts": []
+      }
+     ]
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "road-546606704",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "no disjoint four-component route-compatible allocation",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": true,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "road-546606896",
+     "state": "complete-multiparcel-geometry-and-original-road-corner-candidate",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": false,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "activationBlockedByCompetingUnsignedGeometry": false,
+     "softReservationConflicts": [],
+     "actualLandRights": null,
+     "mayActivate": false,
+     "components": [
+      {
+       "kind": "field",
+       "q": [
+        3487,
+        6542,
+        2,
+        4
+       ],
+       "door": [
+        2929692,
+        4712120
+       ],
+       "forward": 246.79166666666666,
+       "reverse": 246.79166666666666,
+       "connector": 55,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "gym",
+       "q": [
+        3479,
+        6556,
+        3,
+        2
+       ],
+       "door": [
+        2924040,
+        4720952
+       ],
+       "forward": 255.69576658660154,
+       "reverse": 255.6957665866015,
+       "connector": 48.0892556509888,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "wing",
+       "q": [
+        3482,
+        6556,
+        3,
+        2
+       ],
+       "door": [
+        2926560,
+        4720952
+       ],
+       "forward": 154.28377703543865,
+       "reverse": 154.28377703543865,
+       "connector": 48.0892556509888,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "court",
+       "q": [
+        3487,
+        6548,
+        2,
+        2
+       ],
+       "door": [
+        2929692,
+        4715720
+       ],
+       "forward": 126.79166666666667,
+       "reverse": 126.79166666666667,
+       "connector": 25,
+       "softReservationConflicts": []
+      }
+     ]
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "road-546523528",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "no disjoint four-component route-compatible allocation",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": true,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "xlb-yd-ql-02-main-0001-91",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "road-547523272",
+     "state": "complete-multiparcel-geometry-and-original-road-corner-candidate",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": false,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "activationBlockedByCompetingUnsignedGeometry": false,
+     "softReservationConflicts": [],
+     "actualLandRights": null,
+     "mayActivate": false,
+     "components": [
+      {
+       "kind": "field",
+       "q": [
+        3454,
+        6550,
+        3,
+        2
+       ],
+       "door": [
+        2903040,
+        4716632
+       ],
+       "forward": 100.79166666666667,
+       "reverse": 100.79166666666667,
+       "connector": 47.5,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "gym",
+       "q": [
+        3460,
+        6556,
+        3,
+        2
+       ],
+       "door": [
+        2908080,
+        4720952
+       ],
+       "forward": 289.6258269190959,
+       "reverse": 289.6258269190959,
+       "connector": 48.0892556509888,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "wing",
+       "q": [
+        3452,
+        6548,
+        3,
+        2
+       ],
+       "door": [
+        2901360,
+        4715192
+       ],
+       "forward": 230.79166666666666,
+       "reverse": 230.79166666666666,
+       "connector": 47.5,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "court",
+       "q": [
+        3456,
+        6553,
+        2,
+        2
+       ],
+       "door": [
+        2904300,
+        4718792
+       ],
+       "forward": 97.20833333333333,
+       "reverse": 97.20833333333333,
+       "connector": 30,
+       "softReservationConflicts": []
+      }
+     ]
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "road-546606800",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "road-550855836",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "no disjoint four-component route-compatible allocation",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "xlb-yd-ql-02-main-0001-44",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "no disjoint four-component route-compatible allocation",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": true,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "road-551522388",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "no disjoint four-component route-compatible allocation",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": true,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "road-546606752",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "road-547606544",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "xlb-yd-ql-02-main-0001-6b",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "road-546856860",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "no disjoint four-component route-compatible allocation",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": true,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "road-546856764",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "no disjoint four-component route-compatible allocation",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": true,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "road-546606848",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "road-547523416",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "no disjoint four-component route-compatible allocation",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": true,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "road-547606496",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "road-547523224",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "no disjoint four-component route-compatible allocation",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": true,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "road-546606944",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "road-545023740",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "no disjoint four-component route-compatible allocation",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": true,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "road-550522744",
+     "state": "complete-multiparcel-geometry-and-original-road-corner-candidate",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": false,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "activationBlockedByCompetingUnsignedGeometry": false,
+     "softReservationConflicts": [],
+     "actualLandRights": null,
+     "mayActivate": false,
+     "components": [
+      {
+       "kind": "field",
+       "q": [
+        3498,
+        6600,
+        3,
+        2
+       ],
+       "door": [
+        2940000,
+        4752632
+       ],
+       "forward": 79.20833333333333,
+       "reverse": 79.20833333333333,
+       "connector": 47.5,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "gym",
+       "q": [
+        3496,
+        6594,
+        2,
+        3
+       ],
+       "door": [
+        2938548,
+        4749200
+       ],
+       "forward": 193.64730124817143,
+       "reverse": 193.64730124817143,
+       "connector": 40.58925565098879,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "wing",
+       "q": [
+        3498,
+        6604,
+        3,
+        2
+       ],
+       "door": [
+        2940000,
+        4755512
+       ],
+       "forward": 165.20833333333334,
+       "reverse": 165.20833333333334,
+       "connector": 47.5,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "court",
+       "q": [
+        3494,
+        6592,
+        2,
+        2
+       ],
+       "door": [
+        2936868,
+        4747400
+       ],
+       "forward": 351.6307638315127,
+       "reverse": 351.6307638315127,
+       "connector": 25.58925565098879,
+       "softReservationConflicts": []
+      }
+     ]
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "road-549856284",
+     "state": "complete-multiparcel-geometry-soft-owner-resolution-required",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": true,
+     "activationBlockedByCompetingUnsignedGeometry": true,
+     "softReservationConflicts": [
+      {
+       "id": "factory:YD-QL-02-D01:3506,6599,2,2",
+       "category": "factory",
+       "district": "YD-QL-02-D01",
+       "q": [
+        3506,
+        6599,
+        2,
+        2
+       ],
+       "rect": [
+        2945460,
+        4751720,
+        1680,
+        1440
+       ],
+       "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+       "proofSha256": "ccb4cea7a89f849ed5e3e0dcd49fc17bff5180f9ca33e774b829cbb391eeec0a",
+       "ownerIdentity": "xlb-yd-ql-02-main-0001-317",
+       "ownerLookupKey": null,
+       "actualLandRights": null,
+       "mayActivate": false,
+       "historicalProofSha256": "6e74b12b92d3e1b8831a9baedd73206adf7ed4c462b0b4ec58e455fe0eea46ca",
+       "reasons": [
+        "parcelOverlap",
+        "originalForward",
+        "originalReverse",
+        "proposedConnector"
+       ],
+       "originalOwnerQ": [
+        3505,
+        6604,
+        2,
+        3
+       ],
+       "originalOwnerDoor": [
+        2946108,
+        4756099
+       ],
+       "ownerIndexSHA": "f1edbbc2620d50f9e1b82d22cbb2ce57880dc2822c11f3183c65a525dc65321c",
+       "schoolComponent": "gym"
+      },
+      {
+       "id": "factory:YD-QL-02-D01:3506,6599,2,2",
+       "category": "factory",
+       "district": "YD-QL-02-D01",
+       "q": [
+        3506,
+        6599,
+        2,
+        2
+       ],
+       "rect": [
+        2945460,
+        4751720,
+        1680,
+        1440
+       ],
+       "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+       "proofSha256": "ccb4cea7a89f849ed5e3e0dcd49fc17bff5180f9ca33e774b829cbb391eeec0a",
+       "ownerIdentity": "xlb-yd-ql-02-main-0001-317",
+       "ownerLookupKey": null,
+       "actualLandRights": null,
+       "mayActivate": false,
+       "historicalProofSha256": "6e74b12b92d3e1b8831a9baedd73206adf7ed4c462b0b4ec58e455fe0eea46ca",
+       "reasons": [
+        "originalForward",
+        "originalReverse"
+       ],
+       "originalOwnerQ": [
+        3505,
+        6604,
+        2,
+        3
+       ],
+       "originalOwnerDoor": [
+        2946108,
+        4756099
+       ],
+       "ownerIndexSHA": "f1edbbc2620d50f9e1b82d22cbb2ce57880dc2822c11f3183c65a525dc65321c",
+       "schoolComponent": "wing"
+      }
+     ],
+     "actualLandRights": null,
+     "mayActivate": false,
+     "components": [
+      {
+       "kind": "field",
+       "q": [
+        3496,
+        6592,
+        3,
+        2
+       ],
+       "door": [
+        2938320,
+        4747928
+       ],
+       "forward": 303.6307638315127,
+       "reverse": 303.6307638315127,
+       "connector": 48.0892556509888,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "gym",
+       "q": [
+        3505,
+        6599,
+        3,
+        2
+       ],
+       "door": [
+        2945880,
+        4752968
+       ],
+       "forward": 224.20833333333334,
+       "reverse": 224.20833333333334,
+       "connector": 47.5,
+       "softReservationConflicts": [
+        {
+         "id": "factory:YD-QL-02-D01:3506,6599,2,2",
+         "category": "factory",
+         "district": "YD-QL-02-D01",
+         "q": [
+          3506,
+          6599,
+          2,
+          2
+         ],
+         "rect": [
+          2945460,
+          4751720,
+          1680,
+          1440
+         ],
+         "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+         "proofSha256": "ccb4cea7a89f849ed5e3e0dcd49fc17bff5180f9ca33e774b829cbb391eeec0a",
+         "ownerIdentity": "xlb-yd-ql-02-main-0001-317",
+         "ownerLookupKey": null,
+         "actualLandRights": null,
+         "mayActivate": false,
+         "historicalProofSha256": "6e74b12b92d3e1b8831a9baedd73206adf7ed4c462b0b4ec58e455fe0eea46ca",
+         "reasons": [
+          "parcelOverlap",
+          "originalForward",
+          "originalReverse",
+          "proposedConnector"
+         ],
+         "originalOwnerQ": [
+          3505,
+          6604,
+          2,
+          3
+         ],
+         "originalOwnerDoor": [
+          2946108,
+          4756099
+         ],
+         "ownerIndexSHA": "f1edbbc2620d50f9e1b82d22cbb2ce57880dc2822c11f3183c65a525dc65321c"
+        }
+       ]
+      },
+      {
+       "kind": "wing",
+       "q": [
+        3508,
+        6599,
+        3,
+        2
+       ],
+       "door": [
+        2948400,
+        4752968
+       ],
+       "forward": 329.2083333333333,
+       "reverse": 329.2083333333333,
+       "connector": 47.5,
+       "softReservationConflicts": [
+        {
+         "id": "factory:YD-QL-02-D01:3506,6599,2,2",
+         "category": "factory",
+         "district": "YD-QL-02-D01",
+         "q": [
+          3506,
+          6599,
+          2,
+          2
+         ],
+         "rect": [
+          2945460,
+          4751720,
+          1680,
+          1440
+         ],
+         "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+         "proofSha256": "ccb4cea7a89f849ed5e3e0dcd49fc17bff5180f9ca33e774b829cbb391eeec0a",
+         "ownerIdentity": "xlb-yd-ql-02-main-0001-317",
+         "ownerLookupKey": null,
+         "actualLandRights": null,
+         "mayActivate": false,
+         "historicalProofSha256": "6e74b12b92d3e1b8831a9baedd73206adf7ed4c462b0b4ec58e455fe0eea46ca",
+         "reasons": [
+          "originalForward",
+          "originalReverse"
+         ],
+         "originalOwnerQ": [
+          3505,
+          6604,
+          2,
+          3
+         ],
+         "originalOwnerDoor": [
+          2946108,
+          4756099
+         ],
+         "ownerIndexSHA": "f1edbbc2620d50f9e1b82d22cbb2ce57880dc2822c11f3183c65a525dc65321c"
+        }
+       ]
+      },
+      {
+       "kind": "court",
+       "q": [
+        3496,
+        6599,
+        2,
+        2
+       ],
+       "door": [
+        2937900,
+        4751912
+       ],
+       "forward": 237.6496242499112,
+       "reverse": 237.64962424991108,
+       "connector": 30.58925565098879,
+       "softReservationConflicts": []
+      }
+     ]
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "road-549856092",
+     "state": "complete-multiparcel-geometry-and-original-road-corner-candidate",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "activationBlockedByCompetingUnsignedGeometry": false,
+     "softReservationConflicts": [],
+     "actualLandRights": null,
+     "mayActivate": false,
+     "components": [
+      {
+       "kind": "field",
+       "q": [
+        3496,
+        6588,
+        3,
+        2
+       ],
+       "door": [
+        2938320,
+        4743992
+       ],
+       "forward": 230.57805298959678,
+       "reverse": 230.5780529895968,
+       "connector": 48.0892556509888,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "gym",
+       "q": [
+        3493,
+        6588,
+        3,
+        2
+       ],
+       "door": [
+        2935800,
+        4745048
+       ],
+       "forward": 288.9893511318287,
+       "reverse": 288.98935113182876,
+       "connector": 48.0892556509888,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "wing",
+       "q": [
+        3500,
+        6583,
+        3,
+        2
+       ],
+       "door": [
+        2941680,
+        4741448
+       ],
+       "forward": 314.1748158656037,
+       "reverse": 314.1748158656037,
+       "connector": 47.5,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "court",
+       "q": [
+        3499,
+        6592,
+        2,
+        2
+       ],
+       "door": [
+        2940420,
+        4746872
+       ],
+       "forward": 43.791666666666664,
+       "reverse": 43.791666666666664,
+       "connector": 30,
+       "softReservationConflicts": []
+      }
+     ]
+    },
+    {
+     "id": "YD-QL-02-D01",
+     "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+     "adminDigest": "56cb1e6aa53b3c8837e55ff4727f70a5b651644a94b33995e82590c8c34d21ad",
+     "sourceId": "road-549523000",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "actualLandRights": null,
+     "mayActivate": false
+    }
+   ],
+   "changes": [
+    {
+     "id": "road-545023740",
+     "old": [
+      [
+       "field",
+       [
+        3439,
+        6548,
+        2,
+        3
+       ]
+      ],
+      [
+       "gym",
+       [
+        3448,
+        6553,
+        2,
+        3
+       ]
+      ],
+      [
+       "wing",
+       [
+        3444,
+        6556,
+        3,
+        2
+       ]
+      ],
+      [
+       "court",
+       [
+        3445,
+        6548,
+        2,
+        2
+       ]
+      ]
+     ],
+     "state": "blocked-no-complete-connected-multiparcel-candidate"
+    }
+   ],
+   "affected": [
+    {
+     "sourceId": "road-545023740",
+     "kind": "field",
+     "state": "blocked-no-complete-connected-multiparcel-candidate"
+    }
+   ]
+  },
+  {
+   "id": "YD-FY-04-D01",
+   "rows": [
+    {
+     "id": "YD-FY-04-D01",
+     "sourceDigest": "b4666c7c4a1d2ee0a86f78a17100ec67d9a0649e76c9cf8aa205b600ff345676",
+     "adminDigest": "ea0c3e2ba32676c5c792d906297ae6bef922fde571577a56f6ffb812fcbe5468",
+     "sourceId": "road-1593263336",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "no disjoint four-component route-compatible allocation",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-FY-04-D01",
+     "sourceDigest": "b4666c7c4a1d2ee0a86f78a17100ec67d9a0649e76c9cf8aa205b600ff345676",
+     "adminDigest": "ea0c3e2ba32676c5c792d906297ae6bef922fde571577a56f6ffb812fcbe5468",
+     "sourceId": "road-1593263392",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site; court no qualified geometrically connected site",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-FY-04-D01",
+     "sourceDigest": "b4666c7c4a1d2ee0a86f78a17100ec67d9a0649e76c9cf8aa205b600ff345676",
+     "adminDigest": "ea0c3e2ba32676c5c792d906297ae6bef922fde571577a56f6ffb812fcbe5468",
+     "sourceId": "road-1595346188",
+     "state": "complete-multiparcel-geometry-and-original-road-corner-candidate",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": false,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "activationBlockedByCompetingUnsignedGeometry": false,
+     "softReservationConflicts": [],
+     "actualLandRights": null,
+     "mayActivate": false,
+     "components": [
+      {
+       "kind": "field",
+       "q": [
+        13692,
+        19131,
+        2,
+        4
+       ],
+       "door": [
+        11503188,
+        13776040
+       ],
+       "forward": 466.8772017998711,
+       "reverse": 466.8772017998712,
+       "connector": 55.5892556509888,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "gym",
+       "q": [
+        13682,
+        19131,
+        3,
+        2
+       ],
+       "door": [
+        11494560,
+        13774792
+       ],
+       "forward": 194.28377703545553,
+       "reverse": 194.2837770354556,
+       "connector": 48.0892556509888,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "wing",
+       "q": [
+        13685,
+        19131,
+        3,
+        2
+       ],
+       "door": [
+        11497080,
+        13775848
+       ],
+       "forward": 201.9571871073152,
+       "reverse": 201.95718710731512,
+       "connector": 48.0892556509888,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "court",
+       "q": [
+        13688,
+        19131,
+        2,
+        2
+       ],
+       "door": [
+        11499180,
+        13774792
+       ],
+       "forward": 225.36848524954712,
+       "reverse": 225.36848524954704,
+       "connector": 30.58925565098879,
+       "softReservationConflicts": []
+      }
+     ]
+    },
+    {
+     "id": "YD-FY-04-D01",
+     "sourceDigest": "b4666c7c4a1d2ee0a86f78a17100ec67d9a0649e76c9cf8aa205b600ff345676",
+     "adminDigest": "ea0c3e2ba32676c5c792d906297ae6bef922fde571577a56f6ffb812fcbe5468",
+     "sourceId": "road-1593263364",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site; court no qualified geometrically connected site",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-FY-04-D01",
+     "sourceDigest": "b4666c7c4a1d2ee0a86f78a17100ec67d9a0649e76c9cf8aa205b600ff345676",
+     "adminDigest": "ea0c3e2ba32676c5c792d906297ae6bef922fde571577a56f6ffb812fcbe5468",
+     "sourceId": "road-1594346492",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "no disjoint four-component route-compatible allocation",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": true,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-FY-04-D01",
+     "sourceDigest": "b4666c7c4a1d2ee0a86f78a17100ec67d9a0649e76c9cf8aa205b600ff345676",
+     "adminDigest": "ea0c3e2ba32676c5c792d906297ae6bef922fde571577a56f6ffb812fcbe5468",
+     "sourceId": "road-1594346396",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-FY-04-D01",
+     "sourceDigest": "b4666c7c4a1d2ee0a86f78a17100ec67d9a0649e76c9cf8aa205b600ff345676",
+     "adminDigest": "ea0c3e2ba32676c5c792d906297ae6bef922fde571577a56f6ffb812fcbe5468",
+     "sourceId": "road-1594263076",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "no disjoint four-component route-compatible allocation",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": true,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-FY-04-D01",
+     "sourceDigest": "b4666c7c4a1d2ee0a86f78a17100ec67d9a0649e76c9cf8aa205b600ff345676",
+     "adminDigest": "ea0c3e2ba32676c5c792d906297ae6bef922fde571577a56f6ffb812fcbe5468",
+     "sourceId": "road-1594346588",
+     "state": "complete-multiparcel-geometry-and-original-road-corner-candidate",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "activationBlockedByCompetingUnsignedGeometry": false,
+     "softReservationConflicts": [],
+     "actualLandRights": null,
+     "mayActivate": false,
+     "components": [
+      {
+       "kind": "field",
+       "q": [
+        13728,
+        19131,
+        2,
+        4
+       ],
+       "door": [
+        11533428,
+        13776040
+       ],
+       "forward": 330.7924935857796,
+       "reverse": 330.79249358577954,
+       "connector": 55.5892556509888,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "gym",
+       "q": [
+        13733,
+        19131,
+        3,
+        2
+       ],
+       "door": [
+        11537400,
+        13774792
+       ],
+       "forward": 224.07065954181405,
+       "reverse": 222.9873262084807,
+       "connector": 48.0892556509888,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "wing",
+       "q": [
+        13725,
+        19131,
+        3,
+        2
+       ],
+       "door": [
+        11530680,
+        13774792
+       ],
+       "forward": 293.82065954181405,
+       "reverse": 293.82065954181405,
+       "connector": 48.0892556509888,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "court",
+       "q": [
+        13728,
+        19129,
+        2,
+        2
+       ],
+       "door": [
+        11532780,
+        13773352
+       ],
+       "forward": 167.20833333333334,
+       "reverse": 167.20833333333334,
+       "connector": 30,
+       "softReservationConflicts": []
+      }
+     ]
+    },
+    {
+     "id": "YD-FY-04-D01",
+     "sourceDigest": "b4666c7c4a1d2ee0a86f78a17100ec67d9a0649e76c9cf8aa205b600ff345676",
+     "adminDigest": "ea0c3e2ba32676c5c792d906297ae6bef922fde571577a56f6ffb812fcbe5468",
+     "sourceId": "road-1595346140",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "field no qualified geometrically connected site",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-FY-04-D01",
+     "sourceDigest": "b4666c7c4a1d2ee0a86f78a17100ec67d9a0649e76c9cf8aa205b600ff345676",
+     "adminDigest": "ea0c3e2ba32676c5c792d906297ae6bef922fde571577a56f6ffb812fcbe5468",
+     "sourceId": "road-1595346236",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "field no qualified geometrically connected site",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-FY-04-D01",
+     "sourceDigest": "b4666c7c4a1d2ee0a86f78a17100ec67d9a0649e76c9cf8aa205b600ff345676",
+     "adminDigest": "ea0c3e2ba32676c5c792d906297ae6bef922fde571577a56f6ffb812fcbe5468",
+     "sourceId": "road-1594346444",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "no disjoint four-component route-compatible allocation",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": true,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-FY-04-D01",
+     "sourceDigest": "b4666c7c4a1d2ee0a86f78a17100ec67d9a0649e76c9cf8aa205b600ff345676",
+     "adminDigest": "ea0c3e2ba32676c5c792d906297ae6bef922fde571577a56f6ffb812fcbe5468",
+     "sourceId": "road-1594596408",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "no disjoint four-component route-compatible allocation",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": true,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-FY-04-D01",
+     "sourceDigest": "b4666c7c4a1d2ee0a86f78a17100ec67d9a0649e76c9cf8aa205b600ff345676",
+     "adminDigest": "ea0c3e2ba32676c5c792d906297ae6bef922fde571577a56f6ffb812fcbe5468",
+     "sourceId": "road-1594346540",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "field no qualified geometrically connected site",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "actualLandRights": null,
+     "mayActivate": false
+    },
+    {
+     "id": "YD-FY-04-D01",
+     "sourceDigest": "b4666c7c4a1d2ee0a86f78a17100ec67d9a0649e76c9cf8aa205b600ff345676",
+     "adminDigest": "ea0c3e2ba32676c5c792d906297ae6bef922fde571577a56f6ffb812fcbe5468",
+     "sourceId": "road-1594596552",
+     "state": "complete-multiparcel-geometry-and-original-road-corner-candidate",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": false,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "activationBlockedByCompetingUnsignedGeometry": false,
+     "softReservationConflicts": [],
+     "actualLandRights": null,
+     "mayActivate": false,
+     "components": [
+      {
+       "kind": "court",
+       "q": [
+        13735,
+        19135,
+        2,
+        2
+       ],
+       "door": [
+        11538660,
+        13777672
+       ],
+       "forward": 43.791666666666664,
+       "reverse": 43.791666666666664,
+       "connector": 30,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "field",
+       "q": [
+        13734,
+        19139,
+        3,
+        2
+       ],
+       "door": [
+        11538240,
+        13780552
+       ],
+       "forward": 105.20833333333333,
+       "reverse": 105.20833333333333,
+       "connector": 47.5,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "gym",
+       "q": [
+        13732,
+        19136,
+        2,
+        3
+       ],
+       "door": [
+        11536788,
+        13779280
+       ],
+       "forward": 198.23063458151026,
+       "reverse": 198.23063458151026,
+       "connector": 40.58925565098879,
+       "softReservationConflicts": []
+      },
+      {
+       "kind": "wing",
+       "q": [
+        13731,
+        19139,
+        3,
+        2
+       ],
+       "door": [
+        11535720,
+        13780552
+       ],
+       "forward": 212.0639679148436,
+       "reverse": 212.0639679148436,
+       "connector": 48.0892556509888,
+       "softReservationConflicts": []
+      }
+     ]
+    },
+    {
+     "id": "YD-FY-04-D01",
+     "sourceDigest": "b4666c7c4a1d2ee0a86f78a17100ec67d9a0649e76c9cf8aa205b600ff345676",
+     "adminDigest": "ea0c3e2ba32676c5c792d906297ae6bef922fde571577a56f6ffb812fcbe5468",
+     "sourceId": "road-1594346348",
+     "state": "blocked-no-complete-connected-multiparcel-candidate",
+     "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+     "existingAcademicSeats": 850,
+     "additionalAcademicSeats": 0,
+     "cleanSearchIncomplete": false,
+     "cleanAlternativesExhausted": true,
+     "cleanCombinationSearchCapped": false,
+     "fullCleanOrientationSearch": false,
+     "actualLandRights": null,
+     "mayActivate": false
+    }
+   ],
+   "changes": [
+    {
+     "id": "road-1593263364",
+     "old": [
+      [
+       "field",
+       [
+        13695,
+        19131,
+        3,
+        2
+       ]
+      ],
+      [
+       "gym",
+       [
+        13698,
+        19131,
+        3,
+        2
+       ]
+      ],
+      [
+       "wing",
+       [
+        13698,
+        19135,
+        3,
+        2
+       ]
+      ],
+      [
+       "court",
+       [
+        13696,
+        19129,
+        2,
+        2
+       ]
+      ]
+     ],
+     "state": "blocked-no-complete-connected-multiparcel-candidate"
+    }
+   ],
+   "affected": [
+    {
+     "sourceId": "road-1593263364",
+     "kind": "field",
+     "state": "blocked-no-complete-connected-multiparcel-candidate"
+    },
+    {
+     "sourceId": "road-1593263364",
+     "kind": "gym",
+     "state": "blocked-no-complete-connected-multiparcel-candidate"
+    },
+    {
+     "sourceId": "road-1593263364",
+     "kind": "wing",
+     "state": "blocked-no-complete-connected-multiparcel-candidate"
+    },
+    {
+     "sourceId": "road-1593263364",
+     "kind": "court",
+     "state": "blocked-no-complete-connected-multiparcel-candidate"
+    }
+   ]
+  }
+ ],
+ "oldAndNewConservativeUntilReconciliation": true,
+ "formalWriteAuthorized": false,
+ "actualLandRights": null,
+ "mayActivate": false
+}

@@ -602,8 +602,41 @@ export function auditPreviouslySelectedSoftDelta({components,mapRoot=join(root,'
   unverifiable:rows.filter(r=>r.state!=='prior-exact-native-route-reverified'),conflicts:rows.filter(r=>r.softDeltaConflicts?.length),rows,mayActivate:false,formalWriteAuthorized:false};
 }
 
+// Only a separately persisted exact owner receipt may seed previously
+// discovered priority geometry. It never acts as legal occupancy or title.
+const priorityRetentionSHA='b75efbea4ae2924053105fd18a062a32ff8eb370fd93440dec2e3cc98b57d7bf';
+function loadPriorityRetentionReceipt(raw,file){
+ const bytes=Buffer.from(raw??readFileSync(file??join(root,'development/map-versioning/rebuild/evidence/school-multiparcel-v74-retained-priority-receipt.json')));
+ check(createHash('sha256').update(bytes).digest('hex')===priorityRetentionSHA,'wrong exact prior priority retention receipt');
+ const r=JSON.parse(bytes);
+ check(r.schema==='school-v74-verified-priority-retention-receipt'&&samePin(r.sourcePin)&&r.originalSchoolSHA===proofDigests.school&&r.sourceOnly===true&&r.formalWriteAuthorized===false&&r.mayActivate===false&&Array.isArray(r.districts),'invalid exact prior priority retention receipt');
+ const entries=new Map(r.districts.map(x=>[x.district,x]));check(entries.size===r.districts.length,'duplicate retained priority district');
+ return entries;
+}
+function verifyRetainedPriorityOption({saved,lot,c,kind,shape,ground,occupied,fixedInner,priorAcceptedPaths,priorAcceptedConnectors,priorAcceptedLayouts,land,barriers,airportRects,extraRects,districtSurface,routeCache,softRows}){
+ const q=saved.q,spec=dimensions(c,kind),bounds=streetRect(...q);
+ check(validGrid(q)&&!cells(q).some(k=>occupied.has(k))&&!priorAcceptedPaths.some(p=>pathHits(p,inner(q)))&&land.eligible(shape,...q)&&!barriers.hit(bounds)&&!airportRects.some(r=>overlapRect(bounds,r)),'retained priority original site now conflicts with current protection');
+ const candidates=[];
+ for(const facing of ['N','S','W','E']){
+  if(!same(q.slice(2),candidateGridSize(spec,facing)))continue;
+  let proposed;try{proposed=proposalLot(q,spec,facing,'candidate-school/'+lot.id+'/'+kind);}catch{continue;}
+  if(!samePoint(proposed.point,saved.door))continue;
+  const layout=proposed.proposedNativeLocalLayout;
+  if(priorAcceptedPaths.some(path=>layout.parkingGeometry.some(r=>pathHits(path,r)))||priorAcceptedConnectors.some(path=>layout.roads.some(r=>pathHits(path,r)))||!inside(proposed.rect,bounds)||!shape.contains(proposed.rect)||!districtSurface.contains(proposed.rect))continue;
+  const walk=possibleWalk(ground,lot,proposed,q,maxWalk[c.source.type],fixedInner,districtSurface,routeCache,priorAcceptedLayouts);
+  if(!walk||extraRects.some(r=>pathHits(walk.proposedSameSideConnector,r))||!samePoint(walk.proposedSameSideConnector.at(-1),proposed.point))continue;
+  if(Math.abs(walk.originalForward.distanceM-saved.forward)>1e-6||Math.abs(walk.originalReverse.distanceM-saved.reverse)>1e-6||Math.abs(walk.proposedConnectorDistanceM-saved.connector)>1e-6)continue;
+  candidates.push({kind,q,lot:proposed,walk,softConflicts:softOptionConflicts(softRows,q,walk)});
+ }
+ check(candidates.length===1,'retained priority original door/geometry/route no longer uniquely reverified');
+ return candidates[0];
+}
 export function reviewSchoolMultiparcel({mapRoot=join(root,'development/map-versioning/rebuild/rail-map'),
- schoolFile,institutionFile,jointFile,extraFile,extraRaw,stationFile,stationRaw,airportFile,airportRaw,annexFile,annexRaw,annex6File,annex6Raw,annexFinalFile,annexFinalRaw,retargetFile,retargetRaw,factoryFile,factoryRaw,freightFile,freightRaw,sharedFile,sharedRaw,factoryCurrentFile,factoryCurrentRaw,factoryLatestFile,factoryLatestRaw,legacy31File,legacy31Raw,freightCurrentFile,freightCurrentRaw,sharedCurrentFile,sharedCurrentRaw,school304CorrectionFile,school304CorrectionRaw,sharedRailCorrectionFile,sharedRailCorrectionRaw,railOverlayFile,railOverlayRaw,ownerManifestFile,ownerManifestRaw,ownerShardsRaw,districtIds,planningDeltaInputs,compactOutput=false,searchRadiusCells=12,maxOptions=8,progress=()=>{},progressRow=()=>{},progressRowDetail=()=>{},progressDistrict=()=>{}}={}){
+ schoolFile,institutionFile,jointFile,extraFile,extraRaw,stationFile,stationRaw,airportFile,airportRaw,annexFile,annexRaw,annex6File,annex6Raw,annexFinalFile,annexFinalRaw,retargetFile,retargetRaw,factoryFile,factoryRaw,freightFile,freightRaw,sharedFile,sharedRaw,factoryCurrentFile,factoryCurrentRaw,factoryLatestFile,factoryLatestRaw,legacy31File,legacy31Raw,freightCurrentFile,freightCurrentRaw,sharedCurrentFile,sharedCurrentRaw,school304CorrectionFile,school304CorrectionRaw,sharedRailCorrectionFile,sharedRailCorrectionRaw,railOverlayFile,railOverlayRaw,ownerManifestFile,ownerManifestRaw,ownerShardsRaw,districtIds,planningDeltaInputs,compactOutput=false,targetCohort='priority',priorityRetentionRaw,priorityRetentionFile,searchRadiusCells=12,maxOptions=8,progress=()=>{},progressRow=()=>{},progressRowDetail=()=>{},progressDistrict=()=>{}}={}){
+ check(['priority','whole-campus-fully-occupied-no-priority','whole-campus-fully-occupied-after-priority'].includes(targetCohort)&&(targetCohort==='priority'||Array.isArray(districtIds)),'invalid source-only school target cohort');
+ // Main-city new municipal/justice source owners are still finalizing their
+ // exact unsigned protection union. Do not silently search across their q.
+ if(targetCohort==='whole-campus-fully-occupied-after-priority')check(districtIds.every(id=>!id.endsWith('-D01')&&id!=='YD-XL-XLC-YX'),'mixed main district requires exact current municipal/justice planning reservation proof');
  check(national&&m===24&&Number.isSafeInteger(searchRadiusCells)&&searchRadiusCells>0&&searchRadiusCells<=12&&
    Number.isSafeInteger(maxOptions)&&maxOptions>=2&&maxOptions<=16,'invalid static candidate scope');
  verifySourceModules();
@@ -622,6 +655,7 @@ export function reviewSchoolMultiparcel({mapRoot=join(root,'development/map-vers
  verifyAdditionalReservationGeometry(prior,artifact,base);
  const fixedCells=new Map();
  for(const q of prior.reservations)for(const k of cells(q.q))fixedCells.set(k,q.id);
+ const priorityRetention=targetCohort==='whole-campus-fully-occupied-after-priority'?loadPriorityRetentionReceipt(priorityRetentionRaw,priorityRetentionFile):null;
  const native=surveyTiles(retainedWorld(artifact)),districts=[];
  let observed=0,complete=0,geometryBlocked=0,cleanComplete=0,softConflictComplete=0;
  for(const id of ids){
@@ -634,8 +668,10 @@ export function reviewSchoolMultiparcel({mapRoot=join(root,'development/map-vers
     activationBlockedByCompetingUnsignedGeometry:r.activationBlockedByCompetingUnsignedGeometry,softReservationConflicts:r.softReservationConflicts,actualLandRights:null,mayActivate:false,
     components:r.components?.map(c=>({kind:c.kind,q:c.q,door:c.candidateDoor,forward:c.walk.originalForward.distanceM,reverse:c.walk.originalReverse.distanceM,connector:c.walk.proposedConnectorDistanceM,softReservationConflicts:c.softReservationConflicts}))}),
     recordRow=r=>{const evidence=compact(r);progressRowDetail({id,sourceDigest:ref.digest,adminDigest,...evidence});rows.push(compactOutput?evidence:r);},
-    targets=previous.rows.filter(r=>r.state==='campus-land-or-explicit-migration-required'&&r.oldOccupied<r.searched)
+    sourceBlocked=previous.rows.filter(r=>r.state==='campus-land-or-explicit-migration-required'),
+    targets=sourceBlocked.filter(r=>targetCohort==='priority'?r.oldOccupied<r.searched:r.oldOccupied===r.searched)
    .sort((a,b)=>(a.searched-a.oldOccupied)-(b.searched-b.oldOccupied)||a.sourceId.localeCompare(b.sourceId));
+  if(targetCohort==='whole-campus-fully-occupied-no-priority')check(sourceBlocked.every(r=>r.oldOccupied===r.searched),'mixed district needs verified prior priority reservations');
   if(!targets.length){districts.push({id,adminDigest,rows});progress({id,targets:0,complete:0});continue;}
   const land=landIndex({boundary:boundary.payload.boundary,footprints:footprintByDistrict[id],
    landCells:cellsByDistrict[id],constraints,expansionKm2:region.constructionKm2.expansion});
@@ -647,6 +683,25 @@ export function reviewSchoolMultiparcel({mapRoot=join(root,'development/map-vers
   const occupied=new Set(fixedCells.keys()),fixedInner=[...prior.reservations.filter(r=>!r.protectWhole&&r.district===id).map(r=>inner(r.q)),...extraRects],priorAcceptedPaths=[],priorAcceptedConnectors=[],priorAcceptedLayouts=[];
   for(const p of shard.places)for(const b of p.blocks)for(const k of cells(b))occupied.add(k);
   const placeMap=new Map(shard.places.map(p=>[p.id,p]));
+  let priorityRetained=0,priorityRetainedComponents=0;
+  if(priorityRetention){
+   const receipt=priorityRetention.get(id),priorityRows=sourceBlocked.filter(r=>r.oldOccupied<r.searched).sort((a,b)=>(a.searched-a.oldOccupied)-(b.searched-b.oldOccupied)||a.sourceId.localeCompare(b.sourceId));
+   check(receipt&&receipt.sourceDigest===ref.digest&&receipt.adminDigest===adminDigest&&receipt.rows.length===priorityRows.length&&same(receipt.rows.map(r=>r.sourceId),priorityRows.map(r=>r.sourceId)),'retained prior priority rows not exact native source coverage/order');
+   for(let n=0;n<priorityRows.length;n++){
+    const row=priorityRows[n],saved=receipt.rows[n];
+    check(saved.actualLandRights===null&&saved.mayActivate===false,'retained prior planning evidence purports actual rights');
+    if(!saved.components){const aggregate=saved.state==='blocked-aggregate-exact-no-complete-geometry'&&id==='YD-XL-XLC-YX'&&receipt.aggregateCoverageRef==='0d6632795c3a39858a764a4778697966586ad349'&&receipt.rows.filter(r=>r.components).length===10&&receipt.rows.filter(r=>r.state==='blocked-aggregate-exact-no-complete-geometry').length===103&&saved.detailRetained===false;check(saved.state==='blocked-no-complete-connected-multiparcel-candidate'||aggregate,'unproved original priority row cannot be skipped');continue;}
+    check(saved.components.length===4&&new Set(saved.components.map(c=>c.kind)).size===4&&saved.components.every(c=>['wing','gym','field','court'].includes(c.kind)&&Array.isArray(c.q)&&[c.forward,c.reverse,c.connector].every(v=>Number.isFinite(v)&&v>=0)),'incomplete prior priority physical proof');
+    const lot=view.locate(row.sourceId),shape=land.shapes.get(row.settlement),place=placeMap.get(row.settlement);
+    check(lot&&shape&&place&&lot.settlementId===row.settlement&&lot.spec.type===row.sourceType&&lot.spec.capacity.amount===row.sourceSeats&&same(lot.rect,row.oldFootprint)&&same(lot.point,row.oldPoint),'retained original priority school differs');
+    const c=schoolCampusCandidate(lot),routeCache=new Map(),options={};
+    for(const component of saved.components){const kind=component.kind;options[kind]=[verifyRetainedPriorityOption({saved:component,lot,c,kind,shape,ground,occupied,fixedInner,priorAcceptedPaths,priorAcceptedConnectors,priorAcceptedLayouts,land,barriers,airportRects,extraRects,districtSurface,routeCache,softRows})];}
+    const combined=chooseComplete(options);check(combined.selected?.length===4&&!combined.searchCapped,'retained priority four-part route/parking combination no longer reverified');
+    for(const q of combined.selected){for(const k of cells(q.q)){check(!occupied.has(k)&&!fixedCells.has(k),'retained priority candidate overlaps exact existing reservation');occupied.add(k);fixedCells.set(k,q.lot.id);}fixedInner.push(inner(q.q));
+     priorAcceptedPaths.push(q.walk.originalForward.points,q.walk.originalReverse.points,q.walk.proposedSameSideConnector);priorAcceptedConnectors.push(q.walk.proposedSameSideConnector);priorAcceptedLayouts.push(q.lot.proposedNativeLocalLayout);}
+    priorityRetained++;priorityRetainedComponents+=4;
+   }
+  }
   for(const row of targets){
    observed++;
    const lot=view.locate(row.sourceId),shape=land.shapes.get(row.settlement),place=placeMap.get(row.settlement);
@@ -740,13 +795,13 @@ export function reviewSchoolMultiparcel({mapRoot=join(root,'development/map-vers
     required:['actual title and legal campus owner','new signed parcel and local roadway continuity','actual signed school-side connector and permission','joint cross-purpose final route dependency closure',...(softFallback?['resolve explicitly listed competing unsigned industry/freight candidate geometry with original owner before any activation']:[])],
     originalRoadRoutesVerified:4,formalWriteAuthorized:false,mayActivate:false});
   }
-  districts.push({id,adminDigest,sourceDigest:ref.digest,rows});
+  districts.push({id,adminDigest,sourceDigest:ref.digest,priorityRetained,priorityRetainedComponents,rows});
   progressDistrict({id,sourceDigest:ref.digest,rows:compactOutput?rows:rows.map(compact)});
-  progress({id,targets:targets.length,complete:rows.filter(r=>r.components).length,cleanComplete:rows.filter(r=>r.components&&!r.activationBlockedByCompetingUnsignedGeometry).length,softConflictComplete:rows.filter(r=>r.activationBlockedByCompetingUnsignedGeometry).length});
+  progress({id,targets:targets.length,priorityRetained,priorityRetainedComponents,complete:rows.filter(r=>r.components).length,cleanComplete:rows.filter(r=>r.components&&!r.activationBlockedByCompetingUnsignedGeometry).length,softConflictComplete:rows.filter(r=>r.activationBlockedByCompetingUnsignedGeometry).length});
  }
  if(districtIds===undefined)check(observed===2720&&districts.length===296,'missing priority school rows');
  return {scope:'school-connected-multiparcel-candidate-source-v1',pin:expectedSchoolSourcePin,priorProofDigests:proofDigests,
-  sourceGeometryRef,sourceBarrierRef,sourceBarrierIntegrationRef,preservedFixedReservations:prior.counts,planningDeltaProof:planningDelta?.digests??null,compactOutput,softReservationProof:{counts:softIndustry.counts,digests:softIndustry.digests,actualLandRights:null,mayActivate:false},observed,complete,geometryBlocked,cleanComplete,softConflictComplete,districts,
+  sourceGeometryRef,sourceBarrierRef,sourceBarrierIntegrationRef,preservedFixedReservations:prior.counts,planningDeltaProof:planningDelta?.digests??null,targetCohort,compactOutput,softReservationProof:{counts:softIndustry.counts,digests:softIndustry.digests,actualLandRights:null,mayActivate:false},observed,complete,geometryBlocked,cleanComplete,softConflictComplete,districts,
   actualPlacedCount:0,...pendingRights};
 }
 // New source entry point is explicit; historical proof replay is unchanged.
@@ -756,6 +811,6 @@ export function reviewSchoolMultiparcelV73({planningDeltaInputs={},...options}={
 if(import.meta.main){
  const [schoolFile,institutionFile,jointFile,...districtIds]=process.argv.slice(2);
  check(schoolFile&&institutionFile&&jointFile,'usage: CITY_NATIONAL=1 node school-campus-multiparcel-preflight.mjs SCHOOL_V3 INSTITUTION JOINT_V3 [DISTRICT...]');
- console.log(JSON.stringify(reviewSchoolMultiparcelV73({schoolFile,institutionFile,jointFile,planningDeltaInputs:{fireLockFile:process.env.FIRE_PROVISIONAL_V1,fireSummaryV3File:process.env.FIRE_SUMMARY_V3,fireFullV3File:process.env.FIRE_NATIVE_V3,fireRefitFile:process.env.FIRE_NATIVE_REFIT_V1,designatedFactoryFile:process.env.INDUSTRIAL_DESIGNATED_V1},
+ console.log(JSON.stringify(reviewSchoolMultiparcelV73({schoolFile,institutionFile,jointFile,targetCohort:process.env.SCHOOL_TARGET_COHORT??'priority',priorityRetentionFile:process.env.SCHOOL_PRIORITY_RETAINED,planningDeltaInputs:{fireLockFile:process.env.FIRE_PROVISIONAL_V1,fireSummaryV3File:process.env.FIRE_SUMMARY_V3,fireFullV3File:process.env.FIRE_NATIVE_V3,fireRefitFile:process.env.FIRE_NATIVE_REFIT_V1,designatedFactoryFile:process.env.INDUSTRIAL_DESIGNATED_V1},
   extraFile:process.env.INSTITUTION_EXTRA_V1,stationFile:process.env.STATION_SITE_V1,airportFile:process.env.AIRPORT_SITE_V1,annexFile:process.env.STATION_ANNEX_V1,annex6File:process.env.STATION_ANNEX6_V1,annexFinalFile:process.env.STATION_ANNEX_FINAL_V1,retargetFile:process.env.INSTITUTION_RETARGET_V1,factoryFile:process.env.FACTORY_SOFT_V3,freightFile:process.env.FREIGHT_SOFT_V2,sharedFile:process.env.SHARED_SOFT_V1,factoryCurrentFile:process.env.FACTORY_SOFT_CURRENT_V4,factoryLatestFile:process.env.FACTORY_SOFT_CURRENT_V5,legacy31File:process.env.FACTORY_LEGACY31_V1,freightCurrentFile:process.env.FREIGHT_SOFT_CURRENT_V3,sharedCurrentFile:process.env.SHARED_SOFT_CURRENT_V2,school304CorrectionFile:process.env.INDUSTRY_SCHOOL304_V1,sharedRailCorrectionFile:process.env.SHARED_RAIL_CORRECTION_V1,railOverlayFile:process.env.INDUSTRIAL_RAIL_OVERLAY_V1,ownerManifestFile:process.env.SOFT_OWNER_MANIFEST_V1,...(districtIds.length?{districtIds}:{}),progress:p=>console.error(JSON.stringify(p))})));
 }
