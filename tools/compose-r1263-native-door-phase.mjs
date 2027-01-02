@@ -164,14 +164,14 @@ export const sourcePlan=Object.freeze({
     "city2d-rebuild-walkers.js": {
       "owner": "world63-map296-entry.mjs",
       "sourceSHA": "f7b613bc107b4476a93331b7ec5884b97e14d36ca0e3a7372db6c33a94a69a56",
-      "candidateSHA": "3e24e8cd8ca36470adfb8f4a5f9ea60d4fc8e75b769a239c8b58fbdd9e7fa202",
+      "candidateSHA": "2fbdbf0d78b087922dc00e54a5a0b777be8b37e648d1202a6b63bc09d1a253d1",
       "sourceLen": 17183,
-      "candidateLen": 20110,
+      "candidateLen": 20470,
       "slot": {
         "start": 1408205,
         "end": 1417121,
         "originalEncodedSHA": "e637de27bacb212828d4f379ba7297c6e519365350c632555a76bc83bf340e19",
-        "candidateEncodedSHA": "848bb9938853e8b87bca827271e098300fd18862c9c61201ba24805e950ede90"
+        "candidateEncodedSHA": "dbe6cf05de5429edba1cda8dbe0fb86bd73f6d0abeffbbf9805f6cccd0413737"
       },
       "edits": [
         {
@@ -186,17 +186,17 @@ export const sourcePlan=Object.freeze({
           "start": 9836,
           "end": 9926,
           "beforeSHA": "92430562c257a9b04537a0ee16c6897b45f3d56ec648c0ad039d8d07843e7727",
-          "afterSHA": "32a0cfd6f24c3ae45236c09c6825e740a8bb0f61154996a8a85d3ac4faf67165",
+          "afterSHA": "38b59ae582dd7ed7cff8bff63aef0e5cdcb7c1bb6ea480e454d543943efb8f3d",
           "beforeLen": 90,
-          "afterLen": 128
+          "afterLen": 152
         },
         {
           "start": 11292,
           "end": 11392,
           "beforeSHA": "21045f03bf0da7cd61775793bfaad016cec753873b17a1e0a7c2294027e9a39e",
-          "afterSHA": "9a607556032da28af336c709632905cea698cc6c8506f941d5c5e15f8d05cceb",
+          "afterSHA": "81a5721454f8fd8972e757f5e388a0176b65576415f87a1043aebd1384d2de9c",
           "beforeLen": 100,
-          "afterLen": 138
+          "afterLen": 156
         },
         {
           "start": 11632,
@@ -218,28 +218,43 @@ export const sourcePlan=Object.freeze({
           "start": 13904,
           "end": 13986,
           "beforeSHA": "421689a1d223c09e235be80f08f33116a9e359e6b4039f3ce2e8e7dd982b5d38",
-          "afterSHA": "3898ed78d8b16fb9ea7431d9f05569ee724ff642e1618ad9b5c515ddcedebb3f",
+          "afterSHA": "49c7c69b658caef3d060dd8d0fe9aff8eb65672de7f936d7edcd630a0c0337a8",
           "beforeLen": 82,
-          "afterLen": 622
+          "afterLen": 891
         },
         {
           "start": 14614,
           "end": 14664,
           "beforeSHA": "b0a98ccae5fffd816fa8b832b04fff3c115bebe25f558e020b9b86bb835f6c61",
-          "afterSHA": "200db32cd753fcabe409c62abdad3e0bde7d758a5be8b834467b701ad11daa3a",
+          "afterSHA": "34300a2c8d284c34e1ac466f6b59042e6d93c61e462920e029c4b45b7d0a6d90",
           "beforeLen": 50,
-          "afterLen": 321
+          "afterLen": 370
         }
       ]
     }
   },
   "proof": {
+    "worker.js": {
+      "source": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+      "candidate": "31b5a30bae3be753b771aec6ca9bf994e2c1a9c97c4310b893628cb17226b74d",
+      "sourceLen": 5813319,
+      "candidateLen": 5813567,
+      "candidateBytes": 5824194,
+      "slots": [
+        {
+          "name": "city2d-world-calendar.js",
+          "start": 3854464,
+          "end": 3858436
+        }
+      ],
+      "exactInverse": true
+    },
     "world63-map296-entry.mjs": {
       "source": "966e99f1a78de84164177093fc330a9c35dd4b3dfe7743fa3710810f727e8a6d",
-      "candidate": "f43a18958c47b307c74415332950f3318b107e365bbeb1c688dcd9514c687326",
+      "candidate": "eb348f23e58185eaccde0320d9231d334dcf4b85e824703c87afba457d51f06f",
       "sourceLen": 2917956,
-      "candidateLen": 2919932,
-      "candidateBytes": 2919932,
+      "candidateLen": 2920076,
+      "candidateBytes": 2920076,
       "slots": [
         {
           "name": "city2d-rebuild-game.js",
@@ -260,21 +275,6 @@ export const sourcePlan=Object.freeze({
           "name": "city2d-society.js",
           "start": 2562845,
           "end": 2737153
-        }
-      ],
-      "exactInverse": true
-    },
-    "worker.js": {
-      "source": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
-      "candidate": "31b5a30bae3be753b771aec6ca9bf994e2c1a9c97c4310b893628cb17226b74d",
-      "sourceLen": 5813319,
-      "candidateLen": 5813567,
-      "candidateBytes": 5824194,
-      "slots": [
-        {
-          "name": "city2d-world-calendar.js",
-          "start": 3854464,
-          "end": 3858436
         }
       ],
       "exactInverse": true
@@ -333,11 +333,11 @@ const configured=Object.freeze({
     ],
     [
       "  let artAnchor=0,motionAnchor=0,suspended=false,rebindDeparture=null,frameDeparture=null;",
-      "  let artAnchor=0,motionAnchor=0,suspended=false,rebindDeparture=null,frameDeparture=null,walkPhase=null,walkPhasePresent=false;"
+      "  let artAnchor=0,motionAnchor=0,suspended=false,rebindDeparture=null,frameDeparture=null,walkPhase=null,walkPhasePresent=false,walkPhaseRejected=false;"
     ],
     [
       "    artAnchor=motionAnchor=0;suspended=false;rebindDeparture=frameDeparture=null;clearFrameRoutes();",
-      "    artAnchor=motionAnchor=0;walkPhase=null;walkPhasePresent=false;suspended=false;rebindDeparture=frameDeparture=null;clearFrameRoutes();"
+      "    artAnchor=motionAnchor=0;walkPhase=null;walkPhasePresent=walkPhaseRejected=false;suspended=false;rebindDeparture=frameDeparture=null;clearFrameRoutes();"
     ],
     [
       "  function suspend(){rebindDeparture=frameDeparture=null;clearFrameRoutes();if(previous!==null)suspended=true;}",
@@ -349,11 +349,11 @@ const configured=Object.freeze({
     ],
     [
       "    if(ms<previousMs)reset();\n    if(previousScale!==null&&scale!==previousScale){",
-      "    const observed=pinKey?nativeWalkPhase(walkPhase,clockEvidence):null;\n    // Genuine clear/identity/anchor reversal invalidates prior admissions.\n    // An absent or unsupported clock proof retains the old conservative\n    // behavior. Only same-owner accepted phase can bridge projection drift.\n    if(observed?.invalid){reset();return []}\n    const provenContinuation=!!observed?.continuous&&walkPhasePresent;\n    if(observed?.reset||ms<previousMs&&!provenContinuation)reset();\n    const phaseContinuous=provenContinuation&&previousMotion!==null;\n    if(previousScale!==null&&scale!==previousScale&&!phaseContinuous){"
+      "    const observed=pinKey?nativeWalkPhase(walkPhase,clockEvidence):null;\n    // Genuine clear/identity/anchor reversal invalidates prior admissions.\n    // An absent or unsupported clock proof retains the old conservative\n    // behavior. Only same-owner accepted phase can bridge projection drift.\n    if(observed?.invalid){\n      // Do not let another tile in this same contradictory frame become a\n      // fresh first admission. Retain the last accepted clock fence only.\n      const last=walkPhase;reset();walkPhase=last;walkPhaseRejected=true;return [];\n    }\n    if(!observed&&walkPhaseRejected)return [];\n    const provenContinuation=!!observed?.continuous&&walkPhasePresent;\n    if(observed?.reset||ms<previousMs&&!provenContinuation)reset();\n    const phaseContinuous=provenContinuation&&previousMotion!==null;\n    if(previousScale!==null&&scale!==previousScale&&!phaseContinuous){"
     ],
     [
       "    const motion=motionAnchor+(t-artAnchor)/scale;",
-      "    const motion=phaseContinuous?previousMotion+observed.seconds:motionAnchor+(t-artAnchor)/scale;\n    if(phaseContinuous){\n      if(previousScale!==scale||ms<previousMs)admitFrom=motion;\n      artAnchor=t;motionAnchor=motion;\n    }\n    if(observed?.state)walkPhase=observed.state;\n    walkPhasePresent=!!observed?.state;"
+      "    const motion=phaseContinuous?previousMotion+observed.seconds:motionAnchor+(t-artAnchor)/scale;\n    if(phaseContinuous){\n      if(previousScale!==scale||ms<previousMs)admitFrom=motion;\n      artAnchor=t;motionAnchor=motion;\n    }\n    if(observed?.state)walkPhase=observed.state;\n    walkPhasePresent=!!observed?.state;\n    if(walkPhasePresent)walkPhaseRejected=false;"
     ]
   ]
 });
