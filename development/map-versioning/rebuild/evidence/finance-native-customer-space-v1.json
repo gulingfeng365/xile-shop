@@ -1,0 +1,2734 @@
+{
+  "scope": "original-finance-service-83-same-plate-two-customer-waiting-spaces",
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "pins": {
+    "site/city2d-grid.js": "0e557c0ef0b01c1e2603ff207a95dbedd1dcca157d4fc905ba22f7a7f99e46bb",
+    "site/city2d-rebuild-services.js": "1d0afa7cbb589b5f42239b22c0826599acb5a6cd25c2552ce39024cb0765468d",
+    "site/city2d-rebuild-area.js": "3e6bc7934963e2cb68311acb6a39b29f92152516f73c2b894ce6bdf459632fed",
+    "site/city2d-rebuild-physics.js": "da549375f6f5f247389088101fd3bd26faebe20db6011f3e09f197b320482744",
+    "development/map-versioning/rebuild/services.mjs": "28e462c5083ba250aec043a458f8f233e0bed12d48d3bc45da8324cd3af825d1",
+    "development/map-versioning/xl-map-02-d-specialized-programmes.mjs": "c69eca66d2ba0544a4f04db08f58cb00c5f25f91b37f364d0f32074ea03dca25",
+    "development/map-versioning/rebuild/artifact.mjs": "0a297dbbaeefef7ae83933d12893bfb581869ab3e45f076e342727a442a116bf"
+  },
+  "priorNationalReportSHA256": "ef299fefe5d40994fc9ea67df87077ee9f4ba779bd56b0402a3035cc0ca59e5d",
+  "sourceBuildings": 83,
+  "originalDesignServiceCounters": 332,
+  "addedFormalCustomerCapacity": 0,
+  "candidates": [
+    {
+      "sourceProfileSHA": "2caa99be51806eb4dede91c3f32ac9d6255abbd4ba347c7abc6a2e5a628642e2",
+      "originalBuildingCount": 19,
+      "candidate": {
+        "originalSpec": {
+          "kind": "service",
+          "type": "finance-service",
+          "label": "银行",
+          "use": "office",
+          "frontage": 604,
+          "depth": 368,
+          "levels": 3,
+          "programLevels": 1,
+          "capacity": {
+            "unit": "service-counters",
+            "amount": 4,
+            "label": "服务窗口"
+          },
+          "grossM2": 1157.6666666666667,
+          "usableM2": 730,
+          "freeM2": 977.5364583333334,
+          "walkableM2": 693.6927083333334,
+          "beds": null,
+          "workstations": 21,
+          "operatingCapacity": null
+        },
+        "originalFloorSHA": "5d7151d97adf3229b6cb01fa50091609e378be61db2debdc7e920d2a73b52a9b",
+        "candidateFloorSHA": "11eb49fa78e488f57c07dde482f4bab7bb39fdf61194aa17ddebda76fc4bed51",
+        "candidateFloor": {
+          "entry": [
+            302,
+            344
+          ],
+          "core": [
+            302,
+            126
+          ],
+          "walls": [
+            [
+              0,
+              0,
+              604,
+              6
+            ],
+            [
+              0,
+              6,
+              6,
+              356
+            ],
+            [
+              598,
+              6,
+              6,
+              356
+            ],
+            [
+              0,
+              362,
+              278,
+              6
+            ],
+            [
+              326,
+              362,
+              278,
+              6
+            ],
+            [
+              250,
+              6,
+              4,
+              148
+            ],
+            [
+              6,
+              150,
+              104,
+              4
+            ],
+            [
+              146,
+              150,
+              36,
+              4
+            ],
+            [
+              218,
+              150,
+              32,
+              4
+            ],
+            [
+              146,
+              6,
+              4,
+              144
+            ],
+            [
+              350,
+              6,
+              4,
+              148
+            ],
+            [
+              354,
+              150,
+              42,
+              4
+            ],
+            [
+              474,
+              6,
+              4,
+              144
+            ],
+            [
+              432,
+              150,
+              88,
+              4
+            ],
+            [
+              556,
+              150,
+              42,
+              4
+            ],
+            [
+              250,
+              214,
+              4,
+              148
+            ],
+            [
+              6,
+              214,
+              104,
+              4
+            ],
+            [
+              146,
+              214,
+              104,
+              4
+            ],
+            [
+              350,
+              214,
+              4,
+              148
+            ],
+            [
+              354,
+              214,
+              42,
+              4
+            ],
+            [
+              474,
+              218,
+              4,
+              144
+            ],
+            [
+              432,
+              214,
+              88,
+              4
+            ],
+            [
+              556,
+              214,
+              42,
+              4
+            ]
+          ],
+          "fixtures": [
+            {
+              "kind": "stairs",
+              "rect": [
+                256,
+                6,
+                48,
+                96
+              ]
+            },
+            {
+              "kind": "lift",
+              "rect": [
+                308,
+                6,
+                40,
+                46
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-0-0",
+              "rect": [
+                47,
+                62,
+                23,
+                17
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-0-0",
+              "rect": [
+                85,
+                20,
+                23,
+                17
+              ]
+            },
+            {
+              "kind": "workstation",
+              "room": "1-1-0",
+              "rect": [
+                358,
+                93,
+                35,
+                19
+              ]
+            },
+            {
+              "kind": "workstation",
+              "room": "1-1-0",
+              "rect": [
+                435,
+                93,
+                35,
+                19
+              ]
+            },
+            {
+              "kind": "workstation",
+              "room": "1-1-0",
+              "rect": [
+                358,
+                29,
+                35,
+                19
+              ]
+            },
+            {
+              "kind": "shelf",
+              "room": "1-1-1",
+              "rect": [
+                490,
+                26,
+                20,
+                88
+              ]
+            },
+            {
+              "kind": "shelf",
+              "room": "1-1-1",
+              "rect": [
+                566,
+                26,
+                20,
+                88
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-2-0",
+              "rect": [
+                41,
+                256,
+                36,
+                20
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-2-0",
+              "rect": [
+                179,
+                256,
+                36,
+                20
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-2-0",
+              "rect": [
+                41,
+                320,
+                36,
+                20
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-2-0",
+              "rect": [
+                179,
+                320,
+                36,
+                20
+              ]
+            },
+            {
+              "kind": "bench",
+              "room": "1-3-0",
+              "rect": [
+                363,
+                258,
+                26,
+                15
+              ]
+            },
+            {
+              "kind": "bench",
+              "room": "1-3-0",
+              "rect": [
+                439,
+                258,
+                26,
+                15
+              ]
+            },
+            {
+              "kind": "bench",
+              "room": "1-3-0",
+              "rect": [
+                363,
+                322,
+                26,
+                15
+              ]
+            },
+            {
+              "kind": "bench",
+              "room": "1-3-0",
+              "rect": [
+                439,
+                322,
+                26,
+                15
+              ]
+            },
+            {
+              "kind": "washbasin",
+              "room": "1-3-1",
+              "rect": [
+                489,
+                290,
+                22,
+                15
+              ]
+            },
+            {
+              "kind": "washbasin",
+              "room": "1-3-1",
+              "rect": [
+                565,
+                290,
+                22,
+                15
+              ]
+            },
+            {
+              "kind": "bench",
+              "room": "unassigned-bank-customer-area",
+              "rect": [
+                153,
+                45,
+                26,
+                15
+              ]
+            },
+            {
+              "kind": "bench",
+              "room": "unassigned-bank-customer-area",
+              "rect": [
+                221,
+                45,
+                26,
+                15
+              ]
+            }
+          ],
+          "rooms": [
+            {
+              "id": "1-0-0",
+              "kind": "advice",
+              "label": "咨询室",
+              "rect": [
+                6,
+                6,
+                140,
+                144
+              ],
+              "door": [
+                128,
+                152
+              ],
+              "point": [
+                128,
+                78
+              ]
+            },
+            {
+              "id": "1-1-0",
+              "kind": "office",
+              "label": "办公室",
+              "rect": [
+                354,
+                6,
+                120,
+                144
+              ],
+              "door": [
+                414,
+                152
+              ],
+              "point": [
+                414,
+                78
+              ]
+            },
+            {
+              "id": "1-1-1",
+              "kind": "records",
+              "label": "资料室",
+              "rect": [
+                478,
+                6,
+                120,
+                144
+              ],
+              "door": [
+                538,
+                152
+              ],
+              "point": [
+                538,
+                78
+              ]
+            },
+            {
+              "id": "1-2-0",
+              "kind": "counter",
+              "label": "服务大厅",
+              "rect": [
+                6,
+                218,
+                244,
+                144
+              ],
+              "door": [
+                128,
+                216
+              ],
+              "point": [
+                128,
+                290
+              ],
+              "capacity": 4
+            },
+            {
+              "id": "1-3-0",
+              "kind": "waiting",
+              "label": "等候区",
+              "rect": [
+                354,
+                218,
+                120,
+                144
+              ],
+              "door": [
+                414,
+                216
+              ],
+              "point": [
+                414,
+                290
+              ]
+            },
+            {
+              "id": "1-3-1",
+              "kind": "sanitary",
+              "label": "卫生间",
+              "rect": [
+                478,
+                218,
+                120,
+                144
+              ],
+              "door": [
+                538,
+                216
+              ],
+              "point": [
+                538,
+                290
+              ]
+            },
+            {
+              "id": "unassigned-bank-customer-area",
+              "kind": "waiting",
+              "label": "客户候区拟议",
+              "rect": [
+                150,
+                6,
+                100,
+                144
+              ],
+              "door": [
+                200,
+                152
+              ],
+              "point": [
+                200,
+                78
+              ]
+            }
+          ],
+          "corridor": [
+            302,
+            184
+          ]
+        },
+        "oldRoomIds": [
+          "1-0-0",
+          "1-1-0",
+          "1-1-1",
+          "1-2-0",
+          "1-3-0",
+          "1-3-1"
+        ],
+        "newFormalRoomIds": null,
+        "newFormalDoorIds": null,
+        "oldAdviceAreaM2": 61,
+        "candidateAdviceAreaM2": 35,
+        "existingWaitingAreaM2": 30,
+        "candidateExtraWaitingAreaM2": 25,
+        "combinedTwoWaitingRoomsM2": 55,
+        "one55M2RoomCreated": false,
+        "originalDReferenceM2": {
+          "privateAdvice": 20,
+          "publicCustomerArea": 55,
+          "basis": "game-planning-examples-not-legal-standards"
+        },
+        "roomPaths": [
+          {
+            "room": "1-0-0",
+            "points": [
+              [
+                302,
+                344
+              ],
+              [
+                302,
+                184
+              ],
+              [
+                128,
+                184
+              ],
+              [
+                128,
+                78
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "1-1-0",
+            "points": [
+              [
+                302,
+                344
+              ],
+              [
+                302,
+                184
+              ],
+              [
+                414,
+                184
+              ],
+              [
+                414,
+                78
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "1-1-1",
+            "points": [
+              [
+                302,
+                344
+              ],
+              [
+                302,
+                184
+              ],
+              [
+                538,
+                184
+              ],
+              [
+                538,
+                78
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "1-2-0",
+            "points": [
+              [
+                302,
+                344
+              ],
+              [
+                302,
+                184
+              ],
+              [
+                128,
+                184
+              ],
+              [
+                128,
+                290
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "1-3-0",
+            "points": [
+              [
+                302,
+                344
+              ],
+              [
+                302,
+                184
+              ],
+              [
+                414,
+                184
+              ],
+              [
+                414,
+                290
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "1-3-1",
+            "points": [
+              [
+                302,
+                344
+              ],
+              [
+                302,
+                184
+              ],
+              [
+                538,
+                184
+              ],
+              [
+                538,
+                290
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "unassigned-bank-customer-area",
+            "points": [
+              [
+                302,
+                344
+              ],
+              [
+                302,
+                184
+              ],
+              [
+                200,
+                184
+              ],
+              [
+                200,
+                78
+              ]
+            ],
+            "oldClear": null,
+            "candidateClear": true,
+            "actualTraversal": null
+          }
+        ],
+        "originalCorePath": [
+          [
+            302,
+            344
+          ],
+          [
+            302,
+            184
+          ],
+          [
+            302,
+            126
+          ]
+        ],
+        "approaches": [
+          {
+            "name": "old-advice-counter-0",
+            "before": [
+              [
+                128,
+                78
+              ],
+              [
+                79,
+                70
+              ]
+            ],
+            "after": [
+              [
+                128,
+                78
+              ],
+              [
+                79,
+                70
+              ]
+            ],
+            "clear": true,
+            "actualUse": null
+          },
+          {
+            "name": "old-advice-counter-1",
+            "before": [
+              [
+                128,
+                78
+              ],
+              [
+                177,
+                70
+              ]
+            ],
+            "after": [
+              [
+                128,
+                78
+              ],
+              [
+                128,
+                28
+              ],
+              [
+                117,
+                28
+              ]
+            ],
+            "clear": true,
+            "actualUse": null
+          },
+          {
+            "name": "candidate-bench-0",
+            "before": null,
+            "after": [
+              [
+                200,
+                78
+              ],
+              [
+                200,
+                52
+              ],
+              [
+                188,
+                52
+              ]
+            ],
+            "clear": true,
+            "actualUse": null
+          },
+          {
+            "name": "candidate-bench-1",
+            "before": null,
+            "after": [
+              [
+                200,
+                78
+              ],
+              [
+                200,
+                52
+              ],
+              [
+                212,
+                52
+              ]
+            ],
+            "clear": true,
+            "actualUse": null
+          }
+        ],
+        "movedDrawingFixture": {
+          "index": 3,
+          "oldRect": [
+            186,
+            62,
+            23,
+            17
+          ],
+          "candidateRect": [
+            85,
+            20,
+            23,
+            17
+          ],
+          "actualAssetMoved": false
+        },
+        "newDrawingMarkers": [
+          {
+            "kind": "bench",
+            "room": "unassigned-bank-customer-area",
+            "rect": [
+              153,
+              45,
+              26,
+              15
+            ]
+          },
+          {
+            "kind": "bench",
+            "room": "unassigned-bank-customer-area",
+            "rect": [
+              221,
+              45,
+              26,
+              15
+            ]
+          }
+        ],
+        "measuredBefore": {
+          "grossM2": 385.8888888888889,
+          "usableM2": 242,
+          "freeM2": 324.01909722222223,
+          "walkableM2": 225.43923611111111
+        },
+        "measuredAfter": {
+          "grossM2": 385.8888888888889,
+          "usableM2": 241,
+          "freeM2": 321.91493055555554,
+          "walkableM2": 218.703125
+        },
+        "oldDesignServiceCounters": 4,
+        "newDesignServiceCounters": 4,
+        "addedFormalCustomerCapacity": 0,
+        "actualUpperFloorsChanged": false,
+        "sourceOnly": true,
+        "signedMapChanged": false,
+        "mayActivate": false,
+        "authorizesWrite": false,
+        "actualLandRights": null,
+        "actualConstructionApproval": null,
+        "actualPrivacyCompliance": null,
+        "actualBankingAuthority": null,
+        "actualEmployees": null,
+        "actualCustomers": null,
+        "actualAccountData": null,
+        "actualTransactions": null,
+        "actualAssets": null
+      }
+    },
+    {
+      "sourceProfileSHA": "73f6ba15c92a656badba577bf228256186bed3c1879733c21c0423af3f6267d7",
+      "originalBuildingCount": 63,
+      "candidate": {
+        "originalSpec": {
+          "kind": "service",
+          "type": "finance-service",
+          "label": "银行",
+          "use": "office",
+          "frontage": 604,
+          "depth": 368,
+          "levels": 4,
+          "programLevels": 1,
+          "capacity": {
+            "unit": "service-counters",
+            "amount": 4,
+            "label": "服务窗口"
+          },
+          "grossM2": 1543.5555555555557,
+          "usableM2": 974,
+          "freeM2": 1304.295138888889,
+          "walkableM2": 927.8194444444445,
+          "beds": null,
+          "workstations": 28,
+          "operatingCapacity": null
+        },
+        "originalFloorSHA": "5d7151d97adf3229b6cb01fa50091609e378be61db2debdc7e920d2a73b52a9b",
+        "candidateFloorSHA": "11eb49fa78e488f57c07dde482f4bab7bb39fdf61194aa17ddebda76fc4bed51",
+        "candidateFloor": {
+          "entry": [
+            302,
+            344
+          ],
+          "core": [
+            302,
+            126
+          ],
+          "walls": [
+            [
+              0,
+              0,
+              604,
+              6
+            ],
+            [
+              0,
+              6,
+              6,
+              356
+            ],
+            [
+              598,
+              6,
+              6,
+              356
+            ],
+            [
+              0,
+              362,
+              278,
+              6
+            ],
+            [
+              326,
+              362,
+              278,
+              6
+            ],
+            [
+              250,
+              6,
+              4,
+              148
+            ],
+            [
+              6,
+              150,
+              104,
+              4
+            ],
+            [
+              146,
+              150,
+              36,
+              4
+            ],
+            [
+              218,
+              150,
+              32,
+              4
+            ],
+            [
+              146,
+              6,
+              4,
+              144
+            ],
+            [
+              350,
+              6,
+              4,
+              148
+            ],
+            [
+              354,
+              150,
+              42,
+              4
+            ],
+            [
+              474,
+              6,
+              4,
+              144
+            ],
+            [
+              432,
+              150,
+              88,
+              4
+            ],
+            [
+              556,
+              150,
+              42,
+              4
+            ],
+            [
+              250,
+              214,
+              4,
+              148
+            ],
+            [
+              6,
+              214,
+              104,
+              4
+            ],
+            [
+              146,
+              214,
+              104,
+              4
+            ],
+            [
+              350,
+              214,
+              4,
+              148
+            ],
+            [
+              354,
+              214,
+              42,
+              4
+            ],
+            [
+              474,
+              218,
+              4,
+              144
+            ],
+            [
+              432,
+              214,
+              88,
+              4
+            ],
+            [
+              556,
+              214,
+              42,
+              4
+            ]
+          ],
+          "fixtures": [
+            {
+              "kind": "stairs",
+              "rect": [
+                256,
+                6,
+                48,
+                96
+              ]
+            },
+            {
+              "kind": "lift",
+              "rect": [
+                308,
+                6,
+                40,
+                46
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-0-0",
+              "rect": [
+                47,
+                62,
+                23,
+                17
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-0-0",
+              "rect": [
+                85,
+                20,
+                23,
+                17
+              ]
+            },
+            {
+              "kind": "workstation",
+              "room": "1-1-0",
+              "rect": [
+                358,
+                93,
+                35,
+                19
+              ]
+            },
+            {
+              "kind": "workstation",
+              "room": "1-1-0",
+              "rect": [
+                435,
+                93,
+                35,
+                19
+              ]
+            },
+            {
+              "kind": "workstation",
+              "room": "1-1-0",
+              "rect": [
+                358,
+                29,
+                35,
+                19
+              ]
+            },
+            {
+              "kind": "shelf",
+              "room": "1-1-1",
+              "rect": [
+                490,
+                26,
+                20,
+                88
+              ]
+            },
+            {
+              "kind": "shelf",
+              "room": "1-1-1",
+              "rect": [
+                566,
+                26,
+                20,
+                88
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-2-0",
+              "rect": [
+                41,
+                256,
+                36,
+                20
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-2-0",
+              "rect": [
+                179,
+                256,
+                36,
+                20
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-2-0",
+              "rect": [
+                41,
+                320,
+                36,
+                20
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-2-0",
+              "rect": [
+                179,
+                320,
+                36,
+                20
+              ]
+            },
+            {
+              "kind": "bench",
+              "room": "1-3-0",
+              "rect": [
+                363,
+                258,
+                26,
+                15
+              ]
+            },
+            {
+              "kind": "bench",
+              "room": "1-3-0",
+              "rect": [
+                439,
+                258,
+                26,
+                15
+              ]
+            },
+            {
+              "kind": "bench",
+              "room": "1-3-0",
+              "rect": [
+                363,
+                322,
+                26,
+                15
+              ]
+            },
+            {
+              "kind": "bench",
+              "room": "1-3-0",
+              "rect": [
+                439,
+                322,
+                26,
+                15
+              ]
+            },
+            {
+              "kind": "washbasin",
+              "room": "1-3-1",
+              "rect": [
+                489,
+                290,
+                22,
+                15
+              ]
+            },
+            {
+              "kind": "washbasin",
+              "room": "1-3-1",
+              "rect": [
+                565,
+                290,
+                22,
+                15
+              ]
+            },
+            {
+              "kind": "bench",
+              "room": "unassigned-bank-customer-area",
+              "rect": [
+                153,
+                45,
+                26,
+                15
+              ]
+            },
+            {
+              "kind": "bench",
+              "room": "unassigned-bank-customer-area",
+              "rect": [
+                221,
+                45,
+                26,
+                15
+              ]
+            }
+          ],
+          "rooms": [
+            {
+              "id": "1-0-0",
+              "kind": "advice",
+              "label": "咨询室",
+              "rect": [
+                6,
+                6,
+                140,
+                144
+              ],
+              "door": [
+                128,
+                152
+              ],
+              "point": [
+                128,
+                78
+              ]
+            },
+            {
+              "id": "1-1-0",
+              "kind": "office",
+              "label": "办公室",
+              "rect": [
+                354,
+                6,
+                120,
+                144
+              ],
+              "door": [
+                414,
+                152
+              ],
+              "point": [
+                414,
+                78
+              ]
+            },
+            {
+              "id": "1-1-1",
+              "kind": "records",
+              "label": "资料室",
+              "rect": [
+                478,
+                6,
+                120,
+                144
+              ],
+              "door": [
+                538,
+                152
+              ],
+              "point": [
+                538,
+                78
+              ]
+            },
+            {
+              "id": "1-2-0",
+              "kind": "counter",
+              "label": "服务大厅",
+              "rect": [
+                6,
+                218,
+                244,
+                144
+              ],
+              "door": [
+                128,
+                216
+              ],
+              "point": [
+                128,
+                290
+              ],
+              "capacity": 4
+            },
+            {
+              "id": "1-3-0",
+              "kind": "waiting",
+              "label": "等候区",
+              "rect": [
+                354,
+                218,
+                120,
+                144
+              ],
+              "door": [
+                414,
+                216
+              ],
+              "point": [
+                414,
+                290
+              ]
+            },
+            {
+              "id": "1-3-1",
+              "kind": "sanitary",
+              "label": "卫生间",
+              "rect": [
+                478,
+                218,
+                120,
+                144
+              ],
+              "door": [
+                538,
+                216
+              ],
+              "point": [
+                538,
+                290
+              ]
+            },
+            {
+              "id": "unassigned-bank-customer-area",
+              "kind": "waiting",
+              "label": "客户候区拟议",
+              "rect": [
+                150,
+                6,
+                100,
+                144
+              ],
+              "door": [
+                200,
+                152
+              ],
+              "point": [
+                200,
+                78
+              ]
+            }
+          ],
+          "corridor": [
+            302,
+            184
+          ]
+        },
+        "oldRoomIds": [
+          "1-0-0",
+          "1-1-0",
+          "1-1-1",
+          "1-2-0",
+          "1-3-0",
+          "1-3-1"
+        ],
+        "newFormalRoomIds": null,
+        "newFormalDoorIds": null,
+        "oldAdviceAreaM2": 61,
+        "candidateAdviceAreaM2": 35,
+        "existingWaitingAreaM2": 30,
+        "candidateExtraWaitingAreaM2": 25,
+        "combinedTwoWaitingRoomsM2": 55,
+        "one55M2RoomCreated": false,
+        "originalDReferenceM2": {
+          "privateAdvice": 20,
+          "publicCustomerArea": 55,
+          "basis": "game-planning-examples-not-legal-standards"
+        },
+        "roomPaths": [
+          {
+            "room": "1-0-0",
+            "points": [
+              [
+                302,
+                344
+              ],
+              [
+                302,
+                184
+              ],
+              [
+                128,
+                184
+              ],
+              [
+                128,
+                78
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "1-1-0",
+            "points": [
+              [
+                302,
+                344
+              ],
+              [
+                302,
+                184
+              ],
+              [
+                414,
+                184
+              ],
+              [
+                414,
+                78
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "1-1-1",
+            "points": [
+              [
+                302,
+                344
+              ],
+              [
+                302,
+                184
+              ],
+              [
+                538,
+                184
+              ],
+              [
+                538,
+                78
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "1-2-0",
+            "points": [
+              [
+                302,
+                344
+              ],
+              [
+                302,
+                184
+              ],
+              [
+                128,
+                184
+              ],
+              [
+                128,
+                290
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "1-3-0",
+            "points": [
+              [
+                302,
+                344
+              ],
+              [
+                302,
+                184
+              ],
+              [
+                414,
+                184
+              ],
+              [
+                414,
+                290
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "1-3-1",
+            "points": [
+              [
+                302,
+                344
+              ],
+              [
+                302,
+                184
+              ],
+              [
+                538,
+                184
+              ],
+              [
+                538,
+                290
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "unassigned-bank-customer-area",
+            "points": [
+              [
+                302,
+                344
+              ],
+              [
+                302,
+                184
+              ],
+              [
+                200,
+                184
+              ],
+              [
+                200,
+                78
+              ]
+            ],
+            "oldClear": null,
+            "candidateClear": true,
+            "actualTraversal": null
+          }
+        ],
+        "originalCorePath": [
+          [
+            302,
+            344
+          ],
+          [
+            302,
+            184
+          ],
+          [
+            302,
+            126
+          ]
+        ],
+        "approaches": [
+          {
+            "name": "old-advice-counter-0",
+            "before": [
+              [
+                128,
+                78
+              ],
+              [
+                79,
+                70
+              ]
+            ],
+            "after": [
+              [
+                128,
+                78
+              ],
+              [
+                79,
+                70
+              ]
+            ],
+            "clear": true,
+            "actualUse": null
+          },
+          {
+            "name": "old-advice-counter-1",
+            "before": [
+              [
+                128,
+                78
+              ],
+              [
+                177,
+                70
+              ]
+            ],
+            "after": [
+              [
+                128,
+                78
+              ],
+              [
+                128,
+                28
+              ],
+              [
+                117,
+                28
+              ]
+            ],
+            "clear": true,
+            "actualUse": null
+          },
+          {
+            "name": "candidate-bench-0",
+            "before": null,
+            "after": [
+              [
+                200,
+                78
+              ],
+              [
+                200,
+                52
+              ],
+              [
+                188,
+                52
+              ]
+            ],
+            "clear": true,
+            "actualUse": null
+          },
+          {
+            "name": "candidate-bench-1",
+            "before": null,
+            "after": [
+              [
+                200,
+                78
+              ],
+              [
+                200,
+                52
+              ],
+              [
+                212,
+                52
+              ]
+            ],
+            "clear": true,
+            "actualUse": null
+          }
+        ],
+        "movedDrawingFixture": {
+          "index": 3,
+          "oldRect": [
+            186,
+            62,
+            23,
+            17
+          ],
+          "candidateRect": [
+            85,
+            20,
+            23,
+            17
+          ],
+          "actualAssetMoved": false
+        },
+        "newDrawingMarkers": [
+          {
+            "kind": "bench",
+            "room": "unassigned-bank-customer-area",
+            "rect": [
+              153,
+              45,
+              26,
+              15
+            ]
+          },
+          {
+            "kind": "bench",
+            "room": "unassigned-bank-customer-area",
+            "rect": [
+              221,
+              45,
+              26,
+              15
+            ]
+          }
+        ],
+        "measuredBefore": {
+          "grossM2": 385.8888888888889,
+          "usableM2": 242,
+          "freeM2": 324.01909722222223,
+          "walkableM2": 225.43923611111111
+        },
+        "measuredAfter": {
+          "grossM2": 385.8888888888889,
+          "usableM2": 241,
+          "freeM2": 321.91493055555554,
+          "walkableM2": 218.703125
+        },
+        "oldDesignServiceCounters": 4,
+        "newDesignServiceCounters": 4,
+        "addedFormalCustomerCapacity": 0,
+        "actualUpperFloorsChanged": false,
+        "sourceOnly": true,
+        "signedMapChanged": false,
+        "mayActivate": false,
+        "authorizesWrite": false,
+        "actualLandRights": null,
+        "actualConstructionApproval": null,
+        "actualPrivacyCompliance": null,
+        "actualBankingAuthority": null,
+        "actualEmployees": null,
+        "actualCustomers": null,
+        "actualAccountData": null,
+        "actualTransactions": null,
+        "actualAssets": null
+      }
+    },
+    {
+      "sourceProfileSHA": "b94e82f2b39e530a83a37af064a4a3cc4e775e1c7b555451015ae3a910bebc00",
+      "originalBuildingCount": 1,
+      "candidate": {
+        "originalSpec": {
+          "kind": "service",
+          "type": "finance-service",
+          "label": "银行",
+          "use": "office",
+          "frontage": 604,
+          "depth": 368,
+          "levels": 2,
+          "programLevels": 1,
+          "capacity": {
+            "unit": "service-counters",
+            "amount": 4,
+            "label": "服务窗口"
+          },
+          "grossM2": 771.7777777777778,
+          "usableM2": 486,
+          "freeM2": 650.7777777777778,
+          "walkableM2": 459.56597222222223,
+          "beds": null,
+          "workstations": 14,
+          "operatingCapacity": null
+        },
+        "originalFloorSHA": "5d7151d97adf3229b6cb01fa50091609e378be61db2debdc7e920d2a73b52a9b",
+        "candidateFloorSHA": "11eb49fa78e488f57c07dde482f4bab7bb39fdf61194aa17ddebda76fc4bed51",
+        "candidateFloor": {
+          "entry": [
+            302,
+            344
+          ],
+          "core": [
+            302,
+            126
+          ],
+          "walls": [
+            [
+              0,
+              0,
+              604,
+              6
+            ],
+            [
+              0,
+              6,
+              6,
+              356
+            ],
+            [
+              598,
+              6,
+              6,
+              356
+            ],
+            [
+              0,
+              362,
+              278,
+              6
+            ],
+            [
+              326,
+              362,
+              278,
+              6
+            ],
+            [
+              250,
+              6,
+              4,
+              148
+            ],
+            [
+              6,
+              150,
+              104,
+              4
+            ],
+            [
+              146,
+              150,
+              36,
+              4
+            ],
+            [
+              218,
+              150,
+              32,
+              4
+            ],
+            [
+              146,
+              6,
+              4,
+              144
+            ],
+            [
+              350,
+              6,
+              4,
+              148
+            ],
+            [
+              354,
+              150,
+              42,
+              4
+            ],
+            [
+              474,
+              6,
+              4,
+              144
+            ],
+            [
+              432,
+              150,
+              88,
+              4
+            ],
+            [
+              556,
+              150,
+              42,
+              4
+            ],
+            [
+              250,
+              214,
+              4,
+              148
+            ],
+            [
+              6,
+              214,
+              104,
+              4
+            ],
+            [
+              146,
+              214,
+              104,
+              4
+            ],
+            [
+              350,
+              214,
+              4,
+              148
+            ],
+            [
+              354,
+              214,
+              42,
+              4
+            ],
+            [
+              474,
+              218,
+              4,
+              144
+            ],
+            [
+              432,
+              214,
+              88,
+              4
+            ],
+            [
+              556,
+              214,
+              42,
+              4
+            ]
+          ],
+          "fixtures": [
+            {
+              "kind": "stairs",
+              "rect": [
+                256,
+                6,
+                48,
+                96
+              ]
+            },
+            {
+              "kind": "lift",
+              "rect": [
+                308,
+                6,
+                40,
+                46
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-0-0",
+              "rect": [
+                47,
+                62,
+                23,
+                17
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-0-0",
+              "rect": [
+                85,
+                20,
+                23,
+                17
+              ]
+            },
+            {
+              "kind": "workstation",
+              "room": "1-1-0",
+              "rect": [
+                358,
+                93,
+                35,
+                19
+              ]
+            },
+            {
+              "kind": "workstation",
+              "room": "1-1-0",
+              "rect": [
+                435,
+                93,
+                35,
+                19
+              ]
+            },
+            {
+              "kind": "workstation",
+              "room": "1-1-0",
+              "rect": [
+                358,
+                29,
+                35,
+                19
+              ]
+            },
+            {
+              "kind": "shelf",
+              "room": "1-1-1",
+              "rect": [
+                490,
+                26,
+                20,
+                88
+              ]
+            },
+            {
+              "kind": "shelf",
+              "room": "1-1-1",
+              "rect": [
+                566,
+                26,
+                20,
+                88
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-2-0",
+              "rect": [
+                41,
+                256,
+                36,
+                20
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-2-0",
+              "rect": [
+                179,
+                256,
+                36,
+                20
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-2-0",
+              "rect": [
+                41,
+                320,
+                36,
+                20
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-2-0",
+              "rect": [
+                179,
+                320,
+                36,
+                20
+              ]
+            },
+            {
+              "kind": "bench",
+              "room": "1-3-0",
+              "rect": [
+                363,
+                258,
+                26,
+                15
+              ]
+            },
+            {
+              "kind": "bench",
+              "room": "1-3-0",
+              "rect": [
+                439,
+                258,
+                26,
+                15
+              ]
+            },
+            {
+              "kind": "bench",
+              "room": "1-3-0",
+              "rect": [
+                363,
+                322,
+                26,
+                15
+              ]
+            },
+            {
+              "kind": "bench",
+              "room": "1-3-0",
+              "rect": [
+                439,
+                322,
+                26,
+                15
+              ]
+            },
+            {
+              "kind": "washbasin",
+              "room": "1-3-1",
+              "rect": [
+                489,
+                290,
+                22,
+                15
+              ]
+            },
+            {
+              "kind": "washbasin",
+              "room": "1-3-1",
+              "rect": [
+                565,
+                290,
+                22,
+                15
+              ]
+            },
+            {
+              "kind": "bench",
+              "room": "unassigned-bank-customer-area",
+              "rect": [
+                153,
+                45,
+                26,
+                15
+              ]
+            },
+            {
+              "kind": "bench",
+              "room": "unassigned-bank-customer-area",
+              "rect": [
+                221,
+                45,
+                26,
+                15
+              ]
+            }
+          ],
+          "rooms": [
+            {
+              "id": "1-0-0",
+              "kind": "advice",
+              "label": "咨询室",
+              "rect": [
+                6,
+                6,
+                140,
+                144
+              ],
+              "door": [
+                128,
+                152
+              ],
+              "point": [
+                128,
+                78
+              ]
+            },
+            {
+              "id": "1-1-0",
+              "kind": "office",
+              "label": "办公室",
+              "rect": [
+                354,
+                6,
+                120,
+                144
+              ],
+              "door": [
+                414,
+                152
+              ],
+              "point": [
+                414,
+                78
+              ]
+            },
+            {
+              "id": "1-1-1",
+              "kind": "records",
+              "label": "资料室",
+              "rect": [
+                478,
+                6,
+                120,
+                144
+              ],
+              "door": [
+                538,
+                152
+              ],
+              "point": [
+                538,
+                78
+              ]
+            },
+            {
+              "id": "1-2-0",
+              "kind": "counter",
+              "label": "服务大厅",
+              "rect": [
+                6,
+                218,
+                244,
+                144
+              ],
+              "door": [
+                128,
+                216
+              ],
+              "point": [
+                128,
+                290
+              ],
+              "capacity": 4
+            },
+            {
+              "id": "1-3-0",
+              "kind": "waiting",
+              "label": "等候区",
+              "rect": [
+                354,
+                218,
+                120,
+                144
+              ],
+              "door": [
+                414,
+                216
+              ],
+              "point": [
+                414,
+                290
+              ]
+            },
+            {
+              "id": "1-3-1",
+              "kind": "sanitary",
+              "label": "卫生间",
+              "rect": [
+                478,
+                218,
+                120,
+                144
+              ],
+              "door": [
+                538,
+                216
+              ],
+              "point": [
+                538,
+                290
+              ]
+            },
+            {
+              "id": "unassigned-bank-customer-area",
+              "kind": "waiting",
+              "label": "客户候区拟议",
+              "rect": [
+                150,
+                6,
+                100,
+                144
+              ],
+              "door": [
+                200,
+                152
+              ],
+              "point": [
+                200,
+                78
+              ]
+            }
+          ],
+          "corridor": [
+            302,
+            184
+          ]
+        },
+        "oldRoomIds": [
+          "1-0-0",
+          "1-1-0",
+          "1-1-1",
+          "1-2-0",
+          "1-3-0",
+          "1-3-1"
+        ],
+        "newFormalRoomIds": null,
+        "newFormalDoorIds": null,
+        "oldAdviceAreaM2": 61,
+        "candidateAdviceAreaM2": 35,
+        "existingWaitingAreaM2": 30,
+        "candidateExtraWaitingAreaM2": 25,
+        "combinedTwoWaitingRoomsM2": 55,
+        "one55M2RoomCreated": false,
+        "originalDReferenceM2": {
+          "privateAdvice": 20,
+          "publicCustomerArea": 55,
+          "basis": "game-planning-examples-not-legal-standards"
+        },
+        "roomPaths": [
+          {
+            "room": "1-0-0",
+            "points": [
+              [
+                302,
+                344
+              ],
+              [
+                302,
+                184
+              ],
+              [
+                128,
+                184
+              ],
+              [
+                128,
+                78
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "1-1-0",
+            "points": [
+              [
+                302,
+                344
+              ],
+              [
+                302,
+                184
+              ],
+              [
+                414,
+                184
+              ],
+              [
+                414,
+                78
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "1-1-1",
+            "points": [
+              [
+                302,
+                344
+              ],
+              [
+                302,
+                184
+              ],
+              [
+                538,
+                184
+              ],
+              [
+                538,
+                78
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "1-2-0",
+            "points": [
+              [
+                302,
+                344
+              ],
+              [
+                302,
+                184
+              ],
+              [
+                128,
+                184
+              ],
+              [
+                128,
+                290
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "1-3-0",
+            "points": [
+              [
+                302,
+                344
+              ],
+              [
+                302,
+                184
+              ],
+              [
+                414,
+                184
+              ],
+              [
+                414,
+                290
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "1-3-1",
+            "points": [
+              [
+                302,
+                344
+              ],
+              [
+                302,
+                184
+              ],
+              [
+                538,
+                184
+              ],
+              [
+                538,
+                290
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "unassigned-bank-customer-area",
+            "points": [
+              [
+                302,
+                344
+              ],
+              [
+                302,
+                184
+              ],
+              [
+                200,
+                184
+              ],
+              [
+                200,
+                78
+              ]
+            ],
+            "oldClear": null,
+            "candidateClear": true,
+            "actualTraversal": null
+          }
+        ],
+        "originalCorePath": [
+          [
+            302,
+            344
+          ],
+          [
+            302,
+            184
+          ],
+          [
+            302,
+            126
+          ]
+        ],
+        "approaches": [
+          {
+            "name": "old-advice-counter-0",
+            "before": [
+              [
+                128,
+                78
+              ],
+              [
+                79,
+                70
+              ]
+            ],
+            "after": [
+              [
+                128,
+                78
+              ],
+              [
+                79,
+                70
+              ]
+            ],
+            "clear": true,
+            "actualUse": null
+          },
+          {
+            "name": "old-advice-counter-1",
+            "before": [
+              [
+                128,
+                78
+              ],
+              [
+                177,
+                70
+              ]
+            ],
+            "after": [
+              [
+                128,
+                78
+              ],
+              [
+                128,
+                28
+              ],
+              [
+                117,
+                28
+              ]
+            ],
+            "clear": true,
+            "actualUse": null
+          },
+          {
+            "name": "candidate-bench-0",
+            "before": null,
+            "after": [
+              [
+                200,
+                78
+              ],
+              [
+                200,
+                52
+              ],
+              [
+                188,
+                52
+              ]
+            ],
+            "clear": true,
+            "actualUse": null
+          },
+          {
+            "name": "candidate-bench-1",
+            "before": null,
+            "after": [
+              [
+                200,
+                78
+              ],
+              [
+                200,
+                52
+              ],
+              [
+                212,
+                52
+              ]
+            ],
+            "clear": true,
+            "actualUse": null
+          }
+        ],
+        "movedDrawingFixture": {
+          "index": 3,
+          "oldRect": [
+            186,
+            62,
+            23,
+            17
+          ],
+          "candidateRect": [
+            85,
+            20,
+            23,
+            17
+          ],
+          "actualAssetMoved": false
+        },
+        "newDrawingMarkers": [
+          {
+            "kind": "bench",
+            "room": "unassigned-bank-customer-area",
+            "rect": [
+              153,
+              45,
+              26,
+              15
+            ]
+          },
+          {
+            "kind": "bench",
+            "room": "unassigned-bank-customer-area",
+            "rect": [
+              221,
+              45,
+              26,
+              15
+            ]
+          }
+        ],
+        "measuredBefore": {
+          "grossM2": 385.8888888888889,
+          "usableM2": 242,
+          "freeM2": 324.01909722222223,
+          "walkableM2": 225.43923611111111
+        },
+        "measuredAfter": {
+          "grossM2": 385.8888888888889,
+          "usableM2": 241,
+          "freeM2": 321.91493055555554,
+          "walkableM2": 218.703125
+        },
+        "oldDesignServiceCounters": 4,
+        "newDesignServiceCounters": 4,
+        "addedFormalCustomerCapacity": 0,
+        "actualUpperFloorsChanged": false,
+        "sourceOnly": true,
+        "signedMapChanged": false,
+        "mayActivate": false,
+        "authorizesWrite": false,
+        "actualLandRights": null,
+        "actualConstructionApproval": null,
+        "actualPrivacyCompliance": null,
+        "actualBankingAuthority": null,
+        "actualEmployees": null,
+        "actualCustomers": null,
+        "actualAccountData": null,
+        "actualTransactions": null,
+        "actualAssets": null
+      }
+    }
+  ],
+  "sourceOnly": true,
+  "signedMapChanged": false,
+  "mayActivate": false,
+  "authorizesWrite": false,
+  "actualLandRights": null,
+  "actualConstructionApproval": null,
+  "actualPrivacyCompliance": null,
+  "actualBankingAuthority": null,
+  "actualEmployees": null,
+  "actualCustomers": null,
+  "actualAccountData": null,
+  "actualTransactions": null,
+  "actualAssets": null
+}
