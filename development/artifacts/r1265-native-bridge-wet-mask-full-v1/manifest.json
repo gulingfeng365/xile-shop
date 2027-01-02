@@ -1,0 +1,111 @@
+{
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "before": {
+    "id": "fc71b42b-901e-4ad1-b291-5f174cf463e1",
+    "version": "f48c337a-aeb1-45cc-a763-4f5d706b0f12",
+    "percent": 100,
+    "n": 1,
+    "latest": "f48c337a-aeb1-45cc-a763-4f5d706b0f12"
+  },
+  "after": {
+    "id": "fc71b42b-901e-4ad1-b291-5f174cf463e1",
+    "version": "f48c337a-aeb1-45cc-a763-4f5d706b0f12",
+    "percent": 100,
+    "n": 1,
+    "latest": "f48c337a-aeb1-45cc-a763-4f5d706b0f12"
+  },
+  "beforeMetadata": {
+    "versionId": "f48c337a-aeb1-45cc-a763-4f5d706b0f12",
+    "mainModule": "world63-map296-entry.mjs",
+    "bindingCount": 91,
+    "versionBindingCount": 91,
+    "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "versionBindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+    "scriptEtag": "41ccc48a4cfb20edf2246d8c8a2e66b802e47889f68aec3a0519d6c1c3f33fce",
+    "actualRuntimeCanonicalDigest": "c3dd3f1b57c3e0d5278902ecbcb4289bf81eab7d724dbf99647f58511acb1b26"
+  },
+  "afterMetadataSame": true,
+  "original": {
+    "entry": "cc50850529d3f17c02a330688256e9c10fa82b9387b2a2fdfa5d308f1261172f",
+    "frame": "41aab0f3546f8e6834bf9b104a7551d912cefad8c20ddd8e430fe6f483c7a2cd",
+    "roster": "8af88c524aa05f9af535ea9f454abcdcee39e3a5b92b2507959fac5196ce8dc1",
+    "framed": 36934586
+  },
+  "candidate": {
+    "entry": "92daf7086a48d00a097055561d61736fb2a7d665a1614f4065d6af8129d5c558",
+    "bytes": 2937544,
+    "changedSlots": [
+      "/city2d-rebuild-exterior.js",
+      "/city2d-rebuild-game.js",
+      "/city2d-rebuild-session.js",
+      "/city2d-rebuild-world.js",
+      "/city2d.js"
+    ],
+    "unchanged": 178,
+    "exactInverse": true,
+    "assets": [
+      {
+        "name": "city2d.js",
+        "oldSHA": "d63ce990b4809875a7c3fef9ca608f37293476893b789efd9f51a24a9e978a0a",
+        "newSHA": "221658b84fd289a89643af5c7408ec60cb1b268bc531882fe2813c40a94887b2",
+        "packedSHA": "27934f7ec0fc9c82d25bd468a0cbcf97a1eba1d1657fb0a2ad5dd8393a9bfd9a"
+      },
+      {
+        "name": "city2d-rebuild-world.js",
+        "oldSHA": "3950d6a9738a7467bd381bca53fb134309b8fd4335946d36f175d85a5d17cbd4",
+        "newSHA": "9d00f93f85f89e9b72173f82e1ea99378b84e21c97e8cd085b7271629da75bff",
+        "packedSHA": "9237ff30e08a2582c33445fdd8312c38f402214a271cfe2148c85aa212767e48"
+      },
+      {
+        "name": "city2d-rebuild-session.js",
+        "oldSHA": "a1638e20baf079315847b33c4cbb4cf2a4ad0ff5b7c9a72a69d84f6b2da9fc6f",
+        "newSHA": "fcfb4fac45677af7b22d85ed9f39944a533ab156db20631c1a957b20646ff1a8",
+        "packedSHA": "3c88f0a0962fd104b3ba2c3a9e7811aad53a453498f1723a0c61f3c59315f5ec"
+      },
+      {
+        "name": "city2d-rebuild-game.js",
+        "oldSHA": "494420b8c7841d9058e907c3b1bcb84e996d01abffc1ca647237bbc7fe390f7e",
+        "newSHA": "cf164eaa718b8cf3ad5094ef42c20966269daf878175b8b004d70343903cd175",
+        "packedSHA": "8a3bad4927d1a12ba963d1a1bdf041ab9c8a38ec3c7a19621d72c4ab24f966c4"
+      },
+      {
+        "name": "city2d-rebuild-exterior.js",
+        "oldSHA": "f6460e3b231ab53caabfbae8dd5290cdc6ebd11c91377b6f251e3b2d8d99ca52",
+        "newSHA": "43596a8847b5df4b6ad6a22ef34f48a3f3a77e3f0fdd38b199397047812299d0",
+        "packedSHA": "79a5a03134fc3fb5fd742a299489673f8964c3d364b8fac7ba963dee9de0f346"
+      }
+    ],
+    "frame": "5a5ba82eb8c51336a28edf795218a9a33ab3df56370e35309218e29cda24d3e9",
+    "roster": "fa62a7ffeecbb5b38ecae6928abe71ff7bfbc1e68f4862a28cc3bb4f863b24ad",
+    "framed": 36935198,
+    "changed": [
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2937544,
+        "sha": "92daf7086a48d00a097055561d61736fb2a7d665a1614f4065d6af8129d5c558"
+      }
+    ]
+  },
+  "outerUnchanged": 71,
+  "signedGeometryChanged": false,
+  "collisionChanged": false,
+  "routeAuthorityChanged": false,
+  "originalR1265TrafficAndCaptionsPreserved": true,
+  "reviewedNativeOutputsExact": {
+    "city2d-rebuild-world.js": "9d00f93f85f89e9b72173f82e1ea99378b84e21c97e8cd085b7271629da75bff",
+    "city2d-rebuild-session.js": "fcfb4fac45677af7b22d85ed9f39944a533ab156db20631c1a957b20646ff1a8",
+    "city2d-rebuild-game.js": "cf164eaa718b8cf3ad5094ef42c20966269daf878175b8b004d70343903cd175",
+    "city2d-rebuild-exterior.js": "43596a8847b5df4b6ad6a22ef34f48a3f3a77e3f0fdd38b199397047812299d0"
+  },
+  "nativeWetHelperSHA": "632a71fc9da6cd9e5309a1bb15d1f10564707ce8ec0cd18a48c3c628337bc796",
+  "nodeSyntax": {
+    "actualOriginal": true,
+    "actualCandidate": true,
+    "originalAndCandidateOuterPlusEachChangedLeaf": 12,
+    "executed": false,
+    "actualHashExact": true
+  }
+}
