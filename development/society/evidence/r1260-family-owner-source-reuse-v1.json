@@ -1,0 +1,544 @@
+{
+  "schema": "source-only-family-owner-reuse-inventory-v1",
+  "originalSourceCommit": "9e2f3e60be6a403a7ed6c0bece3e4a287ca27119",
+  "observedIntegrationCommit": "d27db015a524bb487fba43d4c6888d3a6309d6da",
+  "scope": "family-specific textual import closure only; native shared-module dependencies separately reconcile",
+  "files": [
+    {
+      "path": "development/society/world63-family-dealer-formal-bridge-core.mjs",
+      "originalGitBlob": "a6725fb654f6896ed96e7ce1ee22423c6133e92f",
+      "integrationGitBlob": null,
+      "familyImports": []
+    },
+    {
+      "path": "development/society/world63-family-dealer-formal-bridge.mjs",
+      "originalGitBlob": "6fe2dbf183552d1acc63a41dcaae168d1a2fadc6",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-dealer-formal-bridge-core.mjs",
+        "development/society/world63-family-mobility-credit.mjs",
+        "development/society/world63-family-mobility-income.mjs",
+        "development/society/world63-family-mobility-market.mjs",
+        "development/society/world63-family-mobility-rights.mjs",
+        "development/society/world63-family-mobility-roster.mjs",
+        "development/society/world63-family-mobility-service.mjs",
+        "development/society/world63-family-mobility.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-formal-operating-evidence.mjs",
+      "originalGitBlob": "721add3a6efd4d9501b6235c42ddcbeb48e5513a",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-dealer-formal-bridge-core.mjs",
+        "development/society/world63-family-dealer-formal-bridge.mjs",
+        "development/society/world63-family-mobility-decision-core.mjs",
+        "development/society/world63-family-mobility-decision-source.mjs",
+        "development/society/world63-family-mobility-rights.mjs",
+        "development/society/world63-family-mobility-roster.mjs",
+        "development/society/world63-family-mobility.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility-activities.mjs",
+      "originalGitBlob": "227df60f5c1cb162f8cbbe6c8f8ccdb523c23d37",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility-aftercare-schema.mjs",
+      "originalGitBlob": "2f00de9b10abce7eedfdaf600c7d173101b692aa",
+      "integrationGitBlob": null,
+      "familyImports": []
+    },
+    {
+      "path": "development/society/world63-family-mobility-aftercare.mjs",
+      "originalGitBlob": "af22c620f52dadc32500aacb17031fd80ca05e44",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility-aftercare-schema.mjs",
+        "development/society/world63-family-mobility-bay-fence.mjs",
+        "development/society/world63-family-mobility-credit-schema.mjs",
+        "development/society/world63-family-mobility-lookup.mjs",
+        "development/society/world63-family-mobility-npc-road-schema.mjs",
+        "development/society/world63-family-mobility-npc-walk.mjs",
+        "development/society/world63-family-mobility-roster.mjs",
+        "development/society/world63-family-mobility-state.mjs",
+        "development/society/world63-family-mobility.mjs",
+        "development/society/world63-family-vehicle-feed-core.mjs",
+        "development/society/world63-family-vehicle-feed-national.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility-assembly.mjs",
+      "originalGitBlob": "279a8ae921f09f970777bd23bcf0fc07bac20698",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility-assignment.mjs",
+        "development/society/world63-family-mobility-checkout.mjs",
+        "development/society/world63-family-mobility-driving-schema.mjs",
+        "development/society/world63-family-mobility-lifecycle.mjs",
+        "development/society/world63-family-mobility-loans.mjs",
+        "development/society/world63-family-mobility-lookup.mjs",
+        "development/society/world63-family-mobility-market.mjs",
+        "development/society/world63-family-mobility-npc-bank.mjs",
+        "development/society/world63-family-mobility-npc-walk.mjs",
+        "development/society/world63-family-mobility-rights.mjs",
+        "development/society/world63-family-mobility-traffic.mjs",
+        "development/society/world63-family-vehicle-feed-index.mjs",
+        "development/society/world63-family-vehicle-feed-national.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility-assignment.mjs",
+      "originalGitBlob": "a9715db6d052c60576ae52213d159d8766043abd",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility-activities.mjs",
+        "development/society/world63-family-mobility-dispatch-clock.mjs",
+        "development/society/world63-family-mobility-fence.mjs",
+        "development/society/world63-family-mobility-rights.mjs",
+        "development/society/world63-family-mobility-roster.mjs",
+        "development/society/world63-family-mobility-state.mjs",
+        "development/society/world63-family-mobility.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility-bay-fence.mjs",
+      "originalGitBlob": "c2d7ce08d7f734dc5e0c586210f84c393b7f8c31",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility-declined.mjs",
+        "development/society/world63-family-mobility-lookup.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility-checkout.mjs",
+      "originalGitBlob": "61a2e5728dfa5ff7b39ac1898b3bf94ef74adcef",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility-lookup.mjs",
+        "development/society/world63-family-mobility-state.mjs",
+        "development/society/world63-family-mobility.mjs",
+        "development/society/world63-household-mobility.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility-civil-consent-mount.mjs",
+      "originalGitBlob": "73c3ef3b41ab5eaf971578f603b388d6d9f1ab9f",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility-assembly.mjs",
+        "development/society/world63-family-mobility-dispatch-clock.mjs",
+        "development/society/world63-family-mobility-member-consent.mjs",
+        "development/society/world63-family-mobility-player-consent.mjs",
+        "development/society/world63-family-mobility-service.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility-credit-schema.mjs",
+      "originalGitBlob": "547439c7db1614976712b52a944d2d59ce67de75",
+      "integrationGitBlob": null,
+      "familyImports": []
+    },
+    {
+      "path": "development/society/world63-family-mobility-credit.mjs",
+      "originalGitBlob": "ff8975b1c3468f0d1f0d00746d6326b3ac248b65",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility-credit-schema.mjs",
+        "development/society/world63-family-mobility-declined.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility-decision-core.mjs",
+      "originalGitBlob": "323034a2d75d42a728051bb6cd5c1e25161dee2a",
+      "integrationGitBlob": null,
+      "familyImports": []
+    },
+    {
+      "path": "development/society/world63-family-mobility-decision-source.mjs",
+      "originalGitBlob": "315f97e84c8989f7513ec59da18efdfa978341b3",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility-decision-core.mjs",
+        "development/society/world63-family-mobility-income.mjs",
+        "development/society/world63-family-mobility-market.mjs",
+        "development/society/world63-family-mobility-rights.mjs",
+        "development/society/world63-family-mobility-roster.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility-declined.mjs",
+      "originalGitBlob": "270946a9ede75d14e634014bbd36aea093987d64",
+      "integrationGitBlob": null,
+      "familyImports": []
+    },
+    {
+      "path": "development/society/world63-family-mobility-demand.mjs",
+      "originalGitBlob": "ceb1b277a3b25c4c53f2b58c54ba89b1af2b48f5",
+      "integrationGitBlob": null,
+      "familyImports": []
+    },
+    {
+      "path": "development/society/world63-family-mobility-dispatch-clock.mjs",
+      "originalGitBlob": "287e2150f983d24af00de760f3bda2b018984d7d",
+      "integrationGitBlob": null,
+      "familyImports": []
+    },
+    {
+      "path": "development/society/world63-family-mobility-dispatch-schema.mjs",
+      "originalGitBlob": "68207675f3b24259a3ec8ba5449c6acbc395573e",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility-credit-schema.mjs",
+        "development/society/world63-family-mobility-npc-road-schema.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility-driving-schema.mjs",
+      "originalGitBlob": "02c4ace2d64804982c94f7d6091b79a5081285f2",
+      "integrationGitBlob": null,
+      "familyImports": []
+    },
+    {
+      "path": "development/society/world63-family-mobility-fence.mjs",
+      "originalGitBlob": "e10d2a4560117c36531e35fa170ff6e50d3be2de",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility-parking-schema.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility-footing.mjs",
+      "originalGitBlob": "65392d0b24188b913d2fc5eb47a5d82f168010ac",
+      "integrationGitBlob": null,
+      "familyImports": []
+    },
+    {
+      "path": "development/society/world63-family-mobility-gateway.mjs",
+      "originalGitBlob": "82d94d33790372d3800fb7ff2db2f71f0f4e23ac",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility-checkout.mjs",
+        "development/society/world63-family-mobility.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility-income.mjs",
+      "originalGitBlob": "c3e829555975051326f5ce52f18539a432aad87a",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility-declined.mjs",
+        "development/society/world63-family-mobility-rights.mjs",
+        "development/society/world63-family-mobility-roster.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility-lifecycle.mjs",
+      "originalGitBlob": "0971f2da3789a5d98fbee019c4315b1412d32a64",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility-lookup.mjs",
+        "development/society/world63-family-mobility-roster.mjs",
+        "development/society/world63-family-mobility-state.mjs",
+        "development/society/world63-family-mobility.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility-loans.mjs",
+      "originalGitBlob": "709916c5bdd5e3eca1b120f6391f680cc8abea6b",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility-checkout.mjs",
+        "development/society/world63-family-mobility-declined.mjs",
+        "development/society/world63-family-mobility-demand.mjs",
+        "development/society/world63-family-mobility-footing.mjs",
+        "development/society/world63-family-mobility-gateway.mjs",
+        "development/society/world63-family-mobility-market.mjs",
+        "development/society/world63-family-mobility-parking.mjs",
+        "development/society/world63-family-mobility.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility-lookup.mjs",
+      "originalGitBlob": "2b4c786ff2c6a48ba8b9dec0954838fbdd1adfd8",
+      "integrationGitBlob": null,
+      "familyImports": []
+    },
+    {
+      "path": "development/society/world63-family-mobility-market.mjs",
+      "originalGitBlob": "dceacd0c41da3ff5a464a67a70a933155564a1bf",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility-bay-fence.mjs",
+        "development/society/world63-family-mobility-checkout.mjs",
+        "development/society/world63-family-mobility-declined.mjs",
+        "development/society/world63-family-mobility-fence.mjs",
+        "development/society/world63-family-mobility-income.mjs",
+        "development/society/world63-family-mobility-registry.mjs",
+        "development/society/world63-family-mobility-rights.mjs",
+        "development/society/world63-family-mobility-roster.mjs",
+        "development/society/world63-family-mobility.mjs",
+        "development/society/world63-family-vehicle-feed-core.mjs",
+        "development/society/world63-family-vehicle-feed-national.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility-member-consent.mjs",
+      "originalGitBlob": "e0c9094a0ea356257a440c89332c6972b3aabc7c",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility-assignment.mjs",
+        "development/society/world63-family-mobility-gateway.mjs",
+        "development/society/world63-family-mobility-player-consent.mjs",
+        "development/society/world63-family-mobility-rights.mjs",
+        "development/society/world63-family-mobility-roster.mjs",
+        "development/society/world63-family-mobility-service.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility-native-bank.mjs",
+      "originalGitBlob": "b98b19a2ac508e4e858131679f1edb8599c48389",
+      "integrationGitBlob": null,
+      "familyImports": []
+    },
+    {
+      "path": "development/society/world63-family-mobility-npc-bank.mjs",
+      "originalGitBlob": "7effb69e85479f32ddac4d8e593aa86c2fd47417",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility-aftercare-schema.mjs",
+        "development/society/world63-family-mobility-credit-schema.mjs",
+        "development/society/world63-family-mobility-dispatch-schema.mjs",
+        "development/society/world63-family-mobility-lookup.mjs",
+        "development/society/world63-family-mobility-npc-road-schema.mjs",
+        "development/society/world63-family-mobility-parking-schema.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility-npc-road-schema.mjs",
+      "originalGitBlob": "840bb0eba3479257a1e2818d70a5c0cdc3e465bb",
+      "integrationGitBlob": null,
+      "familyImports": []
+    },
+    {
+      "path": "development/society/world63-family-mobility-npc-route.mjs",
+      "originalGitBlob": "09fcb6b477714497b5ed348147c7adf991092a94",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility-dispatch-clock.mjs",
+        "development/society/world63-family-mobility-fence.mjs",
+        "development/society/world63-family-mobility-npc-road-schema.mjs",
+        "development/society/world63-family-mobility-rights.mjs",
+        "development/society/world63-family-mobility-roster.mjs",
+        "development/society/world63-family-mobility.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility-npc-walk-guard.mjs",
+      "originalGitBlob": "b53931f9702c4ba7295092c198463d6666a44832",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility-aftercare-schema.mjs",
+        "development/society/world63-family-mobility-npc-road-schema.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility-npc-walk.mjs",
+      "originalGitBlob": "edc84aab3eb5f873ca032764138228e477abaadc",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility-npc-walk-guard.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility-parking-schema.mjs",
+      "originalGitBlob": "a7fb5438baeed9a67ebac965e7aeb1483f3acba1",
+      "integrationGitBlob": null,
+      "familyImports": []
+    },
+    {
+      "path": "development/society/world63-family-mobility-parking.mjs",
+      "originalGitBlob": "35aea273a4d2d9fc8247c38004ae8c25e262ae21",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility-parking-schema.mjs",
+        "development/society/world63-family-mobility-rights.mjs",
+        "development/society/world63-family-mobility-roster.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility-player-consent.mjs",
+      "originalGitBlob": "b3969858877d86b1771eae39b73a55f62ab25318",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility-gateway.mjs",
+        "development/society/world63-family-mobility-market.mjs",
+        "development/society/world63-family-mobility-roster.mjs",
+        "development/society/world63-family-mobility-service.mjs",
+        "development/society/world63-family-mobility.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility-registry.mjs",
+      "originalGitBlob": "c5474efafc704a01adfdd63df7f7d2acd02b5d1e",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility-rights.mjs",
+      "originalGitBlob": "364bdd06d0bc84b1f2008b4b59c560f5970d626d",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility-parking-schema.mjs",
+        "development/society/world63-family-mobility-roster.mjs",
+        "development/society/world63-family-mobility.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility-roster.mjs",
+      "originalGitBlob": "8497f8c09672279155ecf3059cd6710d7a5603b3",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility-fence.mjs",
+        "development/society/world63-family-mobility-lookup.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility-service.mjs",
+      "originalGitBlob": "72536de28e0ee70ceaac35e717f66284ec1a84c3",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility-aftercare.mjs",
+        "development/society/world63-family-mobility-assignment.mjs",
+        "development/society/world63-family-mobility-credit.mjs",
+        "development/society/world63-family-mobility-declined.mjs",
+        "development/society/world63-family-mobility-dispatch-clock.mjs",
+        "development/society/world63-family-mobility-market.mjs",
+        "development/society/world63-family-mobility-npc-route.mjs",
+        "development/society/world63-family-mobility-parking.mjs",
+        "development/society/world63-family-mobility-rights.mjs",
+        "development/society/world63-family-mobility-roster.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility-state.mjs",
+      "originalGitBlob": "886e39cb13f80f6df61a0b13c8e2540c64ec53e9",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility-lookup.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility-traffic.mjs",
+      "originalGitBlob": "562ba88b139a54c7b0f76cfba0d2f18b2398579e",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-mobility.mjs",
+      "originalGitBlob": "5d31e1b2b75e384535c17614b3cd00b0cab9c389",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility-lookup.mjs",
+        "development/society/world63-family-mobility-rights.mjs",
+        "development/society/world63-family-mobility-roster.mjs",
+        "development/society/world63-family-mobility-state.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-native-cash-consent-mount.mjs",
+      "originalGitBlob": "ab4ad0b4dc41a3d7c64f937ceef41e5542da733a",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-dealer-formal-bridge.mjs",
+        "development/society/world63-family-mobility-civil-consent-mount.mjs",
+        "development/society/world63-family-mobility-decision-source.mjs",
+        "development/society/world63-family-mobility-loans.mjs",
+        "development/society/world63-family-mobility-market.mjs",
+        "development/society/world63-family-mobility-native-bank.mjs",
+        "development/society/world63-family-mobility-player-consent.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-r879-cash-entry.mjs",
+      "originalGitBlob": "f6f19b71fc30ffe66adcdb67ababccf2c9836afb",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-formal-operating-evidence.mjs",
+        "development/society/world63-family-mobility-assembly.mjs",
+        "development/society/world63-family-mobility-decision-core.mjs",
+        "development/society/world63-family-mobility-gateway.mjs",
+        "development/society/world63-family-mobility-player-consent.mjs",
+        "development/society/world63-family-mobility-roster.mjs",
+        "development/society/world63-family-native-cash-consent-mount.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-vehicle-feed-core.mjs",
+      "originalGitBlob": "034ac302ebc0f5f019c82599019309d7479c6a61",
+      "integrationGitBlob": "223e14921aba1a70d73e3415b78ac279438b5bcd",
+      "familyImports": [
+        "development/society/world63-family-vehicle-feed-index.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-vehicle-feed-index.mjs",
+      "originalGitBlob": "cb34cc1c1f6e3a850cb80da3d701d7bcb2ff2756",
+      "integrationGitBlob": null,
+      "familyImports": []
+    },
+    {
+      "path": "development/society/world63-family-vehicle-feed-national.mjs",
+      "originalGitBlob": "170816951769b7ab2ebdf1f8ac947a3836774230",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-mobility-registry.mjs",
+        "development/society/world63-family-mobility-rights.mjs",
+        "development/society/world63-family-vehicle-feed-core.mjs",
+        "development/society/world63-family-vehicle-feed-stock.mjs",
+        "development/society/world63-family-vehicle-feed.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-vehicle-feed-stock.mjs",
+      "originalGitBlob": "aa4d6ad9ff157e33a046559a80ac390bdc7641d6",
+      "integrationGitBlob": null,
+      "familyImports": [
+        "development/society/world63-family-vehicle-feed-core.mjs",
+        "development/society/world63-family-vehicle-feed.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-family-vehicle-feed.mjs",
+      "originalGitBlob": "c5a2ab30b66a80e78c74a0a966115692019491f0",
+      "integrationGitBlob": "38770348777a443a9a6ed1d31f2bb043f87a7bf7",
+      "familyImports": [
+        "development/society/world63-family-vehicle-feed-core.mjs",
+        "development/society/world63-family-vehicle-feed-index.mjs"
+      ]
+    },
+    {
+      "path": "development/society/world63-household-mobility.mjs",
+      "originalGitBlob": "fab82f925538b19d0bbb33046d978772161135f5",
+      "integrationGitBlob": null,
+      "familyImports": []
+    }
+  ],
+  "currentActual": {
+    "activeVersion": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
+    "workerSHA256": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+    "formalHouseholdSHA256": "a8661ac830fca47b806710d0b14f12779f106c72faa8248115b8e348ee55d244",
+    "actualMountedFamilyCashEntrypoint": false,
+    "actualFamilyWriterModulesFound": false,
+    "originalFamilyCashCompiledConfiguration": null,
+    "disposition": "never-mount-until-real-current-owner-contracts-and-explicit-approval"
+  }
+}
