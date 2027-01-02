@@ -1,0 +1,608 @@
+{
+  "rawSHA256": "6963b5926bc25f48ba7c735e5459a22937f4ba5fb1e8748bd5cf94c81a96809e",
+  "rawBytes": 142444,
+  "gzipSHA256": "4a324293974d8b01edd7eaad60fd69e26840e6975315955352ae5471f149c343",
+  "gzipBytes": 5787,
+  "summary": {
+    "scope": "original-clinic-9377-existing-treatment-room-native-fixture-drawing",
+    "pin": {
+      "world": "YD",
+      "major": 1,
+      "minor": 0,
+      "frame": "XL-KM-SE-1",
+      "unitsPerMetre": 24,
+      "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+      "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+    },
+    "pins": {
+      "site/city2d-grid.js": "0e557c0ef0b01c1e2603ff207a95dbedd1dcca157d4fc905ba22f7a7f99e46bb",
+      "site/city2d-rebuild-services.js": "1d0afa7cbb589b5f42239b22c0826599acb5a6cd25c2552ce39024cb0765468d",
+      "site/city2d-rebuild-area.js": "3e6bc7934963e2cb68311acb6a39b29f92152516f73c2b894ce6bdf459632fed",
+      "site/city2d-rebuild-physics.js": "da549375f6f5f247389088101fd3bd26faebe20db6011f3e09f197b320482744",
+      "development/map-versioning/rebuild/services.mjs": "28e462c5083ba250aec043a458f8f233e0bed12d48d3bc45da8324cd3af825d1",
+      "development/map-versioning/xl-map-02-d-specialized-programmes.mjs": "c69eca66d2ba0544a4f04db08f58cb00c5f25f91b37f364d0f32074ea03dca25",
+      "development/map-versioning/rebuild/artifact.mjs": "0a297dbbaeefef7ae83933d12893bfb581869ab3e45f076e342727a442a116bf"
+    },
+    "sourceBuildings": 9377,
+    "originalDesignVisitsPerDay": 562620,
+    "profiles": [
+      {
+        "levels": 32,
+        "count": 6,
+        "sourceProfileSHA": "0a1983b42b4a99c9cbf946c67a4d07bb5ce38ad7ccee43d0710e5a9b14d5ceae",
+        "oldFloor": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+        "candidateFloor": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+        "before": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 194.71875,
+          "walkableM2": 123.78125
+        },
+        "after": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 192.73263888888889,
+          "walkableM2": 121.72222222222223
+        },
+        "roomPaths": 8,
+        "approaches": 3
+      },
+      {
+        "levels": 1,
+        "count": 7961,
+        "sourceProfileSHA": "0d8ea2dd8e48d5b75f8d38a1e43d67698750a3dff5a72d601961934bfeddb8f3",
+        "oldFloor": "c2b3db6d90b6368b8a1a6c2760256d0e29bffdfa422ebe314e5196e0ffe389fa",
+        "candidateFloor": "085c6feec1f52c1e0b57a47b801300773679f68846d4525abbc1c65e032cbf6e",
+        "before": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 201.91319444444446,
+          "walkableM2": 130.34375
+        },
+        "after": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 199.92708333333334,
+          "walkableM2": 128.28472222222223
+        },
+        "roomPaths": 7,
+        "approaches": 3
+      },
+      {
+        "levels": 24,
+        "count": 6,
+        "sourceProfileSHA": "169b76a1c7aa0cfe4690ff8fde164617a8bd5602fa2892951265096b85f995b0",
+        "oldFloor": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+        "candidateFloor": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+        "before": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 194.71875,
+          "walkableM2": 123.78125
+        },
+        "after": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 192.73263888888889,
+          "walkableM2": 121.72222222222223
+        },
+        "roomPaths": 8,
+        "approaches": 3
+      },
+      {
+        "levels": 22,
+        "count": 6,
+        "sourceProfileSHA": "293fa81cd54010197e94196e17bb4f1d851f8fbb1d87b5ad5d16ba130e4b9f5b",
+        "oldFloor": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+        "candidateFloor": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+        "before": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 194.71875,
+          "walkableM2": 123.78125
+        },
+        "after": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 192.73263888888889,
+          "walkableM2": 121.72222222222223
+        },
+        "roomPaths": 8,
+        "approaches": 3
+      },
+      {
+        "levels": 26,
+        "count": 10,
+        "sourceProfileSHA": "30097469c4fb29921dd4b4afcf9d701343e1bf452bf909ae10063923e2d9b691",
+        "oldFloor": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+        "candidateFloor": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+        "before": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 194.71875,
+          "walkableM2": 123.78125
+        },
+        "after": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 192.73263888888889,
+          "walkableM2": 121.72222222222223
+        },
+        "roomPaths": 8,
+        "approaches": 3
+      },
+      {
+        "levels": 29,
+        "count": 5,
+        "sourceProfileSHA": "33ac9f9e09990dd5a4d130b76edec5402b9d09179dc9c80ba5923c09f990ef31",
+        "oldFloor": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+        "candidateFloor": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+        "before": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 194.71875,
+          "walkableM2": 123.78125
+        },
+        "after": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 192.73263888888889,
+          "walkableM2": 121.72222222222223
+        },
+        "roomPaths": 8,
+        "approaches": 3
+      },
+      {
+        "levels": 3,
+        "count": 1012,
+        "sourceProfileSHA": "41b37a742c644174d960270eb7ed5c7454172b27ec229650cbe4d4f1ea07a1c0",
+        "oldFloor": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+        "candidateFloor": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+        "before": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 194.71875,
+          "walkableM2": 123.78125
+        },
+        "after": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 192.73263888888889,
+          "walkableM2": 121.72222222222223
+        },
+        "roomPaths": 8,
+        "approaches": 3
+      },
+      {
+        "levels": 28,
+        "count": 11,
+        "sourceProfileSHA": "4f3433968c9c21df6fcae02a88585a68e6a04886c71c4b083dd33c3d33145495",
+        "oldFloor": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+        "candidateFloor": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+        "before": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 194.71875,
+          "walkableM2": 123.78125
+        },
+        "after": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 192.73263888888889,
+          "walkableM2": 121.72222222222223
+        },
+        "roomPaths": 8,
+        "approaches": 3
+      },
+      {
+        "levels": 27,
+        "count": 8,
+        "sourceProfileSHA": "5d85939138d8430aac851e9f16bc2c19ed0e380fe7fc7e4b6c11b32b256c9289",
+        "oldFloor": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+        "candidateFloor": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+        "before": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 194.71875,
+          "walkableM2": 123.78125
+        },
+        "after": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 192.73263888888889,
+          "walkableM2": 121.72222222222223
+        },
+        "roomPaths": 8,
+        "approaches": 3
+      },
+      {
+        "levels": 14,
+        "count": 9,
+        "sourceProfileSHA": "5fcbbbfca3f95a35305983713d956748de927a09b73bd0566716cdf15c3ee7e6",
+        "oldFloor": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+        "candidateFloor": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+        "before": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 194.71875,
+          "walkableM2": 123.78125
+        },
+        "after": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 192.73263888888889,
+          "walkableM2": 121.72222222222223
+        },
+        "roomPaths": 8,
+        "approaches": 3
+      },
+      {
+        "levels": 18,
+        "count": 8,
+        "sourceProfileSHA": "64b8d1a72dbed071b438605400f7c6d574d81ebb89ed4cd4491580c3eb7889d9",
+        "oldFloor": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+        "candidateFloor": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+        "before": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 194.71875,
+          "walkableM2": 123.78125
+        },
+        "after": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 192.73263888888889,
+          "walkableM2": 121.72222222222223
+        },
+        "roomPaths": 8,
+        "approaches": 3
+      },
+      {
+        "levels": 19,
+        "count": 12,
+        "sourceProfileSHA": "661e34617857676c3639f2fba288422b0038698bd1dbb6b0c424565dd0d23d3a",
+        "oldFloor": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+        "candidateFloor": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+        "before": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 194.71875,
+          "walkableM2": 123.78125
+        },
+        "after": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 192.73263888888889,
+          "walkableM2": 121.72222222222223
+        },
+        "roomPaths": 8,
+        "approaches": 3
+      },
+      {
+        "levels": 5,
+        "count": 2,
+        "sourceProfileSHA": "734d046ce27c526046e8f5ec2b4002d7a3427fdd58866fbc7ec87958688a087d",
+        "oldFloor": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+        "candidateFloor": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+        "before": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 194.71875,
+          "walkableM2": 123.78125
+        },
+        "after": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 192.73263888888889,
+          "walkableM2": 121.72222222222223
+        },
+        "roomPaths": 8,
+        "approaches": 3
+      },
+      {
+        "levels": 21,
+        "count": 5,
+        "sourceProfileSHA": "776dcce0fa8d1a2e59c941a66d8b589cc5921f02a04672dc899c2255dd1badc1",
+        "oldFloor": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+        "candidateFloor": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+        "before": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 194.71875,
+          "walkableM2": 123.78125
+        },
+        "after": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 192.73263888888889,
+          "walkableM2": 121.72222222222223
+        },
+        "roomPaths": 8,
+        "approaches": 3
+      },
+      {
+        "levels": 23,
+        "count": 7,
+        "sourceProfileSHA": "79f590f5450cfdfe641dcd3009bb928699f5a9470ac30ce18b4c48f3ea67e671",
+        "oldFloor": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+        "candidateFloor": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+        "before": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 194.71875,
+          "walkableM2": 123.78125
+        },
+        "after": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 192.73263888888889,
+          "walkableM2": 121.72222222222223
+        },
+        "roomPaths": 8,
+        "approaches": 3
+      },
+      {
+        "levels": 4,
+        "count": 1,
+        "sourceProfileSHA": "8cc796ff2b920968597694f97658676107bc715a419a9e9260032a7042212fd2",
+        "oldFloor": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+        "candidateFloor": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+        "before": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 194.71875,
+          "walkableM2": 123.78125
+        },
+        "after": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 192.73263888888889,
+          "walkableM2": 121.72222222222223
+        },
+        "roomPaths": 8,
+        "approaches": 3
+      },
+      {
+        "levels": 30,
+        "count": 5,
+        "sourceProfileSHA": "9c3eaf3f1a512b07f2390f2d1b9366b42dc8741abe4c2f451dd3879c5eab0591",
+        "oldFloor": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+        "candidateFloor": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+        "before": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 194.71875,
+          "walkableM2": 123.78125
+        },
+        "after": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 192.73263888888889,
+          "walkableM2": 121.72222222222223
+        },
+        "roomPaths": 8,
+        "approaches": 3
+      },
+      {
+        "levels": 12,
+        "count": 2,
+        "sourceProfileSHA": "a2dfb27de53b25844224cd8dc9f35ea9210cacd8c9ab14c79d68429aa0c71580",
+        "oldFloor": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+        "candidateFloor": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+        "before": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 194.71875,
+          "walkableM2": 123.78125
+        },
+        "after": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 192.73263888888889,
+          "walkableM2": 121.72222222222223
+        },
+        "roomPaths": 8,
+        "approaches": 3
+      },
+      {
+        "levels": 25,
+        "count": 10,
+        "sourceProfileSHA": "bb6892a2251a6ccf9e47686cbb53b90cd7ca9334a3e1e75691aaaaf34a80edbf",
+        "oldFloor": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+        "candidateFloor": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+        "before": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 194.71875,
+          "walkableM2": 123.78125
+        },
+        "after": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 192.73263888888889,
+          "walkableM2": 121.72222222222223
+        },
+        "roomPaths": 8,
+        "approaches": 3
+      },
+      {
+        "levels": 20,
+        "count": 6,
+        "sourceProfileSHA": "c6634f3d6e43673e77ccbeb753daf00733c47a36787a83d55803d3882e9e6b03",
+        "oldFloor": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+        "candidateFloor": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+        "before": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 194.71875,
+          "walkableM2": 123.78125
+        },
+        "after": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 192.73263888888889,
+          "walkableM2": 121.72222222222223
+        },
+        "roomPaths": 8,
+        "approaches": 3
+      },
+      {
+        "levels": 17,
+        "count": 9,
+        "sourceProfileSHA": "dbcc6bb1d0bd2cc691e3b0b230edb959ce993010f434ff7d8215ce2b2c078a0e",
+        "oldFloor": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+        "candidateFloor": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+        "before": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 194.71875,
+          "walkableM2": 123.78125
+        },
+        "after": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 192.73263888888889,
+          "walkableM2": 121.72222222222223
+        },
+        "roomPaths": 8,
+        "approaches": 3
+      },
+      {
+        "levels": 2,
+        "count": 235,
+        "sourceProfileSHA": "dda6baf21c6c18ef8407d0d4fb5184651096173f0e746c80c7175f6b85953e91",
+        "oldFloor": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+        "candidateFloor": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+        "before": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 194.71875,
+          "walkableM2": 123.78125
+        },
+        "after": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 192.73263888888889,
+          "walkableM2": 121.72222222222223
+        },
+        "roomPaths": 8,
+        "approaches": 3
+      },
+      {
+        "levels": 16,
+        "count": 13,
+        "sourceProfileSHA": "df7a868612b9d7ee2ae0262e2da43798bf36b8719f8c00f7c31f86150a0cacbb",
+        "oldFloor": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+        "candidateFloor": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+        "before": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 194.71875,
+          "walkableM2": 123.78125
+        },
+        "after": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 192.73263888888889,
+          "walkableM2": 121.72222222222223
+        },
+        "roomPaths": 8,
+        "approaches": 3
+      },
+      {
+        "levels": 13,
+        "count": 7,
+        "sourceProfileSHA": "ef55e758f46cd4b8226bd177faf6439cbfe91f9f1c54f1cc8e0727abb55c4a55",
+        "oldFloor": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+        "candidateFloor": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+        "before": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 194.71875,
+          "walkableM2": 123.78125
+        },
+        "after": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 192.73263888888889,
+          "walkableM2": 121.72222222222223
+        },
+        "roomPaths": 8,
+        "approaches": 3
+      },
+      {
+        "levels": 31,
+        "count": 15,
+        "sourceProfileSHA": "f94d07ed22f637e79e88642b962f4de23eee1d30ffd0c3c38fe5454f1a42ea34",
+        "oldFloor": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+        "candidateFloor": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+        "before": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 194.71875,
+          "walkableM2": 123.78125
+        },
+        "after": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 192.73263888888889,
+          "walkableM2": 121.72222222222223
+        },
+        "roomPaths": 8,
+        "approaches": 3
+      },
+      {
+        "levels": 8,
+        "count": 2,
+        "sourceProfileSHA": "fd0e54989d75035fef0096c0fe78e19b12dc7320804b800fe8e53cf5159d1fb3",
+        "oldFloor": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+        "candidateFloor": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+        "before": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 194.71875,
+          "walkableM2": 123.78125
+        },
+        "after": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 192.73263888888889,
+          "walkableM2": 121.72222222222223
+        },
+        "roomPaths": 8,
+        "approaches": 3
+      },
+      {
+        "levels": 15,
+        "count": 4,
+        "sourceProfileSHA": "fd14d79b99c2ff9c9cb21be2c774f36307d462ce5d40967da1079ff2d555e877",
+        "oldFloor": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+        "candidateFloor": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+        "before": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 194.71875,
+          "walkableM2": 123.78125
+        },
+        "after": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 192.73263888888889,
+          "walkableM2": 121.72222222222223
+        },
+        "roomPaths": 8,
+        "approaches": 3
+      }
+    ],
+    "sourceOnly": true,
+    "signedMapChanged": false,
+    "mayActivate": false,
+    "authorizesWrite": false,
+    "actualHealthcareOperation": null,
+    "actualEquipmentAssets": null,
+    "actualTreatmentCapacity": null,
+    "actualClinicalCompliance": null,
+    "actualPatientRecords": null,
+    "actualRights": null
+  }
+}
