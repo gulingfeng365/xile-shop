@@ -1,17 +1,17 @@
 {
-  "status": "source-only, not official candidate QA; no deployment or runtime",
+  "status": "V2 source-only draft on exact immutable R1269, now superseded active R1270; no official candidate QA, no deployment or game runtime. Must rebase against actual R1270 after independent review.",
   "immutableVersion": "ea51a743-e831-458f-bcd1-845c6d0c3cd4",
   "actual": {
     "raw": "20d721b6ad40a384e13112f16ec3983052f9c1bfce90c326986dd29dd1617e5d",
-    "candidate": "4a14865d659f14e9c6ccaa6a482f7a09c519dc58fb0920f292a614375e512622",
+    "candidate": "17472979f7c2292ed91dc0a4d6deb141bbb8016b36d31b652f4a4e0d64baea0a",
     "length": 936691,
-    "candidateLength": 945064,
+    "candidateLength": 950671,
     "spans": [
       {
         "start": 183917,
         "end": 183937,
         "beforeSHA": "9c1adcba7c95a9745ac4a268448fe4955d45a7033fdb6587bcc529d15d01b58c",
-        "afterSHA": "4d7b2a2c77c8a142fe166f6abbf2fd572c720e306c074f96958eb135e74206ff"
+        "afterSHA": "cf4bf9601cd79f0f7550a59af1b59132b6effdeee50ec70ca4875a51f3bd663b"
       },
       {
         "start": 205178,
@@ -23,7 +23,7 @@
         "start": 205561,
         "end": 205669,
         "beforeSHA": "34ea62ac0b861041f04c0f00bc7a1934698e54afb2bdeaf93e3a77db91e51220",
-        "afterSHA": "e0a71e131092e301b2184abe58db33e2e8bb6c84cbda8b06c158b9f7df173e20"
+        "afterSHA": "0424a7cd319091b33b7d05d54087808109b8c9fb1aae694c40dbb2a0cae72c4d"
       },
       {
         "start": 205953,
@@ -54,6 +54,60 @@
         "end": 251003,
         "beforeSHA": "577337fd08920d371c84b87884e210bb3a4ca5dc96713bff5682a7f520b90ccd",
         "afterSHA": "e50acb1552a32dfb8746d9faac69346336a22d80a5c11a47f018396e375c476b"
+      },
+      {
+        "start": 20205,
+        "end": 20267,
+        "beforeSHA": "c8513e1758520c85cc9c2e249682cb45db84dab101c164cc9cbc3fe2cc04c123",
+        "afterSHA": "81238de671e68d3f2dec51d70382e70e1ad9f78b3253ff85056bed7fb297a7ab"
+      },
+      {
+        "start": 55007,
+        "end": 55077,
+        "beforeSHA": "efdf604ba3c7028037b73866b9cc331c26cba45e5bc4ad63ea3eddc342633a8a",
+        "afterSHA": "07d876c4eb0ac1f3ec19a500d82a44f18ad4e3542ff8849db6ab117ba03a35cc"
+      },
+      {
+        "start": 887674,
+        "end": 887745,
+        "beforeSHA": "e74ab00cf705f772c024368346588c3c82b092109a56d094299371bc94717df6",
+        "afterSHA": "713fc01e69b45d4c21af41127176ac86f30f00495643a9c5b509d36d3afa4eed"
+      },
+      {
+        "start": 224204,
+        "end": 224263,
+        "beforeSHA": "1b01a8a591decf8a729a45915b0018017067c1f3a48a21f784a4ecbecafd681c",
+        "afterSHA": "7e561870e8a6221091618d9bcb840278abb9a98c6e5f5e6110b9452df318ceaa"
+      },
+      {
+        "start": 225969,
+        "end": 226063,
+        "beforeSHA": "56eec1bc9479f4f7bd6e96b083ae858eb19c0b0ecab33b5e1ca929d2e4cec81c",
+        "afterSHA": "cb794cb5cdbe1eae0cd76f12223fd3b594b21b6b312c366f6d024618d6c62a06"
+      },
+      {
+        "start": 226652,
+        "end": 226821,
+        "beforeSHA": "a1bbef759f379f7bf51e99aaa68d23214e0987a5600b59fd23a9eaf2708550c6",
+        "afterSHA": "ae222667f7282e0ecdf8a58043c8b3aae38311e2b061d551ecc4e04459be31b8"
+      },
+      {
+        "start": 312277,
+        "end": 312406,
+        "beforeSHA": "aaf3f7880c559b5aa5ffc627a09062852862a3476c2a176a2001a0fcd37818d3",
+        "afterSHA": "c31098473cf39ce8150aa643bae44c3c8c38e54b8ad506927f5fbd6dbc56522e"
+      },
+      {
+        "start": 323944,
+        "end": 323990,
+        "beforeSHA": "9e7744b9f51c9e9a9891338ad1da6da40ff82973f469eaa6fbdfdf089458dafb",
+        "afterSHA": "4d3e3dacad7496cea0a030a3b0d368774a6f4db320f947144e3bef68058a0a47"
+      },
+      {
+        "start": 400223,
+        "end": 400401,
+        "beforeSHA": "1a7746fb8a301e929889962a78601fa0948d4a6bb73d7541eb3953271ce20a94",
+        "afterSHA": "302ac19ea31a9d0422205e7169da9ae2998488e2936c90546bf5954d6fb177c4"
       }
     ],
     "inverse": true,
@@ -105,75 +159,64 @@
     "Mounted city indefinite classified dynamic wait returns before obstruct/replan; existing surveyedZebraExit exact current source already checks same stripe, ≤192u, ≤8u unmarked road, actual terrain/footway and live sweeps.",
     "Existing manual input stop() replaces path, actual ordinary steerPlannedFoot remains sole movement writer and marks reached point. No direct x/y assignment or ACK changes in helper.",
     "Current same session scope plus actual society snapshot CID/generation/life and session.pin vs session.map.pin() exact revision/manifest/minor checked. One original route attempt only, prior physically accepted route samples, real same native bank and both halves geometry, current frame sweeps, 30s uninterrupted classified dynamic wait, 350ms actual full crossing clearance. No retry into uncleared queue.",
-    "Only optional stripe reservation is omitted while exact reached true painted bank and same owner: actual pedestrian solid, all traffic gates/collision unchanged. No new authority or formal state."
+    "Only optional stripe reservation is omitted while exact reached true painted bank and same owner: actual pedestrian solid, all traffic gates/collision unchanged. No new authority or formal state.",
+    "V2 native mounted Finder follow with legacy waypoint cleared registers the actual original route/goal; no generic route permission.",
+    "V2 current foreground road draw sequence assigned at start, published after completion. Distinct consecutive fresh frame samples only, maximum age 200ms, gap 250ms, visibility/freeze invalidation. Immediate strict endpoint and whole corridor sweep before release; original escape behavior remains for retreat.",
+    "Private bounded actual visible hull evidence beyond original gameplay near radius 410, coverage limit 570, cap 128, intact scene/life/signed map/viewport/camera. Unknown/clipped/aged/incomplete samples cannot release. No modification of gameplay road body list."
   ],
   "hostedPureSource": {
-    "full": {
-      "cases": [
-        "missing history",
-        "wait not elapsed",
-        "rear swept blocked",
-        "ground blocked",
-        "no bank history",
-        "traffic frame pending",
-        "normal true retreat hold resume",
-        "owner scope change",
-        "map pin change"
-      ],
-      "notes": [
-        "车辆阻挡，正在退让至安全人行道…",
-        "退让路线暂被阻挡，原路线仍保留。",
-        "已走到安全人行道，等这段斑马线实际清空后继续原路线。",
-        "车辆阻挡，正在退让至安全人行道…",
-        "车辆阻挡，正在退让至安全人行道…"
-      ],
+    "horizontal": {
       "retreat": [
         8023953,
         8348116
       ],
-      "actualClassifier": "zebra",
-      "bankClassifier": null
+      "goal": [
+        8024280,
+        8348116
+      ],
+      "cases": [
+        "actual native UI follow with null waypoint",
+        "continuous 30s fresh frames",
+        "duplicate/stale/hidden/dropped frame",
+        "no far coverage and clipped viewport/unknown far hull",
+        "long coach outside410 private witness",
+        "strict endpoint despite escape",
+        "distinct complete actual frame resume and aged immediate recheck refusal",
+        "CID-generation/current pin/goal change and path cancellation"
+      ]
+    },
+    "vertical": {
+      "refuge": [
+        8028456,
+        8332426
+      ],
+      "goal": [
+        8028456,
+        8332100
+      ],
+      "persistentHold": true,
+      "actualNativeOwner": true
     },
     "taper": {
-      "cases": [
-        "missing history",
-        "wait not elapsed",
-        "rear swept blocked",
-        "ground blocked",
-        "no bank history",
-        "traffic frame pending",
-        "normal true retreat hold resume",
-        "owner scope change",
-        "map pin change"
-      ],
-      "notes": [
-        "车辆阻挡，正在退让至安全人行道…",
-        "退让路线暂被阻挡，原路线仍保留。",
-        "已走到安全人行道，等这段斑马线实际清空后继续原路线。",
-        "车辆阻挡，正在退让至安全人行道…",
-        "车辆阻挡，正在退让至安全人行道…"
-      ],
       "retreat": [
         8023979,
         8348116
       ],
-      "actualClassifier": "zebra",
-      "bankClassifier": null
-    },
-    "vertical": {
-      "retreat": [
-        8028456,
-        8332426
-      ],
-      "actualClassifier": "zebra",
-      "bankClassifier": null,
-      "persistentHold": true,
       "goal": [
-        8028456,
-        8332100
-      ]
+        8024280,
+        8348116
+      ],
+      "actualNativeOwner": true
     },
-    "note": "Actual mounted streets.js functions, representative retained native full/taper profiles at observed coordinates, controlled test collision/identity/ground callbacks. Not independent actual full native tile materialization or game execution."
+    "margin": {
+      "allModelDimensionsFinite": true,
+      "aggregateMaximumRoadMargin": 221.29247428973133,
+      "fullCrossing322Coverage": true
+    },
+    "wholeCandidateSyntax": "V8 AsyncFunction parse after removing original line-leading ESM imports/exports; pure source execution with exact mounted callback/draw/collector and original geometry/collision/guide, controlled profiles, not isolated game or official candidate run",
+    "nodeCLI": "provided but not executed"
   },
-  "syntax": "Hosted V8 pure syntax compilation of complete current original/candidate after removing actual line-leading ESM imports only; composer/helper extraction checked. Standalone Node source test supplied not run."
+  "syntax": "Hosted V8 pure syntax compilation of complete current original/candidate after removing actual line-leading ESM imports only; composer/helper extraction checked. Standalone Node source test supplied not run.",
+  "actualGuideSHA": "efd559063591b59896a14cca501e73af166213fb5e0ee4a3ed2e9bed293ab1fd",
+  "actualTrafficSHA": "c0995d486573e64e4f169438812aff89321e63db914a16f86e05f33162bb2380"
 }
