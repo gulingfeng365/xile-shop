@@ -90,10 +90,14 @@ export function checkDistrictHeader(shard) {
 // Only headers and compact block references are indexed. A camera walking
 // across a capital does not instantiate every apartment, room or parked car.
 const cell=(i,j)=>Math.floor(i/8)+Math.floor(j/8)*Math.ceil(across/8);
-export function openDistrict(shard,{cacheLimit=128,seal=value=>value}={}) {
+// The original serial/door/bucket validation has one shared iterator.
+// Only the browser may pause between chunks; no partial district view
+// exists until every original validation has completed.
+function* indexDistrict(shard,{cacheLimit=128,seal=value=>value}={}) {
   checkDistrictHeader(shard);
   if(!integer(cacheLimit)||cacheLimit<1)throw Error('invalid block cache size');
   const buckets=new Map(),legacy=new Map(),places=new Map(),cache=new Map();
+  let indexed=0;
   for(const place of shard.places) {
     const prefix=buildingPrefix(place.id);
     if(places.has(prefix))throw Error('duplicate settlement');
@@ -117,6 +121,7 @@ export function openDistrict(shard,{cacheLimit=128,seal=value=>value}={}) {
         if(!buckets.has(key))buckets.set(key,[]);
         buckets.get(key).push(entry);
       }
+      if(++indexed%32===0)yield;
     }
     if(serial-1!==place.highWater)throw Error('unaccounted building serial');
   }
@@ -181,4 +186,25 @@ export function openDistrict(shard,{cacheLimit=128,seal=value=>value}={}) {
     info:()=>({blocksCached:cache.size,buckets:buckets.size,legacy:legacy.size}),
     *blocks(){for(const place of shard.places)for(const r of place.blocks)yield open({place,r})}
   });
+}
+
+// Server/Worker and existing synchronous callers retain the original
+// single complete result and precisely the same validation failures.
+export function openDistrict(shard,options={}){
+  const index=indexDistrict(shard,options);
+  for(let step=index.next();;step=index.next())if(step.done)return step.value;
+}
+
+// The official browser's existing read scheduler supplies nextTurn.
+// A chunk is synchronous (including original header/spec checks), so a
+// single chunk or host GC can exceed 6 ms. Do not start another chunk
+// after the admission deadline without giving the browser a turn.
+export async function openDistrictAsync(shard,{nextTurn,...options}={}){
+  if(typeof nextTurn!=='function')throw Error('invalid district index scheduler');
+  const index=indexDistrict(shard,options);
+  let until=performance.now()+6;
+  for(let step=index.next();;step=index.next()){
+    if(step.done)return step.value;
+    if(performance.now()>=until){await nextTurn();until=performance.now()+6;}
+  }
 }
