@@ -10,6 +10,7 @@ const originalGuide=leaves.get('city2d-rebuild-guide.js'),originalGame=leaves.ge
 const next=new Map();for(const q of manifest.candidate.leaves){const raw=leaves.get(q.name);if(H(raw)!==q.oldSHA)throw Error('old leaf');let out=raw;for(const[a,b]of manifest.spans[q.name]){if(out.split(a).length!==2)throw Error('anchor');out=out.replace(a,b)}let back=out;for(const[a,b]of [...manifest.spans[q.name]].reverse())back=back.replace(b,a);if(back!==raw||H(out)!==q.sha)throw Error('inverse or new digest');next.set(q.name,out)}
 const candidateGuide=next.get('city2d-rebuild-guide.js'),candidateGame=next.get('city2d-rebuild-game.js'),candidateHost=next.get('city2d.js');
 
+
 import assert from 'node:assert/strict';
 import {SourceTextModule} from 'node:vm';
 const get=(s,a,b)=>{const i=s.indexOf(a),j=b?s.indexOf(b,i):s.length;assert(i>=0&&j>i);return s.slice(i,j).replace(/^export /gm,'')};
@@ -39,13 +40,13 @@ for(const fail of [
 ]){const undo=fail();assert.equal(row(east.name).length,0);undo()}
 r=row(east.name);liveArea=areaFor([exactLine]);assert.equal(await r[0].walkGate(()=>true),false,'old resident object denied');
 const exact=liveArea.metro.gates.get(expected);const physicalDistance=Math.hypot(east.point[0]-origin[0],east.point[1]-origin[1])/24;assert(physicalDistance>800&&physicalDistance<8000);
-function makeGuide(source,{distanceM=physicalDistance,blocked=false,endWrong=false,stale=false,expired=false}={}){
- const calls=[],notFollow=[];let selection=true,open=true,now=0;
+function makeGuide(source,{distanceM=physicalDistance,blocked=false,endWrong=false,stale=false,expired=false,start=origin,allowed=true}={}){
+ const calls=[],notFollow=[];let selection=allowed,open=true,now=0;
  const area=areaFor([exactLine]),g=area.metro.gates.get(expected),fixedView={districtAt:()=>east.district};
  const gnd={routingEpoch:()=>1,clear:()=>true,anchors:()=>[],walkAsync:async(a,b,o)=>{calls.push(['walk',o.limit,o.deadline]);if(stale)selection=false;if(expired)now=12000;return {distanceM,points:[a,endWrong?[b[0]+1,b[1]]:b]}},verifyWalkPathAsync:async(p,o)=>{calls.push(['verify',o.limit]);return !blocked&&o.current()}};
  const w={ground:()=>gnd,gate:id=>area.metro.gates.get(id),districtIds:()=>[east.district],at:()=>true,map:{},area:()=>area};
  const s={world:w,scope,pin:fixed,map:{pin:()=>fixed,view:()=>fixedView},guideLife:()=>life,guide:()=>null,scene:()=> 'street',locked:()=>false,walkOnlyGuide:()=>false,destination:async()=>null,bookmark:async v=>{throw Error('no synthetic bookmark')},confirmGuide:async()=>false};
- const ui={point:()=>origin,counter:{identity:()=>scope},available:()=>true,travelling:()=>false,walking:()=>false,close:()=>{open=false;selection=false;calls.push(['close'])},follow:q=>{calls.push(['follow',q.id,q.points.at(-1)]);return()=>true}};
+ const ui={point:()=>start,counter:{identity:()=>scope},available:()=>true,travelling:()=>false,walking:()=>false,close:()=>{open=false;selection=false;calls.push(['close'])},follow:q=>{calls.push(['follow',q.id,q.points.at(-1)]);return()=>true},tell:q=>calls.push(['tell',q])};
  const code=get(source,'export function createDoorGuide',null);
  const factory=new Function('metre','same','length','sessionStorage','walkLabel','stationId','performance','walkFailureText',code+';return createDoorGuide');
  const obj=factory(24,(a,b)=>a?.[0]===b?.[0]&&a?.[1]===b?.[1],(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),{removeItem(){},setItem(){},getItem(){return null}},String,x=>'station/'+x,{now:()=>now},()=> 'blocked')(s,ui);
@@ -56,6 +57,12 @@ o=makeGuide(candidateGuide);assert.equal(await o.obj.beginGate(o.g),false);asser
 o=makeGuide(candidateGuide);assert(await o.obj.beginGate(o.g,{finderCurrent:o.current}));assert.deepEqual(o.calls,[['walk',24000,10000],['verify',24000],['close'],['follow',expected,east.point]]);
 for(const opts of [{distanceM:8001},{blocked:true},{endWrong:true},{stale:true},{expired:true}]){o=makeGuide(candidateGuide,opts);assert.equal(await o.obj.beginGate(o.g,{finderCurrent:o.current}),false);assert(!o.calls.some(q=>q[0]==='follow'))}
 
+
+o=makeGuide(originalGuide,{start:east.point});assert(await o.obj.beginGate(o.g));assert.equal(o.calls.length,0);
+o=makeGuide(candidateGuide,{start:east.point});assert(await o.obj.beginGate(o.g));assert.equal(o.calls.length,0,'ordinary nearby still does not close a Finder');
+o=makeGuide(candidateGuide,{start:east.point});assert(await o.obj.beginGate(o.g,{finderCurrent:o.current}));assert.deepEqual(o.calls,[['close'],['tell','已在签图公共地面站口旁，未启动步行或乘车。']]);
+o=makeGuide(candidateGuide,{start:[east.point[0]+8,east.point[1]]});assert(await o.obj.beginGate(o.g,{finderCurrent:o.current}));assert.deepEqual(o.calls,[['close'],['tell','已在签图公共地面站口旁，未启动步行或乘车。']]);
+o=makeGuide(candidateGuide,{start:east.point,allowed:false});assert.equal(await o.obj.beginGate(o.g,{finderCurrent:o.current}),false);assert.equal(o.calls.length,0);
 function selectFixture(host,mode,valid=true){
  let walk=0,legacy=0,measured=0;const count={textContent:''},state={$open:true},$=()=>({open:true}),entry={gateWalk:true,current:()=>valid,walkGate:async current=>{assert(current());walk++;return true}};
  const select=new Function('blockIndoorFinderRoute','serial','selectionSerial','finderOpenSerial','formalFinderMode','$','rebuilt','allowedFormalFinderRoad','count','finderEntrance',get(host,' const select=entry=>{',' let shownMatches=')+';return select')(()=>false,0,0,0,()=>mode,$,{navigate:()=>{measured++;return Promise.resolve(false)}},()=>true,count,()=>{legacy++;return null});
@@ -65,4 +72,4 @@ let ui=selectFixture(candidateHost,'autoPublicTrip');assert.equal(ui.result().wa
 ui=selectFixture(candidateHost,'walkTrip');assert.equal(ui.result().walk,1);assert.equal(ui.result().legacy,0);assert.equal(ui.result().measured,0);
 ui=selectFixture(candidateHost,'walkTrip',false);assert.equal(ui.result().walk,0);assert.equal(ui.result().legacy,0);
 for(const src of [originalGuide,candidateGuide,originalGame,candidateGame])new SourceTextModule(src);
-console.log(JSON.stringify({sourceOnly:true,exactStation:expected,exactPoint:east.point,straightM:physicalDistance,gateNegatives:10,walkNegatives:5,actualHostSelectionChecks:3,nearbyCapUnchanged:true,longWalkBudget:[24000,10000,8000],noBoardOrFare:true,syntax:4}));
+console.log(JSON.stringify({sourceOnly:true,exactStation:expected,exactPoint:east.point,straightM:physicalDistance,gateNegatives:10,walkNegatives:5,actualHostSelectionChecks:3,nearEntranceChecks:5,nearbyCapUnchanged:true,longWalkBudget:[24000,10000,8000],noBoardOrFare:true,syntax:4}));
