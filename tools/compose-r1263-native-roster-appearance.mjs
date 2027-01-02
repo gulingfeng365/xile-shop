@@ -4,10 +4,10 @@ import {gunzipSync} from 'node:zlib';
 const H=x=>createHash('sha256').update(x).digest('hex'),ck=(x,m)=>{if(!x)throw Error(m)},tag='native-roster-appearance-v1';
 export const nativeAppearancePlan=Object.freeze({
   "source": "966e99f1a78de84164177093fc330a9c35dd4b3dfe7743fa3710810f727e8a6d",
-  "candidate": "f3cb9a19778bf93450f1669c76a4db40fc74d05567ffbb1216cae9156a8cb13d",
+  "candidate": "8d0863f858d5a9913b58a7b738ded8123d02e911ddc8738af7cc6ebe19c7c715",
   "sourceLen": 2917956,
-  "candidateLen": 2919404,
-  "candidateBytes": 2919404,
+  "candidateLen": 2919548,
+  "candidateBytes": 2919548,
   "leaves": {
     "city2d-rebuild-walkers.js": {
       "sourceSHA": "f7b613bc107b4476a93331b7ec5884b97e14d36ca0e3a7372db6c33a94a69a56",
@@ -145,9 +145,9 @@ export const nativeAppearancePlan=Object.freeze({
     },
     "city2d-rebuild-game.js": {
       "sourceSHA": "83cbdab21d525d946aaac36b752a3dd55779897c3cde37277b28381f4a901f3b",
-      "candidateSHA": "311bdcb424b9ef09e68373c3ef816e69740977fc44571f19b32f5ae0c95f6f78",
+      "candidateSHA": "b37bb33750689cf029500b5e71ff2acb03393c661562601658d287c753adcf4c",
       "sourceLen": 59768,
-      "candidateLen": 60274,
+      "candidateLen": 60592,
       "edits": [
         {
           "start": 2241,
@@ -161,9 +161,9 @@ export const nativeAppearancePlan=Object.freeze({
           "start": 7260,
           "end": 7337,
           "beforeSHA": "eb9fcef30647f89dbebc036c0c6ac299655e4474f42136f74a4373ca09bf9385",
-          "afterSHA": "881aad361acb2075b417f7ec280a412d85f73a17710934d9a3a672c34e6b9235",
+          "afterSHA": "10b21909cbc3f79711d76e96fcc7ac1c89f09956d2d1aab6cf50c3bed0842065",
           "beforeLen": 77,
-          "afterLen": 855
+          "afterLen": 1173
         },
         {
           "start": 7475,
@@ -298,7 +298,7 @@ export const nativeAppearancePlan=Object.freeze({
         "start": 1017363,
         "end": 1044175,
         "originalEncodedSHA": "2c2c12d2eddf606b31d56b5c6d9a6920a0138ab9933b1a722dc0f1560d9a07fb",
-        "candidateEncodedSHA": "cafe47834754bc5a079dfcf8eea6ba848fcd8f10d00268dba5f321057c19d082"
+        "candidateEncodedSHA": "85df650403f246c5c708ff1ab3649b758078b061dd41fbe455088a57276778ab"
       }
     },
     "city2d.js": {
@@ -426,7 +426,7 @@ export const nativeAppearancePairs=Object.freeze({
   "city2d-rebuild-game.js": [
     [
       "  let rosterJob=null,roster=null,nextRoster=0,streetMode=null,fastRead=false;",
-      "  let rosterJob=null,roster=null,nextRoster=0,streetMode=null,fastRead=false,rosterExpiry=null;\n  function setRoster(next){\n    if(rosterExpiry!==null)clearTimeout(rosterExpiry);\n    rosterExpiry=null;\n    const old=roster;roster=next;\n    // A refresh may retain exactly the same currently authorized card.\n    // No previous scope or expired card may retain a private appearance.\n    if(!next||old&&(old.scope!==next.scope||old.district!==next.district||old.driving!==next.driving||\n       !sameRevision(old.pin,next.pin)))sampler?.revalidateRosterAppearance?.(null);\n    else sampler?.revalidateRosterAppearance?.(next.cards);\n    if(next)rosterExpiry=setTimeout(()=>{if(roster===next)setRoster(null)},Math.max(0,next.at+30000-performance.now()));\n  }\n  const projectRoster=(people,cards=null)=>sampler?.projectRosterAppearance?.(people,cards)??people;"
+      "  let rosterJob=null,roster=null,nextRoster=0,streetMode=null,fastRead=false,rosterExpiry=null;\n  function setRoster(next){\n    if(rosterExpiry!==null)clearTimeout(rosterExpiry);\n    rosterExpiry=null;\n    const now=performance.now();\n    // A timer delayed by the event loop cannot extend the original card\n    // lifetime, even if the next refresh happens to contain the same code.\n    if(next&&(!Number.isFinite(next.at)||now<next.at||now-next.at>=30000))next=null;\n    const old=roster;roster=next;\n    // A refresh may retain exactly the same currently authorized card.\n    // No previous scope or expired card may retain a private appearance.\n    if(!next||old&&(!Number.isFinite(old.at)||now<old.at||now-old.at>=30000||\n       old.scope!==next.scope||old.district!==next.district||old.driving!==next.driving||\n       !sameRevision(old.pin,next.pin)))sampler?.revalidateRosterAppearance?.(null);\n    else sampler?.revalidateRosterAppearance?.(next.cards);\n    if(next)rosterExpiry=setTimeout(()=>{if(roster===next)setRoster(null)},Math.max(0,next.at+30000-now));\n  }\n  const projectRoster=(people,cards=null)=>sampler?.projectRosterAppearance?.(people,cards)??people;"
     ],
     [
       "    rosterJob=null;roster=null;\n  }\n  if(binding.mode==='approved'){",
