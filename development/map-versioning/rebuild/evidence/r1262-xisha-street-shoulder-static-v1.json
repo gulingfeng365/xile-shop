@@ -1,0 +1,298 @@
+{
+  "audit": {
+    "entry": "c472c0fcd19c6102d65bf7662ff7da60a84f7b183b363598cbbc3404045fc4b9",
+    "worker": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "window": [
+      "YD-XL-XLC-YX"
+    ],
+    "native": {
+      "i": 9404,
+      "j": 11560,
+      "key": 240802644,
+      "area": "喜乐城城区",
+      "fourLane": true,
+      "halfWidthAtBoundary": 72
+    },
+    "signed": {
+      "i": 9405,
+      "j": 11560,
+      "bounds": [
+        7900200,
+        8323200,
+        840,
+        720
+      ],
+      "segment": "street/junction-240802644/junction-240802645",
+      "points": [
+        [
+          7899780,
+          8323640
+        ],
+        [
+          7900620,
+          8323640
+        ]
+      ],
+      "lane": [
+        {
+          "direction": "forward",
+          "width": 72,
+          "points": [
+            [
+              7899780,
+              8323676
+            ],
+            [
+              7900620,
+              8323676
+            ]
+          ]
+        },
+        {
+          "direction": "reverse",
+          "width": 72,
+          "points": [
+            [
+              7900620,
+              8323604
+            ],
+            [
+              7899780,
+              8323604
+            ]
+          ]
+        }
+      ],
+      "sidewalks": [
+        [
+          7899912,
+          8323460,
+          576,
+          48
+        ],
+        [
+          7899912,
+          8323772,
+          576,
+          48
+        ]
+      ],
+      "restrictions": [],
+      "block": [
+        [
+          9405,
+          11558,
+          2,
+          3
+        ]
+      ],
+      "transitions": [
+        {
+          "axis": 0,
+          "half": 12,
+          "points": [
+            [
+              7900344,
+              8323484
+            ],
+            [
+              7900320,
+              8323488.962674061
+            ],
+            [
+              7900296,
+              8323501.369359214
+            ],
+            [
+              7900272,
+              8323517.498049912
+            ],
+            [
+              7900248,
+              8323533.62674061
+            ],
+            [
+              7900224,
+              8323546.033425763
+            ],
+            [
+              7900200,
+              8323550.996099824
+            ]
+          ]
+        },
+        {
+          "axis": 0,
+          "half": 12,
+          "points": [
+            [
+              7900344,
+              8323796
+            ],
+            [
+              7900320,
+              8323791.037325939
+            ],
+            [
+              7900296,
+              8323778.630640786
+            ],
+            [
+              7900272,
+              8323762.501950088
+            ],
+            [
+              7900248,
+              8323746.37325939
+            ],
+            [
+              7900224,
+              8323733.966574237
+            ],
+            [
+              7900200,
+              8323729.003900176
+            ]
+          ]
+        }
+      ]
+    },
+    "boundary": 7900200,
+    "center": 8323640,
+    "samples": [
+      [
+        -132,
+        false,
+        false
+      ],
+      [
+        -73,
+        false,
+        false
+      ],
+      [
+        -72,
+        true,
+        true
+      ],
+      [
+        -71,
+        true,
+        true
+      ],
+      [
+        0,
+        true,
+        true
+      ],
+      [
+        71,
+        true,
+        true
+      ],
+      [
+        72,
+        true,
+        true
+      ],
+      [
+        73,
+        false,
+        false
+      ],
+      [
+        132,
+        false,
+        false
+      ]
+    ],
+    "sourceOnly": true,
+    "officialGameplayAcceptance": false,
+    "geometryChanged": false
+  },
+  "composition": {
+    "sourceOnly": true,
+    "officialGameplayAcceptance": false,
+    "authorizesWrite": false,
+    "actualFormalMapChanged": false,
+    "roadGeometryChanged": false,
+    "carriagewayColorChanged": false,
+    "parkingRightsChanged": false,
+    "prior": "c472c0fcd19c6102d65bf7662ff7da60a84f7b183b363598cbbc3404045fc4b9",
+    "candidate": "25ba9552ec804657bea6a89fd06ff096971124fc8cd9b9557f71f22905991f09",
+    "tag": "r1262-shoulder-40d93ca722e4",
+    "exactPackedInverse": true,
+    "spans": [
+      {
+        "start": 7866,
+        "end": 7942,
+        "before": "ca9c41fb813c0e53a7003902f0fd738c5f6b3762ab47e6e4af059c3901d315cb",
+        "after": "ed12c13aae98d23a9b50373b49c9d0298436ef4526f21d1fa76da240d90f0870"
+      },
+      {
+        "start": 7607,
+        "end": 7683,
+        "before": "bbfbff4926c57d37bd5b1c52efa3abec170025eeeef5a0c8955c2eaa8f7e56de",
+        "after": "e444e567d13bd7d226399ebc66f6967884cc40818121ce887a1f6e07ccfe6536"
+      },
+      {
+        "start": 7101,
+        "end": 7159,
+        "before": "bdd1184c6e2127bc38fd0af8d6bd1a6d8594b00adc077e0f4b5a5e3ae9d71201",
+        "after": "8bdb61bb87f25cdb72d59bff2ec3c705207f429b2cee69ed2a1c9ef9a27f1c1e"
+      },
+      {
+        "start": 1116,
+        "end": 1205,
+        "before": "b87b9d2110b595ab30ccd3d5121783a0d05d672b769218b5c08521c2003964a1",
+        "after": "28436eab8c6fbc4ee75d9b70146d580e5f9bcfad9c426f45f8d86a3b834eed91"
+      }
+    ],
+    "assets": [
+      {
+        "name": "city2d.js",
+        "start": 1966910,
+        "end": 2381310,
+        "before": "03544643aa3bda2abf6bc03d535cc6a535acc319ae75346b5f93e84dcf570a67",
+        "after": "32a7b70e796b7e9131b77bd876c9d1749a24864ac1f023448195385c2ac244d2"
+      },
+      {
+        "name": "city2d-rebuild-world.js",
+        "start": 1425741,
+        "end": 1434893,
+        "before": "a1418bcc44ccd575f85cdc9bdcec63d2e456a771991d62b18727c9c16f701e45",
+        "after": "387d8ddda7a2580223bd7e1d76b78c59dc4345343f1215cde10a4b29c6c218ac"
+      },
+      {
+        "name": "city2d-rebuild-session.js",
+        "start": 1324669,
+        "end": 1384061,
+        "before": "e4aa5e97535967f6ac497f3d2246a3ef7536c483a00dccbf65634a089da8ec0c",
+        "after": "bca23b8328f4173f212208e887a55108effda4b08a85a288ff69a9df647acb21"
+      },
+      {
+        "name": "city2d-rebuild-game.js",
+        "start": 1017143,
+        "end": 1043875,
+        "before": "b0521b1d189c9a082ff40aac123a2d9a8e76579862002019b3df5185d510d01e",
+        "after": "646e1a435f096acb7303d6fcc397489ae413e1798fe66b8b896c8d9ca1e6925e"
+      },
+      {
+        "name": "city2d-rebuild-exterior.js",
+        "start": 997170,
+        "end": 1008898,
+        "before": "968b2056316d8ed76b7e41698e43a25bb6f250698e56f336db942bb1c453a071",
+        "after": "40d93ca722e4479974d832c71f6281ba70d62594bd4a805e770d0aacd89b8bbe"
+      }
+    ]
+  },
+  "staticSyntax": 6,
+  "tamperDenied": true,
+  "originalSignedGeometryPins": {
+    "directory": "a1b4c3f20c7db8ea4c0f5ca9523a349791af9be25c7e887693cec1447ed3e117",
+    "district": "6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7"
+  },
+  "scope": "Top-down only. Parking shoulder fills are not carriageway, and signed dry walkway transition remains diagonal because it represents actual geometry. No extra drive/walk rights, no collision, no real writes. Needs official visual QA; cannot promise all visible width differences gone."
+}
