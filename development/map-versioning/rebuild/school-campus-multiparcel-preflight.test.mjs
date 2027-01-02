@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {routeMetres} from '../../../site/city2d-map-contract.js';
+import {loadMunicipalPlanningReservations} from './school-campus-municipal-planning-delta.mjs';
+import {openVerifiedSchoolBoundaryContext} from './school-campus-site-review.mjs';
+import {fileURLToPath} from 'node:url';
 import {streetRect} from '../../../site/city2d-rebuild-block.js';
-import {loadFixedCampusReservations,auditPreviouslySelectedConnectors,loadSoftIndustryReservations,loadLatestSoftIndustryReservations,loadCurrentSoftIndustryReservations,openSoftOwnerResolver,auditPreviouslySelectedSoftDelta,softFallbackPermitted,chooseCleanOrientationCombination,reviewSchoolMultiparcel,reviewSchoolMultiparcelV73} from './school-campus-multiparcel-preflight.mjs';
+import {loadFixedCampusReservations,auditPreviouslySelectedConnectors,loadSoftIndustryReservations,loadLatestSoftIndustryReservations,loadCurrentSoftIndustryReservations,openSoftOwnerResolver,auditPreviouslySelectedSoftDelta,softFallbackPermitted,chooseCleanOrientationCombination,reviewSchoolMultiparcel,reviewSchoolMultiparcelV73,reviewSchoolMultiparcelV75,reviewSchoolMultiparcelV75Final} from './school-campus-multiparcel-preflight.mjs';
 
 const files={schoolFile:process.env.SCHOOL_LAND_V3,institutionFile:process.env.INSTITUTION_LAND_V3,jointFile:process.env.JOINT_AREA_V3};
 const hardInputs=[['extra','INSTITUTION_EXTRA_V1'],['station','STATION_SITE_V1'],['airport','AIRPORT_SITE_V1'],['annex','STATION_ANNEX_V1'],['annex6','STATION_ANNEX6_V1'],['annexFinal','STATION_ANNEX_FINAL_V1'],['retarget','INSTITUTION_RETARGET_V1']];
@@ -12,6 +15,11 @@ const hardMissing=Object.values(files).some(v=>!v)||loadInputs(hardInputs),softM
 const planningInputs={};let planningMissing=false;
  for(const [key,env] of [['fireLock','FIRE_PROVISIONAL_V1'],['fireRefit','FIRE_NATIVE_REFIT_V1'],['fireSummaryV3','FIRE_SUMMARY_V3'],['fireFullV3','FIRE_NATIVE_V3'],['designatedFactory','INDUSTRIAL_DESIGNATED_V1']]){
  const raw=process.env[env+'_RAW'];if(raw!==undefined){planningInputs[key+'Raw']=raw;delete process.env[env+'_RAW'];}else if(process.env[env])planningInputs[key+'File']=process.env[env];else planningMissing=true;}
+ const municipalInputs={};let municipalMissing=false;
+ for(const [key,env] of [['pilot','MUNICIPAL_PILOT_V1'],['remaining','MUNICIPAL_REMAINING_V1'],['protection','MUNICIPAL_PROTECTION_V1']]){
+ const raw=process.env[env+'_RAW'];if(raw!==undefined){municipalInputs[key+'Raw']=raw;delete process.env[env+'_RAW'];}else if(process.env[env])municipalInputs[key+'File']=process.env[env];else municipalMissing=true;}
+ const municipalReplacementRaw=process.env.MUNICIPAL_REPLACEMENT_V1_RAW;delete process.env.MUNICIPAL_REPLACEMENT_V1_RAW;
+ const municipalReplacementFile=process.env.MUNICIPAL_REPLACEMENT_V1;
  const priorityRetentionRaw=process.env.SCHOOL_PRIORITY_RETAINED_RAW;delete process.env.SCHOOL_PRIORITY_RETAINED_RAW;
  const shardRaw=process.env.SOFT_OWNER_SHARDS_V1_RAW;delete process.env.SOFT_OWNER_SHARDS_V1_RAW;if(shardRaw)files.ownerShardsRaw=JSON.parse(shardRaw);
 const retainedRaw=process.env.SCHOOL_RETAINED_COMPONENTS_V6_RAW;delete process.env.SCHOOL_RETAINED_COMPONENTS_V6_RAW;
@@ -124,4 +132,24 @@ test('mixed fully occupied cohort preserves exact original four priority compone
 test('mixed main districts remain explicitly blocked until current municipal/justice protection is bound',()=>{
  assert.throws(()=>reviewSchoolMultiparcelV73({targetCohort:'whole-campus-fully-occupied-after-priority',districtIds:['YD-QL-02-D01']}),/mixed main district requires exact current municipal\/justice planning reservation proof/);
  assert.throws(()=>reviewSchoolMultiparcelV73({targetCohort:'whole-campus-fully-occupied-after-priority',districtIds:['YD-XL-XLC-YX']}),/mixed main district requires exact current municipal\/justice planning reservation proof/);
+});
+
+test('actual main mixed school cohort accepts only the exact 94 municipal and judicial source holds',{skip:hardMissing||softMissing||planningMissing||municipalMissing||!priorityRetentionRaw?'requires exact current native planning receipts':false},()=>{
+ const r=reviewSchoolMultiparcelV75({...files,planningDeltaInputs:planningInputs,municipalDeltaInputs:municipalInputs,targetCohort:'whole-campus-fully-occupied-after-priority',priorityRetentionRaw,districtIds:['YD-CG-04-D01'],compactOutput:true});
+ assert.equal(r.preservedFixedReservations.fireProvisional,118);assert.equal(r.preservedFixedReservations.municipalProvisional,94);assert.equal(r.preservedFixedReservations.total,2687);assert.equal(r.preservedFixedReservations.airportRects,4);
+ assert.equal(r.observed,1);assert.equal(r.districts[0].priorityRetained,1);assert.equal(r.districts[0].priorityRetainedComponents,4);assert.equal(r.mayActivate,false);assert.equal(r.actualLandRights,null);
+ assert.throws(()=>reviewSchoolMultiparcelV75({...files,planningDeltaInputs:planningInputs,municipalDeltaInputs:{...municipalInputs,pilotRaw:municipalInputs.remainingRaw},targetCohort:'whole-campus-fully-occupied-after-priority',priorityRetentionRaw,districtIds:['YD-CG-04-D01']}),/wrong exact municipal planning proof pilot/);
+});
+
+test('six superseded government q stay allocation locks only, new 94 prospective geometry preserves original JC03 school paths',{skip:hardMissing||softMissing||planningMissing||municipalMissing||!priorityRetentionRaw||(!municipalReplacementRaw&&!municipalReplacementFile)?'requires exact latest replacement source and verified prior receipt':false},()=>{
+ const finalMunicipal={...municipalInputs,...(municipalReplacementRaw?{replacementRaw:municipalReplacementRaw}:{replacementFile:municipalReplacementFile})};
+ const mapRoot=fileURLToPath(new URL('./rail-map',import.meta.url));
+ const ctx=openVerifiedSchoolBoundaryContext(mapRoot),gov=loadMunicipalPlanningReservations(ctx,{...finalMunicipal,verifyOwnerDistricts:['YD-JC-03-D01']});
+ assert.equal(gov.rows.length,100);assert.equal(gov.currentProspectiveCount,94);assert.equal(gov.retired.length,6);assert.equal(gov.replacements.length,6);
+ assert.ok(gov.retired.every(x=>x.pathProtection===false&&x.protectWhole===true&&x.supersededUnsignedCandidate===true&&x.mayActivate===false));
+ assert.ok(gov.replacements.every(x=>x.pathProtection===true&&x.protectWhole===true&&x.supersededUnsignedCandidate===false&&x.mayActivate===false));
+ const r=reviewSchoolMultiparcelV75Final({...files,planningDeltaInputs:planningInputs,municipalDeltaInputs:finalMunicipal,targetCohort:'whole-campus-fully-occupied-after-priority',priorityRetentionRaw,districtIds:['YD-JC-03-D01'],compactOutput:true});
+ assert.equal(r.preservedFixedReservations.total,2693);assert.equal(r.preservedFixedReservations.municipalProvisional,100);assert.equal(r.preservedFixedReservations.municipalCurrentProspective,94);assert.equal(r.preservedFixedReservations.municipalRetiredAllocationOnly,6);
+ assert.equal(r.observed,1);assert.equal(r.complete,0);assert.equal(r.districts[0].priorityRetained,13);assert.equal(r.districts[0].priorityRetainedComponents,52);assert.equal(r.mayActivate,false);
+ assert.throws(()=>loadMunicipalPlanningReservations(ctx,{...finalMunicipal,replacementRaw:municipalInputs.remainingRaw}),/wrong exact municipal planning proof replacement/);
 });
