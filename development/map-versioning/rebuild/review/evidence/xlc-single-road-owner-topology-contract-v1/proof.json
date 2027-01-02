@@ -46,6 +46,8 @@
     ],
     "strictBayContacts": 2,
     "approachMarginContact": 8,
+    "oldMapNegativeComparatorOnly": true,
+    "selectedUnder30mPolicy": false,
     "parkingRightsVerified": false,
     "riverSurvey": {
       "complete": false,
@@ -60,24 +62,22 @@
     "authorizesWrite": false,
     "sourceOnly": true,
     "inverse": true,
-    "negativeCases": 8,
-    "expectedNegatives": 8,
+    "negativeCases": 11,
+    "expectedNegatives": 11,
     "sourceArchivalStatic": true,
     "sourceRevision": "c8fab364ad3578ce7b1b39015c719ab1da1a7d11",
-    "fullNativeConstraintsNotExecuted": true,
-    "selectedUnder30mPolicy": false,
-    "oldMapNegativeComparatorOnly": true
+    "fullNativeConstraintsNotExecuted": true
   },
   "riverShapeOnly": {
     "shapeOnly": {
       "complete": true,
       "authorityVerified": false,
       "widthM": 12,
-      "reason": "external-owner-receipts-and-native-geometry-still-unverified"
+      "reason": "untrusted-preliminary-shape-only-external-owner-and-native-geometry-unverified"
     },
-    "negativeCount": 8,
-    "expected": 8,
-    "syntheticGeometryNotAuthority": true
+    "negativeCount": 13,
+    "expected": 13,
+    "syntheticShapeOnlyNoActualAuthority": true
   },
   "syntax": {
     "threeESMModules": true
