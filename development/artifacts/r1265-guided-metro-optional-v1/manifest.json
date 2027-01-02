@@ -162,7 +162,7 @@
   "officialAcceptance": false,
   "sourceHeads": {
     "sixExact": "046efcea35a73bb98debf331a9b8b85fb0b15aad",
-    "guided": "f605b603"
+    "guided": "f605b603909949290399dad9ae13c2d478ef186b"
   },
   "static": {
     "node": "v24.24.0",
