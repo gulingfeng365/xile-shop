@@ -3,7 +3,7 @@
   "actualOriginalEntry": "50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724",
   "sourceOnly": true,
   "mayDeploy": false,
-  "allOriginalSociety49SpansNonoverlap": true,
+  "allOriginalSociety66SpansNonoverlap": true,
   "originalSocietyCandidates": [
     "4e1df98e71bee579ae05f1dc702c03f314e21f4a4b3c79f528df3cfb75dc4104",
     "f0808f2d092b772b77aa4b4923a0a55215f75ee2f15b0c9149efbfebc3c53983",
@@ -11,9 +11,11 @@
     "31a78899d5ec85774ade04a4c5ef9fbd2a21d7bb9e0e905ed7eb2247a594af43",
     "3494eac482b7d97faacba465b6d77d60ad371bc65b35f61baf1e556d0c33e9a2",
     "521ef9c978bb882235fdf388b083052a5cc247c65b386f1b7454a595893a633e",
-    "6a63be5095a62eebfa76b097a60fa683deba8e103f1b94a7a7cf2d3a781b6ff2"
+    "6a63be5095a62eebfa76b097a60fa683deba8e103f1b94a7a7cf2d3a781b6ff2",
+    "174c0030eff94e69a7e209d422b4624fbead0d7672d8b1476c0294856bd28cc5",
+    "aa68f19e692b3b86c67f7e5629804b6c59f9b8014b9ffba6a1593b9251d2ef1c"
   ],
-  "economicSemanticSha": "02d0e7545645f26d7aba4fb2f97ad33194b3ac7a8acc6181383f0842e38b619f",
+  "economicSemanticSha": "e11644c0db295577afe8a6b98d5041eef47f66c02a7b6f4a137a90a3eb8cb27e",
   "variants": [
     {
       "id": "economyReadUi",
@@ -29,7 +31,7 @@
       "preservesUserChoice": true,
       "formalWageQuote": null,
       "actualCommercialRentalAuthority": null,
-      "tag": "r1260-narrow-ui-6e3fafb7c1f80dde",
+      "tag": "r1260-narrow-ui-c4eff46c8c2b215e",
       "edges": [
         {
           "parent": "city",
@@ -37,17 +39,17 @@
           "count": 1
         }
       ],
-      "packedSHA": "90466f4eaac463e52e9b1887e61a504f8a2c920fd6dd2cbbbaed4987c66ea1d9",
+      "packedSHA": "7d60b94f251774ffddbc664a19f678b08c63a42890d0de753eeb59ea9ecea396",
       "packedLeafChanges": [
         {
           "name": "city2d-society.js",
           "oldRaw": "67df89e572712783615a4f8da73b6fb8f3dfc113524ec881fdfaa1046eb03a01",
-          "newRaw": "02d0e7545645f26d7aba4fb2f97ad33194b3ac7a8acc6181383f0842e38b619f"
+          "newRaw": "e11644c0db295577afe8a6b98d5041eef47f66c02a7b6f4a137a90a3eb8cb27e"
         },
         {
           "name": "city2d.js",
           "oldRaw": "acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156",
-          "newRaw": "4230b0fe11e71fcf41257706ca41e46bca236771a7bbe4a56345da514600d989"
+          "newRaw": "fc4a048fbfc9196bc2e71de89698e9b392f59b35ae99174c0f87bafdb2ee18c6"
         }
       ],
       "completePackedInverse": true,
@@ -64,11 +66,11 @@
         },
         {
           "name": "world63-map296-entry.mjs",
-          "bytes": 2915492,
-          "sha": "90466f4eaac463e52e9b1887e61a504f8a2c920fd6dd2cbbbaed4987c66ea1d9"
+          "bytes": 2916164,
+          "sha": "7d60b94f251774ffddbc664a19f678b08c63a42890d0de753eeb59ea9ecea396"
         }
       ],
-      "candidateRosterDigest": "0f0b63de435cf43f52f9923a80fd5b6cc2f9ff28d13ebf53c5b71ac30b91defc"
+      "candidateRosterDigest": "e3fccfcf053c54a090e3a9818557e90e22413bae2baa0c8aec6327e6a8251df4"
     },
     {
       "id": "interactionReadUi",
@@ -179,7 +181,7 @@
       "preservesUserChoice": true,
       "formalWageQuote": null,
       "actualCommercialRentalAuthority": null,
-      "tag": "r1260-narrow-ui-bce2c92b893e6c4d",
+      "tag": "r1260-narrow-ui-73e470eceedc78da",
       "edges": [
         {
           "parent": "world",
@@ -217,7 +219,7 @@
           "count": 1
         }
       ],
-      "packedSHA": "d609b2cbd724917506def75fe1f3428d4c2d05107ddc536153245553fe6fce61",
+      "packedSHA": "c472c0fcd19c6102d65bf7662ff7da60a84f7b183b363598cbbc3404045fc4b9",
       "packedLeafChanges": [
         {
           "name": "city2d-pocket.js",
@@ -227,7 +229,7 @@
         {
           "name": "city2d-society.js",
           "oldRaw": "67df89e572712783615a4f8da73b6fb8f3dfc113524ec881fdfaa1046eb03a01",
-          "newRaw": "02d0e7545645f26d7aba4fb2f97ad33194b3ac7a8acc6181383f0842e38b619f"
+          "newRaw": "e11644c0db295577afe8a6b98d5041eef47f66c02a7b6f4a137a90a3eb8cb27e"
         },
         {
           "name": "city2d-map-hud.js",
@@ -237,22 +239,22 @@
         {
           "name": "city2d.js",
           "oldRaw": "acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156",
-          "newRaw": "058649222e7a00d2ad180c4861e9445b90d3c3504259de20a065f7636f6aee36"
+          "newRaw": "03544643aa3bda2abf6bc03d535cc6a535acc319ae75346b5f93e84dcf570a67"
         },
         {
           "name": "city2d-rebuild-world.js",
           "oldRaw": "e3009e67880fe19766909094cb04dfb016e687c2330bc6db5b886797411d849b",
-          "newRaw": "3dd9c3b642055e0d0b775abe1d349b3a2e0d797e2ffccca217ca26f4d2dee152"
+          "newRaw": "a1418bcc44ccd575f85cdc9bdcec63d2e456a771991d62b18727c9c16f701e45"
         },
         {
           "name": "city2d-rebuild-session.js",
           "oldRaw": "999851e743676f2434096668991f8e04d6ad48eaacc75ff15594625b64e4dd2a",
-          "newRaw": "c30683a86aabfb28be4b1f946bdfbd47b47c31a5f97a1846873568c73385da99"
+          "newRaw": "e4aa5e97535967f6ac497f3d2246a3ef7536c483a00dccbf65634a089da8ec0c"
         },
         {
           "name": "city2d-rebuild-game.js",
           "oldRaw": "8d21bc55d8717b7514c4202f2e4bfbaf771ae2ee0ac0a5bc25fe0021f6f5b6c7",
-          "newRaw": "a7634b8c466a56f20c9c6061f3bbdbf78e685ec4d6b8d542cd737fae71438e68"
+          "newRaw": "b0521b1d189c9a082ff40aac123a2d9a8e76579862002019b3df5185d510d01e"
         },
         {
           "name": "city2d-rebuild-exterior.js",
@@ -274,11 +276,11 @@
         },
         {
           "name": "world63-map296-entry.mjs",
-          "bytes": 2916216,
-          "sha": "d609b2cbd724917506def75fe1f3428d4c2d05107ddc536153245553fe6fce61"
+          "bytes": 2916872,
+          "sha": "c472c0fcd19c6102d65bf7662ff7da60a84f7b183b363598cbbc3404045fc4b9"
         }
       ],
-      "candidateRosterDigest": "cc3458857af8bc8bf4a9eed7f2e058a51647f4f81e77e81bfe2f9d4a3ba081b6"
+      "candidateRosterDigest": "6fc923d5a383fbba71c10b4ee673e15e51c74a8dfd541eb5fe1c2c0124a3f556"
     }
   ]
 }
