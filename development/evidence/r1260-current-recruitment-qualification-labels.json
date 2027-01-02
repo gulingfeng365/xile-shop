@@ -1,0 +1,93 @@
+{
+  "originalSHA256": "67df89e572712783615a4f8da73b6fb8f3dfc113524ec881fdfaa1046eb03a01",
+  "candidateSHA256": "174c0030eff94e69a7e209d422b4624fbead0d7672d8b1476c0294856bd28cc5",
+  "inverseSHA256": "67df89e572712783615a4f8da73b6fb8f3dfc113524ec881fdfaa1046eb03a01",
+  "edits": [
+    {
+      "start": 130750,
+      "end": 130763,
+      "old": "当前公示条件初筛可直接应聘",
+      "replacement": "原岗位资格初筛通过；正式新工资与劳动合同未核实",
+      "originalSHA256": "d6dbc2bab3c3e028b52e47e46f8d1c8e3d8fde430da59d263d8e84c60b89e51e",
+      "replacementSHA256": "d54613b01d24e1cfd834b9733749e81856dc292cf19561297e1a2a8d542450ac"
+    },
+    {
+      "start": 137747,
+      "end": 137767,
+      "old": "按工资、行业、条件与登记住房比较现有岗位",
+      "replacement": "按原公示条件、行业与登记住房比较岗位（正式新薪档待核）",
+      "originalSHA256": "839fd0248b9cf9f3884f7351f7c00822642d755a18e041b65b03fef1320bfca7",
+      "replacementSHA256": "1739e24d012e5cf4fb58b72b9c362de35662e26817c2387166a497dc3270badb"
+    },
+    {
+      "start": 139400,
+      "end": 139406,
+      "old": "岗位推荐范围",
+      "replacement": "原岗位比较范围",
+      "originalSHA256": "8df3b5a0d0064314675d726a52e784fb15de5af71bd8ed145df0cf2dbb4aa35f",
+      "replacementSHA256": "d5b1c169b5c87ac55a4923682360241ef10de027b03ccb94a97de4045ae9737c"
+    },
+    {
+      "start": 140246,
+      "end": 140255,
+      "old": "公示初筛可直接应聘",
+      "replacement": "原资格初筛通过（不等于新聘获准）",
+      "originalSHA256": "9b93cd2cde9f471fc135aed03c782d26319ef2a337844388566a088901a2a625",
+      "replacementSHA256": "f24600a8f1c528d8f025e697af836fbaa52d7ce475f27c76e67f5a03b476c99a"
+    },
+    {
+      "start": 140268,
+      "end": 140280,
+      "old": "直接／内部任命／考核路径",
+      "replacement": "原应聘／内部任命／考核路径（正式合同待核）",
+      "originalSHA256": "91ff0cfadffb1314952cbb6d44ee226afec4f03ec1ef0bbf0fc19004769e4adf",
+      "replacementSHA256": "c15690c242cb178897a946920439759af1f9cc77a44ac8758cee83a92a37c80d"
+    },
+    {
+      "start": 140955,
+      "end": 140983,
+      "old": "按本次原公示条件及选定排序比较，实际招聘仍须原单位审核。",
+      "replacement": "按原公示条件及选定排序比较；实际新聘仍须正式雇主核定工资、合同、预算与资格。",
+      "originalSHA256": "f4c8d7f4541ec8d295f0fbd4c77a7fda379618ae6cdeb8c2c95014cf8fae88f3",
+      "replacementSHA256": "136c2ff1d017b5ae83227f2bcdeffecbcc56d42ad982f362b29e4e7450c7c5e3"
+    },
+    {
+      "start": 293338,
+      "end": 293409,
+      "old": "passed?'考核已通过':needs?'须答对 '+rule.pass+' / '+rule.questions+' 题':'可直接应聘'",
+      "replacement": "passed?'原考核已通过':needs?'须答对 '+rule.pass+' / '+rule.questions+' 题':'原资格初筛通过；正式新聘待核实'",
+      "originalSHA256": "5e3d98b80d8fc73163543baf383db854c698d52ea0e022f4f1c137e27adfd5c2",
+      "replacementSHA256": "94936c1d5a846a33ded66b4160c09e253df57e04daa506f027101b4ed51c843f"
+    },
+    {
+      "start": 295233,
+      "end": 295264,
+      "old": "'候补 '+npc.name+'　'+npc.activity",
+      "replacement": "'原经营槽位 '+npc.name+'　原活动状态：'+npc.activity+'（非正式新聘或当前在场证明）'",
+      "originalSHA256": "f08801d76d36ee3d59362fd9acfebf4d9b819a3a50fa3a3d42cc926a1018e9bd",
+      "replacementSHA256": "7a3d2edc128825b6afb48e6d023761b34541b131d980d3c6ef61919958c95335"
+    },
+    {
+      "start": 296279,
+      "end": 296327,
+      "old": "mine?'我的班次':occupied?'在职':j.requires?'申请任命':'应聘'",
+      "replacement": "mine?'我的班次':occupied?'在职':j.requires?'原任命入口（新合同待核）':'原应聘入口（新合同待核）'",
+      "originalSHA256": "5d1a5a390479105206fd157fd6774dd002590b00695bf368833d2f5deeeb0227",
+      "replacementSHA256": "6b65a75998affd882f85e246fabe127ee3014ff61820a8132a899633c327d121"
+    }
+  ],
+  "parentEntryHash": "50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724",
+  "parentCity2dHash": "acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156",
+  "cache": {
+    "start": 23937,
+    "end": 24079,
+    "old": "./city2d-society.js?v=case-clock-1180-retail-1c997a6c3baa-recruitment-stride-market-v1-wage-reference-cd018590464e-compare-stable-67df89e57271",
+    "originalSHA256": "abfa9a573fdef3b5967508633cbd60b831a5a38f2b15726cb2ecd19555e957bf",
+    "candidateLeafSuffix": "174c0030eff9"
+  },
+  "nodeSyntax": 0,
+  "actualActiveVersion": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
+  "leaf": "/city2d-society.js",
+  "runtimeInstalled": false,
+  "formalWrites": 0
+}
