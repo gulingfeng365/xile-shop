@@ -90,11 +90,33 @@ const ordinaryFootGuard=atFoot.replace('p.revision=?2',
 // First placement may use only the original accepted same-account ordinary
 // street coordinate. Pin that exact row at the same owner/life insert; a
 // moving presence heartbeat cannot be silently overwritten by a stale read.
+// Only the first authenticated native pose read, with no modern save,
+// may read this original formal motion/receipt/presence witness. It is
+// private, never returned as a route, authority or client position token.
+const initialMotionProof=`json_array(h.epoch_id,h.epoch_at,h.subject_kind,h.subject_key,h.cid,h.generation,h.seq,h.world_version,h.world_ms,h.real_ms,h.topology_hash,h.x,h.y,h.last_request,r.payload_hash,a.room,a.x,a.y,a.vehicle,a.seen)`;
+const initialMotionSource=`FROM world63_formal_motion_heads h JOIN world63_formal_motion_receipts r
+ ON r.epoch_id=h.epoch_id AND r.epoch_at=h.epoch_at AND r.subject_kind=h.subject_kind
+ AND r.subject_key=h.subject_key AND r.request_id=h.last_request
+ LEFT JOIN society_presence a ON a.actor=h.subject_key
+ WHERE h.subject_kind='player' AND h.subject_key=?1 AND h.epoch_id=?3 AND h.epoch_at=?4
+ AND h.cid=?5 AND h.generation=?6 AND h.real_ms>0 AND h.real_ms>=coalesce(a.seen,0)
+ AND coalesce(a.vehicle,0)=0 AND json_array(r.cid,r.generation,r.expected_seq+1,r.x,r.y,r.topology_hash,r.world_version,r.world_ms,r.real_ms)
+ =json_array(h.cid,h.generation,h.seq,h.x,h.y,h.topology_hash,h.world_version,h.world_ms,h.real_ms)
+ AND length(r.payload_hash)=64 AND r.payload_hash NOT GLOB '*[^0-9a-f]*'
+ AND EXISTS(SELECT 1 FROM society_world w0 WHERE w0.singleton=1 AND h.world_version<=w0.version)`;
+const readInitialMotion=`SELECT ${initialMotionProof} proof ${initialMotionSource}
+ AND EXISTS(${ownerGuard}) AND h.x IS ?9 AND h.y IS ?10 AND h.real_ms IS ?11 AND a.room IS ?12 AND a.x IS ?13
+ AND a.y IS ?14 AND a.vehicle IS ?15 AND a.seen IS ?16`;
 const initialPresenceGuard=ownerGuard.replace('p.revision=?2',
  `p.revision=json_extract(?2,'$.revision') AND EXISTS(SELECT 1 FROM society_presence a
  WHERE a.actor=?1 AND a.room='street' AND coalesce(a.vehicle,0)=0
  AND a.x=json_extract(?2,'$.point[0]') AND a.y=json_extract(?2,'$.point[1]')
  AND a.seen=json_extract(?2,'$.seen'))`);
+const initialMotionGuard=ownerGuard.replace('p.revision=?2',
+ `p.revision=json_extract(?2,'$.revision') AND json_type(?2,'$.formalMotion')='text'
+ AND EXISTS(SELECT 1 ${initialMotionSource}
+ AND ${initialMotionProof}=json_extract(?2,'$.formalMotion')
+ AND h.x=json_extract(?2,'$.point[0]') AND h.y=json_extract(?2,'$.point[1]'))`);
 const current=`SELECT revision,seq,state_json FROM world63_map_journeys_v1 WHERE scope=?1`;
 // An old request can never recreate a missing row at an arbitrary sequence
 // or replace an existing journey using a different map or life. RETURNING
@@ -139,6 +161,7 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
  const walking=normal&&journeyRevision(view,atFoot,onJourneyHold,original);
  const ordinary=normal&&journeyRevision(view,ordinaryFootGuard,onJourneyHold,original);
  const initialPresenceOwner=normal&&journeyRevision(view,initialPresenceGuard,onJourneyHold,original);
+ const initialMotionOwner=normal&&journeyRevision(view,initialMotionGuard,onJourneyHold,original);
  const nativePositionOwner=normal&&journeyRevision(view,nativePositionGuard,onJourneyHold,original);
  const arrivedGuard=atFoot+latestOriginalArrivalGuard;
  const arrived=normal&&journeyRevision(view,arrivedGuard,onJourneyHold,original);
@@ -183,9 +206,16 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
   const claim=residence(row);
   const visibleUnits=lot=>visible(claim,lot);
   const birth=parse(row.birth);
-  const initial=record?{}:await projectEntry({row,claim,birth,view,original,redirects,
-   allowOriginalPresence:context.initialPositionRead===true&&generation===1&&!legacy.active&&!legacy.unclaimedArrival&&!row.occupied&&!row.vehicle});
   const ownerArgs=[user,row.revision,epochId,epochAt,cid,generation,claim?.expires??null,row.worldMs];
+  const firstRead=!record&&context.initialPositionRead===true&&!legacy.active&&!legacy.unclaimedArrival&&!row.occupied&&!row.vehicle;
+  let formalMotion=null;
+  if(firstRead&&[row.mx,row.my,row.since].every(Number.isSafeInteger)&&row.since>0&&row.since>=(row.seen??0)){
+   const witness=await db.prepare(readInitialMotion).bind(...ownerArgs,row.mx,row.my,row.since,
+    row.room??null,row.x??null,row.y??null,row.vehicle??null,row.seen??null).first();
+   if(typeof witness?.proof==='string')formalMotion=witness.proof;
+  }
+  const initial=record?{}:await projectEntry({row,claim,birth,view,original,redirects,
+   allowOriginalPresence:firstRead&&generation===1,allowOriginalMotion:firstRead,formalMotion});
   const args=[...ownerArgs,key,pin.revision];
   // Only an internal original parking issuer receives this function. Prepare a
   // statement, never execute it here. Original map subject/parent/head/clock
@@ -309,10 +339,11 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
     // The first original presence projection is never a new authority for
     // traffic, vehicles or assets. Existing formal position always wins.
     if(initial.initialPresence&&!firstPresence)return false;
+    const firstMotion=firstPresence&&Object.hasOwn(initial.initialPresence,'formalMotion');
     const presenceArgs=firstPresence?[user,JSON.stringify({revision:row.revision,...initial.initialPresence}),...ownerArgs.slice(2)]:ownerArgs;
     if(branch){
      if(firstPresence){
-      const exact=await initialPresenceOwner({db,key,subject,vehicle:row.vehicle});
+      const exact=await (firstMotion?initialMotionOwner:initialPresenceOwner)({db,key,subject,vehicle:row.vehicle});
       if(exact.migrate||exact.version!==version||!sameRecord(exact.data,branch.data))return false;
       return exact.finish(presenceArgs,journey,post);
      }
@@ -328,7 +359,7 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
     }
     const json=JSON.stringify({...journey,scope:key});
     check(json.length<=65536);
-    const prepare=sql=>db.prepare(firstPresence?sql.replace(ownerGuard,initialPresenceGuard):
+    const prepare=sql=>db.prepare(firstPresence?sql.replace(ownerGuard,firstMotion?initialMotionGuard:initialPresenceGuard):
       stableStep?sql.replace(ownerGuard,ordinaryFootGuard):
       consume?sql.replace(ownerGuard,parkGuard):recovering?sql.replace(ownerGuard,arrivedGuard):transport?sql.replace(ownerGuard,atFoot):sql);
     const commitArgs=firstPresence?[...presenceArgs,key,pin.revision]:stableStep?[...stableArgs,key,pin.revision]:args;

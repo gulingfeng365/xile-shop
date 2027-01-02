@@ -1,0 +1,160 @@
+{
+  "format": "xl-r1260-first-formal-motion-owner-source-v1",
+  "source": {
+    "actor": {
+      "path": "development/map-versioning/rebuild/official/actor.mjs",
+      "oldGitBlob": "ad33531eec8362b3c899ab25634935e45584f2c5",
+      "oldSHA": "cc9641bbd298b16f3f991508939dca3c1dd854f979ef559cb69bcccd10382afb",
+      "newSHA": "58910f54de12d13fc4d4da4c23bf581b7609d8f9c54638caaa84f69ef0c4d8eb",
+      "anchors": [
+        {
+          "old": "const initialPresenceGuard=ownerGuard.replace('p.revision=?2',\n `p.revision=json_extract(?2,'$.revision') AND EXISTS(SELECT 1 FROM society_presence a\n WHERE a.actor=?1 AND a.room='street' AND coalesce(a.vehicle,0)=0\n AND a.x=json_extract(?2,'$.point[0]') AND a.y=json_extract(?2,'$.point[1]')\n AND a.seen=json_extract(?2,'$.seen'))`);\n",
+          "next": "// Only the first authenticated native pose read, with no modern save,\n// may read this original formal motion/receipt/presence witness. It is\n// private, never returned as a route, authority or client position token.\nconst initialMotionProof=`json_array(h.epoch_id,h.epoch_at,h.subject_kind,h.subject_key,h.cid,h.generation,h.seq,h.world_version,h.world_ms,h.real_ms,h.topology_hash,h.x,h.y,h.last_request,r.payload_hash,a.room,a.x,a.y,a.vehicle,a.seen)`;\nconst initialMotionSource=`FROM world63_formal_motion_heads h JOIN world63_formal_motion_receipts r\n ON r.epoch_id=h.epoch_id AND r.epoch_at=h.epoch_at AND r.subject_kind=h.subject_kind\n AND r.subject_key=h.subject_key AND r.request_id=h.last_request\n LEFT JOIN society_presence a ON a.actor=h.subject_key\n WHERE h.subject_kind='player' AND h.subject_key=?1 AND h.epoch_id=?3 AND h.epoch_at=?4\n AND h.cid=?5 AND h.generation=?6 AND h.real_ms>0 AND h.real_ms>=coalesce(a.seen,0)\n AND coalesce(a.vehicle,0)=0 AND json_array(r.cid,r.generation,r.expected_seq+1,r.x,r.y,r.topology_hash,r.world_version,r.world_ms,r.real_ms)\n =json_array(h.cid,h.generation,h.seq,h.x,h.y,h.topology_hash,h.world_version,h.world_ms,h.real_ms)\n AND length(r.payload_hash)=64 AND r.payload_hash NOT GLOB '*[^0-9a-f]*'\n AND EXISTS(SELECT 1 FROM society_world w0 WHERE w0.singleton=1 AND h.world_version<=w0.version)`;\nconst readInitialMotion=`SELECT ${initialMotionProof} proof ${initialMotionSource}\n AND EXISTS(${ownerGuard}) AND h.x IS ?9 AND h.y IS ?10 AND h.real_ms IS ?11 AND a.room IS ?12 AND a.x IS ?13\n AND a.y IS ?14 AND a.vehicle IS ?15 AND a.seen IS ?16`;\nconst initialPresenceGuard=ownerGuard.replace('p.revision=?2',\n `p.revision=json_extract(?2,'$.revision') AND EXISTS(SELECT 1 FROM society_presence a\n WHERE a.actor=?1 AND a.room='street' AND coalesce(a.vehicle,0)=0\n AND a.x=json_extract(?2,'$.point[0]') AND a.y=json_extract(?2,'$.point[1]')\n AND a.seen=json_extract(?2,'$.seen'))`);\nconst initialMotionGuard=ownerGuard.replace('p.revision=?2',\n `p.revision=json_extract(?2,'$.revision') AND json_type(?2,'$.formalMotion')='text'\n AND EXISTS(SELECT 1 ${initialMotionSource}\n AND ${initialMotionProof}=json_extract(?2,'$.formalMotion')\n AND h.x=json_extract(?2,'$.point[0]') AND h.y=json_extract(?2,'$.point[1]'))`);\n"
+        },
+        {
+          "old": "  const birth=parse(row.birth);\n  const initial=record?{}:await projectEntry({row,claim,birth,view,original,redirects,\n   allowOriginalPresence:context.initialPositionRead===true&&generation===1&&!legacy.active&&!legacy.unclaimedArrival&&!row.occupied&&!row.vehicle});\n  const ownerArgs=[user,row.revision,epochId,epochAt,cid,generation,claim?.expires??null,row.worldMs];",
+          "next": "  const birth=parse(row.birth);\n  const ownerArgs=[user,row.revision,epochId,epochAt,cid,generation,claim?.expires??null,row.worldMs];\n  const firstRead=!record&&context.initialPositionRead===true&&!legacy.active&&!legacy.unclaimedArrival&&!row.occupied&&!row.vehicle;\n  let formalMotion=null;\n  if(firstRead&&[row.mx,row.my,row.since].every(Number.isSafeInteger)&&row.since>0&&row.since>=(row.seen??0)){\n   const witness=await db.prepare(readInitialMotion).bind(...ownerArgs,row.mx,row.my,row.since,\n    row.room??null,row.x??null,row.y??null,row.vehicle??null,row.seen??null).first();\n   if(typeof witness?.proof==='string')formalMotion=witness.proof;\n  }\n  const initial=record?{}:await projectEntry({row,claim,birth,view,original,redirects,\n   allowOriginalPresence:firstRead&&generation===1,allowOriginalMotion:firstRead,formalMotion});"
+        },
+        {
+          "old": " const initialPresenceOwner=normal&&journeyRevision(view,initialPresenceGuard,onJourneyHold,original);",
+          "next": " const initialPresenceOwner=normal&&journeyRevision(view,initialPresenceGuard,onJourneyHold,original);\n const initialMotionOwner=normal&&journeyRevision(view,initialMotionGuard,onJourneyHold,original);"
+        },
+        {
+          "old": "    if(initial.initialPresence&&!firstPresence)return false;\n    const presenceArgs=",
+          "next": "    if(initial.initialPresence&&!firstPresence)return false;\n    const firstMotion=firstPresence&&Object.hasOwn(initial.initialPresence,'formalMotion');\n    const presenceArgs="
+        },
+        {
+          "old": "      const exact=await initialPresenceOwner({db,key,subject,vehicle:row.vehicle});",
+          "next": "      const exact=await (firstMotion?initialMotionOwner:initialPresenceOwner)({db,key,subject,vehicle:row.vehicle});"
+        },
+        {
+          "old": "    const prepare=sql=>db.prepare(firstPresence?sql.replace(ownerGuard,initialPresenceGuard):",
+          "next": "    const prepare=sql=>db.prepare(firstPresence?sql.replace(ownerGuard,firstMotion?initialMotionGuard:initialPresenceGuard):"
+        }
+      ]
+    },
+    "entry": {
+      "path": "development/map-versioning/rebuild/official/entry-point.mjs",
+      "oldGitBlob": "a359abd7ae27f9c588186213fb415d56d98e320c",
+      "oldSHA": "8ce5280f23c436b62f509c118d79cb0140318e308bde8ce0dc9cf5b8ff2c50f4",
+      "newSHA": "3186fb0571d27104a1b246cbd5a4602ad54d94f4f9ff85759c9d9d1fa4de682c",
+      "anchors": [
+        {
+          "old": "export async function projectEntry({row,view,original,claim,birth,redirects,allowOriginalPresence=false}){",
+          "next": "export async function projectEntry({row,view,original,claim,birth,redirects,allowOriginalPresence=false,allowOriginalMotion=false,formalMotion=null}){"
+        },
+        {
+          "old": "  const cell=ground.lookup(Math.floor(p[0]/840),streetRow(p[1]));",
+          "next": "  const cell=ground.lookup(Math.floor(p[0]/840),streetRow(p[1]));\n  if(allowOriginalMotion&&motion){\n   // Original formal motion already accepted this precise point. The\n   // original head+receipt+presence must still match at first insert.\n   // If the narrow read raced, a null witness cannot commit; the existing\n   // original first-GET retry re-reads the same life, never a new source.\n   const door=start??localDoor(district,p,redirects.get(area)?.[5]??[]);\n   if(!door)throw Error('original motion district entry unavailable');\n   return {initialDoor:door,initialPresence:{point:[...p],formalMotion},\n    migration:{ok:true,pose:{...pose,scene:'street',x:p[0],y:p[1]}}};\n  }"
+        },
+        {
+          "old": " // An old unindexed birthplace is only a navigation alias. Formal keys",
+          "next": " // A valid original formal motion point without a compatible current\n // district cannot be replaced by a birth, residence or shop coordinate.\n // The prior native head remains authoritative; the map owner must retain\n // compatible geography before allowing a new map activation.\n if(allowOriginalMotion&&motion)throw Error('original motion district unavailable');\n // An old unindexed birthplace is only a navigation alias. Formal keys"
+        }
+      ]
+    }
+  },
+  "official": {
+    "version": 1260,
+    "module": "world63-map296-runtime.mjs",
+    "oldSHA": "bfe1c8b48906de58c6fb66ba8af9b4d4e0bc6a7b6fe08406b57113b202609562",
+    "firstMotionOnlySHA": "b6777f1540471b5d9c7754cd2ed9c097d89761208f071b0a345c39b1263b3aa3",
+    "combinedBaseSHA": "e73f14812c79b7a5fa3668bb0c9833777921e6e34c36e7c6fd74399758018ee0",
+    "combinedSHA": "82923de108d0a1a7b73170d8ebacd8874fd4e58e9de94fb6820f514d1d30f48e",
+    "oldBytes": 2212509,
+    "firstMotionOnlyBytes": 2215342,
+    "combinedBytes": 2217480,
+    "firstMotionAnchors": 9,
+    "independent": true,
+    "inverse": true
+  },
+  "packed": {
+    "anchors": [
+      {
+        "old": "initialPresenceGuard=A5.replace('p.revision=?2',`p.revision=json_extract(?2,'$.revision') AND EXISTS(SELECT 1 FROM society_presence a WHERE a.actor=?1 AND a.room='street' AND coalesce(a.vehicle,0)=0 AND a.x=json_extract(?2,'$.point[0]') AND a.y=json_extract(?2,'$.point[1]') AND a.seen=json_extract(?2,'$.seen'))`)",
+        "next": "__xileFirstMotionProofR1260=`json_array(h.epoch_id,h.epoch_at,h.subject_kind,h.subject_key,h.cid,h.generation,h.seq,h.world_version,h.world_ms,h.real_ms,h.topology_hash,h.x,h.y,h.last_request,r.payload_hash,a.room,a.x,a.y,a.vehicle,a.seen)`,__xileFirstMotionSourceR1260=`FROM world63_formal_motion_heads h JOIN world63_formal_motion_receipts r\n ON r.epoch_id=h.epoch_id AND r.epoch_at=h.epoch_at AND r.subject_kind=h.subject_kind\n AND r.subject_key=h.subject_key AND r.request_id=h.last_request\n LEFT JOIN society_presence a ON a.actor=h.subject_key\n WHERE h.subject_kind='player' AND h.subject_key=?1 AND h.epoch_id=?3 AND h.epoch_at=?4\n AND h.cid=?5 AND h.generation=?6 AND h.real_ms>0 AND h.real_ms>=coalesce(a.seen,0)\n AND coalesce(a.vehicle,0)=0 AND json_array(r.cid,r.generation,r.expected_seq+1,r.x,r.y,r.topology_hash,r.world_version,r.world_ms,r.real_ms)\n =json_array(h.cid,h.generation,h.seq,h.x,h.y,h.topology_hash,h.world_version,h.world_ms,h.real_ms)\n AND length(r.payload_hash)=64 AND r.payload_hash NOT GLOB '*[^0-9a-f]*'\n AND EXISTS(SELECT 1 FROM society_world w0 WHERE w0.singleton=1 AND h.world_version<=w0.version)`,__xileReadFirstMotionR1260=`SELECT ${__xileFirstMotionProofR1260} proof ${__xileFirstMotionSourceR1260}\n AND EXISTS(${A5}) AND h.x IS ?9 AND h.y IS ?10 AND h.real_ms IS ?11 AND a.room IS ?12 AND a.x IS ?13\n AND a.y IS ?14 AND a.vehicle IS ?15 AND a.seen IS ?16`,initialPresenceGuard=A5.replace('p.revision=?2',`p.revision=json_extract(?2,'$.revision') AND EXISTS(SELECT 1 FROM society_presence a WHERE a.actor=?1 AND a.room='street' AND coalesce(a.vehicle,0)=0 AND a.x=json_extract(?2,'$.point[0]') AND a.y=json_extract(?2,'$.point[1]') AND a.seen=json_extract(?2,'$.seen'))`),initialMotionGuard=A5.replace('p.revision=?2',`p.revision=json_extract(?2,'$.revision') AND json_type(?2,'$.formalMotion')='text'\n AND EXISTS(SELECT 1 ${__xileFirstMotionSourceR1260}\n AND ${__xileFirstMotionProofR1260}=json_extract(?2,'$.formalMotion')\n AND h.x=json_extract(?2,'$.point[0]') AND h.y=json_extract(?2,'$.point[1]'))`)"
+      },
+      {
+        "old": "q=dr(D.birth),R=F?{}:await Ld({row:D,claim:Z,birth:q,view:t,original:e,redirects:i,allowOriginalPresence:p.initialPositionRead===true&&Y===1&&!H.active&&!H.unclaimedArrival&&!D.occupied&&!D.vehicle}),Q=[h,D.revision,w,M,b,Y,Z?.expires??null,D.worldMs],J=",
+        "next": "q=dr(D.birth),Q=[h,D.revision,w,M,b,Y,Z?.expires??null,D.worldMs],__xileFirstReadR1260=!F&&p.initialPositionRead===true&&!H.active&&!H.unclaimedArrival&&!D.occupied&&!D.vehicle,__xileFormalMotionR1260=null;if(__xileFirstReadR1260&&[D.mx,D.my,D.since].every(Number.isSafeInteger)&&D.since>0&&D.since>=(D.seen??0)){const witness=await x.prepare(__xileReadFirstMotionR1260).bind(...Q,D.mx,D.my,D.since,D.room??null,D.x??null,D.y??null,D.vehicle??null,D.seen??null).first();if(typeof witness?.proof===\"string\")__xileFormalMotionR1260=witness.proof}let R=F?{}:await Ld({row:D,claim:Z,birth:q,view:t,original:e,redirects:i,allowOriginalPresence:__xileFirstReadR1260&&Y===1,allowOriginalMotion:__xileFirstReadR1260,formalMotion:__xileFormalMotionR1260}),J="
+      },
+      {
+        "old": "initialPresenceOwner=s&&re(t,initialPresenceGuard,r,e),nativePositionOwner=",
+        "next": "initialPresenceOwner=s&&re(t,initialPresenceGuard,r,e),initialMotionOwner=s&&re(t,initialMotionGuard,r,e),nativePositionOwner="
+      },
+      {
+        "old": "if(R.initialPresence&&!firstPresence)return false;let presenceArgs=",
+        "next": "if(R.initialPresence&&!firstPresence)return false;let firstMotion=firstPresence&&Object.hasOwn(R.initialPresence,'formalMotion'),presenceArgs="
+      },
+      {
+        "old": "let exact=await initialPresenceOwner({db:x,key:j,subject:C,vehicle:D.vehicle});",
+        "next": "let exact=await (firstMotion?initialMotionOwner:initialPresenceOwner)({db:x,key:j,subject:C,vehicle:D.vehicle});"
+      },
+      {
+        "old": "T0.replace(A5,initialPresenceGuard):stableStep?",
+        "next": "T0.replace(A5,firstMotion?initialMotionGuard:initialPresenceGuard):stableStep?"
+      },
+      {
+        "old": "allowOriginalPresence:__nativeFirstPresence=false})",
+        "next": "allowOriginalPresence:__nativeFirstPresence=false,allowOriginalMotion:__firstMotion=false,formalMotion:__formalMotion=null})"
+      },
+      {
+        "old": "m=p.lookup(Math.floor(d[0]/840),G0(d[1]));if(__nativeFirstPresence",
+        "next": "m=p.lookup(Math.floor(d[0]/840),G0(d[1]));if(__firstMotion&&l){const door=h??ST(u,d,r.get(f)?.[5]??[]);if(!door)throw Error(\"original motion district entry unavailable\");return{initialDoor:door,initialPresence:{point:[...d],formalMotion:__formalMotion},migration:{ok:true,pose:{...a,scene:\"street\",x:d[0],y:d[1]}}}}if(__nativeFirstPresence"
+      },
+      {
+        "old": "let g=ST(u,d,r.get(f)?.[5]??[])??h;if(g)return{initialDoor:g}}for(let u of[o?.door,A,\"home\",\"shop\"])",
+        "next": "let g=ST(u,d,r.get(f)?.[5]??[])??h;if(g)return{initialDoor:g}}if(__firstMotion&&l)throw Error(\"original motion district unavailable\");for(let u of[o?.door,A,\"home\",\"shop\"])"
+      }
+    ]
+  },
+  "readOnlyOfficialExplain": {
+    "readInitialMotion": {
+      "success": true,
+      "planRows": 15,
+      "changes": 0,
+      "changed_db": false
+    },
+    "plainInsert": {
+      "success": true,
+      "planRows": 17,
+      "changes": 0,
+      "changed_db": false
+    },
+    "firstChildInsert": {
+      "success": true,
+      "planRows": 23,
+      "changes": 0,
+      "changed_db": false
+    },
+    "secondChildInsert": {
+      "success": true,
+      "planRows": 27,
+      "changes": 0,
+      "changed_db": false
+    },
+    "legacyFirstChildInsert": {
+      "success": true,
+      "planRows": 19,
+      "changes": 0,
+      "changed_db": false
+    }
+  },
+  "actualHeadReceiptAggregate": {
+    "player": 1,
+    "playerSameNativePersonHead": 1,
+    "playerExactLastReceipt": 1,
+    "generatedNpc": 1,
+    "generatedNpcExactLastReceipt": 1
+  },
+  "staticSyntax": {
+    "actor": true,
+    "entry": true,
+    "packedFunctions": true
+  },
+  "noAuthorityChange": true,
+  "existingModernSaveUnchanged": true,
+  "legacyIndoorFrameMappingVerified": false,
+  "activationApproved": false,
+  "writes": 0
+}

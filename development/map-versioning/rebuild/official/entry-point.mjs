@@ -57,7 +57,7 @@ function localDoor(district,point,settlements){
 
 // The initial landing is computed exactly once, before the first conditional
 // insert. Later reads restore the server checkpoint, never browser storage.
-export async function projectEntry({row,view,original,claim,birth,redirects,allowOriginalPresence=false}){
+export async function projectEntry({row,view,original,claim,birth,redirects,allowOriginalPresence=false,allowOriginalMotion=false,formalMotion=null}){
  const pin=view.pin;
  const pose={version:2,mode:'national-63',mapRevision:pin.revision,mapManifestDigest:pin.manifestDigest};
  const room=typeof row.room==='string'?/^([a-z0-9-]+):([1-9][0-9]{0,2})$/.exec(row.room):null;
@@ -88,6 +88,16 @@ export async function projectEntry({row,view,original,claim,birth,redirects,allo
   const district=await view.district(area,pin),ground=streetGround(district,original);
   const start=redirects.get(area)?.[3];
   const cell=ground.lookup(Math.floor(p[0]/840),streetRow(p[1]));
+  if(allowOriginalMotion&&motion){
+   // Original formal motion already accepted this precise point. The
+   // original head+receipt+presence must still match at first insert.
+   // If the narrow read raced, a null witness cannot commit; the existing
+   // original first-GET retry re-reads the same life, never a new source.
+   const door=start??localDoor(district,p,redirects.get(area)?.[5]??[]);
+   if(!door)throw Error('original motion district entry unavailable');
+   return {initialDoor:door,initialPresence:{point:[...p],formalMotion},
+    migration:{ok:true,pose:{...pose,scene:'street',x:p[0],y:p[1]}}};
+  }
   // Original accepted street presence is an existing coordinate, not a
   // new traversal grant or parking receipt. Only first entry into the signed
   // map may project it; current geography may disagree with later physics.
@@ -110,6 +120,11 @@ export async function projectEntry({row,view,original,claim,birth,redirects,allo
   const door=localDoor(district,p,redirects.get(area)?.[5]??[])??start;
   if(door)return {initialDoor:door};
  }
+ // A valid original formal motion point without a compatible current
+ // district cannot be replaced by a birth, residence or shop coordinate.
+ // The prior native head remains authoritative; the map owner must retain
+ // compatible geography before allowing a new map activation.
+ if(allowOriginalMotion&&motion)throw Error('original motion district unavailable');
  // An old unindexed birthplace is only a navigation alias. Formal keys
  // still come from the original housing owner even at the same address.
  for(const id of [claim?.door,born,'home','shop']){
