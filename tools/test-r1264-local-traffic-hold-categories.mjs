@@ -22,4 +22,11 @@ for(const [failure,expected] of cases){
  if(original.first!==modified.first||original.probe!==modified.probe||JSON.stringify(original.calls)!==JSON.stringify(modified.calls)||modified.firstHold!==expected)throw Error('decision/call order/category mismatch '+failure+': '+JSON.stringify({original,modified}));
 }
 if(!r.city.includes('delete canvas.dataset.trafficHoldNearby')||!r.city.includes('if(holdCount>=32)return')||!r.ambient.includes('entry.body.level===\'surface\''))throw Error('local scope guards missing');
+
+// Actual original wantedStep predicate is evaluated in this order. Test
+// simultaneous failure; category must identify the first true original cause.
+const zeroLine=r.ambient.match(/const category=firstHold\?\?\((wantedStep===0\?[\s\S]*?)\);/);if(!zeroLine)throw Error('missing actual nominal cause expression');
+const zero=new Function('wantedStep','dt','back','localMeasured','wanted','lane','return '+zeroLine[1]);
+for(const [dt,back,measured,wanted,lane,expected] of [[0,-1,true,{},null,'clock-hold'],[1,-1,true,{},null,'nominal-behind'],[1,0,true,{},null,'measured-pose-hold'],[1,0,true,{parkTurn:true},null,'nominal-hold'],[1,0,true,{},()=>{},'nominal-hold']])if(zero(0,dt,back,measured,wanted,lane)!==expected)throw Error('original zero-step first-cause mismatch '+expected);
+
 console.log('original decision, ordered calls and first categories:',cases.length,'x 2; both full leaves parsed and inverse',r.hashes);
