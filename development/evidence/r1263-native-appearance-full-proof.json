@@ -1,0 +1,25 @@
+{
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "requiredMainModule": "world63-map296-entry.mjs",
+  "original": {
+    "roster": "db7a96fab6c53d1f5af8e9b3bd9b5913ecac8d0fbda40cbd89716934363ea158",
+    "frame": "0843209e075692f6a96fe5f8f8e969cea3edea4022af8ca88448997867d180b8",
+    "framed": 36913936
+  },
+  "candidate": {
+    "roster": "db55fb99c543ddc6c0a92f3516bbac00dd360024ba54676489174de1adf95f81",
+    "frame": "c8af1f4f3703c459542ec27b9f0eedf8ab5c52d4846d7d90cbc4ce6ae7f468fd",
+    "framed": 36916656,
+    "changed": [
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2920676,
+        "sha": "17d9fd5a60a57921a20a523c82501471347866c66ffff38c15da1ec654c9dfc6"
+      }
+    ]
+  },
+  "leafCount": 3,
+  "exactInverse": true
+}
