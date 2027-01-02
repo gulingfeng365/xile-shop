@@ -1,0 +1,57 @@
+{
+  "reviewedRenderSource": {
+    "pr": 2677,
+    "exactHead": "acc72c16779d16566f4c182d1ee52cf89f57501f",
+    "blob": "c987fc826f46d1e48bb987645d8a2588ceb9c3c0",
+    "spanPins": {
+      "interior": "196a9bf0559baaa7a6644bb4247adea77c57b0c0b496ec1d9c4424cc64fef9b2",
+      "interior3d": "34aa77203c4cf7b6ae81be492fd14124b63cd17b22d1f84c59bb279a461155a7"
+    }
+  },
+  "actualOriginalMallCandidate": {
+    "pr": 2688,
+    "exactHead": "add5c234b667ec21e0d13c9c5374eec3c2262def",
+    "rawSha": "72c5f3065e8a928a081c7d5f30ff3022101916e2aabe8945e9e9ec5ff94cc729",
+    "wrapperSha": "68d1d6f32919ed7aa0687e21ca93778658a9fb940bdcf2a18e4ce35f0c78da40",
+    "actualDesignFixtureEvaluations": 84,
+    "weightedSouthFacing": 936,
+    "weightedNorthFacing": 2538,
+    "formalFixtures": 0
+  },
+  "v7": [
+    {
+      "key": "currentIndependentV7",
+      "oldInterior": "6ed962944d7cb7e4f4e78d53da5662cc208d306726e0ad3e9048dbac9c78b4bb",
+      "newInterior": "a2b0414d4e4242d7c547c1676117bb1a39033a36bd39ce70007e31fcd814df78",
+      "oldInterior3d": "cd50f31f8eeb183bf0020b869ef480abdb8cf84101b356e4eb50e248633cf691",
+      "newInterior3d": "50836a8e25f3a3fec1cfe40dcd191af71831bead975c3c7fd885f04280b58657",
+      "newInterior3dCache": "356d7456c5f6d874c85093e5ac9616d4cd033a4c3305d008c5430a63d8d63145",
+      "oldFloor": "fb37d28451cb7086bfd310af35293ac1d97ee2d4da67d1890a5ca3c1b680f893",
+      "newFloorCache": "2dcf483dbc8393782d48f590b1b715a0e1d826a9015372e1ffde9b7f7a56c3e6"
+    },
+    {
+      "key": "ordinaryNativeEvidenceV7",
+      "oldInterior": "6ed962944d7cb7e4f4e78d53da5662cc208d306726e0ad3e9048dbac9c78b4bb",
+      "newInterior": "a2b0414d4e4242d7c547c1676117bb1a39033a36bd39ce70007e31fcd814df78",
+      "oldInterior3d": "dd24677b30cf7f51a40c1aa6f140a38184b84848b9caf0c8d9eabd5171e754a4",
+      "newInterior3d": "fb97be928a83796a41fd8b457b8d0211b99d4ea71b925a0467d209406bc51a30",
+      "newInterior3dCache": "cd7fd3ccdfc3cb3f74fbfcf063dc04398353ed77e4b585f30f0e2be2d2a075a9",
+      "oldFloor": "486a56fb75f731c0e8441dbd3ae026763d1fc25e589c204c75a5fd582f13cc05",
+      "newFloorCache": "66e96ef1d4a4a79182a12c492fd9c8941cf129dc9a4b401413122d7991dd614a"
+    }
+  ],
+  "staticTests": {
+    "passed": 3,
+    "failed": 0,
+    "skipped": 0,
+    "old2DKindsCompared": 29,
+    "old3DKindsCompared": 32,
+    "actualOfficialRendering": null
+  },
+  "directCacheTag": "sanitary-bowl-facing-v1",
+  "transitiveCacheCoordinatorRequired": true,
+  "mapOrAuthorityChanged": false,
+  "actualFormalFixtures": 0,
+  "mayActivate": false,
+  "formalWriteAuthorized": false
+}
