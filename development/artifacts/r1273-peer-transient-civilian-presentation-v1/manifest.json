@@ -1,0 +1,872 @@
+{
+  "before": {
+    "id": "a9205237-1d62-42e7-9e2b-38a8b7225d56",
+    "version": "c3f5a248-be8e-44b8-bfda-c190541fd2dc",
+    "percent": 100,
+    "n": 1,
+    "latest": "c3f5a248-be8e-44b8-bfda-c190541fd2dc"
+  },
+  "after": {
+    "id": "a9205237-1d62-42e7-9e2b-38a8b7225d56",
+    "version": "c3f5a248-be8e-44b8-bfda-c190541fd2dc",
+    "percent": 100,
+    "n": 1,
+    "latest": "c3f5a248-be8e-44b8-bfda-c190541fd2dc"
+  },
+  "meta": {
+    "versionId": "c3f5a248-be8e-44b8-bfda-c190541fd2dc",
+    "mainModule": "world63-map296-entry.mjs",
+    "bindingCount": 91,
+    "versionBindingCount": 91,
+    "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "versionBindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+    "scriptEtag": "13874109a1f3180815d8ba3a6d6fc2a06b5a9d6af34bae3949d257953c9c9db3",
+    "actualRuntimeCanonicalDigest": "c3dd3f1b57c3e0d5278902ecbcb4289bf81eab7d724dbf99647f58511acb1b26"
+  },
+  "base": {
+    "entry": "d98a8557421043b57a8aa27cb8ec8dd10d29a5d3bb351cd20d9df9c532d06031",
+    "frame": "3c6eccc0efca79409c8d873bada470cc3cf2098c7c819981323b3f3287990738",
+    "roster": "861064301800ec71eae6c8d86a47d1140fb3b37de0c1a2f89e135cfc5adf1bc7",
+    "framed": 36958933,
+    "rows": [
+      {
+        "name": "current-household-coverage-reader.mjs",
+        "bytes": 10777,
+        "sha": "f47f680ede60a3b05a00b718f007a058cbb6400bed6dc8e07516449eb505eb19"
+      },
+      {
+        "name": "formal-household-economy.mjs",
+        "bytes": 155068,
+        "sha": "a8661ac830fca47b806710d0b14f12779f106c72faa8248115b8e348ee55d244"
+      },
+      {
+        "name": "national-opening-r2-reader.mjs",
+        "bytes": 11676,
+        "sha": "6964c392a21d434454506e9a48961b11ebae879713bc193c3655d6e99aa3c62e"
+      },
+      {
+        "name": "npc-formal-anchor-current-owner.mjs",
+        "bytes": 5538,
+        "sha": "9b28ca3ff55cc3729022d7cdfc8107b00cb66397498e1e4daa689c6f4e6de00b"
+      },
+      {
+        "name": "pop-c38-formal-runtime.mjs",
+        "bytes": 89729,
+        "sha": "134c8f38baa05e1607362fcf28170a64f4c176e65a1c44e855e528c3971dd8d3"
+      },
+      {
+        "name": "pop-campus-vocational-runtime.mjs",
+        "bytes": 1042672,
+        "sha": "393c3fbbf82dfaa5eba7a9364cf370afffc64a395ce2288b080a896719dab846"
+      },
+      {
+        "name": "pop-catalog-demand-runtime.mjs",
+        "bytes": 39181,
+        "sha": "1fe5cdbfc837015688ed7596e39cda54760de912a34cbf0abc1be3bb561f8c63"
+      },
+      {
+        "name": "pop-catalog-staffing-runtime.mjs",
+        "bytes": 1191078,
+        "sha": "4b27037c729d6e0e8004ea8089eecd1b8ed90a4da76ef9ef0c12e3de83431e18"
+      },
+      {
+        "name": "pop-compact-simulation-admission-pilot-runtime.mjs",
+        "bytes": 175850,
+        "sha": "0f8b2db1d79c08ed9bb7851916aaa9cff3f9e36551a4abc4e090ed2bf379c3bb"
+      },
+      {
+        "name": "pop-formal-append-scene-runtime.mjs",
+        "bytes": 7664,
+        "sha": "2486bbb8933ce312313adafb2d7bcfc4b6c0b1305c3403f19dbe588ad926eb6c"
+      },
+      {
+        "name": "pop-formal-bulk-scheduler-pilot-runtime.mjs",
+        "bytes": 197614,
+        "sha": "ec3529aef9147141329eeba8aa8416261515f007e90592d2d72b46ff2e18db49"
+      },
+      {
+        "name": "pop-formal-current-activity-owner-runtime.mjs",
+        "bytes": 381259,
+        "sha": "cecb9b43227ccfb7d2d79af70e3fd6cd993efb278e55567d2096a5f9744baa63"
+      },
+      {
+        "name": "pop-formal-current-activity-private.mjs",
+        "bytes": 1147392,
+        "sha": "163d4a829a8ed0465da3a5e0891ef8917256a1cb12162f00b6c8ba65c38b4453"
+      },
+      {
+        "name": "pop-formal-current-activity-scene-readout-runtime.mjs",
+        "bytes": 30174,
+        "sha": "5d5b8a8dbd11cf14b742dd1caa853a58ab4f7d9e7fc9d2150f0c9b0fa7933351"
+      },
+      {
+        "name": "pop-formal-economic-pressure-runtime.mjs",
+        "bytes": 290215,
+        "sha": "2a31c5bde5c33d4456e932ad99d0038188599fab63cce5e09de4213a8032d531"
+      },
+      {
+        "name": "pop-formal-entry-employer-runtime.mjs",
+        "bytes": 84555,
+        "sha": "c4f3a5457f0837dfec0ab70f12330d2894d927fac87995b1831ff083358fb9ba"
+      },
+      {
+        "name": "pop-formal-generated-runtime.mjs",
+        "bytes": 122595,
+        "sha": "9e3d465bee577c852747a48f0b8fa8444d8ed6d6c2d12ec8ddacf020a9ae7352"
+      },
+      {
+        "name": "pop-formal-income-runtime.mjs",
+        "bytes": 377090,
+        "sha": "15554792b576aa5178029ab3e5913d3d3c18d3711a4365ac1328c68dc4323cc4"
+      },
+      {
+        "name": "pop-formal-initial-simulation-runtime.mjs",
+        "bytes": 195344,
+        "sha": "fcd141a0ecdd979f250f8b11cf793ce9f68b2424cd6a3793ade5710e4d4b7970"
+      },
+      {
+        "name": "pop-formal-legacy-runtime.mjs",
+        "bytes": 18898,
+        "sha": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+      },
+      {
+        "name": "pop-formal-local-scene-runtime.mjs",
+        "bytes": 1233026,
+        "sha": "568f2bc297ed72c471f320a2c0914d1baf818746b04bda90efb41f13267e414a"
+      },
+      {
+        "name": "pop-formal-motion-encounter-runtime.mjs",
+        "bytes": 56040,
+        "sha": "cc510c9380202d7c427d90457927dede2185c70f4dbc49d3180b508525c40c1b"
+      },
+      {
+        "name": "pop-formal-national-600k-runtime.mjs",
+        "bytes": 201868,
+        "sha": "77f7e7640cbdb1aebd57bcb2affd46d5885e577feff19b0eb90ce0176e753173"
+      },
+      {
+        "name": "pop-formal-national-activation-private.mjs",
+        "bytes": 797876,
+        "sha": "7ebdec7b15682ad9608fa3009d4b93eacc225fec01808cb4af43b037b366f61d"
+      },
+      {
+        "name": "pop-formal-national-activity-owner-runtime.mjs",
+        "bytes": 321854,
+        "sha": "5e68ea8e48e57e2651d411a2dfcb413a1dfaafb5fb1bf822d80ff7ddc96e2c6e"
+      },
+      {
+        "name": "pop-formal-physical-worksites-runtime.mjs",
+        "bytes": 13407,
+        "sha": "c25d568ccf094abef4e88801be43beaef20c3c566d31515f175e8f5f5cb73660"
+      },
+      {
+        "name": "pop-formal-population-review-inspection-runtime.mjs",
+        "bytes": 38256,
+        "sha": "2762b0daa21857ddf988cb50697d4b63ffc04cf110886ec22bb8f926d83fb3ad"
+      },
+      {
+        "name": "pop-formal-workforce-capacity-runtime.mjs",
+        "bytes": 33712,
+        "sha": "fc021247064a102b1d702dbc4cc2bd14b6b0ec0080a0ac9fe6ca4c53e8fefe16"
+      },
+      {
+        "name": "pop-formal-world-catchup-runtime.mjs",
+        "bytes": 11173,
+        "sha": "fd4ab91bf8a3f81c55f2e4f12382a40e3ab9706b5f7043967de3f4f72b76b775"
+      },
+      {
+        "name": "pop-lifecycle-pilot-runtime.mjs",
+        "bytes": 967904,
+        "sha": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+      },
+      {
+        "name": "pop-named-market-runtime.mjs",
+        "bytes": 926241,
+        "sha": "f4305db56e8bb4fb24de853cacfa1e39bd7a821783b2ea3a680e8b56866b126d"
+      },
+      {
+        "name": "pop-national-runtime.mjs",
+        "bytes": 970760,
+        "sha": "6663b6b5e64decc2c7ab77ef7cad4ee9fe2447a06e9b621c3598969deb5d108f"
+      },
+      {
+        "name": "pop-pilot-runtime.mjs",
+        "bytes": 1290042,
+        "sha": "82b46042f445bd91e19b715b8090a9acb5fc88016063e537d47ff19d3dde57a4"
+      },
+      {
+        "name": "pop-retail-pilot-runtime.mjs",
+        "bytes": 1345397,
+        "sha": "a4c8573b14d28a111c6cd7c5847a6b611aad1836ba92f2a723cdfb29f8054c6a"
+      },
+      {
+        "name": "pop-service-pilot-runtime.mjs",
+        "bytes": 1360991,
+        "sha": "88bc6e6c07bc6c5afa6d6a52b84b5b336f4ec60d924560a372b1d4000aa0e02d"
+      },
+      {
+        "name": "public-services-runtime.mjs",
+        "bytes": 1247061,
+        "sha": "6f5e3e4304ef53b38dd743de7cc810897868a056b0fc9c3c9fc23c5a7e9843e4"
+      },
+      {
+        "name": "rescue-depot-bays-runtime.mjs",
+        "bytes": 312386,
+        "sha": "e4c50765ba2120abed0fc952b2285ca7ec9eb2ce05c95412030c2823076df412"
+      },
+      {
+        "name": "vehicle-parking-runtime.mjs",
+        "bytes": 990575,
+        "sha": "651649fe98336be5f6d1fb426c64adb7973b8f9d85644098711dce681a25bc1a"
+      },
+      {
+        "name": "worker.js",
+        "bytes": 5824402,
+        "sha": "ca0dc36a1d9e82dd0dfe91647dcce3eb75b30ebf6f8475d986ef6a784e134392"
+      },
+      {
+        "name": "world63-address-inventory-control.mjs",
+        "bytes": 22837,
+        "sha": "326a50b37df5eb2a5bf64999a736ef9082a934cabb60e19477a50d97b292265e"
+      },
+      {
+        "name": "world63-address-inventory-current-frame.mjs",
+        "bytes": 5162,
+        "sha": "48115f45eac9aed939ec2653f5a8c99385b7c1d1dea22867cd8acc6b62438252"
+      },
+      {
+        "name": "world63-address-inventory-owner-core.mjs",
+        "bytes": 23208,
+        "sha": "af60cf0efc1ebda20385d03cf7164598f630cda1ee3430fbaba305c6f41ca3f1"
+      },
+      {
+        "name": "world63-address-inventory-runtime.mjs",
+        "bytes": 106075,
+        "sha": "0c4c81702f07e809126448f2b32cddb8f06e5b50e996943720aaf9401e99c68f"
+      },
+      {
+        "name": "world63-farm-cost-owner-read.mjs",
+        "bytes": 15821,
+        "sha": "8ff570751a4d48284e0677a673976cf6be08ad3a7d092bffd185f1a050c01c99"
+      },
+      {
+        "name": "world63-history-mobility-owner-read.mjs",
+        "bytes": 10470,
+        "sha": "aa1d2eb0109b4700888f8f7b1b6bb050c377d537506e381623c844d2c1322ee3"
+      },
+      {
+        "name": "world63-initial-housing-runtime.mjs",
+        "bytes": 1368471,
+        "sha": "ed625dbe4eaacf6dec33c090948a3b7df226eb370594c57e0e334d50228d8fcb"
+      },
+      {
+        "name": "world63-manufacturing-lot-cost-owner-read.mjs",
+        "bytes": 21720,
+        "sha": "d1e009083670895dd178e628a8570231f04a94c4d8faa4c673eb71a0cf8b948a"
+      },
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2960484,
+        "sha": "d98a8557421043b57a8aa27cb8ec8dd10d29a5d3bb351cd20d9df9c532d06031"
+      },
+      {
+        "name": "world63-map296-runtime.mjs",
+        "bytes": 2213288,
+        "sha": "b072979b72da1aa4c68a8de530c3412c232b8b625a5ab79003ce299155acab69"
+      },
+      {
+        "name": "world63-owner-rural-rights-runtime.mjs",
+        "bytes": 1632113,
+        "sha": "b6088703e897500a8cfb9b1ec36b56a2e21da5e63b40fd161eeb8038ed57fd9a"
+      },
+      {
+        "name": "world63-pop-approved-national-jobset.mjs",
+        "bytes": 23272,
+        "sha": "04abe67f8a998e3f92a1f1ac0d446a7a8ca2f3db3c7aee61777b9975e4dc4eed"
+      },
+      {
+        "name": "world63-pop-first-continuous-national-plan.mjs",
+        "bytes": 5703,
+        "sha": "44e70c08fe2af72c18f6152025e28462939871682bea7a9534357b90f3c6dcba"
+      },
+      {
+        "name": "world63-pop-first-pilot-completion-read.mjs",
+        "bytes": 8712,
+        "sha": "6644ab522623390b2e78f4211df6c24d33420cf51c14780d8e43a6334b6126c9"
+      },
+      {
+        "name": "world63-pop-frozen-continuation-preflight.mjs",
+        "bytes": 10537,
+        "sha": "2e69e7278351a32f1c2225a27194a6f73987f9239eb956aee70a65a0ae213478"
+      },
+      {
+        "name": "world63-pop-historical-national-due-directory.mjs",
+        "bytes": 5985,
+        "sha": "df0dbb30fc89c52c2af517afeed866dd475059c896bc8688ba964161e97a5b44"
+      },
+      {
+        "name": "world63-pop-national-continuous-owner-host.mjs",
+        "bytes": 9058,
+        "sha": "bbf7d68ec8761323518e64902a730ba64b53f2337e3184e01d70c54b1f1514da"
+      },
+      {
+        "name": "world63-pop-national-historical-clock-fence.mjs",
+        "bytes": 2281,
+        "sha": "118b90763187a89bfb3b254808df21f100366ce68e88ae2ba169b77f3b5c3fc3"
+      },
+      {
+        "name": "world63-pop-post-pilot-remaining-plan.mjs",
+        "bytes": 6775,
+        "sha": "9bbe5b889c57a06002bc2ef40d6e13ddea73b888d2e10435b0a731dfb60995d3"
+      },
+      {
+        "name": "world63-residential-inventory-manifest.mjs",
+        "bytes": 11244,
+        "sha": "91a9962dc4e43dc8171bd95aad4977d9e9ecdd0fd4a52118b89108fce1c4799c"
+      },
+      {
+        "name": "world63-residential-inventory-preflight-core.mjs",
+        "bytes": 9147,
+        "sha": "b8c3167050eca22ca3ceaf6d8e0c8a0cae3f4a5466ace156314cdeb00e2f5fc2"
+      },
+      {
+        "name": "world63-reviewed-park-handoff.mjs",
+        "bytes": 30190,
+        "sha": "3b82db957b13af72142a01cddef290fd0bbb06b8f74fae9804123d894fd47510"
+      },
+      {
+        "name": "world63-rural-rights-catalogue-data.mjs",
+        "bytes": 1704533,
+        "sha": "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6"
+      },
+      {
+        "name": "world63-rural-rights-extension-data.mjs",
+        "bytes": 2182667,
+        "sha": "54216e6b7ac79dc1b1deca50da6a33590e4960205a0156ef0d8b73d802d11cca"
+      },
+      {
+        "name": "world63-statistics-runtime.mjs",
+        "bytes": 553432,
+        "sha": "926de419a9c608b60f38e4fd1cbf616c0c95cf22f79271a11e6460642319c11e"
+      },
+      {
+        "name": "world63-vehicle-water-map-shared.mjs",
+        "bytes": 442533,
+        "sha": "34c1f055b2a40fce55c7ef2936a298aa1d7cbc55750574f08d9be5b29cb94fcc"
+      },
+      {
+        "name": "xlrt-npc-static-reverify-owner.mjs",
+        "bytes": 14104,
+        "sha": "960a4dcb6841e8a767d2b0a363eb214ccb893352ecc016853d44cebf9ad43f8c"
+      },
+      {
+        "name": "xlrt-observed-access.mjs",
+        "bytes": 1924,
+        "sha": "e753c31ccda1fc2903f620e531de10148d011c52d73b75eb12cbcb7505ca7f29"
+      },
+      {
+        "name": "xlrt-observed-host.mjs",
+        "bytes": 4498,
+        "sha": "518bd0b915e5e5ef5bc6ce6332731aa28455aee77246dd9d4abddb696dcc91d8"
+      },
+      {
+        "name": "xlrt-observed-protocol.mjs",
+        "bytes": 2423,
+        "sha": "a999cc1b9b035565144661cb38add90c973d9a9289548228925dc13b8f321d01"
+      },
+      {
+        "name": "xlrt-observed-stream.mjs",
+        "bytes": 13088,
+        "sha": "c5ef3fcdc89f610a61d8a8007a1562a8f4c74e0f98cf5c58f06c06633a3eb786"
+      },
+      {
+        "name": "xlrt-qa-formal-proof.mjs",
+        "bytes": 7551,
+        "sha": "2f2e0cf3a3ab51443955707c6c28100891e779108f2c64003a6b83790614f0b6"
+      },
+      {
+        "name": "xlrt-qa-formal-write-gate.mjs",
+        "bytes": 6611,
+        "sha": "92d83bc68a2dc7f0aef42d642271355fe0e6d960abdc4fa354d3ae467a7d0064"
+      }
+    ]
+  },
+  "candidate": {
+    "entry": "c65d7ef179510b4313c33663c55aa9462404f52fabd884c6437151073debf668",
+    "entryBytes": 2962860,
+    "frame": "1f0d5615e4738b656b2d51cf74a7851075e300076f44d8bfc152887256be1ba8",
+    "roster": "598328bbe17fef3b4e61ade8bc257dfb97176600f843868b946b68068f33ebe9",
+    "framed": 36961309,
+    "leaves": [
+      {
+        "name": "city2d-online.js",
+        "oldSHA": "c824c7fcd3946997b5424687713b3acb1aee2dab9e010d27f8018ebc3cb0cabd",
+        "sha": "66cceebd1267fc7da181ac2879620f02d4b4b8bafd7b9da1388b4b04ba5e545a",
+        "oldBytes": 13641,
+        "bytes": 17877,
+        "oldPackedSHA": "2363a80fd7fb218603c4b57a281389943704729b12ad1500ad863fd7b9a92b31",
+        "packedSHA": "473484022ff80ac185eee84bf046fd2367081bba012869a9b60ae4a261cbb959"
+      },
+      {
+        "name": "city2d.js",
+        "oldSHA": "a684d53dce68c7aa9a78f2e9760fedda629c41846de38cc4d2de67f7a2fdb812",
+        "sha": "980be3483d2082ffe536e2f0aa252ef4347e0ff9fd4508d36cd001502e8e5223",
+        "oldBytes": 1001777,
+        "bytes": 1003636,
+        "oldPackedSHA": "cd19e6b01ce432165abe0a6e0fe13eafed130a04959a7ce16d4b5ca48549b88d",
+        "packedSHA": "d263af5dc560582e69b3a7293198f76c0b3737a24adcac78e9a7b9001fefa8de"
+      }
+    ],
+    "rows": [
+      {
+        "name": "current-household-coverage-reader.mjs",
+        "bytes": 10777,
+        "sha": "f47f680ede60a3b05a00b718f007a058cbb6400bed6dc8e07516449eb505eb19"
+      },
+      {
+        "name": "formal-household-economy.mjs",
+        "bytes": 155068,
+        "sha": "a8661ac830fca47b806710d0b14f12779f106c72faa8248115b8e348ee55d244"
+      },
+      {
+        "name": "national-opening-r2-reader.mjs",
+        "bytes": 11676,
+        "sha": "6964c392a21d434454506e9a48961b11ebae879713bc193c3655d6e99aa3c62e"
+      },
+      {
+        "name": "npc-formal-anchor-current-owner.mjs",
+        "bytes": 5538,
+        "sha": "9b28ca3ff55cc3729022d7cdfc8107b00cb66397498e1e4daa689c6f4e6de00b"
+      },
+      {
+        "name": "pop-c38-formal-runtime.mjs",
+        "bytes": 89729,
+        "sha": "134c8f38baa05e1607362fcf28170a64f4c176e65a1c44e855e528c3971dd8d3"
+      },
+      {
+        "name": "pop-campus-vocational-runtime.mjs",
+        "bytes": 1042672,
+        "sha": "393c3fbbf82dfaa5eba7a9364cf370afffc64a395ce2288b080a896719dab846"
+      },
+      {
+        "name": "pop-catalog-demand-runtime.mjs",
+        "bytes": 39181,
+        "sha": "1fe5cdbfc837015688ed7596e39cda54760de912a34cbf0abc1be3bb561f8c63"
+      },
+      {
+        "name": "pop-catalog-staffing-runtime.mjs",
+        "bytes": 1191078,
+        "sha": "4b27037c729d6e0e8004ea8089eecd1b8ed90a4da76ef9ef0c12e3de83431e18"
+      },
+      {
+        "name": "pop-compact-simulation-admission-pilot-runtime.mjs",
+        "bytes": 175850,
+        "sha": "0f8b2db1d79c08ed9bb7851916aaa9cff3f9e36551a4abc4e090ed2bf379c3bb"
+      },
+      {
+        "name": "pop-formal-append-scene-runtime.mjs",
+        "bytes": 7664,
+        "sha": "2486bbb8933ce312313adafb2d7bcfc4b6c0b1305c3403f19dbe588ad926eb6c"
+      },
+      {
+        "name": "pop-formal-bulk-scheduler-pilot-runtime.mjs",
+        "bytes": 197614,
+        "sha": "ec3529aef9147141329eeba8aa8416261515f007e90592d2d72b46ff2e18db49"
+      },
+      {
+        "name": "pop-formal-current-activity-owner-runtime.mjs",
+        "bytes": 381259,
+        "sha": "cecb9b43227ccfb7d2d79af70e3fd6cd993efb278e55567d2096a5f9744baa63"
+      },
+      {
+        "name": "pop-formal-current-activity-private.mjs",
+        "bytes": 1147392,
+        "sha": "163d4a829a8ed0465da3a5e0891ef8917256a1cb12162f00b6c8ba65c38b4453"
+      },
+      {
+        "name": "pop-formal-current-activity-scene-readout-runtime.mjs",
+        "bytes": 30174,
+        "sha": "5d5b8a8dbd11cf14b742dd1caa853a58ab4f7d9e7fc9d2150f0c9b0fa7933351"
+      },
+      {
+        "name": "pop-formal-economic-pressure-runtime.mjs",
+        "bytes": 290215,
+        "sha": "2a31c5bde5c33d4456e932ad99d0038188599fab63cce5e09de4213a8032d531"
+      },
+      {
+        "name": "pop-formal-entry-employer-runtime.mjs",
+        "bytes": 84555,
+        "sha": "c4f3a5457f0837dfec0ab70f12330d2894d927fac87995b1831ff083358fb9ba"
+      },
+      {
+        "name": "pop-formal-generated-runtime.mjs",
+        "bytes": 122595,
+        "sha": "9e3d465bee577c852747a48f0b8fa8444d8ed6d6c2d12ec8ddacf020a9ae7352"
+      },
+      {
+        "name": "pop-formal-income-runtime.mjs",
+        "bytes": 377090,
+        "sha": "15554792b576aa5178029ab3e5913d3d3c18d3711a4365ac1328c68dc4323cc4"
+      },
+      {
+        "name": "pop-formal-initial-simulation-runtime.mjs",
+        "bytes": 195344,
+        "sha": "fcd141a0ecdd979f250f8b11cf793ce9f68b2424cd6a3793ade5710e4d4b7970"
+      },
+      {
+        "name": "pop-formal-legacy-runtime.mjs",
+        "bytes": 18898,
+        "sha": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+      },
+      {
+        "name": "pop-formal-local-scene-runtime.mjs",
+        "bytes": 1233026,
+        "sha": "568f2bc297ed72c471f320a2c0914d1baf818746b04bda90efb41f13267e414a"
+      },
+      {
+        "name": "pop-formal-motion-encounter-runtime.mjs",
+        "bytes": 56040,
+        "sha": "cc510c9380202d7c427d90457927dede2185c70f4dbc49d3180b508525c40c1b"
+      },
+      {
+        "name": "pop-formal-national-600k-runtime.mjs",
+        "bytes": 201868,
+        "sha": "77f7e7640cbdb1aebd57bcb2affd46d5885e577feff19b0eb90ce0176e753173"
+      },
+      {
+        "name": "pop-formal-national-activation-private.mjs",
+        "bytes": 797876,
+        "sha": "7ebdec7b15682ad9608fa3009d4b93eacc225fec01808cb4af43b037b366f61d"
+      },
+      {
+        "name": "pop-formal-national-activity-owner-runtime.mjs",
+        "bytes": 321854,
+        "sha": "5e68ea8e48e57e2651d411a2dfcb413a1dfaafb5fb1bf822d80ff7ddc96e2c6e"
+      },
+      {
+        "name": "pop-formal-physical-worksites-runtime.mjs",
+        "bytes": 13407,
+        "sha": "c25d568ccf094abef4e88801be43beaef20c3c566d31515f175e8f5f5cb73660"
+      },
+      {
+        "name": "pop-formal-population-review-inspection-runtime.mjs",
+        "bytes": 38256,
+        "sha": "2762b0daa21857ddf988cb50697d4b63ffc04cf110886ec22bb8f926d83fb3ad"
+      },
+      {
+        "name": "pop-formal-workforce-capacity-runtime.mjs",
+        "bytes": 33712,
+        "sha": "fc021247064a102b1d702dbc4cc2bd14b6b0ec0080a0ac9fe6ca4c53e8fefe16"
+      },
+      {
+        "name": "pop-formal-world-catchup-runtime.mjs",
+        "bytes": 11173,
+        "sha": "fd4ab91bf8a3f81c55f2e4f12382a40e3ab9706b5f7043967de3f4f72b76b775"
+      },
+      {
+        "name": "pop-lifecycle-pilot-runtime.mjs",
+        "bytes": 967904,
+        "sha": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+      },
+      {
+        "name": "pop-named-market-runtime.mjs",
+        "bytes": 926241,
+        "sha": "f4305db56e8bb4fb24de853cacfa1e39bd7a821783b2ea3a680e8b56866b126d"
+      },
+      {
+        "name": "pop-national-runtime.mjs",
+        "bytes": 970760,
+        "sha": "6663b6b5e64decc2c7ab77ef7cad4ee9fe2447a06e9b621c3598969deb5d108f"
+      },
+      {
+        "name": "pop-pilot-runtime.mjs",
+        "bytes": 1290042,
+        "sha": "82b46042f445bd91e19b715b8090a9acb5fc88016063e537d47ff19d3dde57a4"
+      },
+      {
+        "name": "pop-retail-pilot-runtime.mjs",
+        "bytes": 1345397,
+        "sha": "a4c8573b14d28a111c6cd7c5847a6b611aad1836ba92f2a723cdfb29f8054c6a"
+      },
+      {
+        "name": "pop-service-pilot-runtime.mjs",
+        "bytes": 1360991,
+        "sha": "88bc6e6c07bc6c5afa6d6a52b84b5b336f4ec60d924560a372b1d4000aa0e02d"
+      },
+      {
+        "name": "public-services-runtime.mjs",
+        "bytes": 1247061,
+        "sha": "6f5e3e4304ef53b38dd743de7cc810897868a056b0fc9c3c9fc23c5a7e9843e4"
+      },
+      {
+        "name": "rescue-depot-bays-runtime.mjs",
+        "bytes": 312386,
+        "sha": "e4c50765ba2120abed0fc952b2285ca7ec9eb2ce05c95412030c2823076df412"
+      },
+      {
+        "name": "vehicle-parking-runtime.mjs",
+        "bytes": 990575,
+        "sha": "651649fe98336be5f6d1fb426c64adb7973b8f9d85644098711dce681a25bc1a"
+      },
+      {
+        "name": "worker.js",
+        "bytes": 5824402,
+        "sha": "ca0dc36a1d9e82dd0dfe91647dcce3eb75b30ebf6f8475d986ef6a784e134392"
+      },
+      {
+        "name": "world63-address-inventory-control.mjs",
+        "bytes": 22837,
+        "sha": "326a50b37df5eb2a5bf64999a736ef9082a934cabb60e19477a50d97b292265e"
+      },
+      {
+        "name": "world63-address-inventory-current-frame.mjs",
+        "bytes": 5162,
+        "sha": "48115f45eac9aed939ec2653f5a8c99385b7c1d1dea22867cd8acc6b62438252"
+      },
+      {
+        "name": "world63-address-inventory-owner-core.mjs",
+        "bytes": 23208,
+        "sha": "af60cf0efc1ebda20385d03cf7164598f630cda1ee3430fbaba305c6f41ca3f1"
+      },
+      {
+        "name": "world63-address-inventory-runtime.mjs",
+        "bytes": 106075,
+        "sha": "0c4c81702f07e809126448f2b32cddb8f06e5b50e996943720aaf9401e99c68f"
+      },
+      {
+        "name": "world63-farm-cost-owner-read.mjs",
+        "bytes": 15821,
+        "sha": "8ff570751a4d48284e0677a673976cf6be08ad3a7d092bffd185f1a050c01c99"
+      },
+      {
+        "name": "world63-history-mobility-owner-read.mjs",
+        "bytes": 10470,
+        "sha": "aa1d2eb0109b4700888f8f7b1b6bb050c377d537506e381623c844d2c1322ee3"
+      },
+      {
+        "name": "world63-initial-housing-runtime.mjs",
+        "bytes": 1368471,
+        "sha": "ed625dbe4eaacf6dec33c090948a3b7df226eb370594c57e0e334d50228d8fcb"
+      },
+      {
+        "name": "world63-manufacturing-lot-cost-owner-read.mjs",
+        "bytes": 21720,
+        "sha": "d1e009083670895dd178e628a8570231f04a94c4d8faa4c673eb71a0cf8b948a"
+      },
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2962860,
+        "sha": "c65d7ef179510b4313c33663c55aa9462404f52fabd884c6437151073debf668"
+      },
+      {
+        "name": "world63-map296-runtime.mjs",
+        "bytes": 2213288,
+        "sha": "b072979b72da1aa4c68a8de530c3412c232b8b625a5ab79003ce299155acab69"
+      },
+      {
+        "name": "world63-owner-rural-rights-runtime.mjs",
+        "bytes": 1632113,
+        "sha": "b6088703e897500a8cfb9b1ec36b56a2e21da5e63b40fd161eeb8038ed57fd9a"
+      },
+      {
+        "name": "world63-pop-approved-national-jobset.mjs",
+        "bytes": 23272,
+        "sha": "04abe67f8a998e3f92a1f1ac0d446a7a8ca2f3db3c7aee61777b9975e4dc4eed"
+      },
+      {
+        "name": "world63-pop-first-continuous-national-plan.mjs",
+        "bytes": 5703,
+        "sha": "44e70c08fe2af72c18f6152025e28462939871682bea7a9534357b90f3c6dcba"
+      },
+      {
+        "name": "world63-pop-first-pilot-completion-read.mjs",
+        "bytes": 8712,
+        "sha": "6644ab522623390b2e78f4211df6c24d33420cf51c14780d8e43a6334b6126c9"
+      },
+      {
+        "name": "world63-pop-frozen-continuation-preflight.mjs",
+        "bytes": 10537,
+        "sha": "2e69e7278351a32f1c2225a27194a6f73987f9239eb956aee70a65a0ae213478"
+      },
+      {
+        "name": "world63-pop-historical-national-due-directory.mjs",
+        "bytes": 5985,
+        "sha": "df0dbb30fc89c52c2af517afeed866dd475059c896bc8688ba964161e97a5b44"
+      },
+      {
+        "name": "world63-pop-national-continuous-owner-host.mjs",
+        "bytes": 9058,
+        "sha": "bbf7d68ec8761323518e64902a730ba64b53f2337e3184e01d70c54b1f1514da"
+      },
+      {
+        "name": "world63-pop-national-historical-clock-fence.mjs",
+        "bytes": 2281,
+        "sha": "118b90763187a89bfb3b254808df21f100366ce68e88ae2ba169b77f3b5c3fc3"
+      },
+      {
+        "name": "world63-pop-post-pilot-remaining-plan.mjs",
+        "bytes": 6775,
+        "sha": "9bbe5b889c57a06002bc2ef40d6e13ddea73b888d2e10435b0a731dfb60995d3"
+      },
+      {
+        "name": "world63-residential-inventory-manifest.mjs",
+        "bytes": 11244,
+        "sha": "91a9962dc4e43dc8171bd95aad4977d9e9ecdd0fd4a52118b89108fce1c4799c"
+      },
+      {
+        "name": "world63-residential-inventory-preflight-core.mjs",
+        "bytes": 9147,
+        "sha": "b8c3167050eca22ca3ceaf6d8e0c8a0cae3f4a5466ace156314cdeb00e2f5fc2"
+      },
+      {
+        "name": "world63-reviewed-park-handoff.mjs",
+        "bytes": 30190,
+        "sha": "3b82db957b13af72142a01cddef290fd0bbb06b8f74fae9804123d894fd47510"
+      },
+      {
+        "name": "world63-rural-rights-catalogue-data.mjs",
+        "bytes": 1704533,
+        "sha": "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6"
+      },
+      {
+        "name": "world63-rural-rights-extension-data.mjs",
+        "bytes": 2182667,
+        "sha": "54216e6b7ac79dc1b1deca50da6a33590e4960205a0156ef0d8b73d802d11cca"
+      },
+      {
+        "name": "world63-statistics-runtime.mjs",
+        "bytes": 553432,
+        "sha": "926de419a9c608b60f38e4fd1cbf616c0c95cf22f79271a11e6460642319c11e"
+      },
+      {
+        "name": "world63-vehicle-water-map-shared.mjs",
+        "bytes": 442533,
+        "sha": "34c1f055b2a40fce55c7ef2936a298aa1d7cbc55750574f08d9be5b29cb94fcc"
+      },
+      {
+        "name": "xlrt-npc-static-reverify-owner.mjs",
+        "bytes": 14104,
+        "sha": "960a4dcb6841e8a767d2b0a363eb214ccb893352ecc016853d44cebf9ad43f8c"
+      },
+      {
+        "name": "xlrt-observed-access.mjs",
+        "bytes": 1924,
+        "sha": "e753c31ccda1fc2903f620e531de10148d011c52d73b75eb12cbcb7505ca7f29"
+      },
+      {
+        "name": "xlrt-observed-host.mjs",
+        "bytes": 4498,
+        "sha": "518bd0b915e5e5ef5bc6ce6332731aa28455aee77246dd9d4abddb696dcc91d8"
+      },
+      {
+        "name": "xlrt-observed-protocol.mjs",
+        "bytes": 2423,
+        "sha": "a999cc1b9b035565144661cb38add90c973d9a9289548228925dc13b8f321d01"
+      },
+      {
+        "name": "xlrt-observed-stream.mjs",
+        "bytes": 13088,
+        "sha": "c5ef3fcdc89f610a61d8a8007a1562a8f4c74e0f98cf5c58f06c06633a3eb786"
+      },
+      {
+        "name": "xlrt-qa-formal-proof.mjs",
+        "bytes": 7551,
+        "sha": "2f2e0cf3a3ab51443955707c6c28100891e779108f2c64003a6b83790614f0b6"
+      },
+      {
+        "name": "xlrt-qa-formal-write-gate.mjs",
+        "bytes": 6611,
+        "sha": "92d83bc68a2dc7f0aef42d642271355fe0e6d960abdc4fa354d3ae467a7d0064"
+      }
+    ]
+  },
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "otherPackedUnchanged": 181,
+  "otherOuterUnchanged": 71,
+  "inverse": true,
+  "format": "r1273-peer-transient-civilian-presentation-v1",
+  "sourceParent": {
+    "pr": 2663,
+    "head": "314cf5a98a4d82d8b0187561cf3f3f78f6a8d828",
+    "merged": true,
+    "independentlyReviewedOldBehavior": true,
+    "addedConservativeZoneProof": true
+  },
+  "spans": {
+    "city2d-online.js": [
+      [
+        "export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop,currentScope=()=>null,reverseMoving=()=>false,gunPlatform=()=>null){",
+        "const plainPeerStyles=new Set(['compact','sedan','suv','wagon','van','truck']);\nexport function transientPeerHttp(status){return status===408||status===429||Number.isInteger(status)&&status>=500&&status<600}\nexport function transientPeerTransport(responseReceived,name){return !responseReceived&&['TimeoutError','AbortError','TypeError','NetworkError'].includes(name)}\nexport function rememberCivilianPresentation(rows,anchor,stamp,zone){\n if(!Number.isFinite(anchor?.x)||!Number.isFinite(anchor?.y)||!Number.isFinite(stamp)||typeof anchor.zone!=='string'||!anchor.zone||typeof zone!=='function'||zone(anchor.x,anchor.y)!==anchor.zone)return [];\n return rows.flatMap(p=>{\n  const age=stamp-p.last;\n  if(p.room!=='street'||!Number.isFinite(p.x)||!Number.isFinite(p.y)||zone(p.x,p.y)!==anchor.zone||!Number.isFinite(age)||age<0||age>=7000||p.encounter||p.enforcement||p.dispute||p.sidearm||p.working||p.assembly)return [];\n  if(![false,true,0,1].includes(p.vehicle))return [];\n  const vehicle=p.vehicle===true||p.vehicle===1;\n  if(vehicle&&(!plainPeerStyles.has(p.style)||!Number.isFinite(p.angle)))return [];\n  return [{x:p.x,y:p.y,vehicle,style:vehicle?p.style:null,angle:vehicle?p.angle:0,last:p.last,anchorX:anchor.x,anchorY:anchor.y,zone:anchor.zone}];\n });\n}\nexport function retainCivilianPresentation(rows,position,stamp,zone){\n if(position?.room!=='street'||!Number.isFinite(position.x)||!Number.isFinite(position.y)||!Number.isFinite(stamp)||typeof zone!=='function')return [];\n const currentZone=zone(position.x,position.y);\n if(typeof currentZone!=='string'||!currentZone)return [];\n return rows.filter(q=>q.zone===currentZone&&zone(q.x,q.y)===currentZone&&stamp>=q.last&&stamp-q.last<7000&&Math.hypot(position.x-q.anchorX,position.y-q.anchorY)<=240);\n}\nexport function projectCivilianPresentation(rows,stamp){\n return rows.map(q=>({x:q.x,y:q.y,vehicle:q.vehicle,style:q.style,angle:q.angle,opacity:Math.max(0,.45*(1-(stamp-q.last)/7000))}));\n}\nexport function neighborhood(position,enabled,onSocial,onTraffic,observeCrop,currentScope=()=>null,reverseMoving=()=>false,gunPlatform=()=>null){"
+      ],
+      [
+        "let peerContext=null,peerEpoch=0;\n function discardPeers(){peers.clear();peerEpoch++}",
+        "let peerContext=null,peerEpoch=0,peerPresentation=[],peerPresentationAnchor=null,peerPresentationZone=()=>null;\n const observedZone=(x,y)=>{try{const q=peerPresentationZone(x,y);return typeof q==='string'&&q?q:null}catch{return null}};\n // Last observed civilian silhouettes are presentation-only. Never keep\n // identity, interactions, special state, or a new position in this layer.\n function rememberPeerPresentation(sample,scope){\n  const current=position(),c=observePeerContext(current),stamp=performance.now(),anchor=peerPresentationAnchor;\n  if(!active||!alias||!c.visible||c.room!=='street'||c.room!==sample.room||c.scope!==scope||!anchor||anchor.scope!==scope||!anchor.zone||observedZone(sample.x,sample.y)!==anchor.zone||observedZone(current.x,current.y)!==anchor.zone){peerPresentation=[];return}\n  if(peers.size){\n   peerPresentation=rememberCivilianPresentation([...peers.values()],anchor,stamp,observedZone);\n  }\n }\n function discardPeers(){peers.clear();peerPresentation=[];peerPresentationAnchor=null;peerEpoch++}"
+      ],
+      [
+        "  const ticket=sequence;\n  try{\n   const response=await request(sample);\n   if(!response.ok){clearFresh();diagnostic('http-error',response.status);notifyCourt(false);peers.clear();return false}",
+        "  const ticket=sequence;\n  let responseReceived=false;\n  try{\n   const response=await request(sample);responseReceived=true;\n   if(!response.ok){clearFresh();diagnostic('http-error',response.status);notifyCourt(false);\n    const transient=transientPeerHttp(response.status);\n    if(transient&&ticket===sequence&&currentScope()===scope&&!document.hidden&&frameEpoch===peerEpoch){rememberPeerPresentation(sample,scope);peers.clear()}else discardPeers();\n    return false}"
+      ],
+      [
+        "   const currentPeerContext=observePeerContext();\n   const freshPeers=",
+        "   const currentPeerContext=observePeerContext();\n   peerPresentation=[];peerPresentationAnchor=null; // Any accepted response replaces the entire old visual fallback.\n   const freshPeers="
+      ],
+      [
+        "   const now=performance.now(),seen=new Set();",
+        "   if(freshPeers){const zone=observedZone(sample.x,sample.y);if(zone)peerPresentationAnchor={scope,x:sample.x,y:sample.y,zone}}\n   const now=performance.now(),seen=new Set();"
+      ],
+      [
+        "  }catch(e){clearFresh();diagnostic(e?.name==='TimeoutError'||e?.name==='AbortError'?'timeout':'network-or-response');notifyCourt(false);peers.clear();return false}finally{pending=false}",
+        "  }catch(e){clearFresh();diagnostic(e?.name==='TimeoutError'||e?.name==='AbortError'?'timeout':'network-or-response');notifyCourt(false);\n   const transient=transientPeerTransport(responseReceived,e?.name);\n   if(transient&&ticket===sequence&&currentScope()===scope&&!document.hidden&&frameEpoch===peerEpoch){rememberPeerPresentation(sample,scope);peers.clear()}else discardPeers();\n   return false}finally{pending=false}"
+      ],
+      [
+        "  nearby(){\n   const {room,visible}=observePeerContext();",
+        "  bindCivilianPresentationZone(read){\n   // A presentation source is never a network or movement authority.\n   peerPresentation=[];peerPresentationAnchor=null;\n   peerPresentationZone=typeof read==='function'?read:()=>null;\n  },\n  recentCivilianPresentation(){\n   const p=position(),{room,visible}=observePeerContext(p),stamp=performance.now();\n   if(!active||!alias||!visible||room!=='street'){peerPresentation=[];return []}\n   peerPresentation=retainCivilianPresentation(peerPresentation,p,stamp,observedZone);\n   return projectCivilianPresentation(peerPresentation,stamp);\n  },\n  nearby(){\n   const {room,visible}=observePeerContext();"
+      ]
+    ],
+    "city2d.js": [
+      [
+        "'./city2d-online.js?v=w63owner2-r149-pr71-presenceAck-r591v1-xlrt-http-scope-v1-registered-drive-gap-v1'",
+        "'./city2d-online.js?v=w63owner2-r149-pr71-presenceAck-r591v1-xlrt-http-scope-v1-registered-drive-gap-v1-r1273-civilian-last-observed-zone-v1'"
+      ],
+      [
+        "  if(national&&!indoor())for(const q of data?.stalls||[]){",
+        "  // A failed heartbeat may temporarily hide the real peer from all gameplay.\n  // On the ordinary map only, show the last already-observed civilian shape\n  // as a faint, labelled stationary silhouette. No targets, hulls, paths,\n  // identity, animation, interactions or renewed observation are created.\n  if(world63OwnerPlay&&!indoor()&&!perspective)for(const p of online?.recentCivilianPresentation?.()??[]){\n   if(p.opacity<=0||p.x<cam.left-100||p.x>cam.right+100||p.y<cam.top-100||p.y>cam.bottom+100)continue;\n   actors.push({x:p.x,y:p.y,range:120,draw:()=>{\n    ctx.save();ctx.globalAlpha*=p.opacity;\n    if(p.vehicle)motor(ctx,p.x,p.y,p.angle,'#7b8583',false,p.style,{spin:0});\n    else figure(ctx,p.x,p.y,'#7b8583',0,false,1,{});\n    ctx.translate(p.x,p.y);stand(ctx);ctx.fillStyle='#566763';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText('上次可见',0,-44);ctx.restore();\n   }});\n  }\n  if(national&&!indoor())for(const q of data?.stalls||[]){"
+      ],
+      [
+        "void online.refresh();\ndocument.addEventListener('visibilitychange',",
+        "// The previous observed civilian silhouette is valid only inside the same\n// current authenticated modern district and signed loaded geometry.\n// This callback never changes the actual heartbeat, peers or presence.\nonline.bindCivilianPresentationZone((px,py)=>{\n try{\n  if(!world63OwnerPlay||!rebuilt||!reviewedMapIdentityReady()||document.hidden||rebuilt.session.scene()!=='street')return null;\n  const session=rebuilt.session,view=session.map.view(),pin=session.pin;\n  if(!/^[a-f0-9]{64}$/.test(pin?.manifestDigest??'')||typeof pin.revision!=='string'||!pin.revision||view.pin?.manifestDigest!==pin.manifestDigest||view.pin?.revision!==pin.revision||\n     !Number.isFinite(px)||!Number.isFinite(py)||!rebuilt.world.ready(px,py))return null;\n  const district=view.districtAt(px,py);\n  return typeof district==='string'&&district?pin.manifestDigest+'|'+pin.revision+'|'+district:null;\n }catch{return null}\n});\nvoid online.refresh();\ndocument.addEventListener('visibilitychange',"
+      ]
+    ]
+  },
+  "tests": {
+    "pureAndStaticAssertions": 27,
+    "syntax": 4,
+    "inverse": true,
+    "originalFreshLookupUnchanged": true,
+    "zoneUnknownDenied": true,
+    "absoluteTTL": 7000,
+    "sourceOnly": true,
+    "whole": {
+      "node": "v24.24.0",
+      "checks": [
+        "original-entry",
+        "original-city2d-online.js",
+        "candidate-city2d-online.js",
+        "original-city2d.js",
+        "candidate-city2d.js",
+        "candidate-entry"
+      ],
+      "entry": "c65d7ef179510b4313c33663c55aa9462404f52fabd884c6437151073debf668",
+      "fullInverse": true
+    },
+    "otherReadyCandidate2902SourceOnly": {
+      "sameParentCombinedCitySHA": "a27927d9ff26f49ee23ed29acc8b2e89e6abc888282be7af131a2312d6165359",
+      "bothOrders": true,
+      "original": "a684d53dce68c7aa9a78f2e9760fedda629c41846de38cc4d2de67f7a2fdb812"
+    }
+  },
+  "expectedScriptURL": "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d.js?v=w63owner3-nation296-ui-d263af5dc560582e69b3a7293198f76c0b3737a24adcac78e9a7b9001fefa8de"
+}
