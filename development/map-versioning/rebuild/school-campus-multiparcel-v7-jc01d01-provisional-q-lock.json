@@ -1,0 +1,811 @@
+{
+  "kind": "provisional native static coordination reservation",
+  "source": "V7 original historical soft snapshot 8719; exact row events, no full route proof; current recheck required",
+  "district": "YD-JC-01-D01",
+  "schoolCount": 93,
+  "components": [
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-jv",
+      "kind": "field",
+      "q": [
+        17297,
+        16986,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-jv",
+      "kind": "gym",
+      "q": [
+        17293,
+        16987,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-jv",
+      "kind": "wing",
+      "q": [
+        17297,
+        16992,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-jv",
+      "kind": "court",
+      "q": [
+        17293,
+        16992,
+        2,
+        2
+      ]
+    },
+    {
+      "sourceId": "road-1415981456",
+      "kind": "field",
+      "q": [
+        17335,
+        16992,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "road-1415981456",
+      "kind": "gym",
+      "q": [
+        17339,
+        16993,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "road-1415981456",
+      "kind": "wing",
+      "q": [
+        17335,
+        16998,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "road-1415981456",
+      "kind": "court",
+      "q": [
+        17335,
+        16988,
+        2,
+        2
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-1ax",
+      "kind": "field",
+      "q": [
+        17276,
+        16992,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-1ax",
+      "kind": "gym",
+      "q": [
+        17276,
+        16987,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-1ax",
+      "kind": "wing",
+      "q": [
+        17272,
+        16987,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-1ax",
+      "kind": "court",
+      "q": [
+        17272,
+        16992,
+        2,
+        2
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-2u3",
+      "kind": "field",
+      "q": [
+        17276,
+        17065,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-2u3",
+      "kind": "gym",
+      "q": [
+        17275,
+        17057,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-2u3",
+      "kind": "wing",
+      "q": [
+        17272,
+        17071,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-2u3",
+      "kind": "court",
+      "q": [
+        17276,
+        17070,
+        2,
+        2
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-123",
+      "kind": "field",
+      "q": [
+        17318,
+        17064,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-123",
+      "kind": "gym",
+      "q": [
+        17314,
+        17064,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-123",
+      "kind": "wing",
+      "q": [
+        17323,
+        17057,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-123",
+      "kind": "court",
+      "q": [
+        17318,
+        17070,
+        2,
+        2
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-fl",
+      "kind": "court",
+      "q": [
+        17293,
+        17066,
+        2,
+        2
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-fl",
+      "kind": "field",
+      "q": [
+        17293,
+        17070,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-fl",
+      "kind": "gym",
+      "q": [
+        17297,
+        17065,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-fl",
+      "kind": "wing",
+      "q": [
+        17297,
+        17071,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-146",
+      "kind": "field",
+      "q": [
+        17275,
+        17049,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-146",
+      "kind": "gym",
+      "q": [
+        17272,
+        17047,
+        3,
+        2
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-146",
+      "kind": "wing",
+      "q": [
+        17275,
+        17046,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-146",
+      "kind": "court",
+      "q": [
+        17275,
+        17052,
+        2,
+        2
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-ex",
+      "kind": "field",
+      "q": [
+        17315,
+        17057,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-ex",
+      "kind": "gym",
+      "q": [
+        17315,
+        17055,
+        3,
+        2
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-ex",
+      "kind": "wing",
+      "q": [
+        17318,
+        17055,
+        3,
+        2
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-ex",
+      "kind": "court",
+      "q": [
+        17321,
+        17055,
+        2,
+        2
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-2hg",
+      "kind": "field",
+      "q": [
+        17339,
+        17064,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-2hg",
+      "kind": "gym",
+      "q": [
+        17335,
+        17065,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-2hg",
+      "kind": "wing",
+      "q": [
+        17335,
+        17057,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-2hg",
+      "kind": "court",
+      "q": [
+        17341,
+        17062,
+        2,
+        2
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-1un",
+      "kind": "field",
+      "q": [
+        17330,
+        17055,
+        3,
+        2
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-1un",
+      "kind": "gym",
+      "q": [
+        17339,
+        17053,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-1un",
+      "kind": "wing",
+      "q": [
+        17335,
+        17070,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-1un",
+      "kind": "court",
+      "q": [
+        17339,
+        17070,
+        2,
+        2
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-2dt",
+      "kind": "field",
+      "q": [
+        17341,
+        17007,
+        3,
+        2
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-2dt",
+      "kind": "gym",
+      "q": [
+        17341,
+        17015,
+        3,
+        2
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-2dt",
+      "kind": "wing",
+      "q": [
+        17339,
+        17008,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-2dt",
+      "kind": "court",
+      "q": [
+        17340,
+        17011,
+        2,
+        2
+      ]
+    },
+    {
+      "sourceId": "road-1417064328",
+      "kind": "gym",
+      "q": [
+        17279,
+        16998,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "road-1417064328",
+      "kind": "wing",
+      "q": [
+        17281,
+        17003,
+        3,
+        2
+      ]
+    },
+    {
+      "sourceId": "road-1417064328",
+      "kind": "field",
+      "q": [
+        17279,
+        17001,
+        2,
+        2
+      ]
+    },
+    {
+      "sourceId": "road-1417064328",
+      "kind": "court",
+      "q": [
+        17279,
+        17003,
+        2,
+        2
+      ]
+    },
+    {
+      "sourceId": "road-1417314484",
+      "kind": "field",
+      "q": [
+        17329,
+        17003,
+        3,
+        2
+      ]
+    },
+    {
+      "sourceId": "road-1417314484",
+      "kind": "gym",
+      "q": [
+        17324,
+        17003,
+        3,
+        2
+      ]
+    },
+    {
+      "sourceId": "road-1417314484",
+      "kind": "wing",
+      "q": [
+        17323,
+        17000,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "road-1417314484",
+      "kind": "court",
+      "q": [
+        17332,
+        17003,
+        2,
+        2
+      ]
+    },
+    {
+      "sourceId": "road-1417980992",
+      "kind": "field",
+      "q": [
+        17320,
+        17003,
+        3,
+        2
+      ]
+    },
+    {
+      "sourceId": "road-1417980992",
+      "kind": "gym",
+      "q": [
+        17319,
+        17000,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "road-1417980992",
+      "kind": "wing",
+      "q": [
+        17317,
+        17003,
+        3,
+        2
+      ]
+    },
+    {
+      "sourceId": "road-1417980992",
+      "kind": "court",
+      "q": [
+        17318,
+        16993,
+        2,
+        2
+      ]
+    },
+    {
+      "sourceId": "road-1417064472",
+      "kind": "field",
+      "q": [
+        17299,
+        17001,
+        2,
+        4
+      ]
+    },
+    {
+      "sourceId": "road-1417064472",
+      "kind": "court",
+      "q": [
+        17293,
+        17003,
+        2,
+        2
+      ]
+    },
+    {
+      "sourceId": "road-1417064472",
+      "kind": "gym",
+      "q": [
+        17295,
+        17003,
+        3,
+        2
+      ]
+    },
+    {
+      "sourceId": "road-1417064472",
+      "kind": "wing",
+      "q": [
+        17291,
+        17000,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "road-1419980384",
+      "kind": "field",
+      "q": [
+        17315,
+        17001,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "road-1419980384",
+      "kind": "gym",
+      "q": [
+        17314,
+        16993,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "road-1419980384",
+      "kind": "wing",
+      "q": [
+        17307,
+        16993,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "road-1419980384",
+      "kind": "court",
+      "q": [
+        17310,
+        17003,
+        2,
+        2
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-1y4",
+      "kind": "field",
+      "q": [
+        17347,
+        17026,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-1y4",
+      "kind": "gym",
+      "q": [
+        17347,
+        17029,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-1y4",
+      "kind": "wing",
+      "q": [
+        17341,
+        17023,
+        3,
+        2
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-1y4",
+      "kind": "court",
+      "q": [
+        17342,
+        17027,
+        2,
+        2
+      ]
+    },
+    {
+      "sourceId": "road-1418980736",
+      "kind": "field",
+      "q": [
+        17307,
+        17000,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "road-1418980736",
+      "kind": "gym",
+      "q": [
+        17307,
+        17003,
+        3,
+        2
+      ]
+    },
+    {
+      "sourceId": "road-1418980736",
+      "kind": "wing",
+      "q": [
+        17314,
+        16987,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "road-1418980736",
+      "kind": "court",
+      "q": [
+        17316,
+        17007,
+        2,
+        2
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-1mx",
+      "kind": "court",
+      "q": [
+        17347,
+        17040,
+        2,
+        2
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-1mx",
+      "kind": "field",
+      "q": [
+        17341,
+        17039,
+        3,
+        2
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-1mx",
+      "kind": "gym",
+      "q": [
+        17347,
+        17037,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-1mx",
+      "kind": "wing",
+      "q": [
+        17340,
+        17047,
+        3,
+        2
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-1bh",
+      "kind": "field",
+      "q": [
+        17347,
+        17033,
+        2,
+        3
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-1bh",
+      "kind": "gym",
+      "q": [
+        17341,
+        17035,
+        3,
+        2
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-1bh",
+      "kind": "wing",
+      "q": [
+        17340,
+        17031,
+        3,
+        2
+      ]
+    },
+    {
+      "sourceId": "xlb-yd-jc-01-main-0001-1bh",
+      "kind": "court",
+      "q": [
+        17339,
+        17038,
+        2,
+        2
+      ]
+    }
+  ],
+  "actualLandRights": null,
+  "mayActivate": false,
+  "formalWriteAuthorized": false
+}
