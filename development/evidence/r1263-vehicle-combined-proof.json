@@ -1,0 +1,45 @@
+{
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "requiredMainModule": "world63-map296-entry.mjs",
+  "original": {
+    "frame": "0843209e075692f6a96fe5f8f8e969cea3edea4022af8ca88448997867d180b8",
+    "roster": "db7a96fab6c53d1f5af8e9b3bd9b5913ecac8d0fbda40cbd89716934363ea158",
+    "framed": 36913936
+  },
+  "candidate": {
+    "frame": "864a73716deea1b60aeef0239f8043721e1e4ad9b76efe19174c55e5aa247344",
+    "roster": "a0abd9403da80a3fab32990c10fa91ed569160d19e50f16ba5e6a9d360fd41f2",
+    "framed": 36915264,
+    "changed": [
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2919284,
+        "sha": "d9b70fba52def74a1e327518fb963e1b62cf9d0ac3a2ece1d6ae2d910219a3f4"
+      }
+    ]
+  },
+  "leaves": [
+    {
+      "name": "city2d.js",
+      "old": "02dd2e8a3ebf209637fd3c46b90d58193a3c058d77b45a9bf2f1ecd92c8d7e72",
+      "new": "51fd9673624695661b213448f7fd8a32b09be1126d71fbd7c370d0f6f8f28d43",
+      "bytes": 962778
+    },
+    {
+      "name": "city2d-steering.js",
+      "old": "853c9e93d1f3e6e9956e9eab344ffdf0d20b706092ca991f4e9313770cbcaa16",
+      "new": "e9f48095e390959441b42b20c3aef7ee9bb64c4a3900e9dc5609e99c4ec1fc0b",
+      "bytes": 11992
+    },
+    {
+      "name": "city2d-rebuild-vehicle-resume.js",
+      "old": "798699137d565acf6014ce37048ff662b935c2681624917ef574cab4ceedd3f9",
+      "new": "e46f4d78eca611b7840aa8eb1cc45498f5ba2250bc13dff1fa87aa5511dc5b6d",
+      "bytes": 12151
+    }
+  ],
+  "packedInverse": true,
+  "soleCacheEdgeCommutative": true
+}
