@@ -18,7 +18,7 @@ const ambientSpans=[
   ],
   [
     "const spin=rollWheelSpin(current.spin,current,pose);",
-    "if(observe&&held){\n    const category=firstHold??(wantedStep===0?(dt===0?'clock-hold':localMeasured&&!wanted.parkTurn&&!lane?'measured-pose-hold':back<-.01?'nominal-behind':'nominal-hold'):'nominal-hold');\n    try{diagnosticCount(category)}catch{} // diagnostics never alter movement\n   }\n   const spin=rollWheelSpin(current.spin,current,pose);"
+    "if(observe&&held){\n    const category=firstHold??(wantedStep===0?(dt===0?'clock-hold':back<-.01?'nominal-behind':localMeasured&&!wanted.parkTurn&&!lane?'measured-pose-hold':'nominal-hold'):'nominal-hold');\n    try{diagnosticCount(category)}catch{} // diagnostics never alter movement\n   }\n   const spin=rollWheelSpin(current.spin,current,pose);"
   ]
 ];
 const citySpans=[
