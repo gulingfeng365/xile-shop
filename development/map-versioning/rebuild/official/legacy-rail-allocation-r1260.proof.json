@@ -1,0 +1,116 @@
+{
+  "schema": "r1260-top-level-legacy-rail-allocation-guard-source-v1",
+  "sourceBase": "e85de08c1363070de93c962d71920a49fd48b322",
+  "sourceOnly": true,
+  "officialWorkerExecuted": false,
+  "officialDeployment": false,
+  "performanceClaim": null,
+  "actualWorkerSHA": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+  "actualPacked": {
+    "beforeSHA": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+    "afterSHA": "36fc8b06663fc37333c91b7cffadaa378cb3d9b628f91ed72b0846802e78ad77",
+    "beforeBytes": 5823946,
+    "afterBytes": 5823951,
+    "tableSHA": "1dcb5b577493a9428d7886c7d104ca8d1455ed0b6bff3c301d098ab84ddd2446",
+    "canonicalRowsSHA": "916732936a2d1b3f6fd28f7730e0bea697e8fd34be9bcc4c2602f35d83821b4d",
+    "legacyRows": 16074,
+    "nationalAllocatedRowsBefore": 16074,
+    "nationalAllocatedRowsAfter": 0,
+    "originalReferenceCount": 2,
+    "guardedReferenceCount": 2,
+    "originalModeWrites": 0,
+    "originalEnvironmentWrites": 0,
+    "topStatements": 1141,
+    "inverse": true,
+    "sourceOnly": true
+  },
+  "originalNativeModeDeclaration": "k=typeof document>\"u\"?C?.env?.CITY_NATIONAL===\"1\":document.documentElement.dataset.nation===\"63\"",
+  "originalNativeEnvironment": "C={env:{CITY_NATIONAL:\"1\"}}",
+  "originalLegacyConsumption": "if(!k)for(let[e,t,n]of qr)V9.set(e,[t,n>>1]),V9.set(t,[e,n&1]);",
+  "originalBetweenTopStatements": [
+    {
+      "type": "VariableDeclaration",
+      "head": "var N4=[[\"\\u94F6\\u674F\\u8DEF\",0,0,\"urban\",\"\\u94F6\\u674F\\u8DEF\\u7AD9\"],[\"\\u6E56\\u7554\\u516C\\u56ED\",1,1,\"lake\",\"\\u6E56\\u5F"
+    },
+    {
+      "type": "FunctionDeclaration",
+      "head": "function l5(e){return e=Math.imul(e^e>>>16,2146121005),e=Math.imul(e^e>>>15,2221713035),(e^e>>>16)>>>0}"
+    },
+    {
+      "type": "FunctionDeclaration",
+      "head": "function Wf(e,t){if(e===r2+1&&t===J0+1)return N4[1];let n=0,r=1/0;for(let o=0;o<N4.length;o++){if(o===1)continue;let[,i,"
+    },
+    {
+      "type": "VariableDeclaration",
+      "head": "var Vr=[\"residential\",\"retail\",\"civic\",\"office\",\"education\",\"residential\",\"healthcare\",\"retail\"],Kr=new Map;"
+    },
+    {
+      "type": "ExpressionStatement",
+      "head": "l2.forEach((e,t)=>e.forEach(([n,r],o)=>{let i=t>=3?Math.round(18*Math.sin(t+o)):[[0,-32,36,-12,20,0],[52,52,52,-46,-46,-"
+    },
+    {
+      "type": "VariableDeclaration",
+      "head": "var V9=new Map;"
+    }
+  ],
+  "generatedSource": {
+    "path": "site/city2d-rail-land.js",
+    "gitBlob": "dd471ff3e2ade8e6af0ebdf16d91f1ec2aebdaf5",
+    "rawSHA": "10b870419bf80350296eed20fc187068f598f130837705274b5d481685b74a88",
+    "originalRawLiteralSHA": "90df9e6d03359df2806117106d6c0b78172509080365827a2c9a85b164c8a356",
+    "canonicalRowsSHA": "916732936a2d1b3f6fd28f7730e0bea697e8fd34be9bcc4c2602f35d83821b4d",
+    "unchanged": true
+  },
+  "originalImporter": {
+    "path": "site/city2d-roam.js",
+    "gitBlob": "760b468a7deb4373c30845f0043743fd05fe4fca",
+    "guard": "if(!national) for(const [a,b,flags] of pairs)",
+    "unchanged": true
+  },
+  "generator": {
+    "path": "tools/plan-city2d-rail-land.mjs",
+    "gitBlob": "c6e80b70eb6cdd20969e7cf9d4a48a61e6bfae67",
+    "unchanged": true
+  },
+  "exactPackedEdit": {
+    "before": "var qr=[[443560,443562,0]",
+    "after": "var qr=k?[]:[[443560,443562,0]",
+    "insertedASCII": "k?[]:",
+    "insertedBytes": 5
+  },
+  "staticFixture": {
+    "staticOnly": true,
+    "actualPacked": {
+      "beforeSHA": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+      "afterSHA": "36fc8b06663fc37333c91b7cffadaa378cb3d9b628f91ed72b0846802e78ad77",
+      "beforeBytes": 5823946,
+      "afterBytes": 5823951,
+      "tableSHA": "1dcb5b577493a9428d7886c7d104ca8d1455ed0b6bff3c301d098ab84ddd2446",
+      "canonicalRowsSHA": "916732936a2d1b3f6fd28f7730e0bea697e8fd34be9bcc4c2602f35d83821b4d",
+      "legacyRows": 16074,
+      "nationalAllocatedRowsBefore": 16074,
+      "nationalAllocatedRowsAfter": 0,
+      "originalReferenceCount": 2,
+      "guardedReferenceCount": 2,
+      "originalModeWrites": 0,
+      "originalEnvironmentWrites": 0,
+      "topStatements": 1141,
+      "inverse": true,
+      "sourceOnly": true
+    },
+    "generatedRows": 16074,
+    "legacyMapEntries": 32148,
+    "legacyMapSHA": "2da6e137ec08e835f52f9ff7c7e2ec87e21ea686b13db908ade295c9bc240cb9",
+    "nationalMapEmptyBoth": true,
+    "oldGeneratedAPIUnchanged": true,
+    "negativeCases": 8,
+    "independentBaseCondition": true,
+    "nodeSyntax": true
+  },
+  "notOptimized": {
+    "packedAssetDictionary": "already original lazy decompression; no asset/CSP/cache changes",
+    "fieldLandscapeQl": "actual national native tile uses xr; not proved unused",
+    "nationalAllPairsO3": "actual route distance owner, unchanged"
+  },
+  "candidateOnly": true
+}
