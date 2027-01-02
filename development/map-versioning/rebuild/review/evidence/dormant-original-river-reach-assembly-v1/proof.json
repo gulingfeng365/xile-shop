@@ -1,0 +1,3389 @@
+{
+  "source": {
+    "priorCompilerPr": 2901,
+    "priorCompilerExact": "d1e4f7b6eccb6321668f192cb4bf7887f24fc96d",
+    "priorCompilerMerged": "e93e12975cf16d8fbddb63a27e74ba0bca3b3ba3",
+    "hydrologyArchive": "c8fab364ad3578ce7b1b39015c719ab1da1a7d11",
+    "hydrologyGitBlob": "8374371304adf501e50b0afcd20ce9f7cb36a301",
+    "pins": {
+      "development/map-versioning/rebuild/river-reach-compiler.mjs": "f6ef717d3fdf79c049f5106faa444c778c1ea227",
+      "development/map-versioning/rebuild/review/evidence/dormant-typed-river-reach-compiler-v1/profile.json": "feee31ed91887ef96c3138f76935b86c0ca2aa1d",
+      "development/map-versioning/rebuild/review/evidence/dormant-typed-river-reach-compiler-v1/proof.json": "3795ee4bef1d3988630ce6f85ebbeb60149168bf"
+    }
+  },
+  "proof": {
+    "format": "dormant-river-reach-assembly-v1",
+    "topology": {
+      "segments": [
+        {
+          "id": "R0/0",
+          "riverId": "R0",
+          "index": 0,
+          "name": "青木河",
+          "channel": [
+            [
+              4827697.896,
+              12172230.768000001
+            ],
+            [
+              4105305.1440000003,
+              10727769.24
+            ]
+          ],
+          "lengthM": 67292.89722835402,
+          "actualWidthM": null
+        },
+        {
+          "id": "R0/1",
+          "riverId": "R0",
+          "index": 1,
+          "name": "青木河",
+          "channel": [
+            [
+              4105305.1440000003,
+              10727769.24
+            ],
+            [
+              3541486.416,
+              9054307.704
+            ]
+          ],
+          "lengthM": 73578.7214310082,
+          "actualWidthM": null
+        },
+        {
+          "id": "R0/2",
+          "riverId": "R0",
+          "index": 2,
+          "name": "青木河",
+          "channel": [
+            [
+              3541486.416,
+              9054307.704
+            ],
+            [
+              3893873.1119999997,
+              7398461.544
+            ]
+          ],
+          "lengthM": 70538.63806631754,
+          "actualWidthM": null
+        },
+        {
+          "id": "R0/3",
+          "riverId": "R0",
+          "index": 3,
+          "name": "青木河",
+          "channel": [
+            [
+              3893873.1119999997,
+              7398461.544
+            ],
+            [
+              4122924.48,
+              5672153.856
+            ]
+          ],
+          "lengthM": 72559.8742566194,
+          "actualWidthM": null
+        },
+        {
+          "id": "R0/4",
+          "riverId": "R0",
+          "index": 4,
+          "name": "青木河",
+          "channel": [
+            [
+              4122924.48,
+              5672153.856
+            ],
+            [
+              3030525.672,
+              4315769.232000001
+            ]
+          ],
+          "lengthM": 72565.99491467998,
+          "actualWidthM": null
+        },
+        {
+          "id": "R0/5",
+          "riverId": "R0",
+          "index": 5,
+          "name": "青木河",
+          "channel": [
+            [
+              3030525.672,
+              4315769.232000001
+            ],
+            [
+              2167178.256,
+              3135538.464
+            ]
+          ],
+          "lengthM": 60929.05463482925,
+          "actualWidthM": null
+        },
+        {
+          "id": "R0/6",
+          "riverId": "R0",
+          "index": 6,
+          "name": "青木河",
+          "channel": [
+            [
+              2167178.256,
+              3135538.464
+            ],
+            [
+              2051520.6556704899,
+              1930534.8240431426
+            ]
+          ],
+          "lengthM": 50439.22451311896,
+          "actualWidthM": null
+        },
+        {
+          "id": "R0.1/0",
+          "riverId": "R0.1",
+          "index": 0,
+          "name": "青木河1支流",
+          "channel": [
+            [
+              3439981.654526714,
+              11673328.14220134
+            ],
+            [
+              3700593.1440000003,
+              11087769.24
+            ]
+          ],
+          "lengthM": 26705.621820001154,
+          "actualWidthM": null
+        },
+        {
+          "id": "R0.1/1",
+          "riverId": "R0.1",
+          "index": 1,
+          "name": "青木河1支流",
+          "channel": [
+            [
+              3700593.1440000003,
+              11087769.24
+            ],
+            [
+              4105305.1440000003,
+              10727769.24
+            ]
+          ],
+          "lengthM": 22569.022331505636,
+          "actualWidthM": null
+        },
+        {
+          "id": "R0.2/0",
+          "riverId": "R0.2",
+          "index": 0,
+          "name": "青木河2支流",
+          "channel": [
+            [
+              4347406.416,
+              10158307.704
+            ],
+            [
+              3984742.416,
+              9414307.704
+            ]
+          ],
+          "lengthM": 34486.8427229864,
+          "actualWidthM": null
+        },
+        {
+          "id": "R0.2/1",
+          "riverId": "R0.2",
+          "index": 1,
+          "name": "青木河2支流",
+          "channel": [
+            [
+              3984742.416,
+              9414307.704
+            ],
+            [
+              3541486.416,
+              9054307.704
+            ]
+          ],
+          "lengthM": 23792.939309803656,
+          "actualWidthM": null
+        },
+        {
+          "id": "R0.3/0",
+          "riverId": "R0.3",
+          "index": 0,
+          "name": "青木河3支流",
+          "channel": [
+            [
+              3017873.1119999997,
+              8502461.544
+            ],
+            [
+              3412073.112,
+              7758461.544
+            ]
+          ],
+          "lengthM": 35082.483164679215,
+          "actualWidthM": null
+        },
+        {
+          "id": "R0.3/1",
+          "riverId": "R0.3",
+          "index": 1,
+          "name": "青木河3支流",
+          "channel": [
+            [
+              3412073.112,
+              7758461.544
+            ],
+            [
+              3893873.1119999997,
+              7398461.544
+            ]
+          ],
+          "lengthM": 25060.040403000137,
+          "actualWidthM": null
+        },
+        {
+          "id": "R0.4/0",
+          "riverId": "R0.4",
+          "index": 0,
+          "name": "青木河4支流",
+          "channel": [
+            [
+              5069004.48,
+              6776153.856
+            ],
+            [
+              4643268.48,
+              6032153.856
+            ]
+          ],
+          "lengthM": 35716.552479207734,
+          "actualWidthM": null
+        },
+        {
+          "id": "R0.4/1",
+          "riverId": "R0.4",
+          "index": 1,
+          "name": "青木河4支流",
+          "channel": [
+            [
+              4643268.48,
+              6032153.856
+            ],
+            [
+              4122924.48,
+              5672153.856
+            ]
+          ],
+          "lengthM": 26364.09985188193,
+          "actualWidthM": null
+        },
+        {
+          "id": "R0.5/0",
+          "riverId": "R0.5",
+          "index": 0,
+          "name": "青木河5支流",
+          "channel": [
+            [
+              2014365.672,
+              5419769.232000001
+            ],
+            [
+              2471637.6720000003,
+              4675769.232000001
+            ]
+          ],
+          "lengthM": 36387.04177313677,
+          "actualWidthM": null
+        },
+        {
+          "id": "R0.5/1",
+          "riverId": "R0.5",
+          "index": 1,
+          "name": "青木河5支流",
+          "channel": [
+            [
+              2471637.6720000003,
+              4675769.232000001
+            ],
+            [
+              3030525.672,
+              4315769.232000001
+            ]
+          ],
+          "lengthM": 27699.89835721422,
+          "actualWidthM": null
+        },
+        {
+          "id": "R0.6/0",
+          "riverId": "R0.6",
+          "index": 0,
+          "name": "青木河6支流",
+          "channel": [
+            [
+              3253418.2559999996,
+              4239538.464
+            ],
+            [
+              2764610.256,
+              3495538.464
+            ]
+          ],
+          "lengthM": 37091.97607299991,
+          "actualWidthM": null
+        },
+        {
+          "id": "R0.6/1",
+          "riverId": "R0.6",
+          "index": 1,
+          "name": "青木河6支流",
+          "channel": [
+            [
+              2764610.256,
+              3495538.464
+            ],
+            [
+              2167178.256,
+              3135538.464
+            ]
+          ],
+          "lengthM": 29063.05986987606,
+          "actualWidthM": null
+        },
+        {
+          "id": "R1/0",
+          "riverId": "R1",
+          "index": 0,
+          "name": "银杏江",
+          "channel": [
+            [
+              9849208.464,
+              14603153.856
+            ],
+            [
+              9443963.736,
+              13035384.624
+            ]
+          ],
+          "lengthM": 67470.71965728792,
+          "actualWidthM": null
+        },
+        {
+          "id": "R1/1",
+          "riverId": "R1",
+          "index": 1,
+          "name": "银杏江",
+          "channel": [
+            [
+              9443963.736,
+              13035384.624
+            ],
+            [
+              8651093.664,
+              11449999.991999999
+            ]
+          ],
+          "lengthM": 73858.05857699118,
+          "actualWidthM": null
+        },
+        {
+          "id": "R1/2",
+          "riverId": "R1",
+          "index": 2,
+          "name": "银杏江",
+          "channel": [
+            [
+              8651093.664,
+              11449999.991999999
+            ],
+            [
+              7717268.88,
+              10058384.616
+            ]
+          ],
+          "lengthM": 69828.93385520522,
+          "actualWidthM": null
+        },
+        {
+          "id": "R1/3",
+          "riverId": "R1",
+          "index": 3,
+          "name": "银杏江",
+          "channel": [
+            [
+              7717268.88,
+              10058384.616
+            ],
+            [
+              8016797.592,
+              8384923.08
+            ]
+          ],
+          "lengthM": 70835.67351261557,
+          "actualWidthM": null
+        },
+        {
+          "id": "R1/4",
+          "riverId": "R1",
+          "index": 4,
+          "name": "银杏江",
+          "channel": [
+            [
+              8016797.592,
+              8384923.08
+            ],
+            [
+              8404422.959999999,
+              6746692.296000001
+            ]
+          ],
+          "lengthM": 70144.36412631236,
+          "actualWidthM": null
+        },
+        {
+          "id": "R1/5",
+          "riverId": "R1",
+          "index": 5,
+          "name": "银杏江",
+          "channel": [
+            [
+              8404422.959999999,
+              6746692.296000001
+            ],
+            [
+              8950622.352,
+              4985153.856
+            ]
+          ],
+          "lengthM": 76844.80494868927,
+          "actualWidthM": null
+        },
+        {
+          "id": "R1/6",
+          "riverId": "R1",
+          "index": 6,
+          "name": "银杏江",
+          "channel": [
+            [
+              8950622.352,
+              4985153.856
+            ],
+            [
+              8140132.920000001,
+              3205999.992
+            ]
+          ],
+          "lengthM": 81461.06763494674,
+          "actualWidthM": null
+        },
+        {
+          "id": "R1/7",
+          "riverId": "R1",
+          "index": 7,
+          "name": "银杏江",
+          "channel": [
+            [
+              8140132.920000001,
+              3205999.992
+            ],
+            [
+              6906779.447999999,
+              1127384.616
+            ]
+          ],
+          "lengthM": 100707.58919389674,
+          "actualWidthM": null
+        },
+        {
+          "id": "R1/8",
+          "riverId": "R1",
+          "index": 8,
+          "name": "银杏江",
+          "channel": [
+            [
+              6906779.447999999,
+              1127384.616
+            ],
+            [
+              6674971.560214667,
+              102779.50646228185
+            ]
+          ],
+          "lengthM": 43770.8388332992,
+          "actualWidthM": null
+        },
+        {
+          "id": "R1.1/0",
+          "riverId": "R1.1",
+          "index": 0,
+          "name": "银杏江1支流",
+          "channel": [
+            [
+              10179803.736000001,
+              14139384.624
+            ],
+            [
+              9848675.736,
+              13395384.624
+            ]
+          ],
+          "lengthM": 33931.654969953976,
+          "actualWidthM": null
+        },
+        {
+          "id": "R1.1/1",
+          "riverId": "R1.1",
+          "index": 1,
+          "name": "银杏江1支流",
+          "channel": [
+            [
+              9848675.736,
+              13395384.624
+            ],
+            [
+              9443963.736,
+              13035384.624
+            ]
+          ],
+          "lengthM": 22569.022331505636,
+          "actualWidthM": null
+        },
+        {
+          "id": "R1.2/0",
+          "riverId": "R1.2",
+          "index": 0,
+          "name": "银杏江2支流",
+          "channel": [
+            [
+              7845173.664000001,
+              12553999.992
+            ],
+            [
+              8207837.664000001,
+              11809999.991999999
+            ]
+          ],
+          "lengthM": 34486.84272298647,
+          "actualWidthM": null
+        },
+        {
+          "id": "R1.2/1",
+          "riverId": "R1.2",
+          "index": 1,
+          "name": "银杏江2支流",
+          "channel": [
+            [
+              8207837.664000001,
+              11809999.991999999
+            ],
+            [
+              8651093.664,
+              11449999.991999999
+            ]
+          ],
+          "lengthM": 23792.939309803656,
+          "actualWidthM": null
+        },
+        {
+          "id": "R1.3/0",
+          "riverId": "R1.3",
+          "index": 0,
+          "name": "银杏江3支流",
+          "channel": [
+            [
+              8593268.879999999,
+              11162384.616
+            ],
+            [
+              8199068.879999999,
+              10418384.616
+            ]
+          ],
+          "lengthM": 35082.48316467921,
+          "actualWidthM": null
+        },
+        {
+          "id": "R1.3/1",
+          "riverId": "R1.3",
+          "index": 1,
+          "name": "银杏江3支流",
+          "channel": [
+            [
+              8199068.879999999,
+              10418384.616
+            ],
+            [
+              7717268.88,
+              10058384.616
+            ]
+          ],
+          "lengthM": 25060.040403000123,
+          "actualWidthM": null
+        },
+        {
+          "id": "R1.4/0",
+          "riverId": "R1.4",
+          "index": 0,
+          "name": "银杏江4支流",
+          "channel": [
+            [
+              7070717.591999999,
+              9488923.08
+            ],
+            [
+              7496453.592,
+              8744923.08
+            ]
+          ],
+          "lengthM": 35716.552479207756,
+          "actualWidthM": null
+        },
+        {
+          "id": "R1.4/1",
+          "riverId": "R1.4",
+          "index": 1,
+          "name": "银杏江4支流",
+          "channel": [
+            [
+              7496453.592,
+              8744923.08
+            ],
+            [
+              8016797.592,
+              8384923.08
+            ]
+          ],
+          "lengthM": 26364.099851881914,
+          "actualWidthM": null
+        },
+        {
+          "id": "R1.5/0",
+          "riverId": "R1.5",
+          "index": 0,
+          "name": "银杏江5支流",
+          "channel": [
+            [
+              9420582.959999999,
+              7850692.296000001
+            ],
+            [
+              8963310.959999999,
+              7106692.296000001
+            ]
+          ],
+          "lengthM": 36387.04177313676,
+          "actualWidthM": null
+        },
+        {
+          "id": "R1.5/1",
+          "riverId": "R1.5",
+          "index": 1,
+          "name": "银杏江5支流",
+          "channel": [
+            [
+              8963310.959999999,
+              7106692.296000001
+            ],
+            [
+              8404422.959999999,
+              6746692.296000001
+            ]
+          ],
+          "lengthM": 27699.898357214235,
+          "actualWidthM": null
+        },
+        {
+          "id": "R1.6/0",
+          "riverId": "R1.6",
+          "index": 0,
+          "name": "银杏江6支流",
+          "channel": [
+            [
+              7864382.352,
+              6089153.856
+            ],
+            [
+              8353190.351999999,
+              5345153.856
+            ]
+          ],
+          "lengthM": 37091.97607299992,
+          "actualWidthM": null
+        },
+        {
+          "id": "R1.6/1",
+          "riverId": "R1.6",
+          "index": 1,
+          "name": "银杏江6支流",
+          "channel": [
+            [
+              8353190.351999999,
+              5345153.856
+            ],
+            [
+              8950622.352,
+              4985153.856
+            ]
+          ],
+          "lengthM": 29063.059869876088,
+          "actualWidthM": null
+        },
+        {
+          "id": "R1.7/0",
+          "riverId": "R1.7",
+          "index": 0,
+          "name": "银杏江7支流",
+          "channel": [
+            [
+              9226372.92,
+              4309999.992000001
+            ],
+            [
+              8737564.92,
+              3565999.992
+            ]
+          ],
+          "lengthM": 37091.97607299996,
+          "actualWidthM": null
+        },
+        {
+          "id": "R1.7/1",
+          "riverId": "R1.7",
+          "index": 1,
+          "name": "银杏江7支流",
+          "channel": [
+            [
+              8737564.92,
+              3565999.992
+            ],
+            [
+              8140132.920000001,
+              3205999.992
+            ]
+          ],
+          "lengthM": 29063.059869876026,
+          "actualWidthM": null
+        },
+        {
+          "id": "R1.8/0",
+          "riverId": "R1.8",
+          "index": 0,
+          "name": "银杏江8支流",
+          "channel": [
+            [
+              5820539.448,
+              2231384.616
+            ],
+            [
+              6309347.447999999,
+              1487384.616
+            ]
+          ],
+          "lengthM": 37091.97607299992,
+          "actualWidthM": null
+        },
+        {
+          "id": "R1.8/1",
+          "riverId": "R1.8",
+          "index": 1,
+          "name": "银杏江8支流",
+          "channel": [
+            [
+              6309347.447999999,
+              1487384.616
+            ],
+            [
+              6906779.447999999,
+              1127384.616
+            ]
+          ],
+          "lengthM": 29063.05986987606,
+          "actualWidthM": null
+        },
+        {
+          "id": "R2/0",
+          "riverId": "R2",
+          "index": 0,
+          "name": "霁川",
+          "channel": [
+            [
+              13972132.92,
+              15571999.992
+            ],
+            [
+              14359758.312,
+              13933769.231999999
+            ]
+          ],
+          "lengthM": 70144.36338343659,
+          "actualWidthM": null
+        },
+        {
+          "id": "R2/1",
+          "riverId": "R2",
+          "index": 1,
+          "name": "霁川",
+          "channel": [
+            [
+              14359758.312,
+              13933769.231999999
+            ],
+            [
+              14835480.36,
+              12383615.376
+            ]
+          ],
+          "lengthM": 67562.83654743213,
+          "actualWidthM": null
+        },
+        {
+          "id": "R2/2",
+          "riverId": "R2",
+          "index": 2,
+          "name": "霁川",
+          "channel": [
+            [
+              14835480.36,
+              12383615.376
+            ],
+            [
+              13249740.192,
+              10604461.535999998
+            ]
+          ],
+          "lengthM": 99302.78007111966,
+          "actualWidthM": null
+        },
+        {
+          "id": "R2/3",
+          "riverId": "R2",
+          "index": 3,
+          "name": "霁川",
+          "channel": [
+            [
+              13249740.192,
+              10604461.535999998
+            ],
+            [
+              12051625.367999999,
+              8790076.92
+            ]
+          ],
+          "lengthM": 90594.78103707894,
+          "actualWidthM": null
+        },
+        {
+          "id": "R2/4",
+          "riverId": "R2",
+          "index": 4,
+          "name": "霁川",
+          "channel": [
+            [
+              12051625.367999999,
+              8790076.92
+            ],
+            [
+              11364471.288,
+              6975692.304
+            ]
+          ],
+          "lengthM": 80839.47855118364,
+          "actualWidthM": null
+        },
+        {
+          "id": "R2/5",
+          "riverId": "R2",
+          "index": 5,
+          "name": "霁川",
+          "channel": [
+            [
+              11364471.288,
+              6975692.304
+            ],
+            [
+              11998767.36,
+              5178923.088
+            ]
+          ],
+          "lengthM": 79393.43751873611,
+          "actualWidthM": null
+        },
+        {
+          "id": "R2/6",
+          "riverId": "R2",
+          "index": 6,
+          "name": "霁川",
+          "channel": [
+            [
+              11998767.36,
+              5178923.088
+            ],
+            [
+              11822574.024,
+              3734461.536
+            ]
+          ],
+          "lengthM": 60631.990817684076,
+          "actualWidthM": null
+        },
+        {
+          "id": "R2/7",
+          "riverId": "R2",
+          "index": 7,
+          "name": "霁川",
+          "channel": [
+            [
+              11822574.024,
+              3734461.536
+            ],
+            [
+              12034006.032,
+              2078615.3760000002
+            ]
+          ],
+          "lengthM": 69553.76117607865,
+          "actualWidthM": null
+        },
+        {
+          "id": "R2/8",
+          "riverId": "R2",
+          "index": 8,
+          "name": "霁川",
+          "channel": [
+            [
+              12034006.032,
+              2078615.3760000002
+            ],
+            [
+              12005890.868314708,
+              1524469.2042663698
+            ]
+          ],
+          "lengthM": 23119.122454123677,
+          "actualWidthM": null
+        },
+        {
+          "id": "R2.1/0",
+          "riverId": "R2.1",
+          "index": 0,
+          "name": "霁川1支流",
+          "channel": [
+            [
+              13623918.312,
+              15037769.231999999
+            ],
+            [
+              13955046.311999999,
+              14293769.231999999
+            ]
+          ],
+          "lengthM": 33931.65496995391,
+          "actualWidthM": null
+        },
+        {
+          "id": "R2.1/1",
+          "riverId": "R2.1",
+          "index": 1,
+          "name": "霁川1支流",
+          "channel": [
+            [
+              13955046.311999999,
+              14293769.231999999
+            ],
+            [
+              14359758.312,
+              13933769.231999999
+            ]
+          ],
+          "lengthM": 22569.02233150569,
+          "actualWidthM": null
+        },
+        {
+          "id": "R2.2/0",
+          "riverId": "R2.2",
+          "index": 0,
+          "name": "霁川2支流",
+          "channel": [
+            [
+              15641400.36,
+              13487615.376
+            ],
+            [
+              15278736.36,
+              12743615.376
+            ]
+          ],
+          "lengthM": 34486.8427229864,
+          "actualWidthM": null
+        },
+        {
+          "id": "R2.2/1",
+          "riverId": "R2.2",
+          "index": 1,
+          "name": "霁川2支流",
+          "channel": [
+            [
+              15278736.36,
+              12743615.376
+            ],
+            [
+              14835480.36,
+              12383615.376
+            ]
+          ],
+          "lengthM": 23792.939309803656,
+          "actualWidthM": null
+        },
+        {
+          "id": "R2.3/0",
+          "riverId": "R2.3",
+          "index": 0,
+          "name": "霁川3支流",
+          "channel": [
+            [
+              12373740.192,
+              11708461.535999998
+            ],
+            [
+              12767940.191999998,
+              10964461.535999998
+            ]
+          ],
+          "lengthM": 35082.48316467917,
+          "actualWidthM": null
+        },
+        {
+          "id": "R2.3/1",
+          "riverId": "R2.3",
+          "index": 1,
+          "name": "霁川3支流",
+          "channel": [
+            [
+              12767940.191999998,
+              10964461.535999998
+            ],
+            [
+              13249740.192,
+              10604461.535999998
+            ]
+          ],
+          "lengthM": 25060.04040300021,
+          "actualWidthM": null
+        },
+        {
+          "id": "R2.4/0",
+          "riverId": "R2.4",
+          "index": 0,
+          "name": "霁川4支流",
+          "channel": [
+            [
+              12997705.368,
+              9894076.92
+            ],
+            [
+              12571969.367999999,
+              9150076.92
+            ]
+          ],
+          "lengthM": 35716.55247920777,
+          "actualWidthM": null
+        },
+        {
+          "id": "R2.4/1",
+          "riverId": "R2.4",
+          "index": 1,
+          "name": "霁川4支流",
+          "channel": [
+            [
+              12571969.367999999,
+              9150076.92
+            ],
+            [
+              12051625.367999999,
+              8790076.92
+            ]
+          ],
+          "lengthM": 26364.099851881914,
+          "actualWidthM": null
+        },
+        {
+          "id": "R2.5/0",
+          "riverId": "R2.5",
+          "index": 0,
+          "name": "霁川5支流",
+          "channel": [
+            [
+              10348311.288,
+              8079692.304
+            ],
+            [
+              10805583.288,
+              7335692.304
+            ]
+          ],
+          "lengthM": 36387.04177313676,
+          "actualWidthM": null
+        },
+        {
+          "id": "R2.5/1",
+          "riverId": "R2.5",
+          "index": 1,
+          "name": "霁川5支流",
+          "channel": [
+            [
+              10805583.288,
+              7335692.304
+            ],
+            [
+              11364471.288,
+              6975692.304
+            ]
+          ],
+          "lengthM": 27699.898357214235,
+          "actualWidthM": null
+        },
+        {
+          "id": "R2.6/0",
+          "riverId": "R2.6",
+          "index": 0,
+          "name": "霁川6支流",
+          "channel": [
+            [
+              13085007.360000001,
+              6282923.0879999995
+            ],
+            [
+              12596199.36,
+              5538923.088
+            ]
+          ],
+          "lengthM": 37091.97607299995,
+          "actualWidthM": null
+        },
+        {
+          "id": "R2.6/1",
+          "riverId": "R2.6",
+          "index": 1,
+          "name": "霁川6支流",
+          "channel": [
+            [
+              12596199.36,
+              5538923.088
+            ],
+            [
+              11998767.36,
+              5178923.088
+            ]
+          ],
+          "lengthM": 29063.05986987606,
+          "actualWidthM": null
+        },
+        {
+          "id": "R2.7/0",
+          "riverId": "R2.7",
+          "index": 0,
+          "name": "霁川7支流",
+          "channel": [
+            [
+              10736334.024,
+              4838461.536
+            ],
+            [
+              11225142.024,
+              4094461.536
+            ]
+          ],
+          "lengthM": 37091.97607299996,
+          "actualWidthM": null
+        },
+        {
+          "id": "R2.7/1",
+          "riverId": "R2.7",
+          "index": 1,
+          "name": "霁川7支流",
+          "channel": [
+            [
+              11225142.024,
+              4094461.536
+            ],
+            [
+              11822574.024,
+              3734461.536
+            ]
+          ],
+          "lengthM": 29063.05986987606,
+          "actualWidthM": null
+        },
+        {
+          "id": "R2.8/0",
+          "riverId": "R2.8",
+          "index": 0,
+          "name": "霁川8支流",
+          "channel": [
+            [
+              13120246.032,
+              3182615.3759999997
+            ],
+            [
+              12631438.032000002,
+              2438615.376
+            ]
+          ],
+          "lengthM": 37091.97607299989,
+          "actualWidthM": null
+        },
+        {
+          "id": "R2.8/1",
+          "riverId": "R2.8",
+          "index": 1,
+          "name": "霁川8支流",
+          "channel": [
+            [
+              12631438.032000002,
+              2438615.376
+            ],
+            [
+              12034006.032,
+              2078615.3760000002
+            ]
+          ],
+          "lengthM": 29063.059869876128,
+          "actualWidthM": null
+        },
+        {
+          "id": "R3/0",
+          "riverId": "R3",
+          "index": 0,
+          "name": "寒水河",
+          "channel": [
+            [
+              16597413.887999998,
+              11679000
+            ],
+            [
+              15540253.776,
+              9547538.472
+            ]
+          ],
+          "lengthM": 99134.41131366469,
+          "actualWidthM": null
+        },
+        {
+          "id": "R3/1",
+          "riverId": "R3",
+          "index": 1,
+          "name": "寒水河",
+          "channel": [
+            [
+              15540253.776,
+              9547538.472
+            ],
+            [
+              15223105.752,
+              7680307.703999999
+            ]
+          ],
+          "lengthM": 78915.54040569275,
+          "actualWidthM": null
+        },
+        {
+          "id": "R3/2",
+          "riverId": "R3",
+          "index": 2,
+          "name": "寒水河",
+          "channel": [
+            [
+              15223105.752,
+              7680307.703999999
+            ],
+            [
+              14218803.624,
+              5460769.223999999
+            ]
+          ],
+          "lengthM": 101507.50715007725,
+          "actualWidthM": null
+        },
+        {
+          "id": "R3/3",
+          "riverId": "R3",
+          "index": 3,
+          "name": "寒水河",
+          "channel": [
+            [
+              14218803.624,
+              5460769.223999999
+            ],
+            [
+              14606428.992,
+              3787307.688
+            ]
+          ],
+          "lengthM": 71573.66711012747,
+          "actualWidthM": null
+        },
+        {
+          "id": "R3/4",
+          "riverId": "R3",
+          "index": 4,
+          "name": "寒水河",
+          "channel": [
+            [
+              14606428.992,
+              3787307.688
+            ],
+            [
+              14782585.706099197,
+              1487999.6932975834
+            ]
+          ],
+          "lengthM": 96085.25260464475,
+          "actualWidthM": null
+        },
+        {
+          "id": "R3.1/0",
+          "riverId": "R3.1",
+          "index": 0,
+          "name": "寒水河1支流",
+          "channel": [
+            [
+              16276093.776,
+              10651538.472
+            ],
+            [
+              15944965.776000002,
+              9907538.472
+            ]
+          ],
+          "lengthM": 33931.65496995391,
+          "actualWidthM": null
+        },
+        {
+          "id": "R3.1/1",
+          "riverId": "R3.1",
+          "index": 1,
+          "name": "寒水河1支流",
+          "channel": [
+            [
+              15944965.776000002,
+              9907538.472
+            ],
+            [
+              15540253.776,
+              9547538.472
+            ]
+          ],
+          "lengthM": 22569.02233150569,
+          "actualWidthM": null
+        },
+        {
+          "id": "R3.2/0",
+          "riverId": "R3.2",
+          "index": 0,
+          "name": "寒水河2支流",
+          "channel": [
+            [
+              14417185.751999998,
+              8784307.704
+            ],
+            [
+              14779849.751999998,
+              8040307.703999999
+            ]
+          ],
+          "lengthM": 34486.84272298643,
+          "actualWidthM": null
+        },
+        {
+          "id": "R3.2/1",
+          "riverId": "R3.2",
+          "index": 1,
+          "name": "寒水河2支流",
+          "channel": [
+            [
+              14779849.751999998,
+              8040307.703999999
+            ],
+            [
+              15223105.752,
+              7680307.703999999
+            ]
+          ],
+          "lengthM": 23792.939309803714,
+          "actualWidthM": null
+        },
+        {
+          "id": "R3.3/0",
+          "riverId": "R3.3",
+          "index": 0,
+          "name": "寒水河3支流",
+          "channel": [
+            [
+              15094803.624,
+              6564769.224
+            ],
+            [
+              14700603.624000002,
+              5820769.223999999
+            ]
+          ],
+          "lengthM": 35082.4831646792,
+          "actualWidthM": null
+        },
+        {
+          "id": "R3.3/1",
+          "riverId": "R3.3",
+          "index": 1,
+          "name": "寒水河3支流",
+          "channel": [
+            [
+              14700603.624000002,
+              5820769.223999999
+            ],
+            [
+              14218803.624,
+              5460769.223999999
+            ]
+          ],
+          "lengthM": 25060.04040300021,
+          "actualWidthM": null
+        },
+        {
+          "id": "R3.4/0",
+          "riverId": "R3.4",
+          "index": 0,
+          "name": "寒水河4支流",
+          "channel": [
+            [
+              13660348.992000002,
+              4891307.688
+            ],
+            [
+              14086084.992,
+              4147307.688
+            ]
+          ],
+          "lengthM": 35716.55247920769,
+          "actualWidthM": null
+        },
+        {
+          "id": "R3.4/1",
+          "riverId": "R3.4",
+          "index": 1,
+          "name": "寒水河4支流",
+          "channel": [
+            [
+              14086084.992,
+              4147307.688
+            ],
+            [
+              14606428.992,
+              3787307.688
+            ]
+          ],
+          "lengthM": 26364.099851881914,
+          "actualWidthM": null
+        }
+      ],
+      "bends": [
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R0",
+          "vertexIndex": 1,
+          "point": [
+            4105305.1440000003,
+            10727769.24
+          ],
+          "incoming": "R0/0",
+          "outgoing": "R0/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R0",
+          "vertexIndex": 2,
+          "point": [
+            3541486.416,
+            9054307.704
+          ],
+          "incoming": "R0/1",
+          "outgoing": "R0/2",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R0",
+          "vertexIndex": 3,
+          "point": [
+            3893873.1119999997,
+            7398461.544
+          ],
+          "incoming": "R0/2",
+          "outgoing": "R0/3",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R0",
+          "vertexIndex": 4,
+          "point": [
+            4122924.48,
+            5672153.856
+          ],
+          "incoming": "R0/3",
+          "outgoing": "R0/4",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R0",
+          "vertexIndex": 5,
+          "point": [
+            3030525.672,
+            4315769.232000001
+          ],
+          "incoming": "R0/4",
+          "outgoing": "R0/5",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R0",
+          "vertexIndex": 6,
+          "point": [
+            2167178.256,
+            3135538.464
+          ],
+          "incoming": "R0/5",
+          "outgoing": "R0/6",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R0.1",
+          "vertexIndex": 1,
+          "point": [
+            3700593.1440000003,
+            11087769.24
+          ],
+          "incoming": "R0.1/0",
+          "outgoing": "R0.1/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R0.2",
+          "vertexIndex": 1,
+          "point": [
+            3984742.416,
+            9414307.704
+          ],
+          "incoming": "R0.2/0",
+          "outgoing": "R0.2/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R0.3",
+          "vertexIndex": 1,
+          "point": [
+            3412073.112,
+            7758461.544
+          ],
+          "incoming": "R0.3/0",
+          "outgoing": "R0.3/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R0.4",
+          "vertexIndex": 1,
+          "point": [
+            4643268.48,
+            6032153.856
+          ],
+          "incoming": "R0.4/0",
+          "outgoing": "R0.4/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R0.5",
+          "vertexIndex": 1,
+          "point": [
+            2471637.6720000003,
+            4675769.232000001
+          ],
+          "incoming": "R0.5/0",
+          "outgoing": "R0.5/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R0.6",
+          "vertexIndex": 1,
+          "point": [
+            2764610.256,
+            3495538.464
+          ],
+          "incoming": "R0.6/0",
+          "outgoing": "R0.6/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R1",
+          "vertexIndex": 1,
+          "point": [
+            9443963.736,
+            13035384.624
+          ],
+          "incoming": "R1/0",
+          "outgoing": "R1/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R1",
+          "vertexIndex": 2,
+          "point": [
+            8651093.664,
+            11449999.991999999
+          ],
+          "incoming": "R1/1",
+          "outgoing": "R1/2",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R1",
+          "vertexIndex": 3,
+          "point": [
+            7717268.88,
+            10058384.616
+          ],
+          "incoming": "R1/2",
+          "outgoing": "R1/3",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R1",
+          "vertexIndex": 4,
+          "point": [
+            8016797.592,
+            8384923.08
+          ],
+          "incoming": "R1/3",
+          "outgoing": "R1/4",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R1",
+          "vertexIndex": 5,
+          "point": [
+            8404422.959999999,
+            6746692.296000001
+          ],
+          "incoming": "R1/4",
+          "outgoing": "R1/5",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R1",
+          "vertexIndex": 6,
+          "point": [
+            8950622.352,
+            4985153.856
+          ],
+          "incoming": "R1/5",
+          "outgoing": "R1/6",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R1",
+          "vertexIndex": 7,
+          "point": [
+            8140132.920000001,
+            3205999.992
+          ],
+          "incoming": "R1/6",
+          "outgoing": "R1/7",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R1",
+          "vertexIndex": 8,
+          "point": [
+            6906779.447999999,
+            1127384.616
+          ],
+          "incoming": "R1/7",
+          "outgoing": "R1/8",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R1.1",
+          "vertexIndex": 1,
+          "point": [
+            9848675.736,
+            13395384.624
+          ],
+          "incoming": "R1.1/0",
+          "outgoing": "R1.1/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R1.2",
+          "vertexIndex": 1,
+          "point": [
+            8207837.664000001,
+            11809999.991999999
+          ],
+          "incoming": "R1.2/0",
+          "outgoing": "R1.2/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R1.3",
+          "vertexIndex": 1,
+          "point": [
+            8199068.879999999,
+            10418384.616
+          ],
+          "incoming": "R1.3/0",
+          "outgoing": "R1.3/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R1.4",
+          "vertexIndex": 1,
+          "point": [
+            7496453.592,
+            8744923.08
+          ],
+          "incoming": "R1.4/0",
+          "outgoing": "R1.4/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R1.5",
+          "vertexIndex": 1,
+          "point": [
+            8963310.959999999,
+            7106692.296000001
+          ],
+          "incoming": "R1.5/0",
+          "outgoing": "R1.5/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R1.6",
+          "vertexIndex": 1,
+          "point": [
+            8353190.351999999,
+            5345153.856
+          ],
+          "incoming": "R1.6/0",
+          "outgoing": "R1.6/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R1.7",
+          "vertexIndex": 1,
+          "point": [
+            8737564.92,
+            3565999.992
+          ],
+          "incoming": "R1.7/0",
+          "outgoing": "R1.7/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R1.8",
+          "vertexIndex": 1,
+          "point": [
+            6309347.447999999,
+            1487384.616
+          ],
+          "incoming": "R1.8/0",
+          "outgoing": "R1.8/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R2",
+          "vertexIndex": 1,
+          "point": [
+            14359758.312,
+            13933769.231999999
+          ],
+          "incoming": "R2/0",
+          "outgoing": "R2/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R2",
+          "vertexIndex": 2,
+          "point": [
+            14835480.36,
+            12383615.376
+          ],
+          "incoming": "R2/1",
+          "outgoing": "R2/2",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R2",
+          "vertexIndex": 3,
+          "point": [
+            13249740.192,
+            10604461.535999998
+          ],
+          "incoming": "R2/2",
+          "outgoing": "R2/3",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R2",
+          "vertexIndex": 4,
+          "point": [
+            12051625.367999999,
+            8790076.92
+          ],
+          "incoming": "R2/3",
+          "outgoing": "R2/4",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R2",
+          "vertexIndex": 5,
+          "point": [
+            11364471.288,
+            6975692.304
+          ],
+          "incoming": "R2/4",
+          "outgoing": "R2/5",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R2",
+          "vertexIndex": 6,
+          "point": [
+            11998767.36,
+            5178923.088
+          ],
+          "incoming": "R2/5",
+          "outgoing": "R2/6",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R2",
+          "vertexIndex": 7,
+          "point": [
+            11822574.024,
+            3734461.536
+          ],
+          "incoming": "R2/6",
+          "outgoing": "R2/7",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R2",
+          "vertexIndex": 8,
+          "point": [
+            12034006.032,
+            2078615.3760000002
+          ],
+          "incoming": "R2/7",
+          "outgoing": "R2/8",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R2.1",
+          "vertexIndex": 1,
+          "point": [
+            13955046.311999999,
+            14293769.231999999
+          ],
+          "incoming": "R2.1/0",
+          "outgoing": "R2.1/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R2.2",
+          "vertexIndex": 1,
+          "point": [
+            15278736.36,
+            12743615.376
+          ],
+          "incoming": "R2.2/0",
+          "outgoing": "R2.2/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R2.3",
+          "vertexIndex": 1,
+          "point": [
+            12767940.191999998,
+            10964461.535999998
+          ],
+          "incoming": "R2.3/0",
+          "outgoing": "R2.3/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R2.4",
+          "vertexIndex": 1,
+          "point": [
+            12571969.367999999,
+            9150076.92
+          ],
+          "incoming": "R2.4/0",
+          "outgoing": "R2.4/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R2.5",
+          "vertexIndex": 1,
+          "point": [
+            10805583.288,
+            7335692.304
+          ],
+          "incoming": "R2.5/0",
+          "outgoing": "R2.5/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R2.6",
+          "vertexIndex": 1,
+          "point": [
+            12596199.36,
+            5538923.088
+          ],
+          "incoming": "R2.6/0",
+          "outgoing": "R2.6/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R2.7",
+          "vertexIndex": 1,
+          "point": [
+            11225142.024,
+            4094461.536
+          ],
+          "incoming": "R2.7/0",
+          "outgoing": "R2.7/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R2.8",
+          "vertexIndex": 1,
+          "point": [
+            12631438.032000002,
+            2438615.376
+          ],
+          "incoming": "R2.8/0",
+          "outgoing": "R2.8/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R3",
+          "vertexIndex": 1,
+          "point": [
+            15540253.776,
+            9547538.472
+          ],
+          "incoming": "R3/0",
+          "outgoing": "R3/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R3",
+          "vertexIndex": 2,
+          "point": [
+            15223105.752,
+            7680307.703999999
+          ],
+          "incoming": "R3/1",
+          "outgoing": "R3/2",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R3",
+          "vertexIndex": 3,
+          "point": [
+            14218803.624,
+            5460769.223999999
+          ],
+          "incoming": "R3/2",
+          "outgoing": "R3/3",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R3",
+          "vertexIndex": 4,
+          "point": [
+            14606428.992,
+            3787307.688
+          ],
+          "incoming": "R3/3",
+          "outgoing": "R3/4",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R3.1",
+          "vertexIndex": 1,
+          "point": [
+            15944965.776000002,
+            9907538.472
+          ],
+          "incoming": "R3.1/0",
+          "outgoing": "R3.1/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R3.2",
+          "vertexIndex": 1,
+          "point": [
+            14779849.751999998,
+            8040307.703999999
+          ],
+          "incoming": "R3.2/0",
+          "outgoing": "R3.2/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R3.3",
+          "vertexIndex": 1,
+          "point": [
+            14700603.624000002,
+            5820769.223999999
+          ],
+          "incoming": "R3.3/0",
+          "outgoing": "R3.3/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        },
+        {
+          "kind": "original-axis-vertex",
+          "riverId": "R3.4",
+          "vertexIndex": 1,
+          "point": [
+            14086084.992,
+            4147307.688
+          ],
+          "incoming": "R3.4/0",
+          "outgoing": "R3.4/1",
+          "widthJoinAuthority": null,
+          "status": "requires-reviewed-bank-and-wet-join"
+        }
+      ],
+      "confluences": [
+        {
+          "kind": "original-downstream-claim",
+          "riverId": "R0.1",
+          "downstreamId": "R0",
+          "point": [
+            4105305.1440000003,
+            10727769.24
+          ],
+          "incoming": "R0.1/1",
+          "downstreamVertexIndex": 1,
+          "downstreamSegments": [
+            "R0/0",
+            "R0/1"
+          ],
+          "originalAxisPointExact": true,
+          "actualConfluenceAuthority": null,
+          "status": "requires-reviewed-confluence-wet-join"
+        },
+        {
+          "kind": "original-downstream-claim",
+          "riverId": "R0.2",
+          "downstreamId": "R0",
+          "point": [
+            3541486.416,
+            9054307.704
+          ],
+          "incoming": "R0.2/1",
+          "downstreamVertexIndex": 2,
+          "downstreamSegments": [
+            "R0/1",
+            "R0/2"
+          ],
+          "originalAxisPointExact": true,
+          "actualConfluenceAuthority": null,
+          "status": "requires-reviewed-confluence-wet-join"
+        },
+        {
+          "kind": "original-downstream-claim",
+          "riverId": "R0.3",
+          "downstreamId": "R0",
+          "point": [
+            3893873.1119999997,
+            7398461.544
+          ],
+          "incoming": "R0.3/1",
+          "downstreamVertexIndex": 3,
+          "downstreamSegments": [
+            "R0/2",
+            "R0/3"
+          ],
+          "originalAxisPointExact": true,
+          "actualConfluenceAuthority": null,
+          "status": "requires-reviewed-confluence-wet-join"
+        },
+        {
+          "kind": "original-downstream-claim",
+          "riverId": "R0.4",
+          "downstreamId": "R0",
+          "point": [
+            4122924.48,
+            5672153.856
+          ],
+          "incoming": "R0.4/1",
+          "downstreamVertexIndex": 4,
+          "downstreamSegments": [
+            "R0/3",
+            "R0/4"
+          ],
+          "originalAxisPointExact": true,
+          "actualConfluenceAuthority": null,
+          "status": "requires-reviewed-confluence-wet-join"
+        },
+        {
+          "kind": "original-downstream-claim",
+          "riverId": "R0.5",
+          "downstreamId": "R0",
+          "point": [
+            3030525.672,
+            4315769.232000001
+          ],
+          "incoming": "R0.5/1",
+          "downstreamVertexIndex": 5,
+          "downstreamSegments": [
+            "R0/4",
+            "R0/5"
+          ],
+          "originalAxisPointExact": true,
+          "actualConfluenceAuthority": null,
+          "status": "requires-reviewed-confluence-wet-join"
+        },
+        {
+          "kind": "original-downstream-claim",
+          "riverId": "R0.6",
+          "downstreamId": "R0",
+          "point": [
+            2167178.256,
+            3135538.464
+          ],
+          "incoming": "R0.6/1",
+          "downstreamVertexIndex": 6,
+          "downstreamSegments": [
+            "R0/5",
+            "R0/6"
+          ],
+          "originalAxisPointExact": true,
+          "actualConfluenceAuthority": null,
+          "status": "requires-reviewed-confluence-wet-join"
+        },
+        {
+          "kind": "original-downstream-claim",
+          "riverId": "R1.1",
+          "downstreamId": "R1",
+          "point": [
+            9443963.736,
+            13035384.624
+          ],
+          "incoming": "R1.1/1",
+          "downstreamVertexIndex": 1,
+          "downstreamSegments": [
+            "R1/0",
+            "R1/1"
+          ],
+          "originalAxisPointExact": true,
+          "actualConfluenceAuthority": null,
+          "status": "requires-reviewed-confluence-wet-join"
+        },
+        {
+          "kind": "original-downstream-claim",
+          "riverId": "R1.2",
+          "downstreamId": "R1",
+          "point": [
+            8651093.664,
+            11449999.991999999
+          ],
+          "incoming": "R1.2/1",
+          "downstreamVertexIndex": 2,
+          "downstreamSegments": [
+            "R1/1",
+            "R1/2"
+          ],
+          "originalAxisPointExact": true,
+          "actualConfluenceAuthority": null,
+          "status": "requires-reviewed-confluence-wet-join"
+        },
+        {
+          "kind": "original-downstream-claim",
+          "riverId": "R1.3",
+          "downstreamId": "R1",
+          "point": [
+            7717268.88,
+            10058384.616
+          ],
+          "incoming": "R1.3/1",
+          "downstreamVertexIndex": 3,
+          "downstreamSegments": [
+            "R1/2",
+            "R1/3"
+          ],
+          "originalAxisPointExact": true,
+          "actualConfluenceAuthority": null,
+          "status": "requires-reviewed-confluence-wet-join"
+        },
+        {
+          "kind": "original-downstream-claim",
+          "riverId": "R1.4",
+          "downstreamId": "R1",
+          "point": [
+            8016797.592,
+            8384923.08
+          ],
+          "incoming": "R1.4/1",
+          "downstreamVertexIndex": 4,
+          "downstreamSegments": [
+            "R1/3",
+            "R1/4"
+          ],
+          "originalAxisPointExact": true,
+          "actualConfluenceAuthority": null,
+          "status": "requires-reviewed-confluence-wet-join"
+        },
+        {
+          "kind": "original-downstream-claim",
+          "riverId": "R1.5",
+          "downstreamId": "R1",
+          "point": [
+            8404422.959999999,
+            6746692.296000001
+          ],
+          "incoming": "R1.5/1",
+          "downstreamVertexIndex": 5,
+          "downstreamSegments": [
+            "R1/4",
+            "R1/5"
+          ],
+          "originalAxisPointExact": true,
+          "actualConfluenceAuthority": null,
+          "status": "requires-reviewed-confluence-wet-join"
+        },
+        {
+          "kind": "original-downstream-claim",
+          "riverId": "R1.6",
+          "downstreamId": "R1",
+          "point": [
+            8950622.352,
+            4985153.856
+          ],
+          "incoming": "R1.6/1",
+          "downstreamVertexIndex": 6,
+          "downstreamSegments": [
+            "R1/5",
+            "R1/6"
+          ],
+          "originalAxisPointExact": true,
+          "actualConfluenceAuthority": null,
+          "status": "requires-reviewed-confluence-wet-join"
+        },
+        {
+          "kind": "original-downstream-claim",
+          "riverId": "R1.7",
+          "downstreamId": "R1",
+          "point": [
+            8140132.920000001,
+            3205999.992
+          ],
+          "incoming": "R1.7/1",
+          "downstreamVertexIndex": 7,
+          "downstreamSegments": [
+            "R1/6",
+            "R1/7"
+          ],
+          "originalAxisPointExact": true,
+          "actualConfluenceAuthority": null,
+          "status": "requires-reviewed-confluence-wet-join"
+        },
+        {
+          "kind": "original-downstream-claim",
+          "riverId": "R1.8",
+          "downstreamId": "R1",
+          "point": [
+            6906779.447999999,
+            1127384.616
+          ],
+          "incoming": "R1.8/1",
+          "downstreamVertexIndex": 8,
+          "downstreamSegments": [
+            "R1/7",
+            "R1/8"
+          ],
+          "originalAxisPointExact": true,
+          "actualConfluenceAuthority": null,
+          "status": "requires-reviewed-confluence-wet-join"
+        },
+        {
+          "kind": "original-downstream-claim",
+          "riverId": "R2.1",
+          "downstreamId": "R2",
+          "point": [
+            14359758.312,
+            13933769.231999999
+          ],
+          "incoming": "R2.1/1",
+          "downstreamVertexIndex": 1,
+          "downstreamSegments": [
+            "R2/0",
+            "R2/1"
+          ],
+          "originalAxisPointExact": true,
+          "actualConfluenceAuthority": null,
+          "status": "requires-reviewed-confluence-wet-join"
+        },
+        {
+          "kind": "original-downstream-claim",
+          "riverId": "R2.2",
+          "downstreamId": "R2",
+          "point": [
+            14835480.36,
+            12383615.376
+          ],
+          "incoming": "R2.2/1",
+          "downstreamVertexIndex": 2,
+          "downstreamSegments": [
+            "R2/1",
+            "R2/2"
+          ],
+          "originalAxisPointExact": true,
+          "actualConfluenceAuthority": null,
+          "status": "requires-reviewed-confluence-wet-join"
+        },
+        {
+          "kind": "original-downstream-claim",
+          "riverId": "R2.3",
+          "downstreamId": "R2",
+          "point": [
+            13249740.192,
+            10604461.535999998
+          ],
+          "incoming": "R2.3/1",
+          "downstreamVertexIndex": 3,
+          "downstreamSegments": [
+            "R2/2",
+            "R2/3"
+          ],
+          "originalAxisPointExact": true,
+          "actualConfluenceAuthority": null,
+          "status": "requires-reviewed-confluence-wet-join"
+        },
+        {
+          "kind": "original-downstream-claim",
+          "riverId": "R2.4",
+          "downstreamId": "R2",
+          "point": [
+            12051625.367999999,
+            8790076.92
+          ],
+          "incoming": "R2.4/1",
+          "downstreamVertexIndex": 4,
+          "downstreamSegments": [
+            "R2/3",
+            "R2/4"
+          ],
+          "originalAxisPointExact": true,
+          "actualConfluenceAuthority": null,
+          "status": "requires-reviewed-confluence-wet-join"
+        },
+        {
+          "kind": "original-downstream-claim",
+          "riverId": "R2.5",
+          "downstreamId": "R2",
+          "point": [
+            11364471.288,
+            6975692.304
+          ],
+          "incoming": "R2.5/1",
+          "downstreamVertexIndex": 5,
+          "downstreamSegments": [
+            "R2/4",
+            "R2/5"
+          ],
+          "originalAxisPointExact": true,
+          "actualConfluenceAuthority": null,
+          "status": "requires-reviewed-confluence-wet-join"
+        },
+        {
+          "kind": "original-downstream-claim",
+          "riverId": "R2.6",
+          "downstreamId": "R2",
+          "point": [
+            11998767.36,
+            5178923.088
+          ],
+          "incoming": "R2.6/1",
+          "downstreamVertexIndex": 6,
+          "downstreamSegments": [
+            "R2/5",
+            "R2/6"
+          ],
+          "originalAxisPointExact": true,
+          "actualConfluenceAuthority": null,
+          "status": "requires-reviewed-confluence-wet-join"
+        },
+        {
+          "kind": "original-downstream-claim",
+          "riverId": "R2.7",
+          "downstreamId": "R2",
+          "point": [
+            11822574.024,
+            3734461.536
+          ],
+          "incoming": "R2.7/1",
+          "downstreamVertexIndex": 7,
+          "downstreamSegments": [
+            "R2/6",
+            "R2/7"
+          ],
+          "originalAxisPointExact": true,
+          "actualConfluenceAuthority": null,
+          "status": "requires-reviewed-confluence-wet-join"
+        },
+        {
+          "kind": "original-downstream-claim",
+          "riverId": "R2.8",
+          "downstreamId": "R2",
+          "point": [
+            12034006.032,
+            2078615.3760000002
+          ],
+          "incoming": "R2.8/1",
+          "downstreamVertexIndex": 8,
+          "downstreamSegments": [
+            "R2/7",
+            "R2/8"
+          ],
+          "originalAxisPointExact": true,
+          "actualConfluenceAuthority": null,
+          "status": "requires-reviewed-confluence-wet-join"
+        },
+        {
+          "kind": "original-downstream-claim",
+          "riverId": "R3.1",
+          "downstreamId": "R3",
+          "point": [
+            15540253.776,
+            9547538.472
+          ],
+          "incoming": "R3.1/1",
+          "downstreamVertexIndex": 1,
+          "downstreamSegments": [
+            "R3/0",
+            "R3/1"
+          ],
+          "originalAxisPointExact": true,
+          "actualConfluenceAuthority": null,
+          "status": "requires-reviewed-confluence-wet-join"
+        },
+        {
+          "kind": "original-downstream-claim",
+          "riverId": "R3.2",
+          "downstreamId": "R3",
+          "point": [
+            15223105.752,
+            7680307.703999999
+          ],
+          "incoming": "R3.2/1",
+          "downstreamVertexIndex": 2,
+          "downstreamSegments": [
+            "R3/1",
+            "R3/2"
+          ],
+          "originalAxisPointExact": true,
+          "actualConfluenceAuthority": null,
+          "status": "requires-reviewed-confluence-wet-join"
+        },
+        {
+          "kind": "original-downstream-claim",
+          "riverId": "R3.3",
+          "downstreamId": "R3",
+          "point": [
+            14218803.624,
+            5460769.223999999
+          ],
+          "incoming": "R3.3/1",
+          "downstreamVertexIndex": 3,
+          "downstreamSegments": [
+            "R3/2",
+            "R3/3"
+          ],
+          "originalAxisPointExact": true,
+          "actualConfluenceAuthority": null,
+          "status": "requires-reviewed-confluence-wet-join"
+        },
+        {
+          "kind": "original-downstream-claim",
+          "riverId": "R3.4",
+          "downstreamId": "R3",
+          "point": [
+            14606428.992,
+            3787307.688
+          ],
+          "incoming": "R3.4/1",
+          "downstreamVertexIndex": 4,
+          "downstreamSegments": [
+            "R3/3",
+            "R3/4"
+          ],
+          "originalAxisPointExact": true,
+          "actualConfluenceAuthority": null,
+          "status": "requires-reviewed-confluence-wet-join"
+        }
+      ],
+      "outlets": [
+        {
+          "kind": "original-sea-outlet",
+          "riverId": "R0",
+          "point": [
+            2051520.6556704899,
+            1930534.8240431426
+          ],
+          "incoming": "R0/6",
+          "actualCoastJoinAuthority": null,
+          "status": "requires-reviewed-shoreline-join"
+        },
+        {
+          "kind": "original-sea-outlet",
+          "riverId": "R1",
+          "point": [
+            6674971.560214667,
+            102779.50646228185
+          ],
+          "incoming": "R1/8",
+          "actualCoastJoinAuthority": null,
+          "status": "requires-reviewed-shoreline-join"
+        },
+        {
+          "kind": "original-sea-outlet",
+          "riverId": "R2",
+          "point": [
+            12005890.868314708,
+            1524469.2042663698
+          ],
+          "incoming": "R2/8",
+          "actualCoastJoinAuthority": null,
+          "status": "requires-reviewed-shoreline-join"
+        },
+        {
+          "kind": "original-sea-outlet",
+          "riverId": "R3",
+          "point": [
+            14782585.706099197,
+            1487999.6932975834
+          ],
+          "incoming": "R3/4",
+          "actualCoastJoinAuthority": null,
+          "status": "requires-reviewed-shoreline-join"
+        }
+      ],
+      "actualOwnerVerified": false,
+      "formalWriteAuthorized": false,
+      "mayActivate": false
+    },
+    "groups": [
+      {
+        "segment": "R1/4",
+        "runs": [
+          {
+            "key": "R1/4/0",
+            "memberProfileIds": [
+              "R1/4/xlc-left-preview",
+              "R1/4/xlc-right-preview"
+            ],
+            "startM": 2060.9935699769,
+            "endM": 3060.9935699769,
+            "sectionCount": 3,
+            "bridgeAuthority": null,
+            "actualOwnerVerified": false
+          }
+        ],
+        "explicitProfileCount": 2,
+        "wholeSegmentProfiledPreview": false,
+        "actualWidthAuthority": null
+      }
+    ],
+    "acceptedPreviewJoins": [
+      {
+        "segment": "R1/4",
+        "chainageM": 2560.9935699769,
+        "leftProfile": "R1/4/xlc-left-preview",
+        "rightProfile": "R1/4/xlc-right-preview",
+        "section": {
+          "chainageM": 2560.9935699769,
+          "leftBank": [
+            8031300.247337157,
+            8325193.6323725665
+          ],
+          "rightBank": [
+            8030599.593419595,
+            8325027.849117064
+          ],
+          "widthM": 30
+        },
+        "status": "exact-contiguous-shared-section-preview-only",
+        "actualOwnerVerified": false
+      }
+    ],
+    "unknownIntervals": [
+      {
+        "segment": "R1/4",
+        "startM": 0,
+        "endM": 2060.9935699769,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R1/4",
+        "startM": 3060.9935699769,
+        "endM": 70144.36412631236,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      }
+    ],
+    "noProfileSegments": [
+      {
+        "segment": "R0/0",
+        "startM": 0,
+        "endM": 67292.89722835402,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R0/1",
+        "startM": 0,
+        "endM": 73578.7214310082,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R0/2",
+        "startM": 0,
+        "endM": 70538.63806631754,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R0/3",
+        "startM": 0,
+        "endM": 72559.8742566194,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R0/4",
+        "startM": 0,
+        "endM": 72565.99491467998,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R0/5",
+        "startM": 0,
+        "endM": 60929.05463482925,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R0/6",
+        "startM": 0,
+        "endM": 50439.22451311896,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R0.1/0",
+        "startM": 0,
+        "endM": 26705.621820001154,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R0.1/1",
+        "startM": 0,
+        "endM": 22569.022331505636,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R0.2/0",
+        "startM": 0,
+        "endM": 34486.8427229864,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R0.2/1",
+        "startM": 0,
+        "endM": 23792.939309803656,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R0.3/0",
+        "startM": 0,
+        "endM": 35082.483164679215,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R0.3/1",
+        "startM": 0,
+        "endM": 25060.040403000137,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R0.4/0",
+        "startM": 0,
+        "endM": 35716.552479207734,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R0.4/1",
+        "startM": 0,
+        "endM": 26364.09985188193,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R0.5/0",
+        "startM": 0,
+        "endM": 36387.04177313677,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R0.5/1",
+        "startM": 0,
+        "endM": 27699.89835721422,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R0.6/0",
+        "startM": 0,
+        "endM": 37091.97607299991,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R0.6/1",
+        "startM": 0,
+        "endM": 29063.05986987606,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R1/0",
+        "startM": 0,
+        "endM": 67470.71965728792,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R1/1",
+        "startM": 0,
+        "endM": 73858.05857699118,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R1/2",
+        "startM": 0,
+        "endM": 69828.93385520522,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R1/3",
+        "startM": 0,
+        "endM": 70835.67351261557,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R1/5",
+        "startM": 0,
+        "endM": 76844.80494868927,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R1/6",
+        "startM": 0,
+        "endM": 81461.06763494674,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R1/7",
+        "startM": 0,
+        "endM": 100707.58919389674,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R1/8",
+        "startM": 0,
+        "endM": 43770.8388332992,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R1.1/0",
+        "startM": 0,
+        "endM": 33931.654969953976,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R1.1/1",
+        "startM": 0,
+        "endM": 22569.022331505636,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R1.2/0",
+        "startM": 0,
+        "endM": 34486.84272298647,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R1.2/1",
+        "startM": 0,
+        "endM": 23792.939309803656,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R1.3/0",
+        "startM": 0,
+        "endM": 35082.48316467921,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R1.3/1",
+        "startM": 0,
+        "endM": 25060.040403000123,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R1.4/0",
+        "startM": 0,
+        "endM": 35716.552479207756,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R1.4/1",
+        "startM": 0,
+        "endM": 26364.099851881914,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R1.5/0",
+        "startM": 0,
+        "endM": 36387.04177313676,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R1.5/1",
+        "startM": 0,
+        "endM": 27699.898357214235,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R1.6/0",
+        "startM": 0,
+        "endM": 37091.97607299992,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R1.6/1",
+        "startM": 0,
+        "endM": 29063.059869876088,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R1.7/0",
+        "startM": 0,
+        "endM": 37091.97607299996,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R1.7/1",
+        "startM": 0,
+        "endM": 29063.059869876026,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R1.8/0",
+        "startM": 0,
+        "endM": 37091.97607299992,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R1.8/1",
+        "startM": 0,
+        "endM": 29063.05986987606,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R2/0",
+        "startM": 0,
+        "endM": 70144.36338343659,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R2/1",
+        "startM": 0,
+        "endM": 67562.83654743213,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R2/2",
+        "startM": 0,
+        "endM": 99302.78007111966,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R2/3",
+        "startM": 0,
+        "endM": 90594.78103707894,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R2/4",
+        "startM": 0,
+        "endM": 80839.47855118364,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R2/5",
+        "startM": 0,
+        "endM": 79393.43751873611,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R2/6",
+        "startM": 0,
+        "endM": 60631.990817684076,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R2/7",
+        "startM": 0,
+        "endM": 69553.76117607865,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R2/8",
+        "startM": 0,
+        "endM": 23119.122454123677,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R2.1/0",
+        "startM": 0,
+        "endM": 33931.65496995391,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R2.1/1",
+        "startM": 0,
+        "endM": 22569.02233150569,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R2.2/0",
+        "startM": 0,
+        "endM": 34486.8427229864,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R2.2/1",
+        "startM": 0,
+        "endM": 23792.939309803656,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R2.3/0",
+        "startM": 0,
+        "endM": 35082.48316467917,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R2.3/1",
+        "startM": 0,
+        "endM": 25060.04040300021,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R2.4/0",
+        "startM": 0,
+        "endM": 35716.55247920777,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R2.4/1",
+        "startM": 0,
+        "endM": 26364.099851881914,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R2.5/0",
+        "startM": 0,
+        "endM": 36387.04177313676,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R2.5/1",
+        "startM": 0,
+        "endM": 27699.898357214235,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R2.6/0",
+        "startM": 0,
+        "endM": 37091.97607299995,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R2.6/1",
+        "startM": 0,
+        "endM": 29063.05986987606,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R2.7/0",
+        "startM": 0,
+        "endM": 37091.97607299996,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R2.7/1",
+        "startM": 0,
+        "endM": 29063.05986987606,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R2.8/0",
+        "startM": 0,
+        "endM": 37091.97607299989,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R2.8/1",
+        "startM": 0,
+        "endM": 29063.059869876128,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R3/0",
+        "startM": 0,
+        "endM": 99134.41131366469,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R3/1",
+        "startM": 0,
+        "endM": 78915.54040569275,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R3/2",
+        "startM": 0,
+        "endM": 101507.50715007725,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R3/3",
+        "startM": 0,
+        "endM": 71573.66711012747,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R3/4",
+        "startM": 0,
+        "endM": 96085.25260464475,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R3.1/0",
+        "startM": 0,
+        "endM": 33931.65496995391,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R3.1/1",
+        "startM": 0,
+        "endM": 22569.02233150569,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R3.2/0",
+        "startM": 0,
+        "endM": 34486.84272298643,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R3.2/1",
+        "startM": 0,
+        "endM": 23792.939309803714,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R3.3/0",
+        "startM": 0,
+        "endM": 35082.4831646792,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R3.3/1",
+        "startM": 0,
+        "endM": 25060.04040300021,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R3.4/0",
+        "startM": 0,
+        "endM": 35716.55247920769,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      },
+      {
+        "segment": "R3.4/1",
+        "startM": 0,
+        "endM": 26364.099851881914,
+        "actualWidthM": null,
+        "status": "unprofiled-no-implied-connection"
+      }
+    ],
+    "equalTiles": 71,
+    "equalSeamPairs": 100,
+    "explicitGap": {
+      "intervals": [
+        {
+          "segment": "R1/4",
+          "startM": 0,
+          "endM": 2060.9935699769,
+          "actualWidthM": null,
+          "status": "unprofiled-no-implied-connection"
+        },
+        {
+          "segment": "R1/4",
+          "startM": 2550.9935699769,
+          "endM": 2570.9935699769,
+          "actualWidthM": null,
+          "status": "unprofiled-no-implied-connection"
+        },
+        {
+          "segment": "R1/4",
+          "startM": 3060.9935699769,
+          "endM": 70144.36412631236,
+          "actualWidthM": null,
+          "status": "unprofiled-no-implied-connection"
+        }
+      ],
+      "groups": [
+        {
+          "segment": "R1/4",
+          "runs": [
+            {
+              "key": "R1/4/0",
+              "memberProfileIds": [
+                "R1/4/xlc-left-preview"
+              ],
+              "startM": 2060.9935699769,
+              "endM": 2550.9935699769,
+              "sectionCount": 2,
+              "bridgeAuthority": null,
+              "actualOwnerVerified": false
+            },
+            {
+              "key": "R1/4/1",
+              "memberProfileIds": [
+                "R1/4/xlc-right-preview"
+              ],
+              "startM": 2570.9935699769,
+              "endM": 3060.9935699769,
+              "sectionCount": 2,
+              "bridgeAuthority": null,
+              "actualOwnerVerified": false
+            }
+          ],
+          "explicitProfileCount": 2,
+          "wholeSegmentProfiledPreview": false,
+          "actualWidthAuthority": null
+        }
+      ],
+      "widthAtMiddle": null,
+      "midpointWetRects": 0
+    },
+    "negativeTests": 9,
+    "driftedConfluenceRejectedAsConnection": true,
+    "actualJoinedAuthority": null,
+    "formalWriteAuthorized": false,
+    "mayActivate": false
+  }
+}
