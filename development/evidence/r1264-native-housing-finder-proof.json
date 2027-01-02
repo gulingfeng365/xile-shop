@@ -2464,13 +2464,13 @@
     }
   ],
   "before": "2238264fb4dcf09b27de2778c92b4022edaa3f172628b0ace668364ac77ba35b",
-  "after": "b7d9e850168a7607c4f194b58cc8632c4fbdba052182c4320d0626fb7c51b849",
+  "after": "deaa3554671defd2fa67a84df6272d01a8fef9bf54ce0a64ec1f709d7a46c59f",
   "spans": [
     [
       785368,
       785442,
       "2906a3ae4dbbfed4d688e279263c394d19b1173bd05e6ca7edb38281aa8aa6d0",
-      "8ffcfc071c7e26ae7d8099cdb43d33973fd83bc8c9c3ac7f668550a5c103efce"
+      "e3eee17ea418475418e69173ca1a5ddcead3f69d48b94c4946d92e6a1034ace6"
     ],
     [
       835810,
@@ -2482,10 +2482,10 @@
       836108,
       836372,
       "e0d4d1766a50adb3ba3f49e920dbd400171ffb2f3e76e2404945e2904ac3c018",
-      "78cc5418585007092dddb9d56090a4ae02086d063903ec776b171f6728bed562"
+      "7098e664d199721cdeec271624ee26bef90377f55192587e84c8305f26245fc1"
     ]
   ],
-  "bytes": 978280,
+  "bytes": 980847,
   "good": [
     {
       "door": "xlb-yd-bc-01-dispersed-0006-2",
@@ -2650,6 +2650,19 @@
   "sourceOnly": true,
   "noDatabaseWrites": true,
   "scope": "public physical geometry only; no occupancy/title/vacancy/tenancy/household rights; original legacy nonnational catalogue unchanged",
-  "testBoundary": "actual signed archive block rows, actual original native readBlock and housingSlots, source helper exercised with deterministic in-memory read callback; no game runtime, no real user or account data",
-  "archiveManifestBlob": "41296f0510a4b977eaa49516deee011c320e8ab1"
+  "testBoundary": "actual signed archive blocks + actual original native readBlock/housingSlots; mounted panel helper in deterministic minimal DOM fixture with legacy visualScope=null, current source scope callback, source read mock; no browser game, no real actor data",
+  "archiveManifestBlob": "41296f0510a4b977eaa49516deee011c320e8ab1",
+  "mounted": [
+    "native scope positive with legacy visualScope null",
+    "open displayed rows removed on scope mismatch",
+    "nearby exact native signed door",
+    "stale pin clears and denies nearby",
+    "actor generation mismatch clears and denies nearby",
+    "same actor scene transition clears displayed rows",
+    "same door but stale measured point denied",
+    "close invalidates and cancels visual watcher"
+  ],
+  "version": 2,
+  "priorV1SHA": "b7d9e850168a7607c4f194b58cc8632c4fbdba052182c4320d0626fb7c51b849",
+  "v2Correction": "modern rebuilt session.scope (not legacy visualScope) exact current society, data, tradeSnapshot actor CID/generation and life, scene, map owner readiness and map pin; display per-visible-panel local RAF invalidates outstanding/displayed rows on scope, role, pin or scene change; nearby verifies each candidate via original native signed destination and exact measured point, bounded 24; legacy branch unchanged"
 }
