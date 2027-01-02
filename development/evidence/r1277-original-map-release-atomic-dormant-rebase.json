@@ -1,0 +1,90 @@
+{
+  "sourceOnly": true,
+  "originalDraft": {
+    "pr": 2763,
+    "ref": "b408d44b0d88b83c3911f8d47962d5e0b8a980d7",
+    "composerBlob": "ec003b79d3487a4cb8907b02785745093bd409e8"
+  },
+  "actualImmutableGET": {
+    "version": "3ca5b07a-4f29-4c84-aba8-9875778ca655",
+    "modules": 72,
+    "entry": {
+      "bytes": 2963876,
+      "sha": "013f8b8e71d7c810e5d6228695c6f2082ff4eff13a2d99324531dbec39bb5973"
+    },
+    "worker": {
+      "bytes": 5824471,
+      "sha": "a695a21666761ccaa1d576dc1a49717043d82cbe45ab99046e2b6be86b17f866"
+    },
+    "runtime": {
+      "bytes": 2213288,
+      "sha": "b072979b72da1aa4c68a8de530c3412c232b8b625a5ab79003ce299155acab69",
+      "existingAnchorCount": 1,
+      "existingAnchorIndexUTF16": 2153126,
+      "geometryCandidate": "25c090b18294224688f78482b53881d6a6361d8eca8aa61d4068c944f5ce1cf2",
+      "inverse": true
+    }
+  },
+  "grantPrerequisite": {
+    "ref": "5ac126711856f24887dba812d909be0ccb276215",
+    "blob": "ee3758124b70132b0636c301e74219028e88c974",
+    "sha": "e87ebd5fed19dde97706de4de2799ac4a0a4d0dbb66ece67443bcf383333f2cb",
+    "activeGrantGeneration": 1,
+    "tombstoneGeneration": 2,
+    "sourceOnly": true
+  },
+  "map": {
+    "original": "94eb7cc33c447fe7d48433ce4f58fdc0f54b648f671a51de85d9cca8502c32fe",
+    "candidate": "80e554436137f0b4deed2452812689cdd31d352b9c9f20dc4ecf90a8e5040b00",
+    "edits": 11,
+    "exactInverse": true
+  },
+  "gate": {
+    "original": "1a41c7b88634ab5db263e0f94a9bb49fb0a99bd26be1da0ae1362f69126f844c",
+    "candidate": "59212315ed7788e89674fecd048f786811d2448b09f7021923e3458677a0261c",
+    "inverse": true,
+    "blob": "28753d38ad42b49a8b7a9810b9bc2da55ec8731d"
+  },
+  "owner": {
+    "original": "e99f68d0a59d297c63989d8e22c8a60a726af968a4ffb662201b63120fc21bbc",
+    "candidate": "1db6713e0feb30320d382b0eba27b92e9ac3e7c14347e87346599c3b56542bbf",
+    "inverse": true,
+    "blob": "140f9bdd09e72a73e0e5aa014f3399bca9c083bd"
+  },
+  "staticExtractedChecks": {
+    "checks": 25,
+    "passed": 25,
+    "getter": 0
+  },
+  "hardfalseChecks": {
+    "read": null,
+    "prepare": null,
+    "commit": null,
+    "final": false,
+    "touched": 0
+  },
+  "nodeSyntax": {
+    "composer": 0,
+    "fixture": 0,
+    "map": 0,
+    "gate": 0,
+    "owner": 0
+  },
+  "composerSha256": "19cd2357eebd502994609157ea47edb69cb0a5d533a893b59f963547bb304259",
+  "fixtureSha256": "bf64d3dfe1f6d81f1fb5d657c5ed06500dc057cbbe1961a841be512dd3cc55c9",
+  "actualCurrentD1Read": false,
+  "actualProductionWrites": 0,
+  "routeMounted": false,
+  "authorityInstalled": false,
+  "credentialsAccessed": false,
+  "release": false,
+  "readyForRelease": false,
+  "authorizesWrite": false,
+  "knownPending": [
+    "independent original station cryptographic root and grant provider",
+    "approved durable root/grant and release-coordinator schemas",
+    "actual same-database atomic receipt guard and release broker",
+    "verified map geometry/right migration, compatible schema and publisher approval"
+  ],
+  "note": "Immutable source metadata read only, no bindings or secret values collected. Prior R1263 D1 evidence historical, not re-queried."
+}
