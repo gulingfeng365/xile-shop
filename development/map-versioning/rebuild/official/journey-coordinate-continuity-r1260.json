@@ -1,0 +1,35 @@
+{
+  "kind": "xl-original-parent-journal-position-continuity-source-v1",
+  "official": {
+    "version": 1260,
+    "versionId": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
+    "module": "world63-map296-runtime.mjs",
+    "oldBytes": 2212509,
+    "newBytes": 2212535,
+    "oldSHA": "bfe1c8b48906de58c6fb66ba8af9b4d4e0bc6a7b6fe08406b57113b202609562",
+    "newSHA": "e637b557d13fa7c883cdc564d896b2882c8acfa1c1222589d8c9506f4116afdd",
+    "unique": true,
+    "inverse": true
+  },
+  "source": {
+    "path": "development/map-versioning/rebuild/official/journey-revision.mjs",
+    "oldGitBlob": "607c8583347b0491eea9b3fee6ac79322ee99f7d",
+    "oldSHA": "a1f19e2fcabf9dba1cdc2261fadcbe4a90a283aaa7a65ac99ebc2ffe061a37de",
+    "newSHA": "f5977b9cf5309eddd8d5c525e846a112d9464c0913e10645983cf99f31998e65",
+    "oldAnchor": "   const {pose}=source.ground;\n   let point=pose.point,sourceLocation=source.ground.sourceLocation;\n   if(pose.scene==='street'&&transit.saved===null){\n    try{\n     // A new administrative index cannot erase an existing verified\n     // ordinary coordinate. Preserve provenance without granting a new\n     // trip, door or vehicle right. The original old row stays intact.\n     if(!vehicle&&!source.air?.trip&&!source.link?.trip&&(sourceLocation||view.districtAt(...point)!==pose.district)){\n      sourceLocation??={pin:pose.pin,district:pose.district,point};\n      // The existing conditional insert also rechecks no vehicle appeared\n      // since the ordinary pedestrian record was selected.\n      moved=true;\n     }else{\n      point=await project(pose);\n      moved=!same(point,pose.point);\n      check(!vehicle||!moved);\n      if(moved)sourceLocation=undefined;\n     }\n    }catch{hold('unverified-street-clearance')}\n   }\n   const {sourceLocation:priorSource,...ground}=source.ground;\n   data={format:source.format,scope:child,pin,guide:source.guide,\n    ground:{...ground,...sourceLocation?{sourceLocation}:{},pose:{...pose,pin,point,seq:pose.seq+1}},transit};",
+    "newAnchor": "   const {pose}=source.ground;\n   const point=pose.point;\n   let sourceLocation=source.ground.sourceLocation;\n   if(pose.scene==='street'&&transit.saved===null){\n    const ordinary=!vehicle&&!source.air?.trip&&!source.link?.trip;\n    if(ordinary){\n     // Never substitute the projection for an accepted parent coordinate.\n     // Its result is compatibility information only. An incompatible map\n     // must be deferred by the release owner, not by stopping the walker.\n     // Keep the old exact (including fractional) point and its provenance.\n     let compatible=false;\n     try{compatible=view.districtAt(...point)===pose.district&&same(await project(pose),point)}\n     catch{}\n     if(!compatible)sourceLocation??={pin:pose.pin,district:pose.district,point};\n     // Preserve the original conditional no-vehicle insert guard even\n     // when the ordinary point happens to be geometrically compatible.\n     moved=true;\n    }else{\n     // No new position/anchor or vehicle entitlement may be constructed\n     // for a held original transport. Its native owner must certify this\n     // revision (the release gate defers otherwise).\n     try{check(same(await project(pose),point))}\n     catch{hold('unverified-street-clearance')}\n    }\n   }\n   const {sourceLocation:priorSource,...ground}=source.ground;\n   // Retain original private transport history and fare meter. A pin\n   // mismatch is NOT new transport authority; the original hosts still\n   // enforce their own pin/actor/receipt rules. Activation must separately\n   // prove those owners are compatible before making a child map live.\n   data={...source,scope:child,pin,\n    ground:{...ground,...sourceLocation?{sourceLocation}:{},pose:{...pose,pin,point,seq:pose.seq+1}},transit};"
+  },
+  "packed": {
+    "oldAnchor": "let{pose:H}=Y.ground,I=H.point,__location=Y.ground.sourceLocation;if(H.scene===\"street\"&&v.saved===null)try{if(!m&&!Y.air?.trip&&!Y.link?.trip&&(__location||t.districtAt(...I)!==H.district)){__location??={pin:H.pin,district:H.district,point:I};M=true}else{I=await A(H),M=!m0(I,H.point),g4(!m||!M);if(M)__location=undefined}}catch{d(\"unverified-street-clearance\")}let{sourceLocation:__oldLocation,...__ground}=Y.ground;w={format:Y.format,scope:g,pin:r,guide:Y.guide,ground:{...__ground,...__location?{sourceLocation:__location}:{},pose:{...H,pin:r,point:I,seq:H.seq+1}},transit:v}",
+    "newAnchor": "let{pose:H}=Y.ground,I=H.point,__location=Y.ground.sourceLocation;if(H.scene===\"street\"&&v.saved===null){const __ordinary=!m&&!Y.air?.trip&&!Y.link?.trip;if(__ordinary){let __compatible=false;try{__compatible=t.districtAt(...I)===H.district&&m0(await A(H),I)}catch{}if(!__compatible)__location??={pin:H.pin,district:H.district,point:I};M=true}else{try{g4(m0(await A(H),I))}catch{d(\"unverified-street-clearance\")}}}let{sourceLocation:__oldLocation,...__ground}=Y.ground;w={...Y,scope:g,pin:r,ground:{...__ground,...__location?{sourceLocation:__location}:{},pose:{...H,pin:r,point:I,seq:H.seq+1}},transit:v}"
+  },
+  "noOfficialMigration": true,
+  "activationAuthority": false,
+  "positionInventoryComplete": false,
+  "blockers": [
+    "exact signed parent-scope lineage for second generation and original owner aggregate CAS",
+    "native air/link pin and receipt rebind; ground position source cannot grant transport",
+    "original indoor door/floor/access and retained geometry; incompatible geometry must defer map activation",
+    "original current legacy presence and formal motion independent owners; never use this patch to overwrite them"
+  ]
+}
