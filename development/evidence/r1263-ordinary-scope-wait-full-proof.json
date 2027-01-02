@@ -1,0 +1,53 @@
+{
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "formalWrites": 0,
+  "metadata": {
+    "versionId": "4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf",
+    "deploymentId": "ea276459-809b-482b-b8ab-b68c22863c9c",
+    "mainModule": "world63-map296-entry.mjs",
+    "percentage": 100,
+    "bindingCount": 91,
+    "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+    "runtimeDigest": "bb52ec22e802d2ff250fa11e51092091baa6a33199dfe5d83023165830d0bc86",
+    "scriptEtag": "aed4c2e7be798acf8729417d51cd2768a044661fec8ee315bc096379d0042d81",
+    "keepOriginalAssets": true
+  },
+  "original": {
+    "roster": "db7a96fab6c53d1f5af8e9b3bd9b5913ecac8d0fbda40cbd89716934363ea158",
+    "frame": "0843209e075692f6a96fe5f8f8e969cea3edea4022af8ca88448997867d180b8",
+    "framed": 36913936
+  },
+  "candidate": {
+    "roster": "4176bf25ac523868cda61396e607d1dfef6a36af8ffc17d117c75d5986fa2fdc",
+    "frame": "d239e0ac46433489fc1747f470422a7a20ace8d97feea7a79b5641bac5a2e3f4",
+    "framed": 36914724,
+    "changed": [
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2918744,
+        "sha": "2005bef88efc1ad40757172b0ef1d67723bbd05dc6eb131a12ff6ca131a03c94"
+      }
+    ]
+  },
+  "city": {
+    "start": 1967550,
+    "end": 2382394,
+    "rawBefore": "02dd2e8a3ebf209637fd3c46b90d58193a3c058d77b45a9bf2f1ecd92c8d7e72",
+    "rawAfter": "69d7c466a55a89a5279e540aee70ede22a15f924de762ccd0580579b6bfb6a47",
+    "encodedBefore": "e31da5a4a535b2f852cfcc69ec066cf3c53ab0a0be51cf5689f0769de1e69e6d",
+    "encodedAfter": "047394a1d7396518aeaecb37adb8a6a47da89059fc1584be6407597b0788a11d",
+    "rawBytes": 964561,
+    "encodedBytes": 415632,
+    "entrySHA": "2005bef88efc1ad40757172b0ef1d67723bbd05dc6eb131a12ff6ca131a03c94",
+    "entryBytes": 2918744,
+    "originalSpan": "1282fc46b431b7a02f385fa6284355f5fc5abc9841c13831359e28d3ad97d4c1",
+    "newSpan": "755d8c842498479d8d4053e24b19e7c24f8ac30f9a237eefc8c0572d62d8d10c",
+    "inverse": true
+  },
+  "originalSignedMapUnchanged": true,
+  "oldNewApiDependencies": 0,
+  "unchangedOriginalModules": 71
+}
