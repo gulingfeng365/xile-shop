@@ -1,0 +1,179 @@
+{
+  "format": "r1260-independent-wage-vehicle-source-variants-v1",
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "authorizesWrite": false,
+  "originalModuleRosterDigest": "6366e9d34854a1d8f5117d9c4b4c9c9de3d3fd91778de6d3a9986311ed230487",
+  "originalModuleCount": 72,
+  "ordinaryScopeObserved": false,
+  "approvedWageQuoteCreated": false,
+  "actualOfficialAcceptance": null,
+  "formalTransaction": null,
+  "variants": [
+    {
+      "id": "wageOnly",
+      "prs": [
+        2592
+      ],
+      "requiresOrdinaryScope": false,
+      "requiresExistingPickupOwner": false,
+      "candidateRosterDigest": "210b1a50d24cec940a9890bd2801c73238f36ecfe77faec84968d3f9dfcc3259",
+      "changed": [
+        {
+          "name": "worker.js",
+          "old": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+          "new": "f57e9d89ce610cd1096c20288a6305c3b62f883b21f2afa0c1d916cfbd14ab20",
+          "oldBytes": 5823946,
+          "newBytes": 5823549
+        },
+        {
+          "name": "world63-map296-entry.mjs",
+          "old": "50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724",
+          "new": "2514235a2b8362e5cde3946f6b2df7ec8c75ac9dcd4ce9de67dcaf27d49c8c37",
+          "oldBytes": 2909880,
+          "newBytes": 2909404
+        }
+      ],
+      "unchangedRosterEntries": 70,
+      "fullCandidateArtifactPrepared": false
+    },
+    {
+      "id": "expiryOnly",
+      "prs": [
+        2594
+      ],
+      "requiresOrdinaryScope": false,
+      "requiresExistingPickupOwner": true,
+      "candidateRosterDigest": "04b342b20fc619ccde5cb0a1da9966447f1e1035b6184f55bb5886ae3c162ac9",
+      "changed": [
+        {
+          "name": "vehicle-parking-runtime.mjs",
+          "old": "651649fe98336be5f6d1fb426c64adb7973b8f9d85644098711dce681a25bc1a",
+          "new": "25e2763ab8d68c100d9c7769d7fc61f0d00ad0f5bd904bf8c3782ab6922e7a5b",
+          "oldBytes": 990575,
+          "newBytes": 990938
+        }
+      ],
+      "unchangedRosterEntries": 71,
+      "fullCandidateArtifactPrepared": false
+    },
+    {
+      "id": "drivingWage",
+      "prs": [
+        2590,
+        2592
+      ],
+      "requiresOrdinaryScope": false,
+      "requiresExistingPickupOwner": false,
+      "candidateRosterDigest": "f8479f4670c4f56092b5fbc1ef6af5ac8a0b8a8f198770087b66b7dd7941e084",
+      "changed": [
+        {
+          "name": "worker.js",
+          "old": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+          "new": "04b181bd4d0ff0c25d60170109505365d1668c494dd99b84dd358643f5ecd7df",
+          "oldBytes": 5823946,
+          "newBytes": 5823827
+        },
+        {
+          "name": "world63-map296-entry.mjs",
+          "old": "50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724",
+          "new": "2514235a2b8362e5cde3946f6b2df7ec8c75ac9dcd4ce9de67dcaf27d49c8c37",
+          "oldBytes": 2909880,
+          "newBytes": 2909404
+        }
+      ],
+      "unchangedRosterEntries": 70,
+      "fullCandidateArtifactPrepared": false
+    },
+    {
+      "id": "activeBatch",
+      "prs": [
+        2590,
+        2592,
+        2542,
+        2552
+      ],
+      "requiresOrdinaryScope": false,
+      "requiresExistingPickupOwner": false,
+      "candidateRosterDigest": "862a1fdfdd359bcb40e60e3faf378655ce7338d8f9a4363262beb7c3735e6167",
+      "changed": [
+        {
+          "name": "formal-household-economy.mjs",
+          "old": "a8661ac830fca47b806710d0b14f12779f106c72faa8248115b8e348ee55d244",
+          "new": "988802e34f4222d720eb730d52956c5ea751bf83c5719f456aac86d6eccdbb96",
+          "oldBytes": 155068,
+          "newBytes": 156601
+        },
+        {
+          "name": "worker.js",
+          "old": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+          "new": "04b181bd4d0ff0c25d60170109505365d1668c494dd99b84dd358643f5ecd7df",
+          "oldBytes": 5823946,
+          "newBytes": 5823827
+        },
+        {
+          "name": "world63-map296-entry.mjs",
+          "old": "50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724",
+          "new": "2514235a2b8362e5cde3946f6b2df7ec8c75ac9dcd4ce9de67dcaf27d49c8c37",
+          "oldBytes": 2909880,
+          "newBytes": 2909404
+        }
+      ],
+      "unchangedRosterEntries": 69,
+      "fullCandidateArtifactPrepared": false
+    },
+    {
+      "id": "dormantBatch",
+      "prs": [
+        2590,
+        2592,
+        2542,
+        2552,
+        2586,
+        2594
+      ],
+      "requiresOrdinaryScope": true,
+      "requiresExistingPickupOwner": true,
+      "candidateRosterDigest": "5b36ba78c6e46419404778bda958e9b68bda37d6921120bbc5b3f6a53d8284ab",
+      "changed": [
+        {
+          "name": "formal-household-economy.mjs",
+          "old": "a8661ac830fca47b806710d0b14f12779f106c72faa8248115b8e348ee55d244",
+          "new": "988802e34f4222d720eb730d52956c5ea751bf83c5719f456aac86d6eccdbb96",
+          "oldBytes": 155068,
+          "newBytes": 156601
+        },
+        {
+          "name": "vehicle-parking-runtime.mjs",
+          "old": "651649fe98336be5f6d1fb426c64adb7973b8f9d85644098711dce681a25bc1a",
+          "new": "25e2763ab8d68c100d9c7769d7fc61f0d00ad0f5bd904bf8c3782ab6922e7a5b",
+          "oldBytes": 990575,
+          "newBytes": 990938
+        },
+        {
+          "name": "worker.js",
+          "old": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+          "new": "8ec9121d09c233566157a7fb8367a154ee461326b6a0ae873e2131e1cba69052",
+          "oldBytes": 5823946,
+          "newBytes": 5825940
+        },
+        {
+          "name": "world63-map296-entry.mjs",
+          "old": "50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724",
+          "new": "2514235a2b8362e5cde3946f6b2df7ec8c75ac9dcd4ce9de67dcaf27d49c8c37",
+          "oldBytes": 2909880,
+          "newBytes": 2909404
+        }
+      ],
+      "unchangedRosterEntries": 68,
+      "fullCandidateArtifactPrepared": false
+    }
+  ],
+  "actualOfficialVersion": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
+  "observedBindingCount": 91,
+  "actualSyntaxCheck": {
+    "selectedOutputCount": 12,
+    "allPassed": true,
+    "gameRuntimeStarted": false
+  }
+}
