@@ -1,6 +1,6 @@
 {
   "original": "2dc8a772b4a3439221d3ba8d2c6426e276629bb3528bc812f5c3514ad3c28f48",
-  "candidate": "06eb7a73035bedd889143af148c1931ad1b09dc977aa54f47f98812e010f71e8",
+  "candidate": "6a262d27795589ee68f32e8a8bd531bee32db2400e1d6aac975502fd91aff6b7",
   "sourceOnly": true,
   "mayDeploy": false,
   "exactPureStates": 36,
@@ -11,6 +11,30 @@
       "phase": "submission",
       "oldDisabled": true,
       "newDisabled": false
+    }
+  ],
+  "transitionStates": 8,
+  "changedTransitions": [
+    {
+      "sc": {
+        "ordinary": true,
+        "same": true,
+        "wrongPosting": false
+      },
+      "oldState": {
+        "before": true,
+        "after": true,
+        "sent": true,
+        "phase": "submission",
+        "unresolved": 1
+      },
+      "nextState": {
+        "before": true,
+        "after": false,
+        "sent": true,
+        "phase": "submission",
+        "unresolved": 1
+      }
     }
   ],
   "legalCommandUnchanged": true,
