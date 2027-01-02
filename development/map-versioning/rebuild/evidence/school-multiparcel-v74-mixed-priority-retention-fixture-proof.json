@@ -1,0 +1,114 @@
+{
+ "schema": "school-v74-mixed-retained-priority-fixture",
+ "sourceOnly": true,
+ "receiptSHA": "0e4ecda321f3b436dc02c0d93ebfaf52d7776fe1f0d2d68145fa53f769c38df4",
+ "receipt": {
+  "schema": "school-v74-verified-priority-retention-receipt",
+  "sourcePin": {
+   "world": "YD",
+   "major": 1,
+   "minor": 0,
+   "frame": "XL-KM-SE-1",
+   "unitsPerMetre": 24,
+   "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+   "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "originalSchoolSHA": "bdff4923a9834629a2082cf6b00be4ccff8e206ff56baa6fd630227026021b75",
+  "sourceOnly": true,
+  "formalWriteAuthorized": false,
+  "mayActivate": false,
+  "districts": [
+   {
+    "district": "YD-SY-01-D03",
+    "sourceDigest": "e3d4e6cea67297705608620ba59dd6e91454d556fac746facc928a1013c65455",
+    "adminDigest": "2edccddfb5d11e0ef3aec043a8216c1dc1ed9dd10a037b778d6030bf000b8e80",
+    "rows": [
+     {
+      "sourceId": "road-1051424384",
+      "state": "blocked-no-complete-connected-multiparcel-candidate",
+      "actualLandRights": null,
+      "mayActivate": false
+     },
+     {
+      "sourceId": "xlb-yd-sy-01-town-0013-co",
+      "state": "complete-source-only",
+      "components": [
+       {
+        "kind": "field",
+        "q": [
+         4936,
+         12636,
+         3,
+         2
+        ],
+        "door": [
+         4147920,
+         9098392
+        ],
+        "forward": 324.0416666666667,
+        "reverse": 324.0416666666667,
+        "connector": 47.5
+       },
+       {
+        "kind": "gym",
+        "q": [
+         4942,
+         12619,
+         3,
+         2
+        ],
+        "door": [
+         4152960,
+         9087208
+        ],
+        "forward": 351.9583333333333,
+        "reverse": 351.9583333333333,
+        "connector": 47.5
+       },
+       {
+        "kind": "wing",
+        "q": [
+         4938,
+         12639,
+         3,
+         2
+        ],
+        "door": [
+         4149600,
+         9100552
+        ],
+        "forward": 344.0416666666667,
+        "reverse": 344.0416666666667,
+        "connector": 47.5
+       },
+       {
+        "kind": "court",
+        "q": [
+         4945,
+         12619,
+         2,
+         2
+        ],
+        "door": [
+         4154412,
+         9086680
+        ],
+        "forward": 364.9583333333333,
+        "reverse": 364.9583333333333,
+        "connector": 25
+       }
+      ],
+      "actualLandRights": null,
+      "mayActivate": false
+     }
+    ],
+    "targets": 1
+   }
+  ]
+ },
+ "actualSourceOutput": "\ndetail {\"id\":\"YD-SY-01-D03\",\"sourceDigest\":\"e3d4e6cea67297705608620ba59dd6e91454d556fac746facc928a1013c65455\",\"adminDigest\":\"2edccddfb5d11e0ef3aec043a8216c1dc1ed9dd10a037b778d6030bf000b8e80\",\"sourceId\":\"xlb-yd-sy-01-town-0015-1\",\"state\":\"blocked-no-complete-connected-multiparcel-candidate\",\"reason\":\"wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site; court no qualified geometrically connected site\",\"existingAcademicSeats\":850,\"additionalAcademicSeats\":0,\"cleanSearchIncomplete\":false,\"cleanAlternativesExhausted\":true,\"cleanCombinationSearchCapped\":false,\"fullCleanOrientationSearch\":false,\"actualLandRights\":null,\"mayActivate\":false}\r\ndistrictmanifest {\"id\":\"YD-SY-01-D03\",\"sourceDigest\":\"e3d4e6cea67297705608620ba59dd6e91454d556fac746facc928a1013c65455\",\"rows\":1}\r\nprogress {\"id\":\"YD-SY-01-D03\",\"targets\":1,\"priorityRetained\":1,\"priorityRetainedComponents\":4,\"complete\":0,\"cleanComplete\":0,\"softConflictComplete\":0}\r\n{\"observed\":1,\"complete\":0,\"geometryBlocked\":1,\"cleanComplete\":0,\"softConflictComplete\":0,\"counts\":{\"school\":1822,\"institution\":464,\"additionalInstitution\":148,\"stationInstitution\":21,\"stationAnnex\":11,\"stationAnnex6\":6,\"stationAnnexFinal\":1,\"institutionRetarget2\":2,\"total\":2593,\"airportRects\":4,\"jointOverrides\":111,\"blocked\":3392,\"priority\":2720,\"fireProvisional\":118},\"softCounts\":{\"factory\":7342,\"freight\":70,\"shared\":1557},\"planningDeltaProof\":{\"fireLock\":\"270f5359502e81ff3bd13769dd037a73219a59188bba4321504cd206a5eb4963\",\"fireRefit\":\"181975f50aacb22c03408dc350fe70d23237f76b24ccfb320ad12e3bbe985a90\",\"fireSummaryV3\":\"318318b96b77b1ce661f9d0a415982435fa701848eb8be25c7d94eb8b62702d8\",\"fireFullV3\":\"8503e225a5ceab5f6dff3150de4b34e8cdead681d94c7144bddb7ce50b8ebe31\",\"designatedFactory\":\"455159fdfc98a1f57be7e36992f0f909dbe83515245bee1c838fb8202277aa68\"},\"districts\":1,\"actualPlaced\":0}\r\nbatchend {\"id\":\"YD-SY-01-D03\",\"code\":0,\"signal\":null}\r\n",
+ "method": "Native exact prior source proof one original complete school and one prior blocked school, preserve 4 original q, doors and exact route distances while evaluating only one newly targeted whole-campus fully occupied school.",
+ "formalWriteAuthorized": false,
+ "actualLandRights": null,
+ "mayActivate": false
+}
