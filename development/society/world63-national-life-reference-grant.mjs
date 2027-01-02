@@ -9,6 +9,13 @@ const grantKeys=['mode','modelSource','root','directoryRoot','planHash',...pins,
 const data=x=>new TextEncoder().encode(JSON.stringify(x)),hex=x=>Uint8Array.from(x.match(/../g),s=>parseInt(s,16)),sha=x=>fingerprint(data(x));
 const flags=Object.freeze({modelOnly:true,authorizesIdentityAssignment:false,authorizesActualActivity:false,authorizesAttendance:false,authorizesPay:false,writes:0}),fail=code=>Object.freeze({ok:false,code,...flags});
 export function modelReferenceGrantBytes(g){if(!keys(g,grantKeys)||g.mode!==mode||g.modelSource!==modelReferenceSource||!['root','directoryRoot','planHash',...pins.slice(2)].every(k=>H(g[k]))||!/^national-initial-world\.formal\.v[12]$/.test(g.epochId)||!N(g.epochAt,1)||!K(g.approvalReceipt)||!N(g.issuedRealMs)||!N(g.expiresRealMs,g.issuedRealMs+1)||g.expiresRealMs-g.issuedRealMs>12*3600000||g.modelOnly!==true||g.authorizesIdentityAssignment!==false||g.authorizesActualActivity!==false)throw Error('reference-grant-invalid');return data([mode,...grantKeys.map(k=>g[k])]);}
+// One private operation observes a monotonic real-time floor; rollback is sticky.
+export function monotonicReferenceClock(now=Date.now,floor=0){
+ let last=floor,failed=!N(floor);
+ const read=()=>{if(failed)return NaN;try{const v=now();if(!N(v,last)){failed=true;return NaN}last=v;return v}catch{failed=true;return NaN}};
+ read.last=()=>failed?NaN:last;
+ return Object.freeze(read);
+}
 export async function readModelReferenceGrant(env,now=Date.now){
  if(env?.SOCIETY!=='enabled'||env.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1'||env.WORLD63_FORMAL_MODEL_REFERENCE!==mode)return null;
  try{

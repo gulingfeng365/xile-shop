@@ -25,16 +25,23 @@
     "scopeGate4Denied": true,
     "oldTailAcceptedAfterRevoke": true,
     "newTailDeniedAfterRevoke": true,
-    "syntax": 3
+    "syntax": 3,
+    "v1ModelActiveRollbackAccepted": true,
+    "v2ModelRollbackDeniedSticky": true,
+    "v1CrossGrantRollbackAccepted": true,
+    "v2CrossGrantDeniedSticky": true,
+    "v2SelectionIssueFloorDenied": true,
+    "equalOrIncreasingTimeAllowed": true
   },
   "candidateSHAs": [
-    "316f1a6674a8a1f04891ab0496af54382b7d116978e8f52f8b17a5c2fa4ff7f1",
-    "3781c8abca3ee76769cbf7165bef1965577b328bc16c580759e4f57eb94b53dd",
-    "0740f3df4ab35acfa3d6b8d1bfc7f754bf83a12073c579cdab54179082090a31"
+    "9025155b8515d8c24e52d3a63625719ed4bef76131b845989b2593cf38a432be",
+    "cd26fcaac7df99d062b07fa7bd1e4a6bf45eb0c14b3d760868c134d3efc3884b",
+    "82e80ff197aa8bfe8bcb8cef0672a2dd64a77131f1187e5afcf2929c1d8559a1"
   ],
   "officialWrites": 0,
   "activationAuthorized": false,
   "actualFormalResidentAdmission": 0,
   "actualFormalResidentAdmissionMeaning": "this source change creates none; not national population count",
-  "queueRestarted": false
+  "queueRestarted": false,
+  "v1Head": "33da7f3f5b456ac57b0251402a99ad06d6969063"
 }
