@@ -1,0 +1,19 @@
+{
+  "formal": false,
+  "scope": "isolated settled sample",
+  "unit": "cent-v2",
+  "receipts": 11,
+  "ownerFunding": 33000,
+  "ownerWithdrawal": 3000,
+  "memberAllocation": 500,
+  "memberReceived": 500,
+  "inputPurchase": 4800,
+  "constructionPaid": 24000,
+  "cashChange": -53500,
+  "businessChange": 24700,
+  "supplierChange": 28800,
+  "pendingChange": 0,
+  "fixedFormation": null,
+  "proprietorIncome": null,
+  "nationalEstimates": null
+}

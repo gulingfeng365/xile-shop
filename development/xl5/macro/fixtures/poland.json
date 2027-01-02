@@ -1,0 +1,129 @@
+{
+  "recorded": "2026-12-28",
+  "currency": "PLN",
+  "sourceKind": "public-reference-snapshots",
+  "indexAdjusted": false,
+  "grossWages": {
+    "median": {
+      "source": "https://publikacje.new.stat.gov.pl/portal-publikacje/rozklad-wynagrodzen-w-gospodarce-narodowej-w-czerwcu-2026-r",
+      "for": "2026-06",
+      "pln": "7574.76"
+    },
+    "minimum": {
+      "source": "https://www.dziennikustaw.gov.pl/D2025000124201.pdf",
+      "for": "2026",
+      "pln": "4806.00"
+    },
+    "unit": "gross monthly full-time, XL5-MACRO 6ba9808 reference, not household income"
+  },
+  "householdSurvey": {
+    "source": "https://publikacje.new.stat.gov.pl/portal-publikacje/sytuacja-gospodarstw-domowych-w-2025-r-w-swietle-badania-budzetow-gospodarstw-domowych",
+    "report": "https://publikacje.new.stat.gov.pl/file/203754/download?token=4AdxQplS",
+    "table": "Wykres 7",
+    "for": "2025",
+    "averageSpendPerPersonMonthly": "2015.00",
+    "weightsPerThousand": {
+      "food": 251,
+      "housingIncludingEnergy": 194,
+      "ofWhichEnergy": 109,
+      "householdGoods": 50,
+      "transport": 98,
+      "communications": 38
+    }
+  },
+  "cities": {
+    "for": "2026-09",
+    "source": "https://www.otodom.pl/wiadomosci/rynek-najmu-w-polsce/",
+    "basis": "XL5-MACRO reference, rental listing mean, unspecified size and quality, not transactions",
+    "rent": {
+      "Warsaw": 4821,
+      "Krakow": 3110,
+      "Wroclaw": 3037,
+      "Poznan": 2627
+    }
+  },
+  "retail": {
+    "source": "https://wise.com/pl/cost-of-living/poland",
+    "place": "Poland",
+    "snapshot": "2026-12-28",
+    "verified": "same numeric values as specification for all five products, zero price differences, brand/grade not controlled",
+    "items": [
+      [
+        "whole-fresh-milk",
+        "Mleko",
+        "litre",
+        "3.67",
+        950,
+        1000,
+        18,
+        "950 ml"
+      ],
+      [
+        "fresh-eggs",
+        "Jajka duże",
+        "12 eggs",
+        "12.71",
+        6,
+        12,
+        13,
+        "6 eggs, game grade unspecified"
+      ],
+      [
+        "japonica-rice",
+        "Ryż biały",
+        "kg",
+        "5.30",
+        5,
+        1,
+        59,
+        "5 kg, variety premium unverified"
+      ],
+      [
+        "yellow-potatoes",
+        "Ziemniaki",
+        "kg",
+        "3.09",
+        600,
+        1000,
+        7,
+        "600 g"
+      ],
+      [
+        "vine-tomatoes",
+        "Pomidory",
+        "kg",
+        "10.28",
+        500,
+        1000,
+        9,
+        "500 g"
+      ]
+    ],
+    "prices": {
+      "oneBedroomOutskirts": "2067.39",
+      "oneBedroomCentral": "2570.93",
+      "threeBedroomsOutskirts": "3266.28",
+      "threeBedroomsCentral": "4182.62",
+      "utilities85m2": "1077.25",
+      "broadband60MbpsUnlimitedMonthly": "62.58",
+      "monthlyTransit": "110.71",
+      "oneWay": "4.10",
+      "petrolLitre": "5.96",
+      "saleOutsidePerM2": "9256.69",
+      "saleCentralPerM2": "13033.34"
+    }
+  },
+  "commute": {
+    "source": "https://www.wtp.waw.pl/ceny-i-rodzaje-biletow/bilety-dlugookresowe/",
+    "scope": "Warszawa, imienny normalny, zone 1, 30-day pass",
+    "pln": "110.00"
+  },
+  "paper": {
+    "source": "https://zakupy.auchan.pl/categories/chemia-i-%C5%9Brodki-czysto%C5%9Bci/papier-toaletowy-r%C4%99czniki-i-chusteczki/papier-toaletowy/papier-toaletowy-bia%C5%82y/3694",
+    "scope": "Auchan Poland, four ply, 8 rolls, listing sample only, sheet count and promotions unverified",
+    "pln": "19.49",
+    "pack": 8,
+    "gamePack": 6,
+    "oldMajor": 20
+  }
+}

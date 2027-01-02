@@ -1,0 +1,128 @@
+{
+  "source": "311de8f7",
+  "scope": "historical precision test before price signal update",
+  "continuous": {
+    "meta": {
+      "schema": "xl5_macro_scenario_1",
+      "root": "f4ef0b8f61aa62bf475406e197705d7c2653427a62e98dd049d966597aa411db",
+      "pin": "0523f66c4c7d7b49d6604ff8b61d81350c189adb",
+      "seed": "xile-63-gdp",
+      "series": "joint-baseline",
+      "first": 1,
+      "last": 120,
+      "chain": "a1e7f93e087374ab14879bedc9749f7718ccec4bf28305f1767593fbe4c63b14",
+      "node": "v24.22.3",
+      "arch": "x64",
+      "platform": "linux",
+      "elapsedMs": 502225,
+      "cpuMs": 448916,
+      "peakRssKiB": 3074040
+    },
+    "benchmarks": [
+      {
+        "month": 1,
+        "period": "2026-01",
+        "chain": "bb04ba54fc02dc8672f537b8239dd54672ee2f6b084903d7dd31e658a95c0aae",
+        "retry": true,
+        "elapsedMs": 3195,
+        "cpuMs": 3819,
+        "peakRssKiB": 180344
+      },
+      {
+        "month": 6,
+        "period": "2026-06",
+        "chain": "a43303a60253cc7907e70cfaa604041b576034ebc8e2dfb0f6eac580aa8a8af8",
+        "retry": true,
+        "elapsedMs": 11155,
+        "cpuMs": 12792,
+        "peakRssKiB": 536996
+      },
+      {
+        "month": 12,
+        "period": "2026-12",
+        "chain": "3db355115e72bab657f0e7f3f552e6b63c42c1d1f46674589db1c619a4eb58a3",
+        "retry": true,
+        "elapsedMs": 21906,
+        "cpuMs": 21434,
+        "peakRssKiB": 661936
+      },
+      {
+        "month": 60,
+        "period": "2030-12",
+        "chain": "c8cd7a336ea11aa1ff47ef8eab90bdcdf2e274529c24c496f8be408f0df27cb4",
+        "retry": true,
+        "elapsedMs": 167407,
+        "cpuMs": 151396,
+        "peakRssKiB": 1621192
+      },
+      {
+        "month": 120,
+        "period": "2035-12",
+        "chain": "a1e7f93e087374ab14879bedc9749f7718ccec4bf28305f1767593fbe4c63b14",
+        "retry": true,
+        "elapsedMs": 502224,
+        "cpuMs": 448916,
+        "peakRssKiB": 3074040
+      }
+    ]
+  },
+  "restored": {
+    "meta": {
+      "schema": "xl5_macro_scenario_1",
+      "root": "f4ef0b8f61aa62bf475406e197705d7c2653427a62e98dd049d966597aa411db",
+      "pin": "0523f66c4c7d7b49d6604ff8b61d81350c189adb",
+      "seed": "xile-63-gdp",
+      "series": "joint-baseline",
+      "first": 7,
+      "last": 120,
+      "chain": "a1e7f93e087374ab14879bedc9749f7718ccec4bf28305f1767593fbe4c63b14",
+      "node": "v24.22.3",
+      "arch": "x64",
+      "platform": "linux",
+      "elapsedMs": 499362,
+      "cpuMs": 439542,
+      "peakRssKiB": 3044628
+    },
+    "benchmarks": [
+      {
+        "month": 12,
+        "period": "2026-12",
+        "chain": "3db355115e72bab657f0e7f3f552e6b63c42c1d1f46674589db1c619a4eb58a3",
+        "retry": true,
+        "elapsedMs": 15223,
+        "cpuMs": 12162,
+        "peakRssKiB": 558868
+      },
+      {
+        "month": 60,
+        "period": "2030-12",
+        "chain": "c8cd7a336ea11aa1ff47ef8eab90bdcdf2e274529c24c496f8be408f0df27cb4",
+        "retry": true,
+        "elapsedMs": 156021,
+        "cpuMs": 140319,
+        "peakRssKiB": 1868696
+      },
+      {
+        "month": 120,
+        "period": "2035-12",
+        "chain": "a1e7f93e087374ab14879bedc9749f7718ccec4bf28305f1767593fbe4c63b14",
+        "retry": true,
+        "elapsedMs": 499361,
+        "cpuMs": 439541,
+        "peakRssKiB": 3044628
+      }
+    ]
+  },
+  "month.csv": {
+    "matchingRows": 42408,
+    "sha256": "606215bb33e4390b8c2be15885f3799ae2ae3de8b5f740139689dacf04214982"
+  },
+  "year.csv": {
+    "matchingRows": 3720,
+    "sha256": "6a807a406665e64ff53e2e1fb129805c8971af29baee1d2e11390f96d2f7cb5d"
+  },
+  "periods.jsonl": {
+    "matchingRows": 114,
+    "sha256": "549fca389ac63ac2c04d81c9b5570b40b6f159a64fc9f8a1d30e9e85b598dd37"
+  }
+}

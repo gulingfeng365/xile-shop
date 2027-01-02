@@ -1,0 +1,116 @@
+{
+  "referenceYear": 2025,
+  "scope": "isolated scenario",
+  "referenceUnit": "PLN",
+  "modelUnit": "cent-v2",
+  "perPersonUnit": "PLN and federal coins",
+  "formal": false,
+  "reference": {
+    "income": {
+      "wages": 1390848000000,
+      "mixed": 695073000000,
+      "operating": 82526000000,
+      "property": 190205000000,
+      "payrollAndTransfers": 71880000000,
+      "pensionAdjustment": 32158000000,
+      "negativeSavings": -253657000000
+    },
+    "expenditure": 2209033000000,
+    "perPerson": {
+      "wages": 37220.89307792354,
+      "mixed": 18601.05332455563,
+      "operating": 2208.502598521706,
+      "property": 5090.132040227578,
+      "payrollAndTransfers": 1923.6018561633937,
+      "pensionAdjustment": 860.5897118879022,
+      "negativeSavings": -6788.189705465192
+    },
+    "fixed": 677617000000,
+    "inventory": 45124000000,
+    "valuables": 639000000,
+    "formation": 723380000000,
+    "businessFormation": 357958000000,
+    "householdFormation": 134856000000,
+    "governmentFormation": 209819000000,
+    "institutionalDifference": {
+      "P51G": 2000000,
+      "P5G": 0
+    },
+    "domesticMinusResident": 3995400000,
+    "rounding": 0,
+    "imputedRent": 96376700000,
+    "actualRent": 38254500000
+  },
+  "year": {
+    "year": "2026",
+    "people": 24962012.330136985,
+    "workers": 11753068.25,
+    "workRatio": 0.47083817180117155,
+    "basic": 2369182499192.98,
+    "basicPerPerson": 94911.51866520925,
+    "basicPerJob": 201579.91503137743,
+    "relativeBasicGap": -0.02794987560604789,
+    "relativeJobGap": -0.01995143266894739,
+    "constantPricePerPerson": 95065.20206400633,
+    "deflator": 99.83833895530606,
+    "wageShare": 0.46395123419052686,
+    "purchasePerPerson": 40083.033301031115,
+    "gap": 9869.493661043045,
+    "components": {
+      "netTax": 12450.130327504723,
+      "employment": -731.2803006614445,
+      "productivity": -1849.3563658002367
+    }
+  },
+  "model": {
+    "perPerson": {
+      "wages": 44034.31622362106,
+      "mixed": 0,
+      "operating": 0,
+      "property": 0,
+      "payrollAndTransfers": -3963.0884601260477,
+      "pensionAdjustment": 0,
+      "negativeSavings": 11.80553753609907
+    },
+    "income": {
+      "wages": 109918514452318,
+      "mixed": 0,
+      "operating": 0,
+      "property": 0,
+      "payrollAndTransfers": -9892666300709,
+      "pensionAdjustment": 0,
+      "negativeSavings": 29468997354
+    },
+    "cents": 100055317148963,
+    "capital": {
+      "funds": {
+        "profits": 101884942546387,
+        "fixed": 2081520591816,
+        "interest": 624456177588,
+        "openingDraw": 264755785815
+      },
+      "paid": 104855675101606,
+      "shares": {
+        "profits": 0.9716683665205499,
+        "fixed": 0.019851291690211232,
+        "interest": 0.005955387507475364,
+        "openingDraw": 0.002524954281763476
+      },
+      "fixedFormation": null,
+      "unidentifiedUse": 104855675101606,
+      "stockChange": 196440658942,
+      "shareOfGva": 0.44258167168347406
+    }
+  },
+  "gap": {
+    "wages": -6813.423145697525,
+    "mixed": 18601.05332455563,
+    "operating": 2208.502598521706,
+    "property": 5090.132040227578,
+    "payrollAndTransfers": 5886.690316289441,
+    "pensionAdjustment": 860.5897118879022,
+    "negativeSavings": -6799.995243001291
+  },
+  "consumptionGap": 19033.549602783438,
+  "wagesAndMixedGap": 11787.630178858104
+}

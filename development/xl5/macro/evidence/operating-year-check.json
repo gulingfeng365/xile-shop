@@ -1,0 +1,88 @@
+[
+  {
+    "schema": "xl5_macro_scenario_2",
+    "root": "63eea789ab1834f8d60bd229c497fb82b7b6007e0454512eec4c5189c8da4fd6",
+    "pin": "0523f66c4c7d7b49d6604ff8b61d81350c189adb",
+    "seed": "xile-63-gdp",
+    "series": "operating-baseline",
+    "first": 1,
+    "last": 12,
+    "chain": "1273eb1a1ef193173dcaee6dd8e4eb73368b18955d58f3049004d719c2cb51c2",
+    "node": "v24.22.3",
+    "arch": "x64",
+    "platform": "linux",
+    "elapsedMs": 13285,
+    "cpuMs": 15300,
+    "peakRssKiB": 661444,
+    "retries": [
+      {
+        "month": 1,
+        "period": "2026-01",
+        "chain": "c9aa9c6c733608f58981bfe1962b5552d1f689d01db662cf656e7aa21d4515c6",
+        "retry": true,
+        "elapsedMs": 1529,
+        "cpuMs": 1661,
+        "peakRssKiB": 187100
+      },
+      {
+        "month": 6,
+        "period": "2026-06",
+        "chain": "a3b7f5570dd1c3fdf1cc555a342fa2ab9c4348f0be1647d95a2f1ff680c13778",
+        "retry": true,
+        "elapsedMs": 7203,
+        "cpuMs": 8281,
+        "peakRssKiB": 541164
+      },
+      {
+        "month": 12,
+        "period": "2026-12",
+        "chain": "1273eb1a1ef193173dcaee6dd8e4eb73368b18955d58f3049004d719c2cb51c2",
+        "retry": true,
+        "elapsedMs": 13284,
+        "cpuMs": 15300,
+        "peakRssKiB": 661444
+      }
+    ],
+    "months": 12,
+    "regionalMonths": 4464,
+    "regionalYears": 372,
+    "industries": 48,
+    "households": 3780,
+    "comparedToContinuous": false,
+    "mismatches": null
+  },
+  {
+    "schema": "xl5_macro_scenario_2",
+    "root": "63eea789ab1834f8d60bd229c497fb82b7b6007e0454512eec4c5189c8da4fd6",
+    "pin": "0523f66c4c7d7b49d6604ff8b61d81350c189adb",
+    "seed": "xile-63-gdp",
+    "series": "operating-baseline",
+    "first": 7,
+    "last": 12,
+    "chain": "1273eb1a1ef193173dcaee6dd8e4eb73368b18955d58f3049004d719c2cb51c2",
+    "node": "v24.22.3",
+    "arch": "x64",
+    "platform": "linux",
+    "elapsedMs": 8707,
+    "cpuMs": 10050,
+    "peakRssKiB": 622700,
+    "retries": [
+      {
+        "month": 12,
+        "period": "2026-12",
+        "chain": "1273eb1a1ef193173dcaee6dd8e4eb73368b18955d58f3049004d719c2cb51c2",
+        "retry": true,
+        "elapsedMs": 8706,
+        "cpuMs": 10050,
+        "peakRssKiB": 622700
+      }
+    ],
+    "months": 6,
+    "regionalMonths": 2232,
+    "regionalYears": 372,
+    "industries": 24,
+    "households": 1890,
+    "comparedToContinuous": true,
+    "mismatches": 0
+  }
+]
