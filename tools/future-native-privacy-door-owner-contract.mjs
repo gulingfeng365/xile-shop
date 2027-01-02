@@ -125,10 +125,38 @@ export function createFuturePrivacyDoorOwnerReview(owner=null){
   const [n,h]=await Promise.all([owner.readAuthenticatedScene(),owner.readCurrentHead()]);
   return contextValid(n,q)&&contextKey(n)===contextKey(c)&&h?.source==='verified-current-signed-map-owner'&&pinEqual(h.pin,head.pin)&&h.releaseDigest===head.releaseDigest&&h.geometryEpoch===head.geometryEpoch&&h.registryRevision===head.registryRevision;
  }
+ // Explicit egress review reads current identity/head only. A temporary
+ // read gap is never current authorization; it leaves ordinary local
+ // continuity advisory conditional. An actually readable contradiction
+ // (different CID, generation, scene, original access or signed head)
+ // must not advise a former occupant. No occupancy/door state read.
+ async function boundedEgressRead(read){
+  let timer;
+  try{return await Promise.race([Promise.resolve().then(read).then(value=>({value}),()=>({gap:true})),new Promise(resolve=>{timer=setTimeout(()=>resolve({gap:true}),750);})]);}
+  finally{clearTimeout(timer);}
+ }
+ function presentDiff(value,expected,keys){
+  return value&&typeof value==='object'&&keys.some(k=>Object.hasOwn(value,k)&&value[k]!==expected[k]);
+ }
+ function pinContradiction(value,expected){
+  return value&&typeof value==='object'&&Object.keys(expected).some(k=>Object.hasOwn(value,k)&&value[k]!==expected[k]);
+ }
+ async function emergencyReview(c,head,q,d){
+  const [cr,hr]=await Promise.all([boundedEgressRead(()=>owner.readAuthenticatedScene()),boundedEgressRead(()=>owner.readCurrentHead())]),n=cr.value,h=hr.value;
+  const identityKeys=['uid','actorCid','actorGeneration','epochId','epochAt','scopeRevision','scene','district','buildingId','level','originalFloorAccess'];
+  if(presentDiff(n,c,identityKeys)||pinContradiction(n?.pin,c.pin)||presentDiff(h,head,['releaseDigest','geometryEpoch','registryRevision'])||pinContradiction(h?.pin,head.pin))return result('unavailable');
+  const currentIdentityVerified=contextValid(n,q)&&pinEqual(n.pin,c.pin)&&!presentDiff(n,c,identityKeys)&&n.motionRevision>=c.motionRevision&&(n.motionRevision!==c.motionRevision||n.receiptId===c.receiptId);
+  if(currentIdentityVerified&&!inRect(n.point,d.stallRect))return result('unavailable');
+  const currentHeadVerified=h?.source==='verified-current-signed-map-owner'&&pinEqual(h.pin,head.pin)&&h.releaseDigest===head.releaseDigest&&h.geometryEpoch===head.geometryEpoch&&h.registryRevision===head.registryRevision;
+  // Both current reads verified: advisory for the same legitimate local
+  // current actor. A newer movement receipt in the same stall is allowed
+  // without re-freezing input, but any actual operation remains prohibited.
+  const code=currentIdentityVerified&&currentHeadVerified?'source-review-egress-owner-required':'source-review-egress-local-continuity-only';
+  return result(code,{egressMustRemainAvailable:true,requiresNativeOwner:true,requiresNoPrivateOccupancyRead:true,requiresCurrentLocalIdentityContinuity:true,currentIdentityVerified:!!currentIdentityVerified,currentHeadVerified:!!currentHeadVerified});
+ }
  async function prepare(q){
   if(!validRequest(q))return result('unavailable');q=Object.freeze({...q});
   if(!complete)return result('future-signed-fixture-and-native-owner-not-bound');
-  let trustedInside=false;
   try{
    const got=await owner.readAuthenticatedScene();if(!contextValid(got,q))return result('unavailable');const c=snapshotContext(got);
    const signed=await owner.readCurrentSignedMap(),h=signed?.head;if(!h||!pinEqual(h.pin,c.pin))return result('unavailable');const head=snapshotHead(h);
@@ -141,7 +169,7 @@ export function createFuturePrivacyDoorOwnerReview(owner=null){
    // require a manual position-sync action. It is an advisory to the future
    // native owner, never a movement, lock release or authority mutation.
    if(inside&&['egress','open','unlock'].includes(q.op)){
-    trustedInside=true;return result('source-review-egress-owner-required',{egressMustRemainAvailable:true,requiresNativeOwner:true,requiresNoPrivateOccupancyRead:true,requiresCurrentLocalIdentityContinuity:true});
+    return await emergencyReview(c,head,q,d);
    }
    if(q.op==='egress'||q.op==='unlock'||!inside&&q.op!=='open'||!inRect(c.point,d.roomRect)||floor.actorApproachVerified!==true||!await stable(c,head,q))return result('unavailable');
    const centre=[d.openingRect[0]+d.openingRect[2]/2,d.openingRect[1]+d.openingRect[3]/2];
@@ -161,7 +189,7 @@ export function createFuturePrivacyDoorOwnerReview(owner=null){
    const capsule=Object.freeze({});capsules.set(capsule,{q:{...q},contextKey:sha(contextKey(c)),head:{pin:head.pin,releaseDigest:head.releaseDigest,geometryEpoch:head.geometryEpoch,registryRevision:head.registryRevision},
     doorId:d.doorId,fixtureId:d.fixtureId,doorRevision:state.doorRevision,stateDigest:state.stateDigest,safetyRevision:safety.safetyRevision,safetyDigest:safety.safetyDigest});
    return result('source-matched-owner-cas-still-required',{reviewCapsule:capsule,requiresNativeAtomicCAS:true});
-  }catch{return trustedInside?result('source-review-egress-owner-required',{egressMustRemainAvailable:true,requiresNativeOwner:true}):result('unavailable');}
+  }catch{return result('unavailable');}
  }
  // One use only; no operation performed here, no private capsule fields
  // returned to client/UI. Future actual owner must re-read all authority
