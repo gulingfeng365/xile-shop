@@ -15,12 +15,12 @@
 ### 隐私/应急及不冻结
 
 - 外部普通open仅原门实际closed且unlocked、真实安全owner对同门revision及实际geometry提供vacant与sweepClear证明，且原楼层许可/门前证据均仍有效；外部不能锁门、不能凭庞大公共楼层scope开有人占用的隔间。inside close/lock必须真实已确认人在同原隔间内部、真实own-only和安全扫掠均通过，旧版本、未知、其他人在内等统一成不可用，不返回占用者是谁或任何私人活动细节。
-- 内已真实确认在相应已签隔间的原角色，open/unlock/egress可直接得到未来原owner“应急出门必须可用”的advisory，不调用他人占用或门状态读取，不以弱网/未知锁状态阻塞逃离。它不是锁释放、传送、位置改动或授权；未来实际owner必须保障当前本地合法身份连续、不因门或同步冻结普通角色移动、不要求手动重新核对位置。当前不存在实际门因此不虚称已经能出入。应急通路不能替代实际儿童安全、门锁应急硬件/政策或真实官网验收。
+- 内原真实合法角色在异步floor proof之后必须重新读取当前认证身份及实际signed head；若明确可读为不同UID/CID/代际/epoch/scene/原访问权限/scope、不同map head或已离开该隔间，拒绝给旧角色current advisory。若仍同一当前身份/层/头且真实较新motion仍在内部，open/unlock/egress可得到未来原owner“应急出门必须可用”的advisory。若读取暂缺、部分、抛错、较旧motion/同revision不同receipt或最多750ms短读gap，只可返回 conditional local-continuity advisory，标current身份/head未齐、不是当前权限。两种advisory均不调用他人占用或门状态读取，不以弱网/未知锁状态阻塞逃离。它不是锁释放、传送、位置改动或授权；未来实际owner必须保障当前本地合法身份连续、不因门或同步冻结普通角色移动、不要求手动重新核对位置。当前不存在实际门因此不虚称已经能出入。应急通路不能替代实际儿童安全、门锁应急硬件/政策或真实官网验收。
 - 私有安全owner返回严格最小粗粒度proof（own-only/vacant、sweepClear、实际门/geometry/receipt/registry/revision摘要），任何多余私有字段即拒，在测试里额外getter从未读取。内部opaque one-use review capsule仅暂存自身context hash与门/安全CAS版本，不记录其他角色身份、轨迹、私人活动、使用时长或出入数据。无任何持久化journal。拒绝响应不含具体占用者、活动或内部状态。
 - 真正未来原子事务必须重新确认原景/身份、签图几何、门当前revision及状态、实时安全proof，CAS 幂等，不能把review capsule或过期安全回执直接变成授权。无实际写入函数，consume只返回review-consumed-no-mutation。地图只读immutable几何索引最多缓存4个区，当前head变化即新键，明确上限（单区最多32,768条，超限须未来有证分片，而非静默跳过）；只用于明确门操作，不在移动/帧循环扫描，无新定时器。
 
 ## 实际证据及验收边界
 
-6/6静态（1项真实当前R1260源/296个原district缺schema审核，5项明确schema-only占位输入，不使用实际玩家/儿童，不是假称future签图/实际owner）。原真实source absence、无绑定default、禁止客户端身份/位置、拒错误开口/ID/sweep，schema结构匹配仍无授权、一次性opaque capsule不可重用；外锁、占用不明、旧景、旧门revision、额外私有字段、篡改district均拒；内部应急advisory验证不读占用/门状态，普通移动不冻结。所有正式门操作、实际开锁、儿童安全、实际现场无障碍等仍null，实际当前0正式新门。未来需实际签图schema、原生真实fixture/room/scene/motion owner、门碰撞与隐私门状态owner、原原子CAS实现、真正官网授权与安全验收，才能进入实际使用；本合同本身不能自动激活。
+8/8静态（1项真实当前R1260源/296个原district缺schema审核，7项明确schema-only占位输入，不使用实际玩家/儿童，不是假称future签图/实际owner）。原真实source absence、无绑定default、禁止客户端身份/位置、拒错误开口/ID/sweep，schema结构匹配仍无授权、一次性opaque capsule不可重用；外锁、占用不明、旧景、旧门revision、额外私有字段、篡改district均拒；内部应急advisory验证不读占用/门状态，定向验证async floor后真实可读身份/头变化拒绝，临时partial/timeout仅conditional，同身份新motion内部可继续，普通移动不冻结。所有正式门操作、实际开锁、儿童安全、实际现场无障碍等仍null，实际当前0正式新门。未来需实际签图schema、原生真实fixture/room/scene/motion owner、门碰撞与隐私门状态owner、原原子CAS实现、真正官网授权与安全验收，才能进入实际使用；本合同本身不能自动激活。
 
 可复验：`XILE_R1260_ENTRY_FILE=<actual raw entry> XILE_ORIGINAL_MAP_ROOT=<actual original signed artifact root> node --test tools/future-native-privacy-door-owner-contract.test.mjs`；缺原真实输入则该项明确skip，不能冒充执行。证据 `development/evidence/r1260-future-privacy-door-owner-static.json`。无正式数据写、无签图、不运行隔离游戏、无部署。
