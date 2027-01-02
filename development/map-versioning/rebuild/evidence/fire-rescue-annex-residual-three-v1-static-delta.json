@@ -1,0 +1,106 @@
+{
+  "scope": "review-only",
+  "parentPath": "development/map-versioning/rebuild/fire-rescue-annex-site-review.mjs",
+  "parentGitRef": "2787329a85dba65721c1b31c4f98f13a88889dd1",
+  "parentSHA256": "c76cfc2018a10bab98d3b1c328f0d69e56c0eaf9d4fe6439d5d39cb6d942d6f1",
+  "candidateSHA256": "74d5919f5a5822f6b33be34624e2f752d0686b18462dcac3e88146032924f892",
+  "editLineBase": 0,
+  "newline": "LF",
+  "edits": [
+    {
+      "lineStart": 36,
+      "lineEnd": 36,
+      "oldLines": [],
+      "newLines": [
+        " schoolV7last:'c2583744a24489734a4db456c52520f70d14e667f5261092416c089ff4d87099',",
+        " previousAnnex:'318318b96b77b1ce661f9d0a415982435fa701848eb8be25c7d94eb8b62702d8',"
+      ]
+    },
+    {
+      "lineStart": 51,
+      "lineEnd": 51,
+      "oldLines": [],
+      "newLines": [
+        "const targetDistricts=new Set(['YD-FY-05-D01','YD-HT-03-D01','YD-XL-05-D01']);"
+      ]
+    },
+    {
+      "lineStart": 69,
+      "lineEnd": 69,
+      "oldLines": [],
+      "newLines": [
+        " for(const d of r.schoolV7last.districts)for(const p of d.components)mark(p.q,'schoolV7last',d.district);"
+      ]
+    },
+    {
+      "lineStart": 72,
+      "lineEnd": 73,
+      "oldLines": [
+        " ck(counts.institution===464&&counts.schoolWhole===1822&&counts.joint===111&&counts.remainingInstitution===148&&counts.factoryProtected===7339&&counts.freightProtected===70&&counts.sharedProtected===1557&&counts.school612===612&&counts.schoolJC===80&&counts.schoolV7===764&&counts.schoolV7new===960&&counts.station21===21&&counts.station5===11&&counts.station6===6&&counts.station7===1&&counts.station8===1,'original cross-owner reservation roster differs '+JSON.stringify(counts));"
+      ],
+      "newLines": [
+        " ck(counts.institution===464&&counts.schoolWhole===1822&&counts.joint===111&&counts.remainingInstitution===148&&counts.factoryProtected===7339&&counts.freightProtected===70&&counts.sharedProtected===1557&&counts.school612===612&&counts.schoolJC===80&&counts.schoolV7===764&&counts.schoolV7new===960&&counts.schoolV7last===1060&&counts.station21===21&&counts.station5===11&&counts.station6===6&&counts.station7===1&&counts.station8===1,'original cross-owner reservation roster differs '+JSON.stringify(counts));"
+      ]
+    },
+    {
+      "lineStart": 75,
+      "lineEnd": 76,
+      "oldLines": [
+        " return {occupied,counts,worldRects,refit:r.refit,priorLock};"
+      ],
+      "newLines": [
+        " const previous=r.previousAnnex;ck(previous.selected===60&&previous.two===44&&previous.one===16&&previous.none===3&&previous.union.length===118&&previous.rows.filter(r=>r.state.startsWith('no')).map(r=>r.d).every(d=>targetDistricts.has(d)),'wrong original residual fire owner');",
+        " for(const q of previous.union)if(!targetDistricts.has(q.district))mark(q.q,'previousFireOtherDistrict',q.district);",
+        " return {occupied,counts,worldRects,refit:r.refit,priorLock,previous};"
+      ]
+    },
+    {
+      "lineStart": 118,
+      "lineEnd": 120,
+      "oldLines": [
+        "export function reviewFireAnnexSites({parentRoot,input,searchRadius=12,maxRouteOptions=16,maxDepth=4,progress=null}={}){",
+        " ck(national&&metre===24&&Number.isSafeInteger(searchRadius)&&searchRadius>=1&&searchRadius<=12&&Number.isSafeInteger(maxRouteOptions)&&maxRouteOptions>=1&&maxRouteOptions<=64&&Number.isSafeInteger(maxDepth)&&maxDepth>=1&&maxDepth<=4,'bounded source review');"
+      ],
+      "newLines": [
+        "export function reviewFireAnnexSites({parentRoot,input,searchRadius=24,maxRouteOptions=64,maxDepth=4,progress=null}={}){",
+        " ck(national&&metre===24&&Number.isSafeInteger(searchRadius)&&searchRadius>=1&&searchRadius<=24&&Number.isSafeInteger(maxRouteOptions)&&maxRouteOptions>=1&&maxRouteOptions<=64&&Number.isSafeInteger(maxDepth)&&maxDepth>=1&&maxDepth<=4,'bounded source review');"
+      ]
+    },
+    {
+      "lineStart": 125,
+      "lineEnd": 126,
+      "oldLines": [
+        " const constraints=siteConstraints(hydro,transport),windows=x.refit.rows.map(r=>{const [i,j,nx,ny]=r.oldBlock;return streetRect(Math.max(0,i-searchRadius-1),Math.max(0,j-searchRadius-1),nx+2*searchRadius+maxDepth+1,ny+2*searchRadius+maxDepth+1)});"
+      ],
+      "newLines": [
+        " const constraints=siteConstraints(hydro,transport),targetRows=x.refit.rows.filter(r=>targetDistricts.has(r.district)),windows=targetRows.map(r=>{const [i,j,nx,ny]=r.oldBlock;return streetRect(Math.max(0,i-searchRadius-1),Math.max(0,j-searchRadius-1),nx+2*searchRadius+maxDepth+1,ny+2*searchRadius+maxDepth+1)});"
+      ]
+    },
+    {
+      "lineStart": 127,
+      "lineEnd": 128,
+      "oldLines": [
+        " for(const old of x.refit.rows){"
+      ],
+      "newLines": [
+        " for(const old of targetRows){"
+      ]
+    },
+    {
+      "lineStart": 163,
+      "lineEnd": 166,
+      "oldLines": [
+        " ck(rows.length===63&&new Set(rows.map(r=>r.id)).size===63,'missing nationwide original stations');",
+        " const selectedRows=rows.filter(r=>r.selected),union=new Map();for(const r of [...x.priorLock,...selectedRows.map(r=>({district:r.district,q:r.selected.q,state:r.state}))])union.set(r.district+'/'+r.q.join(','),{district:r.district,q:r.q});",
+        " return {scope:'fire-rescue-same-settlement-adjacent-road-geometry-source-only',pin:p.pin,sourceReservationRawPins:rawPins,landBlobs,reservationCounts:x.counts,globalScreen:{railLines:barriers.lines,yards:barriers.yards,secondaryExits:barriers.secondary,airports:barriers.airportSites,shapes:barriers.localScreenedShapes},searchRadius,maxRouteOptions,maxDepth,annexFloor:floor,rows,selected:rows.filter(r=>r.selected).length,bidirectionalTwoOriginalContact:rows.filter(r=>r.selected?.contacts.length===2).length,oneOriginalRoadContact:rows.filter(r=>r.selected?.contacts.length===1).length,noConfirmedCandidate:rows.filter(r=>!r.selected).length,twoContactsBothDirectOriginalDirections:rows.filter(r=>r.selected?.contacts.length===2&&r.selected.originalRoadRoutes.every(v=>v.bothDirectOriginalContactDirections)).length,priorLock:x.priorLock,conservativeProtectionUnion:[...union.values()],completeCurrentFutureReservationProof:false,...noAuthority};"
+      ],
+      "newLines": [
+        " ck(rows.length===3&&new Set(rows.map(r=>r.id)).size===3,'missing original three residual fire stations');",
+        " const selectedRows=rows.filter(r=>r.selected),union=new Map();for(const r of [...x.previous.union,...selectedRows.map(r=>({district:r.district,q:r.selected.q,state:r.state}))])union.set(r.district+'/'+r.q.join(','),{district:r.district,q:r.q});",
+        " return {scope:'fire-rescue-three-residual-same-settlement-adjacent-road-geometry-source-only',pin:p.pin,sourceReservationRawPins:rawPins,landBlobs,reservationCounts:x.counts,globalScreen:{railLines:barriers.lines,yards:barriers.yards,secondaryExits:barriers.secondary,airports:barriers.airportSites,shapes:barriers.localScreenedShapes},searchRadius,maxRouteOptions,maxDepth,annexFloor:floor,rows,selected:rows.filter(r=>r.selected).length,bidirectionalTwoOriginalContact:rows.filter(r=>r.selected?.contacts.length===2).length,oneOriginalRoadContact:rows.filter(r=>r.selected?.contacts.length===1).length,noConfirmedCandidate:rows.filter(r=>!r.selected).length,twoContactsBothDirectOriginalDirections:rows.filter(r=>r.selected?.contacts.length===2&&r.selected.originalRoadRoutes.every(v=>v.bothDirectOriginalContactDirections)).length,priorLock:x.previous.union,conservativeProtectionUnion:[...union.values()],completeCurrentFutureReservationProof:false,...noAuthority};"
+      ]
+    }
+  ],
+  "sourceOnly": true,
+  "mayActivate": false
+}
