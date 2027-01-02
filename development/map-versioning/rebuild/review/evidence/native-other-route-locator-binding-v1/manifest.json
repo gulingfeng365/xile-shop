@@ -1,0 +1,189 @@
+{
+  "format": "xl-original-remaining-route-locator-source-v1",
+  "sourceOnly": true,
+  "mayActivate": false,
+  "signedMap": false,
+  "actualFormalAuthority": null,
+  "actualTravel": null,
+  "fullSweptClearance": null,
+  "counts": {
+    "districts": 45,
+    "refs": 164,
+    "bridgeDeclarations": 127,
+    "channelIntersectsDeck": 103,
+    "nearbyNoIntersection": 24,
+    "transferPriorExact": 7,
+    "maskedTransfers": 3,
+    "unmaskedTransfers": 4,
+    "pairsPending": 17,
+    "cities": 11,
+    "cityStations": 350,
+    "cityLineMemberships": 412,
+    "terminals": 2,
+    "terminalExplicitLine": 1,
+    "maskedRefs": 105
+  },
+  "sourceRefs": {
+    "signedOriginal": "3f8337f05e92cbd448813c92dc3ef54f8463a970",
+    "nativeSource": "0aa2aa5ea4ee1c5f0192d77ca75ccc0f35b245c4",
+    "routeScope": "0b4d6b95ac81e90589fceb97eb73df13593e55dc",
+    "canonicalLedger": "4564353c0cd8b7b1ba45cad2496f9c68818d4cb8",
+    "currentPair": "b2540642594fa6dde6c00c3570226192b4b8b307",
+    "maskedPair": "32dbc2cfc6ca319f657c1b45c01d3fdd31d4c2a3",
+    "historicalPair": "8db0fc17544c6340d7c42303db855c3c38760375",
+    "yard": "a21888ea19d9ad04b8e63d0a4d12bfc0199d41b3",
+    "cover": "8e8e0e1ec82795d3150d4aea514f100109aa6517"
+  },
+  "nativePins": [
+    {
+      "path": "settlement-plan.mjs",
+      "blob": "3486e5c1377bc48bf9a851b3414679dd79afdb0b",
+      "rawSHA": "a5298efae226c02364b356ac78983ea2b0346921b197670d649db03599b80126"
+    },
+    {
+      "path": "city2d-rebuild-links.js",
+      "blob": "73d576b09d22847eebc304777494d5bb4fbeec43",
+      "rawSHA": "42955b9f0835a6cf73ce3f1c5c5d60eac9a320ee21e01ca8487234f5dee7055f"
+    },
+    {
+      "path": "city2d-rebuild-ground.js",
+      "blob": "c3feff850c478d2be00bebea5b48d2057f31f2ee",
+      "rawSHA": "6cf94755e11e2b43d48f4ec0c2d7746b98f82397c9489f7ba6e5fea1c147025c"
+    },
+    {
+      "path": "city2d-grid.js",
+      "blob": "cddbf6363768f7f649f90759a3458a46eca63b5e",
+      "rawSHA": "0e557c0ef0b01c1e2603ff207a95dbedd1dcca157d4fc905ba22f7a7f99e46bb"
+    },
+    {
+      "path": "city2d-rebuild-block.js",
+      "blob": "1abda6743b78cc5a0a1c58754abd95cfe88b81a8",
+      "rawSHA": "8dff50fb2c198b468118f01e7bc55abb241b9e2f51af06f3f70037d5a0559c98"
+    },
+    {
+      "path": "hydrology.json",
+      "blob": "8374371304adf501e50b0afcd20ce9f7cb36a301",
+      "rawSHA": "f2908e51108215f9db7551945b93063b51d8f173beaac28e8b72c8336b26f28d"
+    },
+    {
+      "path": "land.mjs",
+      "blob": "be81f6fe8e48e2a28406b4cd0070d0001243c286",
+      "rawSHA": "a5c4bd4e0c46f0daf97f69ecd7d322e654d542f0669365cccc2d5b86708bec21"
+    },
+    {
+      "path": "city2d-nation-data.js",
+      "blob": "c8292050da844932c2e6f6f5bbfe2bc1872494f2",
+      "rawSHA": "f03f315e689ac55a465bfed49b6f756333d48d391833a642e3583d81fc3f2604"
+    }
+  ],
+  "states": [
+    {
+      "state": "YD-BC",
+      "rawSHA": "1fa4d61fee7d992dd64636e9aacea07f66dcfc4c9ffa120c946630112e007dbe",
+      "rawBytes": 34260,
+      "gzipSHA": "f3d06c9e5237d5a0c0f18bf763fd1508f3693a12cb17387c405a24155796fd69",
+      "blob": "b74911f155c279262448fd4312cb8d6eab7b523d",
+      "exact": true,
+      "file": "YD-BC.json.gzip.b64"
+    },
+    {
+      "state": "YD-CG",
+      "rawSHA": "f260f3f1f6ac2201056736eebccc1c76b5db1ef73e15f910a31cb55bdcf55b29",
+      "rawBytes": 37622,
+      "gzipSHA": "e928fd5154c463361db6c8fcfa1b189a8c895583c88b8db4278c05158e5741b7",
+      "blob": "2a5fb4b8f905a1ead469014e736c4117ab1fe4a1",
+      "exact": true,
+      "file": "YD-CG.json.gzip.b64"
+    },
+    {
+      "state": "YD-FY",
+      "rawSHA": "5ae104385bd5fa3eac789ba949f70fbbcbc8ca378e4b6025a67de796134213ea",
+      "rawBytes": 22667,
+      "gzipSHA": "ff6e556c85813b79126f17fd4e894d00b6478b477d843dce4c81ac73529bf5c7",
+      "blob": "3dbc4b7d22b21bc84ac7421573380bbcc597b030",
+      "exact": true,
+      "file": "YD-FY.json.gzip.b64"
+    },
+    {
+      "state": "YD-HT",
+      "rawSHA": "4577df89b8f5b825b60c1b7ab2a38df16dc656597608e622d3ce543e979aecf8",
+      "rawBytes": 37174,
+      "gzipSHA": "d53f1fdcc8138f7f92bfb79b15cfd3b227b384c968afbddad07c8595a29d395b",
+      "blob": "c81c64c0835a65d374eb63df0e2598af4eb4ca4b",
+      "exact": true,
+      "file": "YD-HT.json.gzip.b64"
+    },
+    {
+      "state": "YD-JC",
+      "rawSHA": "56266e24deb1406815444a41407bf80c972278eab80667988464a6d085651f95",
+      "rawBytes": 20338,
+      "gzipSHA": "62ebba39c60e560800aef0a432d11ba9fd797b215ae01759a1d5ff0b0b8e35a9",
+      "blob": "ed3f7c2bb92b30921443a64c602d704d8474ddb8",
+      "exact": true,
+      "file": "YD-JC.json.gzip.b64"
+    },
+    {
+      "state": "YD-JH",
+      "rawSHA": "90e2a6d6bec187e0cdc73964b7d99041efc3cfc9c11b9e62cf56b8bd065fd2d1",
+      "rawBytes": 30351,
+      "gzipSHA": "6322c9cb5a5aad2dab9a4dc8ae0d4851d6991a30fb96ea660cf7d174e43282e9",
+      "blob": "0a9ed2323c516d9c6628f3c2f4b3232483ea61e7",
+      "exact": true,
+      "file": "YD-JH.json.gzip.b64"
+    },
+    {
+      "state": "YD-QL",
+      "rawSHA": "5f3bfb3f29f5692e41018e191c8acd3793415c33b38d7fdf7a907a1cf93c672a",
+      "rawBytes": 32329,
+      "gzipSHA": "36b595e3798573d07836e8063b1c262a5fa40cffbeba0cf4d2499f726e62798f",
+      "blob": "b5d7926a0405eef4cd0c7f193f58c4b6105149a8",
+      "exact": true,
+      "file": "YD-QL.json.gzip.b64"
+    },
+    {
+      "state": "YD-SY",
+      "rawSHA": "b67a108942f246c2b0e89cfdf6e82ea022cb1f8436d82b4d9c76d566fff8235f",
+      "rawBytes": 13377,
+      "gzipSHA": "6e6e5cef97edfa3fb5feec000cab332238b554342583fb412eb03877166c0845",
+      "blob": "8a462feefe77ef1a7d09ab4c473e381b45356589",
+      "exact": true,
+      "file": "YD-SY.json.gzip.b64"
+    },
+    {
+      "state": "YD-XL",
+      "rawSHA": "8ee8b69916cdb8f0bfc00ad146e1f0f645957716425352c51766c2ecc42e3fc8",
+      "rawBytes": 77517,
+      "gzipSHA": "e2b531df6746fb0ee2e1ec1dae8c6261b60229f606b2fef4f526eb21a53e1898",
+      "blob": "6684a248e14dce02b9ce7b11cee7b3f037a1109a",
+      "exact": true,
+      "file": "YD-XL.json.gzip.b64"
+    },
+    {
+      "state": "YD-XL2",
+      "rawSHA": "665b79b03498d1ac3844aceec90915b850cebfad5aa292addbc3039509dc9b15",
+      "rawBytes": 23951,
+      "gzipSHA": "b9ceef51887b37e0f27fe178f426c3e3e3e2f30148d386a49ae11cfbf92843a2",
+      "blob": "3ba8e735fb9e81faaa8efb0e99226e8706dcb1b1",
+      "exact": true,
+      "file": "YD-XL2.json.gzip.b64"
+    },
+    {
+      "state": "YD-YJ",
+      "rawSHA": "7c5bc388a5d9284bcacf495cdd7f4eb7f98a16f1c0461fa927e638ebe7a4821d",
+      "rawBytes": 14148,
+      "gzipSHA": "b82ea2be537021721225b1a646b0e303414dbc104a889c0e48cdf61d25d1f1c8",
+      "blob": "ffde5c7d1872c9794937db70e397376e0c9e5f6c",
+      "exact": true,
+      "file": "YD-YJ.json.gzip.b64"
+    },
+    {
+      "state": "YD-YL",
+      "rawSHA": "5880764b39e4fafee42375909bd8aa71b9b53ddaebfaa2991638ec167c009016",
+      "rawBytes": 29944,
+      "gzipSHA": "e17fd411bb63097f544fb1d788533696b1dac403d99669270f335b69e77796c0",
+      "blob": "d0aa83faea82cbff0034018dee1e0fff097e6abb",
+      "exact": true,
+      "file": "YD-YL.json.gzip.b64"
+    }
+  ]
+}
