@@ -1,0 +1,83 @@
+{
+  "before": {
+    "id": "567a5a0b-8b1a-4c77-83c6-3c2ecb6e8559",
+    "version": "1f9debdd-7a9c-4d0a-828c-74d9212021c0",
+    "percent": 100,
+    "n": 1,
+    "latest": "1f9debdd-7a9c-4d0a-828c-74d9212021c0"
+  },
+  "after": {
+    "id": "567a5a0b-8b1a-4c77-83c6-3c2ecb6e8559",
+    "version": "1f9debdd-7a9c-4d0a-828c-74d9212021c0",
+    "percent": 100,
+    "n": 1,
+    "latest": "1f9debdd-7a9c-4d0a-828c-74d9212021c0"
+  },
+  "meta": {
+    "versionId": "1f9debdd-7a9c-4d0a-828c-74d9212021c0",
+    "mainModule": "world63-map296-entry.mjs",
+    "bindingCount": 91,
+    "versionBindingCount": 91,
+    "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "versionBindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+    "scriptEtag": "f4f7c746c1d4cfd23ab58a7a4e785d0b2d314684fb14734935dbdf937733a864",
+    "actualRuntimeCanonicalDigest": "c3dd3f1b57c3e0d5278902ecbcb4289bf81eab7d724dbf99647f58511acb1b26"
+  },
+  "base": {
+    "entry": "9786abd77a9e6fe762094d381a5740ad314278153007999fa341f3db4e2502b9",
+    "runtime": "bfe1c8b48906de58c6fb66ba8af9b4d4e0bc6a7b6fe08406b57113b202609562",
+    "runtimeBytes": 2212509,
+    "city": "95cd638956c584f2bd9dc4b146b05156b20a8d3dbc336d1dad7699527bd51bf9",
+    "packedCity": "8d0c80dbd33d4adebe329a912750db4254f03fbf46f6b3ad1294c94d19fcaa53",
+    "frame": "c78244d4543988c39a13127a726e57ebbcdd447995b50feef485ef432d62e4de",
+    "roster": "6fd55efa1ae875f916d77a384294401350294cab4b6ec512afbf3528795519d6",
+    "framed": 36945470
+  },
+  "candidate": {
+    "entry": "9786abd77a9e6fe762094d381a5740ad314278153007999fa341f3db4e2502b9",
+    "runtime": "727cff50f1aa86f61ec9532e94b836b3b44b2760fad8a160d20d563edc592538",
+    "runtimeBytes": 2213216,
+    "frame": "7fffa33215827accae21e12da16ecbb80306ac1593f924095f5028586f55f2d4",
+    "roster": "759a9de7dd1b6f986528c5c1c06917becf5d379d46ab9b53d23508e7200dc878",
+    "framed": 36946177,
+    "expectedScriptURL": "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d.js?v=w63owner3-nation296-ui-8d0c80dbd33d4adebe329a912750db4254f03fbf46f6b3ad1294c94d19fcaa53"
+  },
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "spans": [
+    [
+      "async function Yy({bundle:t,bundleDigest:e,origin:n,readActive:o,authorize:i,readAsset:r,scene:s})",
+      "async function Yy({bundle:t,bundleDigest:e,origin:n,readActive:o,authorize:i,readAsset:r,scene:s,browserEntryPacked})"
+    ],
+    [
+      "h4(b.size===3);if(n==='https://xn--fjqs1p.shop'){\n        const start='<script type=\"module\" src=\"'+A+'city2d.js?';",
+      "h4(b.size===3);if(n==='https://xn--fjqs1p.shop'){\n        // Bind the executable UI URL to the actual immutable packed bytes, only\n        // after verifying the original signed browser-link roster. The signed\n        // map bundle, URL path and existing cache policy remain unchanged.\n        const entryLink=a.browser.links.find(j=>j.startsWith(A+'city2d.js?'));\n        h4(typeof browserEntryPacked==='string'&&browserEntryPacked.startsWith('H4sI')&&typeof entryLink==='string');\n        const uiStamp=await ky($G.encode(browserEntryPacked));h4(gc(uiStamp));\n        const oldSrc='src=\"'+entryLink+'\"';h4(M.split(oldSrc).length===2);\n        M=M.replace(oldSrc,'src=\"'+entryLink+'-ui-'+uiStamp+'\"');\n        const start='<script type=\"module\" src=\"'+A+'city2d.js?';"
+    ],
+    [
+      "readAsset:m,readActive:h,scene:async(C,j,v)=>(await x(j)).host(C,j,v)",
+      "readAsset:m,readActive:h,browserEntryPacked:a['/city2d.js'],scene:async(C,j,v)=>(await x(j)).host(C,j,v)"
+    ]
+  ],
+  "officialOriginalObservation": "Root QA6 confirms ordinary reload could retain old Finder semantics; actual fresh homepage -> 63-city open world restored identical foot and showed all R1267 new behaviors. The source package itself works; version delivery reliability is separate.",
+  "cacheEvidence": {
+    "originalHtmlAndJs": "private, no-store",
+    "originalWorkerByteCache": "per original exact packed string and per wrapper instance",
+    "zoneCachePhaseEntrypoint": "not configured (404 API)",
+    "activeZonePageRules": 0,
+    "zoneCacheLevel": "aggressive",
+    "zoneBrowserTTLSeconds": 14400,
+    "accountCacheSettings": "unavailable",
+    "actualResponseHeaderCapture": "not performed",
+    "cause": "old client document/module lifetime contributor observed; exact external browser/CDN caching not proven"
+  },
+  "tests": {
+    "nodeWholeRuntimeESM": 2,
+    "extractedOriginalHtmlTransformAssertions": 9,
+    "actualFullGETOnlyReplays": 2,
+    "wholeRuntimeInverse": true,
+    "otherModules": 71,
+    "mainAndSignedBundleUnchanged": true
+  }
+}
