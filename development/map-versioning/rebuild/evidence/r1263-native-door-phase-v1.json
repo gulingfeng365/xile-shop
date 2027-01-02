@@ -34,20 +34,40 @@
     "officialClockWorldMsUnchanged": true,
     "pureSourceOnly": true
   },
-  "sourceComposerAndTestSyntax": "V4 source definitions parsed in hosted V8; Node unavailable during computer disconnect",
+  "sourceComposerAndTestSyntax": "V4 Node v24.24.0 --input-type=module --check both exit0",
   "fullPackedLeavesAndOwnersNodeSyntax": {
-    "passedUnchangedFromV2": [
-      "city2d.js",
-      "city2d-rebuild-game.js"
-    ],
-    "pendingV4": [
+    "passed": [
       "city2d-world-calendar.js",
       "city2d-society.js",
+      "city2d.js",
+      "city2d-rebuild-game.js",
       "city2d-rebuild-walkers.js",
       "world63-map296-entry.mjs",
       "worker.js"
     ],
-    "note": "Exact actual current CF decoded source, packed slots and full inverse verified. Actual V2→V3 rejected-install bridge and V3→V4 pre-sample version contradiction/early role scope A/B passed hosted pure V8. Full Node replay awaits exact owner restoration."
+    "originalOwnersPassed": [
+      "worker.js",
+      "world63-map296-entry.mjs"
+    ],
+    "nodeVersion": "24.24.0",
+    "fullExactTestExit": 0,
+    "originalBytesVerified": true,
+    "actualTest": {
+      "sourceOnly": true,
+      "fullModuleSyntax": 7,
+      "exactInverse": true,
+      "actualRejectedInstallBridge": true,
+      "preSampleVersionContradictionSticky": true,
+      "originalEarlyScopeClear": true,
+      "oldProjectionReset": 1,
+      "newProjectionReset": 0,
+      "previousMotion": 20577,
+      "nextMotion": 20577,
+      "heldSeconds": 0,
+      "resumeSeconds": 0.2,
+      "officialAcceptance": false,
+      "formalWrites": 0
+    }
   },
   "leaves": {
     "city2d-world-calendar.js": {
