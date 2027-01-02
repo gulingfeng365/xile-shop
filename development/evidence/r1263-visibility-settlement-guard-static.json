@@ -1,0 +1,31 @@
+{
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "formalWrites": 0,
+  "actualR1263": {
+    "version": "4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf",
+    "entry": "966e99f1a78de84164177093fc330a9c35dd4b3dfe7743fa3710810f727e8a6d",
+    "worker": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+    "originalSociety": "e11644c0db295577afe8a6b98d5041eef47f66c02a7b6f4a137a90a3eb8cb27e",
+    "candidateSociety": "e81ed9910fc925cd164c084b2072f0589206dcb67fef4491be876987225153ba"
+  },
+  "static": {
+    "exactInverse": true,
+    "exactOriginalAutomaticRefreshPolicy": true,
+    "actualSourceCallbackCases": {
+      "finishedOldOneNewZero": 3,
+      "validActiveOldAndNewOne": 4,
+      "otherNegativeNewZero": 10
+    },
+    "fullNodeSyntax": "pending-computer-offline",
+    "actualGameplay": false
+  },
+  "ordinaryReads": {
+    "route": "qc->Dc GET->Gh->y1/d2/SELECT; no j7 or ic",
+    "statistics": "separate read projection",
+    "formalCatchup": "separate guarded explicit owner or scheduled mode"
+  },
+  "manualScope": "No changes to actual lawful posted command, original clock, settlement ledger, model or formal authority. Existing independent wake GET unchanged.",
+  "cacheEdge": "city2d.js imports city2d-society.js at one exact URL; parent packaging must version this leaf and preserve current R1263 shared wrapper and all other leaves",
+  "replay": "XL_R1263_ENTRY=/path/exact-entry.mjs node --test tools/stage-r1263-visibility-settlement-guard.test.mjs"
+}
