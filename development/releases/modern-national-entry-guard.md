@@ -26,7 +26,7 @@ R1261 a8595296-7b5f-4a68-b969-e3cae7327c7a 的 72 模块完整哈希与候选一
 
 每次正式发布，除原两个闸之外，在选定基线时从**实际部署及 immutable version**取得最小白名单 ID、百分比、main_module，不收集其他字段或绑定值。使用 Cloudflare `GET /accounts/{account_id}/workers/workers/{worker_id}/versions/{version_id}`，该现代资源返回 `id` 和 `main_module`；旧 `/workers/scripts/{script_name}/versions/{version_id}` 缺失主入口字段，不能推断。用实际 JSON 白名单调用：
 
-- `node tools/verify-modern-national-release.mjs cloud-source <facts.json>`：`expectedVersion`、`deployment:{id,versions:[{version_id,percentage}]}`、`modernVersion:{id,main_module}`、`latestVersion:{id}`、`sourceVersion` 和 `sourceMethod`。正常基线必须是 active 单一100%；若回退后 active 与 latest 分离，content/v2 仍是最后上传版本，不可当作现役原源码。此时读现代指定 active version `include=modules`，明确 `immutable-version-modules`，再核完整 roster 和模块哈希。
+- `node tools/verify-modern-national-release.mjs cloud-source <facts.json>`：`expectedVersion`、`deployment:{id,versions:[{version_id,percentage}]}`、`modernVersion:{id,main_module}`、`latestVersion:{id}`、`latestVersionAfter:{id}`（仅 content/v2 路径，实际读取之后再次取得）、`sourceVersion` 和 `sourceMethod`。正常基线必须是 active 单一100%；若回退后 active 与 latest 分离，content/v2 仍是最后上传版本，不可当作现役原源码。此时读现代指定 active version `include=modules`，明确 `immutable-version-modules`，再核完整 roster 和模块哈希。正常也优先使用 immutable version modules；若必须使用 content/v2，实际读取前后两次 latest ID 都须匹配 active，且独立核完整 roster 和内容 SHA。
 - 上传后、官网实际入口验证前：`node tools/verify-modern-national-release.mjs cloud-active <facts.json>`，实际 active ID、100%、指定现代版本的 main_module 必须与本轮预期完全一致。不能以预期上传项或全部 module 哈希代替服务端真实入口。
 
-若有本轮已经独独立核准的完全相同候选内容需从失败的 latest 恢复，按统一队列专项记载候选原始基线、实际最新版本、完整 SHA、原始回退点和现代主入口；不能把 failed latest 冒称 active 源。该工具无网络行为、生产写或授权，仅检查实际提取事实。
+若有本轮已经独立核准的完全相同候选内容需从失败的 latest 恢复，按统一队列专项记载候选原始基线、实际最新版本、完整 SHA、原始回退点和现代主入口；不能把 failed latest 冒称 active 源。该工具无网络行为、生产写或授权，仅检查实际提取事实。
