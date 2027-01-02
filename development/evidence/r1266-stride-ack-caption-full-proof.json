@@ -1,0 +1,92 @@
+{
+  "parent": "R1266 active immutable, #2872 source merged",
+  "metadata": {
+    "versionId": "62641d52-7d74-43ba-8a7f-04b0d5c3d2f8",
+    "latest": "62641d52-7d74-43ba-8a7f-04b0d5c3d2f8",
+    "deploymentId": "8b7671cb-666d-4ef0-b8e5-ff4ff2e82b7e",
+    "active": [
+      {
+        "version_id": "62641d52-7d74-43ba-8a7f-04b0d5c3d2f8",
+        "percentage": 100
+      }
+    ],
+    "bindings": 91,
+    "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "settingsBindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "runtimeDigest": "bb52ec22e802d2ff250fa11e51092091baa6a33199dfe5d83023165830d0bc86",
+    "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+    "scriptEtag": "6fcc23683c51c2256d16d1f4032460a2daee73f71677f7466bae6755760a247b",
+    "keepOriginalAssets": true
+  },
+  "actual": {
+    "main": "world63-map296-entry.mjs",
+    "oldEntry": "a655f850a200c2f0e181f08c8670d7e704688ad4e6bc9b8599a4f7fc8ac57966",
+    "newEntry": "19cc73cd2b44a19043ba644477e179727ad79cd1618bf80cba3c9764526a3b0c",
+    "oldCity": "a012d5a501d54447f52853620037c9e390deb25afbfad6cc14d3ed59182a7f0b",
+    "newCity": "12c2a354da0020963563bc70089abcf3553fbba22f8528c07b789d7217b927e3",
+    "oldPacked": "84ac634e192f4e3607a3691afeca31dc402e60fad028b9f215f96d2314f6d36a",
+    "newPacked": "1f82bc11effb41378fce7ec807536448078ecf8473e6859205a90f12f2a1bffa",
+    "i": 1977370,
+    "j": 2400758,
+    "pos": 432713,
+    "unique": true,
+    "oldLen": 2947708,
+    "newLen": 2947708,
+    "oldBytes": 2947708,
+    "newBytes": 2947708,
+    "oldFrame": "143441488111a2d08da3fc075f6dc56d92abe9cd7cfca3632687ed26acecad54",
+    "newFrame": "2be72692ea59fd079cbf8821a17fb181cf7cf83e30bd51dd7b90dcac751afcc1",
+    "roster": "38a03e183702b8c4b02d6cf850ad9f96e24adb6dd729fa31008a7a68c91051b3",
+    "newRoster": "9f8472b9a2abeed93950992eed671e7c8544e8df95d400537d828a57ea768322",
+    "count": 72,
+    "inverse": true,
+    "framed": 36945362,
+    "slots": 183,
+    "newSlots": 183,
+    "changedSlots": [
+      "/city2d.js"
+    ],
+    "runtime": {
+      "name": "world63-map296-runtime.mjs",
+      "bytes": 2212509,
+      "sha": "bfe1c8b48906de58c6fb66ba8af9b4d4e0bc6a7b6fe08406b57113b202609562"
+    },
+    "cityLength": 936381,
+    "nextLength": 936383
+  },
+  "executedFullWrapper": {
+    "sourceOnly": true,
+    "mayDeploy": false,
+    "officialAcceptance": false,
+    "frame": "2be72692ea59fd079cbf8821a17fb181cf7cf83e30bd51dd7b90dcac751afcc1",
+    "roster": "9f8472b9a2abeed93950992eed671e7c8544e8df95d400537d828a57ea768322",
+    "framed": 36945362,
+    "changedSlots": [
+      "/city2d.js"
+    ],
+    "unchangedSlots": 182,
+    "unchangedModules": 71,
+    "inverse": true,
+    "actualEntry": "19cc73cd2b44a19043ba644477e179727ad79cd1618bf80cba3c9764526a3b0c",
+    "actualCity": "12c2a354da0020963563bc70089abcf3553fbba22f8528c07b789d7217b927e3",
+    "packedSpan": {
+      "start": 1977370,
+      "end": 2400758,
+      "beforeSHA": "84ac634e192f4e3607a3691afeca31dc402e60fad028b9f215f96d2314f6d36a",
+      "afterSHA": "1f82bc11effb41378fce7ec807536448078ecf8473e6859205a90f12f2a1bffa"
+    },
+    "rawSpan": {
+      "start": 432713,
+      "end": 432740,
+      "before": "stride.stopPending?'停止同步中':",
+      "after": "stride.stopPending?'跑步结束确认中':"
+    },
+    "rejected": 3
+  },
+  "notes": [
+    "actual entire immutable source UTF8 72 modules GET-only, hosted static composer execution (line-leading export stripped only for wrapper)",
+    "No Node file execution, no game/browser/deployment",
+    "Other 182 packed slots and 71 full modules unchanged, original route, map, all previous release fixes preserved by exact inverse",
+    "Existing runtime pathname/no-store packed-byte serving unchanged, ordinary browser reload needed for already loaded old JS"
+  ]
+}
