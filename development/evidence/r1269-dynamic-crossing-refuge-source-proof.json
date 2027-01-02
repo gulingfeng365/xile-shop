@@ -1,17 +1,17 @@
 {
-  "status": "V2 source-only draft on exact immutable R1269, now superseded active R1270; no official candidate QA, no deployment or game runtime. Must rebase against actual R1270 after independent review.",
+  "status": "V3 source-only draft on exact immutable R1269, now superseded active R1270; no official candidate QA, no deployment or game runtime. Must rebase against actual R1270 after independent review.",
   "immutableVersion": "ea51a743-e831-458f-bcd1-845c6d0c3cd4",
   "actual": {
     "raw": "20d721b6ad40a384e13112f16ec3983052f9c1bfce90c326986dd29dd1617e5d",
-    "candidate": "17472979f7c2292ed91dc0a4d6deb141bbb8016b36d31b652f4a4e0d64baea0a",
+    "candidate": "51cf864888c91295d3935d572d1f12f52097f220bf0e76a568430bcd6d885ca4",
     "length": 936691,
-    "candidateLength": 950671,
+    "candidateLength": 952362,
     "spans": [
       {
         "start": 183917,
         "end": 183937,
         "beforeSHA": "9c1adcba7c95a9745ac4a268448fe4955d45a7033fdb6587bcc529d15d01b58c",
-        "afterSHA": "cf4bf9601cd79f0f7550a59af1b59132b6effdeee50ec70ca4875a51f3bd663b"
+        "afterSHA": "d4bdd72e4796bb40d200e82eade740e2fa670bfd9616f5c093ce81dc79a9b439"
       },
       {
         "start": 205178,
@@ -101,7 +101,7 @@
         "start": 323944,
         "end": 323990,
         "beforeSHA": "9e7744b9f51c9e9a9891338ad1da6da40ff82973f469eaa6fbdfdf089458dafb",
-        "afterSHA": "4d3e3dacad7496cea0a030a3b0d368774a6f4db320f947144e3bef68058a0a47"
+        "afterSHA": "87c78b6e10fa2c03f9803f1c4cc96cc531f3b4ac8d3eee532e830bd21c5ac9ad"
       },
       {
         "start": 400223,
@@ -162,7 +162,9 @@
     "Only optional stripe reservation is omitted while exact reached true painted bank and same owner: actual pedestrian solid, all traffic gates/collision unchanged. No new authority or formal state.",
     "V2 native mounted Finder follow with legacy waypoint cleared registers the actual original route/goal; no generic route permission.",
     "V2 current foreground road draw sequence assigned at start, published after completion. Distinct consecutive fresh frame samples only, maximum age 200ms, gap 250ms, visibility/freeze invalidation. Immediate strict endpoint and whole corridor sweep before release; original escape behavior remains for retreat.",
-    "Private bounded actual visible hull evidence beyond original gameplay near radius 410, coverage limit 570, cap 128, intact scene/life/signed map/viewport/camera. Unknown/clipped/aged/incomplete samples cannot release. No modification of gameplay road body list."
+    "Private bounded actual visible hull evidence beyond original gameplay near radius 410, coverage limit 570, cap 128, intact scene/life/signed map/viewport/camera. Unknown/clipped/aged/incomplete samples cannot release. No modification of gameplay road body list.",
+    "V3 bounded degraded viewport fallback only after at least 1500ms of distinct consecutive fresh completed observations with actual finite camera/radius geometry insufficient for full crossing; unknown/incomplete/stale/hidden/dropped observations cannot earn credit. Immediate same-frame fresh check at actual original bank. This is not clearance: original route/normal priority/physical guards restored, no direct movement, used stays true even same-owner stride discontinuity. Covered and occupied continues bank hold. Honest status states viewport insufficient.",
+    "V3 full static model margin enumeration only while existing refuge wait or active state, no ordinary walking route per-draw full enumeration; no actor or collision cache and no runtime performance claim."
   ],
   "hostedPureSource": {
     "horizontal": {
@@ -214,9 +216,21 @@
       "fullCrossing322Coverage": true
     },
     "wholeCandidateSyntax": "V8 AsyncFunction parse after removing original line-leading ESM imports/exports; pure source execution with exact mounted callback/draw/collector and original geometry/collision/guide, controlled profiles, not isolated game or official candidate run",
-    "nodeCLI": "provided but not executed"
+    "nodeCLI": "V2 independently passed Node source test; V3 four controlled whole-source profiles passed hosted V8, standalone Node updated and awaits fresh execution.",
+    "narrow": {
+      "narrowFallback": true,
+      "retainedGoal": [
+        8024280,
+        8348116
+      ],
+      "used": true,
+      "coveredOccupiedHeld": true,
+      "unknownStaleDroppedHeld": true,
+      "zoomChangeReset": true,
+      "immediateRecheck": true
+    }
   },
-  "syntax": "Hosted V8 pure syntax compilation of complete current original/candidate after removing actual line-leading ESM imports only; composer/helper extraction checked. Standalone Node source test supplied not run.",
+  "syntax": "Hosted V8 pure syntax compilation of complete candidate after removing actual line-leading ESM imports/exports; exact composer/helper extraction checked. V3 standalone Node test supplied, not yet run by author.",
   "actualGuideSHA": "efd559063591b59896a14cca501e73af166213fb5e0ee4a3ed2e9bed293ab1fd",
   "actualTrafficSHA": "c0995d486573e64e4f169438812aff89321e63db914a16f86e05f33162bb2380"
 }
