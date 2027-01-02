@@ -16,7 +16,11 @@
     "bindings": 17,
     "archiveAndInputBound": true,
     "privateRoutineModePresent": false,
-    "denseReferenceDirectoryBound": false
+    "denseReferenceDirectoryBound": false,
+    "activeImmutableVersion": "ea038977-dd79-47af-a846-40b4ea1308ee",
+    "latestUnactivatedVersion": "5fc2edf3-1f7b-4311-ae82-3058aa3aac29",
+    "activeDiffersFromLatest": true,
+    "releaseBlocked": true
   },
   "actualDirectoryPrefixRead": [
     {
@@ -104,17 +108,13 @@
   "actualWages": false,
   "actualAssets": false,
   "sourcePins": {
-    "oldSHA": "e9b894d5d30bd2999f1903b35959baa6ed0eaf22ba0b587e50437ec2ff4abf74",
-    "newSHA": "628af6bc34bf23cb51ddc4cfa0da7e36693ee75d3040f070768c963082a5ccc9",
-    "oldBytes": 334645,
-    "newBytes": 334670,
-    "originalAt": 329612,
+    "oldSHA": "68df3641fc9c1fa4d8485cfd4555467b629c44619b4e944c422607aaa8411f1a",
+    "newSHA": "743b9602c0e189f04b60ed52846ff95ddb0fe4d5507fd9810deec61a36889135",
+    "oldBytes": 334629,
+    "newBytes": 334976,
+    "originalAt": 329596,
     "inverse": true,
     "otherModulePins": [
-      {
-        "n": "world63-national-life-mobility-historical-day1.mjs",
-        "sha": "47a05e8d5d6feb26af335f3e24d3be1bf785e5fe1e8c869de74c9f0bf9c152c6"
-      },
       {
         "n": "national-life.mjs",
         "sha": "f8f037ce4d1268ddce28899c8b7859c62311ff6a95fc22175a4e56ad5078f2c6"
@@ -122,14 +122,17 @@
       {
         "n": "world63-national-life-immutable-complete-only.mjs",
         "sha": "ae63ca980ad1a4c81b3f53af9e503dce6343c705e92e443202c16c9e69a7b223"
+      },
+      {
+        "n": "world63-national-life-mobility-historical-day1.mjs",
+        "sha": "47a05e8d5d6feb26af335f3e24d3be1bf785e5fe1e8c869de74c9f0bf9c152c6"
       }
-    ]
-  },
-  "interval": {
-    "start": 329612,
-    "end": 329645,
-    "old": "||H.offset!==0||!D2(H.closedHash)",
-    "replacement": "||!O(H.offset,0,296)||!D2(H.closedHash)||!D2(H.reportHash)"
+    ],
+    "sourceApi": "immutable modern worker version include=modules",
+    "activeVersion": "ea038977-dd79-47af-a846-40b4ea1308ee",
+    "latestUnactivatedVersion": "5fc2edf3-1f7b-4311-ae82-3058aa3aac29",
+    "latestUnactivatedSHA": "e9b894d5d30bd2999f1903b35959baa6ed0eaf22ba0b587e50437ec2ff4abf74",
+    "releaseBlocked": true
   },
   "pureOffsetCases": [
     "old rejects sealed day12 while next partial",
@@ -172,16 +175,16 @@
   ],
   "fullNode": [
     {
-      "k": "original",
-      "sha": "e9b894d5d30bd2999f1903b35959baa6ed0eaf22ba0b587e50437ec2ff4abf74",
+      "k": "active immutable original",
+      "sha": "68df3641fc9c1fa4d8485cfd4555467b629c44619b4e944c422607aaa8411f1a",
       "syntax": 0,
-      "bytes": 334645
+      "bytes": 334629
     },
     {
       "k": "candidate",
-      "sha": "628af6bc34bf23cb51ddc4cfa0da7e36693ee75d3040f070768c963082a5ccc9",
+      "sha": "743b9602c0e189f04b60ed52846ff95ddb0fe4d5507fd9810deec61a36889135",
       "syntax": 0,
-      "bytes": 334670
+      "bytes": 334976
     }
   ],
   "originalPrivateAuthorizationAndLeaseUnchanged": true,
@@ -190,5 +193,49 @@
   "originalDensityProof": "#1546 exact root 1e7314e2... remains not mounted; no authorization or directory creation",
   "queueRestarted": false,
   "productionWrites": 0,
-  "noGameRuntime": true
+  "noGameRuntime": true,
+  "intervals": [
+    {
+      "old": "const __g10RoutinePrivate=(()=>{",
+      "replacement": "const __g10RoutineVerifySealedReport=j2;\nconst __g10RoutinePrivate=(()=>{",
+      "start": 163891,
+      "end": 163923,
+      "unique": true
+    },
+    {
+      "old": "||H.offset!==0||!D2(H.closedHash)",
+      "replacement": "||!O(H.offset,0,296)||!D2(H.closedHash)||!D2(H.reportHash)",
+      "start": 329596,
+      "end": 329629,
+      "unique": true
+    },
+    {
+      "old": "let Y=A.v.day-1,y=A.v.closedHash,b=await g(C,",
+      "replacement": "let Y=A.v.day-1,y=A.v.closedHash;let sealed=await __g10RoutineVerifySealedReport(h,{...T,root:m},A.v,D);if(sealed?.source!==\"national-settled-model-v1\"||sealed.modelOnly!==!0||sealed.actualAssignment!==!1||sealed.day!==Y||sealed.seal!==y||sealed.district!==null||!D())return k(\"model-prior-report-unverified\");let b=await g(C,",
+      "start": 330118,
+      "end": 330163,
+      "unique": true
+    }
+  ],
+  "originalAggregateReportVerification": {
+    "source": "actual immutable original top-level j2 bound explicitly before inner routine lexical j2 (role band)",
+    "reportPath": "reports/<prior day>",
+    "onlyPriorImmutableClosure": true,
+    "rawReportDigestAndR2Metadata": true,
+    "originalE1Checks296RowsAndTotals": true,
+    "originalJ2ChecksClosure": true,
+    "originalR2PublicHash": true,
+    "originalTerminalPointerLeaseAndOwnerGuardsUnchanged": true,
+    "aggregateReturnedToPrivateCaller": false,
+    "extraPerDistrictReads": 0,
+    "negativeStaticCases": [
+      "correct pin",
+      "wrong valid 64hex pin mismatches metadata",
+      "wrong 64hex both pointer and metadata but raw mismatch",
+      "inactive owner denied",
+      "original j2 wrong shaped-legal report hash opens only reports/12 then rejects before closure"
+    ],
+    "scope": "existing private mode and exact authority only; dormant no route or binding change"
+  },
+  "v1SourcePinCorrection": "V1 used unactivated latest content/v2 source. V2 active immutable modern GET include=modules with 100% deployment independently confirmed; latest differs. Never overwrite latest or publish until original owner resolves divergent versions and obtains approval."
 }
