@@ -1,0 +1,95 @@
+{
+  "sourceOnly": true,
+  "currentWorker": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+  "currentParking": "651649fe98336be5f6d1fb426c64adb7973b8f9d85644098711dce681a25bc1a",
+  "currentSignedWaterOwner": "34c1f055b2a40fce55c7ef2936a298aa1d7cbc55750574f08d9be5b29cb94fcc",
+  "currentRosterCount": 72,
+  "currentTransportNamedTables": [
+    "society_presence",
+    "world63_family_vehicle_checkout_v1",
+    "world63_family_vehicle_dispositions_v1",
+    "world63_family_vehicle_ends_v1",
+    "world63_family_vehicle_keys_v1",
+    "world63_family_vehicle_live_v1",
+    "world63_family_vehicle_rights_v1",
+    "world63_family_vehicle_walk_v1"
+  ],
+  "currentMovingSchemaPins": [
+    {
+      "name": "society_nearby",
+      "type": "index",
+      "sha256": "158eee47ed783c9c49e836fa1cfcdadb953051df8caf1f0504552b263caa2fec"
+    },
+    {
+      "name": "society_outfits",
+      "type": "table",
+      "sha256": "037a2aab7ae767e59efc0a4ea7bafacb7b95c5707ca99c3e238ed655347433ec"
+    },
+    {
+      "name": "society_presence",
+      "type": "table",
+      "sha256": "fa3deee09ea5da34e2ce9f1d808ed92788f66d8377b1e6fa07c5f22bc1221848"
+    }
+  ],
+  "currentMovingPresenceOutfitTriggers": 0,
+  "actualExplainOnly": [
+    {
+      "name": "original-registered-moving-current",
+      "ok": true,
+      "planRows": 4,
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "binds": 6,
+      "details": [
+        "SEARCH p USING INDEX society_nearby (room=? AND x>? AND x<?)",
+        "SEARCH e USING INDEX sqlite_autoindex_society_entities_1 (kind=? AND entity_id=?)",
+        "SEARCH o USING INDEX sqlite_autoindex_society_outfits_1 (actor=?)"
+      ]
+    },
+    {
+      "name": "optional-signed-person-alias-source-predicate",
+      "ok": true,
+      "planRows": 7,
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "binds": 19,
+      "details": [
+        "SCAN CONSTANT ROW",
+        "SEARCH j USING PRIMARY KEY (scope=?)",
+        "SEARCH e USING INDEX sqlite_autoindex_society_entities_1 (kind=? AND entity_id=?)",
+        "SEARCH p USING INDEX sqlite_autoindex_society_presence_2 (alias=?)"
+      ]
+    }
+  ],
+  "dependencies": {
+    "2641": "2d38b1a458df84fa78114535598da6e829e25211",
+    "2647": "65198380d2601107a8436840f6f1d27b927d96a7",
+    "2401PositiveBlob": "423857593edb0781e6f4ccbf493db2321be1c8f1"
+  },
+  "actualSourceCandidate": {
+    "base": "261d36ada00c59efc681f94bce77a1add8617e978da733de5b67ffae9ee5c8c2",
+    "candidate": "db1ad263ffb36a3e11d149f6c6a0ce6efa1c9bea564c8e7313496ccb1cd1edd7",
+    "spans": [
+      [
+        2273900,
+        2273991
+      ],
+      [
+        2274078,
+        2274336
+      ],
+      [
+        2274869,
+        2275044
+      ],
+      [
+        2286071,
+        2286146
+      ]
+    ]
+  },
+  "pureSourceTests": 2,
+  "productionWrites": 0,
+  "complete": false,
+  "committable": false
+}
