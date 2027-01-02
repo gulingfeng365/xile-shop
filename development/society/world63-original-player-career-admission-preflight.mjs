@@ -82,7 +82,7 @@ function nativeProof(raw,db,transaction,proof){
  if(v?.source!=='original-player-application-transaction-cas-v1'||v.verified!==true||v.db!==db||v.transaction!==transaction||v.proofHash!==proof.proofHash||
     v.originalAuthenticatedApplicant!==true||v.originalApplicantConsentedExactQuote!==true||v.originalCurrentQualificationVerified!==true||
     v.originalSignedWorksiteAndVacantRoleVerified!==true||v.originalRealEmployerAndCurrentQuoteVerified!==true||v.originalActualBudgetVerified!==true||
-    v.atomicOriginalAppointmentContractReceiptCAS!==true||!H(v.qualificationFenceHash)||!H(v.worksiteFenceHash)||!H(v.budgetFenceHash)||!H(v.employerFenceHash)||!H(v.casFenceHash)||
+    v.atomicOriginalAppointmentContractReceiptCAS!==true||!H(v.qualificationFenceHash)||!H(v.worksiteFenceHash)||v.worksiteFenceHash!==s.worksiteFenceHash||!H(v.budgetFenceHash)||!H(v.employerFenceHash)||!H(v.casFenceHash)||
     v.expectedNextVersion!==row.worldVersion+1||!N(v.expiresRealMs,Date.now()+1,s.expiresRealMs))return null;
  return Object.freeze({proof,qualificationFenceHash:v.qualificationFenceHash,worksiteFenceHash:v.worksiteFenceHash,budgetFenceHash:v.budgetFenceHash,employerFenceHash:v.employerFenceHash,casFenceHash:v.casFenceHash,expectedNextVersion:v.expectedNextVersion,expiresRealMs:v.expiresRealMs});
 }
