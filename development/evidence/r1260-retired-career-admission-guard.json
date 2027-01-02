@@ -1,0 +1,28 @@
+{
+  "sourceSHA256": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+  "candidateSHA256": "f13ae493cbb5876efbc7359b4236a11a73229365de4feb8d4352074f353c1ae4",
+  "inverseSHA256": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+  "edits": [
+    {
+      "start": 2369259,
+      "end": 2369311,
+      "originalSHA256": "ab09a0d6f2601abcc9088cd6045502829583ee6033d3a05bc7237d22cf7540c4",
+      "replacementSHA256": "1ec14fe2baa496bf5437ec33699622a46aca686161a2e67916efeebce49a2fe1",
+      "replacement": "if(f2(i)&&n?.type===\"continueLife\")throw new d0(I3);if(e[u2]===!0&&(n?.type===\"registry\"||n?.type===\"apply\")){const __xlRetiredCareerReceipt=await l(\"SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?\",t,n.request).first();if(!__xlRetiredCareerReceipt)throw new d0(\"正式新工资报价、合同及预算尚未核实，本次未登记单位或新增任用。原任职、考核及已赚工资不受影响。\");if(__xlRetiredCareerReceipt.command!==JSON.stringify(n))throw new d0(\"请求编号已被使用\");}"
+    },
+    {
+      "start": 2371131,
+      "end": 2371232,
+      "originalSHA256": "3ef03aa60deac3b95c5ced0208daf25c6310b5454a9b458513b810f8954d9adb",
+      "replacementSHA256": "11dbbca3caa4e1c9077d512cb98e212f887566d09c0d775482940fcde53933eb",
+      "replacement": "if(R&&R.command!==JSON.stringify(n))throw new d0(\"\\u8BF7\\u6C42\\u7F16\\u53F7\\u5DF2\\u88AB\\u4F7F\\u7528\");if(e[u2]===!0&&!R&&(n.type===\"registry\"||n.type===\"apply\"))throw new d0(\"正式新工资报价、合同及预算尚未核实，本次未登记单位或新增任用。原任职、考核及已赚工资不受影响。\");"
+    }
+  ],
+  "activeVersion": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
+  "formalScopeOnly": true,
+  "primaryNewCareerOwnerSourcePR": 2618,
+  "originalReceiptReplayUnchanged": true,
+  "wholeCandidateNodeCheck": 0,
+  "productionWrites": 0,
+  "installed": false
+}
