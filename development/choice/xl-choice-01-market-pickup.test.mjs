@@ -1,0 +1,26 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {sandbox,guest} from '../society/preview.mjs';
+import {processWorld} from '../society/worker.mjs';
+import {readState} from '../society/storage.mjs';
+import {address} from '../../site/city2d-jobs.js';
+import {counters} from '../../site/city2d-market.js';
+import {projectMarketPickup,choiceMarketPickupAuthority as A} from './xl-choice-01-market-pickup.mjs';
+test('actual original market source single self-pickup only, original SQLite basket and bank debit once; no bulk/delivery quote',async t=>{
+ const env=sandbox();t.after(()=>env.db.close());env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:3600000,rate:50});
+ const buyer=await guest(env.db,100),city=0,index=1;
+ const view=await processWorld(env,buyer.id,{type:'stride',run:false,request:'market-pickup-init'}),o=view.bazaars[city][index];
+ const c=counters[index],room=address(city,10).id+':1',spot={room,x:c.x,y:c.y,vehicle:0};
+ env.db.prepare('INSERT OR REPLACE INTO society_presence VALUES(?,?,?,?,?,?,?)').run(buyer.id,buyer.id,room,c.x,c.y,0,Date.now());
+ const r=await readState(env.XILE_DB),scope={epochId:'isolated-market-source',worldVersion:r.version,worldMs:r.state.now,regionId:'city-0',actorScope:'isolated-role'};
+ const q={scope,state:r.state,city,index,item:o.item,quantity:1,fulfillment:'pickup',ownerPresence:{authorityVerified:true,scope,...spot},expiresAt:r.state.now+1000};
+ const available=projectMarketPickup(q,A);assert.equal(available.availability,'available');assert.equal(available.metrics.totalCost,o.price);assert.equal(available.metrics.deliveryFee,0);
+ const bulk=projectMarketPickup({...q,quantity:2},A);assert.equal(bulk.availability,'unknown');assert.equal(bulk.metrics.totalCost,null);
+ const delivery=projectMarketPickup({...q,fulfillment:'delivery'},A);assert.equal(delivery.availability,'unknown');assert.equal(delivery.metrics.deliveryFee,null);assert.equal(delivery.metrics.totalCost,null);
+ assert.equal(projectMarketPickup({...q,ownerPresence:{...q.ownerPresence,x:500}},A).availability,'unknown');
+ const command={type:'produce',op:'buy',city,index,item:o.item,price:o.price,request:'choice-market-pickup-1'};
+ const bought=await processWorld(env,buyer.id,command);
+ assert.equal(bought.me.basket[o.item],1);assert.equal(bought.account.deposit,100-o.price);
+ assert.equal((await processWorld(env,buyer.id,command)).replay,true);
+ assert.equal(env.db.prepare("SELECT count(*) n FROM society_receipts WHERE actor=? AND delta<0").get(buyer.id).n,1);
+ assert.equal(env.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(buyer.id).deposit,100-o.price);
+});
