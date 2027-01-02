@@ -1,0 +1,95 @@
+{
+  "format": "river-reach-width-profile-v1",
+  "status": "planning-preview-not-signed",
+  "profileId": "R1/4/xlc-1000m-preview",
+  "category": "major-urban-reach",
+  "scope": {
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "district": "YD-XL-XLC-YX",
+    "coordinateFrame": "XL-KM-SE-1",
+    "unitsPerMetre": 24
+  },
+  "source": {
+    "hydrologyGitBlob": "8374371304adf501e50b0afcd20ce9f7cb36a301",
+    "riverId": "R1",
+    "segmentIndex": 4,
+    "channel": [
+      [
+        8016797.592,
+        8384923.08
+      ],
+      [
+        8404422.959999999,
+        6746692.296000001
+      ]
+    ]
+  },
+  "sections": [
+    {
+      "chainageM": 2060.9935699769,
+      "leftBank": [
+        8028537.193078785,
+        8336871.197665268
+      ],
+      "rightBank": [
+        8027836.539161223,
+        8336705.414409765
+      ],
+      "widthM": 30
+    },
+    {
+      "chainageM": 2560.9935699769,
+      "leftBank": [
+        8031300.247337157,
+        8325193.6323725665
+      ],
+      "rightBank": [
+        8030599.593419595,
+        8325027.849117064
+      ],
+      "widthM": 30
+    },
+    {
+      "chainageM": 3060.9935699769,
+      "leftBank": [
+        8034063.301595529,
+        8313516.067079865
+      ],
+      "rightBank": [
+        8033362.647677966,
+        8313350.283824363
+      ],
+      "widthM": 30
+    }
+  ],
+  "bankPerSideM": 5,
+  "ownerReceiptDigest": null,
+  "boundary": {
+    "start": "preview-only-no-connection",
+    "end": "preview-only-no-connection"
+  },
+  "bridgeSurvey": {
+    "authorityVerified": false,
+    "roadEdges": [
+      [
+        9559,
+        11561,
+        0
+      ],
+      [
+        9560,
+        11561,
+        0
+      ]
+    ],
+    "parallelDeadEnd": [
+      9560,
+      11561,
+      1
+    ],
+    "constructionReceipt": null
+  },
+  "formalWriteAuthorized": false,
+  "mayActivate": false
+}
