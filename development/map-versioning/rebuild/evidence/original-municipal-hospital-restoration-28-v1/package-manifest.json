@@ -1,0 +1,659 @@
+{
+  "scope": "exact unsigned municipal-hospital 28 native artifact package",
+  "sourceOnly": true,
+  "sourceInventoryPath": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/national-overlay-inventory.json.gzip.b64",
+  "sourceInventoryRawSHA": "94fe40a91ad693e5f3e2c3f1eb464f0468817021b0d811097e7b25b7ad6542d4",
+  "sealedProofPath": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/restoration-proof.json.gzip.b64",
+  "sealedProofRawSHA": "152b44706e57b8f0c292624df1edad7e828926b8f05e995cc958314916b892d7",
+  "priorOverlayRawSHA": "1a7ec1562be6d7b275ecb7215ec27e4d95a5d401f656593ea65777c373a827d6",
+  "verifiedStaticActualArtifacts": 56,
+  "rows": [
+    {
+      "district": "YD-XL-06-D01",
+      "originalDigest": "a0983046a3e9b1ff2abbd4c7d9ed0d82e931e6f4f9b6ef83dcf57908cd5d7e68",
+      "previousCandidateDigest": "f08ded4fbbe91dc1601b3c511bb2c335f9a08b030c15b80f8ebd9ee0d34ffd60",
+      "previousReviewDigest": "05570b67c67f2357c1e965d4c80eb295e03ca4a34a66a4fdef14faf07193632d",
+      "candidate": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/districts/YD-XL-06-D01.json.gzip.b64",
+        "gitBlob": "811ecd700bfd8d79215c87942510626568bf8063",
+        "rawSHA": "3d87822de707e2d02e80f18226fa02e6a20a13c815ff6258b3915effe7e591a0",
+        "rawBytes": 292032,
+        "gzipSHA": "bdf62b8d491be161d878347a38ca4d43d1c592de6141ad1bb7d6f90a1b6bc279",
+        "gzipBytes": 59497
+      },
+      "review": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/reviews/YD-XL-06-D01.json.gzip.b64",
+        "gitBlob": "f24408ccef7a9b1a1577beba775087f0010b0eb7",
+        "rawSHA": "43ffd4f3374a18590b8ef32c8ad317aefec2ce8f7ecb07b13f93d61e8d2b131a",
+        "rawBytes": 2230,
+        "gzipSHA": "76012e670e82dac33c590df8859a22ef41e66ee131d9314a278e68c9153d15b3",
+        "gzipBytes": 1139,
+        "canonicalReceiptSHA": "43ffd4f3374a18590b8ef32c8ad317aefec2ce8f7ecb07b13f93d61e8d2b131a"
+      }
+    },
+    {
+      "district": "YD-HT-02-D01",
+      "originalDigest": "f8b9dbb432d3e1cb0786d777d956afca0fc336d092324ce0a12dc0c566796261",
+      "previousCandidateDigest": "038ea5f13a2257c359c1456bdff100a8c7500f2d174bbafa54c64dfe58b9047c",
+      "previousReviewDigest": "1f88245e362dcc2c9fb8da86c869311b9c88de8266db658a503bfdfd799fa538",
+      "candidate": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/districts/YD-HT-02-D01.json.gzip.b64",
+        "gitBlob": "551a17516a6c0c4293226afb051562b9b5c4f534",
+        "rawSHA": "19f46852cd97d63fb68266b926ca0536ed713a32434bb9470e7a2ce0eff0f4d4",
+        "rawBytes": 346986,
+        "gzipSHA": "89a4a817ed4eebf24fc7a940578837fe199d8dac30f3e223ab2548a274b55336",
+        "gzipBytes": 64381
+      },
+      "review": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/reviews/YD-HT-02-D01.json.gzip.b64",
+        "gitBlob": "10daae8d2dc171e62132ebd3d109225b2b16f70b",
+        "rawSHA": "3234779f0f9dcc5b1564a9f5496940cc737061eb50a2387951c57aa7c19efb19",
+        "rawBytes": 470496,
+        "gzipSHA": "5c4ef9d9c97c47a8d87a346f91edc573f7d7cc6c312cd6010ad92316ff676da6",
+        "gzipBytes": 14362,
+        "canonicalReceiptSHA": "3234779f0f9dcc5b1564a9f5496940cc737061eb50a2387951c57aa7c19efb19"
+      }
+    },
+    {
+      "district": "YD-HT-04-D01",
+      "originalDigest": "29bd8945426b35fe09f1e33fafb5939f3f70a6baaff37d0f57a72fe0b60d7899",
+      "previousCandidateDigest": "0f1e252a763d7be0e83952363629a0e53ce51469b3540ab25fb05b68fb4be156",
+      "previousReviewDigest": "a6973691c5fefa382bb1cf362ae3ec8ceefc0d78a030c58ae06ce8b4520ba2d1",
+      "candidate": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/districts/YD-HT-04-D01.json.gzip.b64",
+        "gitBlob": "08a012fbeee6a8a89570c175681f6bd79e333aba",
+        "rawSHA": "abc537ff79ac3ca12a29473d6d6cd456100ffed3e1146da34cdac35f31092602",
+        "rawBytes": 419454,
+        "gzipSHA": "58a5e3f0de7fece8386c9fa08fcc36fc1b4520bb43b0f4b8df9b3e13d2f35074",
+        "gzipBytes": 82799
+      },
+      "review": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/reviews/YD-HT-04-D01.json.gzip.b64",
+        "gitBlob": "439669d972c2f6dac1bc679f1d723dcf0fff656f",
+        "rawSHA": "3251fcdc94fcfce66337d621d7518aa2f8ebf5b6895fb9f352abc242bdc7096d",
+        "rawBytes": 155748,
+        "gzipSHA": "5a12bc61fd0775fada2ecd801e1b13ae81fea67e61b6d8ea98d47a86b6d74d9a",
+        "gzipBytes": 7232,
+        "canonicalReceiptSHA": "3251fcdc94fcfce66337d621d7518aa2f8ebf5b6895fb9f352abc242bdc7096d"
+      }
+    },
+    {
+      "district": "YD-HT-06-D01",
+      "originalDigest": "95b6844863539a91f9f2345455a7f911ad4b57f806dd858f9b34605ba91227de",
+      "previousCandidateDigest": "9f0d5b4288ea8a885ec90292500c3507f281884bcfb0dc45cde6da57b8a07f30",
+      "previousReviewDigest": "0bf5db5ddf88958f1e93a9ab28cd9c411aea0d1638754c527b6750693d6ec264",
+      "candidate": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/districts/YD-HT-06-D01.json.gzip.b64",
+        "gitBlob": "c83dfa27611d0d5092d0edd5af23b655c8c64968",
+        "rawSHA": "bbcfeecf85bc9a75b56a91e239b26196aa93cf344e74b266c9e9d4543e4e0886",
+        "rawBytes": 244436,
+        "gzipSHA": "1054c4b052b0ef6328aef1f9f731d644b039a675b57bf0ac0e9ebfe61e9e2f54",
+        "gzipBytes": 50947
+      },
+      "review": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/reviews/YD-HT-06-D01.json.gzip.b64",
+        "gitBlob": "77b93f55528907edec3dee114557130fbcb9a31c",
+        "rawSHA": "ee379007612a8b092a20e92a5c5f8c7b5ebfb534b3ecec2359f7b2c99ba00c93",
+        "rawBytes": 1462,
+        "gzipSHA": "7f5884e395c1f5b406c3633137549a41b821b276b4aa1c59c19455055db7c1b2",
+        "gzipBytes": 884,
+        "canonicalReceiptSHA": "ee379007612a8b092a20e92a5c5f8c7b5ebfb534b3ecec2359f7b2c99ba00c93"
+      }
+    },
+    {
+      "district": "YD-QL-01-D01",
+      "originalDigest": "89ec4585e6542fc9b03bdf60f198a27eab5a1e4df3e71e025e40d9b89fbb9c35",
+      "previousCandidateDigest": "09c351fc3809b6f5d8fbc2b3cfb23e31344675df331ee807f141259b27ccd25a",
+      "previousReviewDigest": "f8323fc20845b722c31e53457586f6bff28f663cdaf9f0f0b0f2fc12f572bed5",
+      "candidate": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/districts/YD-QL-01-D01.json.gzip.b64",
+        "gitBlob": "b6ef891e5b0b5b005ad1d4455158df6556d1a0d3",
+        "rawSHA": "1a2d60eca5707a4ff562846f3247d01d3897f45aef8f880477417da249964035",
+        "rawBytes": 539779,
+        "gzipSHA": "2d4e39f65f27bf4791a3e87d3733291479f3b9e0d7c3d1268d4a3aefd7e35e95",
+        "gzipBytes": 103062
+      },
+      "review": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/reviews/YD-QL-01-D01.json.gzip.b64",
+        "gitBlob": "f005ec5121e7f8bdfb75cc50268ac02ac205e12a",
+        "rawSHA": "1a61a373902228761323ad4d0e84714f494948a97e8107e691b719a83f2ed7d5",
+        "rawBytes": 966283,
+        "gzipSHA": "2a21919b7b95016d121d681ada3de0ec37a6f6e03823a3395004add8c87199d9",
+        "gzipBytes": 26912,
+        "canonicalReceiptSHA": "1a61a373902228761323ad4d0e84714f494948a97e8107e691b719a83f2ed7d5"
+      }
+    },
+    {
+      "district": "YD-QL-03-D01",
+      "originalDigest": "66aac595f302780851c01197ed70776ad52584ccf062c4b3a60c1fe17ef3b6c8",
+      "previousCandidateDigest": "4b775853464ba2e6a5a427c86874c19656d26d690182ac94f35606e7bde171b9",
+      "previousReviewDigest": "bdcd6f0964c8a071e061a33d9d5fe41e36835474991aee05abe39a73346f3063",
+      "candidate": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/districts/YD-QL-03-D01.json.gzip.b64",
+        "gitBlob": "cc6f205cfe1c8682c251b46cf1bde5c880c78f7d",
+        "rawSHA": "96e713335cc3371fe54da4b3be3027222fde7786e542bd069555e967e46d681a",
+        "rawBytes": 364875,
+        "gzipSHA": "72aacf1035b82ca86cf92165bbdd73f9491f1e0f4ae6f6085b630918eab0d206",
+        "gzipBytes": 71405
+      },
+      "review": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/reviews/YD-QL-03-D01.json.gzip.b64",
+        "gitBlob": "9e2ad770363b9a6280abbb87cd6c050e3c83895b",
+        "rawSHA": "cfa704573146b41cd3b7fd44086e191e19df1da5ab4afd08afa03bbb4810ecae",
+        "rawBytes": 158782,
+        "gzipSHA": "5305f9e36aa16f379416b4bda53c4e3854f0d811aa3a79df760fcd83048ba368",
+        "gzipBytes": 7070,
+        "canonicalReceiptSHA": "cfa704573146b41cd3b7fd44086e191e19df1da5ab4afd08afa03bbb4810ecae"
+      }
+    },
+    {
+      "district": "YD-YL-01-D01",
+      "originalDigest": "b73c50dd38e422e2bf8c5f002ec22fd48030b0c913c658b283dc83bb151a6d97",
+      "previousCandidateDigest": "d658918df67d435072efe3629c8b9de01bb427f67fdf2d1c23da4204c22bf4ce",
+      "previousReviewDigest": "90d6acbb1244a5dea17faef4799ac2c2966f48b36452007425f5eff1641b18b5",
+      "candidate": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/districts/YD-YL-01-D01.json.gzip.b64",
+        "gitBlob": "5bc7a7418305c6a33090c51de64924bf537e59c7",
+        "rawSHA": "b483c74db1a7be6bba019af3cb6c73046ff3991d114b43350302545217d10d97",
+        "rawBytes": 461530,
+        "gzipSHA": "44936d9c3aaf84855689e6f64b8fd9ba9e88da4b8ce5f8dc44b012b52a6f02d4",
+        "gzipBytes": 90232
+      },
+      "review": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/reviews/YD-YL-01-D01.json.gzip.b64",
+        "gitBlob": "0dd7cf8a404986e28fc5588e06cfb5883fb70d9e",
+        "rawSHA": "6d05f8ac85633b621377fa341a1f16a5251627c1879ab22c3ff82437b06fc8be",
+        "rawBytes": 632248,
+        "gzipSHA": "34645ef7fb331949d929b79f309451e28ea4a1a9367e9853007e890421ca5152",
+        "gzipBytes": 18784,
+        "canonicalReceiptSHA": "6d05f8ac85633b621377fa341a1f16a5251627c1879ab22c3ff82437b06fc8be"
+      }
+    },
+    {
+      "district": "YD-YL-03-D01",
+      "originalDigest": "cfc000344e3cfacc7b14ac7a41298ebad961eb78f96a02c2f4fe53a980aad9f7",
+      "previousCandidateDigest": "4ddff2c68e9e27368da0e1e17ce64515391efb45a3ffb913e0426acaa829b348",
+      "previousReviewDigest": "7edc235ea7bb366c1cb782b2f08f373622860aa060536e65f84b8ac6bcc1bfb5",
+      "candidate": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/districts/YD-YL-03-D01.json.gzip.b64",
+        "gitBlob": "a2a24b91db611b8209123454e452996ff5f4c25a",
+        "rawSHA": "eea27f88e572b67212282c7edc489250c7898f1419db1b1585c47524d0276dea",
+        "rawBytes": 453522,
+        "gzipSHA": "91aeabcdb52c550ccac50481774ff5fa010281be6aa4b26a787f83c587319237",
+        "gzipBytes": 86152
+      },
+      "review": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/reviews/YD-YL-03-D01.json.gzip.b64",
+        "gitBlob": "14d29e8fa494c78f0b5111077c859aa1c9c1d390",
+        "rawSHA": "18e1ac88d037fd0773b8e5819e36fc433895cd988254caadce2a6cddca98f827",
+        "rawBytes": 157799,
+        "gzipSHA": "45035914129d9096a1b0d9c10eb6e214514333ae8febd991fa382d9e130a48b1",
+        "gzipBytes": 7631,
+        "canonicalReceiptSHA": "18e1ac88d037fd0773b8e5819e36fc433895cd988254caadce2a6cddca98f827"
+      }
+    },
+    {
+      "district": "YD-JH-02-D01",
+      "originalDigest": "1666f17e6040d24324daae54800a03c64c8ee1cb191b94d8e5c55cf661e39ed0",
+      "previousCandidateDigest": "a5fe64aa52b7cc76e9337f919a8189fb8f9fa473680db65941b993582c19be83",
+      "previousReviewDigest": "49dca9021b06d5aca840a3553cbbb6b98d0c9090c4b914e452c328ecafd6871e",
+      "candidate": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/districts/YD-JH-02-D01.json.gzip.b64",
+        "gitBlob": "79f3543002ab4ee70e3312484309f585a50d923f",
+        "rawSHA": "9c2abd79eee9bf57463f082c40da0f5ffbf2f8b29e25a0469bdce33724ba20fe",
+        "rawBytes": 535253,
+        "gzipSHA": "9f901fc52d4dbc1898caec35366342ef00bb521acce6453f3fed1855e98c2b45",
+        "gzipBytes": 97467
+      },
+      "review": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/reviews/YD-JH-02-D01.json.gzip.b64",
+        "gitBlob": "e2bbc7d42b27cb2200dd08a3a25ce214473ca0b2",
+        "rawSHA": "16c5f18ed6b943a281faec4f3adec7f26e1f383ff0b53b4bda6b6e4e1569f68f",
+        "rawBytes": 362069,
+        "gzipSHA": "be94d07666461ec8de5d13d83175e043b8e51a4e098239d95fb577fa60f044b3",
+        "gzipBytes": 12546,
+        "canonicalReceiptSHA": "16c5f18ed6b943a281faec4f3adec7f26e1f383ff0b53b4bda6b6e4e1569f68f"
+      }
+    },
+    {
+      "district": "YD-JH-04-D01",
+      "originalDigest": "7113e36c6bef0084d6723af27875528bc470177f54e52c5df07a8318df5a0828",
+      "previousCandidateDigest": "ed24c1514cb47cc3462876f551ef265ff06255e0dc26abc1657c0f96743e9da8",
+      "previousReviewDigest": "ef2e60a9d7bbc0a8b7125ccde823550b6349dbd7a83261dbc991a47769f2c0c5",
+      "candidate": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/districts/YD-JH-04-D01.json.gzip.b64",
+        "gitBlob": "a97e628b856a404f1632b5a14b0f644b4b61e33a",
+        "rawSHA": "08c1525db4da44669c978ae3ba630fec55f3d164e89b13aaea196dc6031399c6",
+        "rawBytes": 352678,
+        "gzipSHA": "9072a5fa5f458f5c138f9c4d77db48b01e7be3d08b44bee42461f2fa5a72b8b7",
+        "gzipBytes": 64819
+      },
+      "review": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/reviews/YD-JH-04-D01.json.gzip.b64",
+        "gitBlob": "3df38511e3b2b21d27774274a717f34e5c11b2f4",
+        "rawSHA": "7b6b1cfe32433f9e2433df98664af4015778eabfa429911948116e415298bf6d",
+        "rawBytes": 85465,
+        "gzipSHA": "068dd8662566f41440fa4dbc98bbf5dbb70a6a203781454e399c8304d33ac8b0",
+        "gzipBytes": 4814,
+        "canonicalReceiptSHA": "7b6b1cfe32433f9e2433df98664af4015778eabfa429911948116e415298bf6d"
+      }
+    },
+    {
+      "district": "YD-JC-01-D01",
+      "originalDigest": "460d5cf19f3da413ef140cee1600487f4f5143cc53c45def2fc3284663171304",
+      "previousCandidateDigest": "0d3011c81e2ba65eae935162b0d2981407c8b73795e2fb07f4d61ab657eebebe",
+      "previousReviewDigest": "8a76a9e5c80e8b694c3de528db75b612500218693930445ab913198bc5055a09",
+      "candidate": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/districts/YD-JC-01-D01.json.gzip.b64",
+        "gitBlob": "12074f8ec04081f7986a5969e2ca8a4f32464ee6",
+        "rawSHA": "487c3489dd4c9f1212e3398703b5aef789c9472f02db0aacf341500ee3ba82b0",
+        "rawBytes": 545002,
+        "gzipSHA": "17eb75ce3acb5472b2f45a4e2b0d77fdc6be3e173328e221fa8e28d0b21172b7",
+        "gzipBytes": 96381
+      },
+      "review": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/reviews/YD-JC-01-D01.json.gzip.b64",
+        "gitBlob": "386486e395c9da7b6821b3a3d13514f2b86327a8",
+        "rawSHA": "07cbfd76c76d2cb32cf419b5e2d6b9665bc4b645316eacb4389d8edfedd33f61",
+        "rawBytes": 1033464,
+        "gzipSHA": "b8611c3dbf62c732f516b853668dbe21fc982fb3701f4cfd92054f6deb483a90",
+        "gzipBytes": 28505,
+        "canonicalReceiptSHA": "07cbfd76c76d2cb32cf419b5e2d6b9665bc4b645316eacb4389d8edfedd33f61"
+      }
+    },
+    {
+      "district": "YD-JC-03-D01",
+      "originalDigest": "52087d203b8220a5bcc91ea8a7d02a1eabfb9df60e2ec8fa68b5a0fc1aa7750a",
+      "previousCandidateDigest": "40b391fe06e74c5071f3ad9f86d036f9b9ac5173bd5235dc8de2db721ac4d991",
+      "previousReviewDigest": "754a649e540f7407345ee016eb957412c6705ccdf2261ea87c52b724f6590281",
+      "candidate": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/districts/YD-JC-03-D01.json.gzip.b64",
+        "gitBlob": "ee6e15614157b39764d2471da23e68f3d27fa819",
+        "rawSHA": "d1ff7fc9db407c0ca46c4632253b006f1b7dbfc609892088994796db4d63edc1",
+        "rawBytes": 264705,
+        "gzipSHA": "d338ed72a426681f89e27ba43e6e6d7e5a044a9296744b2510dd07784c36987a",
+        "gzipBytes": 48288
+      },
+      "review": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/reviews/YD-JC-03-D01.json.gzip.b64",
+        "gitBlob": "2d4056764f19e3eff054c37581f326c929079909",
+        "rawSHA": "756a54ebff9c45df9e84ad683c8cb3528a9aec3d291403ebd9ed00d1bb26f025",
+        "rawBytes": 356095,
+        "gzipSHA": "8ae2096304a7e71c60d7ce97dc743291fbb6d266b59fc31a2975a75a44769d2d",
+        "gzipBytes": 10621,
+        "canonicalReceiptSHA": "756a54ebff9c45df9e84ad683c8cb3528a9aec3d291403ebd9ed00d1bb26f025"
+      }
+    },
+    {
+      "district": "YD-JC-05-D01",
+      "originalDigest": "12700ad49a3176dd938c83d756a97152dd2c2bb1afb2aab0c0e85c99d68205a1",
+      "previousCandidateDigest": "c0711f17e188fbe287a6ce55f1565679fa15353eadb621a863be892e64441925",
+      "previousReviewDigest": "86ac3b82d265671aab54d2ffac3d040ccf2e540656d1c328f2bf03b8b647201f",
+      "candidate": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/districts/YD-JC-05-D01.json.gzip.b64",
+        "gitBlob": "b9d5079e7faa078b81cdba790f6ebe0835aaf043",
+        "rawSHA": "70e9fa9f8a61a66077ed17b813bd16f67b257df2621b540bc07da6f25aa968af",
+        "rawBytes": 372369,
+        "gzipSHA": "230b57cff1c48b355ba5e3474e2d1fb11f5873fa071145f28a211cd308a9d95a",
+        "gzipBytes": 74866
+      },
+      "review": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/reviews/YD-JC-05-D01.json.gzip.b64",
+        "gitBlob": "cbcd0a52d4a019f1c20c354052ce7c52aae4d176",
+        "rawSHA": "a8e9a32fc172889593f91fc2c3418d19976d2ba7e8880c53b3c47126f7fba12b",
+        "rawBytes": 2231,
+        "gzipSHA": "efec44de32830fec0c639b8ecbc1e01796babab31aec7ff35db4f58ddb0c3987",
+        "gzipBytes": 1104,
+        "canonicalReceiptSHA": "a8e9a32fc172889593f91fc2c3418d19976d2ba7e8880c53b3c47126f7fba12b"
+      }
+    },
+    {
+      "district": "YD-BC-01-D01",
+      "originalDigest": "be5d0a3866db6624eba0c24f469cbda71716f4b176295b1be0642d9878b26aeb",
+      "previousCandidateDigest": "2e6d47b24d42b3e6529399f4cf9fc30b9ed46af76145edaed4cb81ce5c4d4992",
+      "previousReviewDigest": "e3da4bbfc297b7a9668e1d2f46ff75bd3e3519c0838c15515acdc5c18085bb82",
+      "candidate": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/districts/YD-BC-01-D01.json.gzip.b64",
+        "gitBlob": "08145f3b8120e9c67084a3237f1a86879e40fd62",
+        "rawSHA": "3ad11fcada90cf09f4ddf61f9deb26c80f741217c26fdb0bb8d085ed4d0598f9",
+        "rawBytes": 393956,
+        "gzipSHA": "fea2481a9b11b24ba58a684441ec89425aab6fc081129ccace02215164c36403",
+        "gzipBytes": 74127
+      },
+      "review": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/reviews/YD-BC-01-D01.json.gzip.b64",
+        "gitBlob": "a3fcfae4313ce54aeed45098c2e22caa1414eb08",
+        "rawSHA": "25825dd6ff93b85a4034d1f4ed9578a869f4de5841935938f938e087be77ed8b",
+        "rawBytes": 642348,
+        "gzipSHA": "d1756bb94a899f9cb118b2a14ace9fa802949995d65fdb9ad33a5d28c2e4fc56",
+        "gzipBytes": 18949,
+        "canonicalReceiptSHA": "25825dd6ff93b85a4034d1f4ed9578a869f4de5841935938f938e087be77ed8b"
+      }
+    },
+    {
+      "district": "YD-BC-03-D01",
+      "originalDigest": "24cffa517611ec72ff0b1a1155b3d26a662b0ff07bc2761d02d7732b435d69ac",
+      "previousCandidateDigest": "064020bdd575667aee135f8f64a5981dd174b62d35f2141d4c99ab583d309e6e",
+      "previousReviewDigest": "72135c7d2f73ac87698b5babca3ff1fa81c319301837825a0822c539b3f85af3",
+      "candidate": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/districts/YD-BC-03-D01.json.gzip.b64",
+        "gitBlob": "cb91770a5f94953f2895783e851eb442e44a6563",
+        "rawSHA": "00e2dcb6682e837c26bca39bf9c47007cb69fee21f46d72b39044c5478427023",
+        "rawBytes": 201738,
+        "gzipSHA": "183ac10f913b7d99119ac11f8310f55c752a64da32a1766183b845f3bf859eb5",
+        "gzipBytes": 36033
+      },
+      "review": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/reviews/YD-BC-03-D01.json.gzip.b64",
+        "gitBlob": "06e6000c3ba579a81cf3d4fc5fb2a95cf3b87dd1",
+        "rawSHA": "915cce1a4c36e89a6c044f10908ef78a5e8ca6f5d66bbb5e13b5c38bf7c2cd49",
+        "rawBytes": 2229,
+        "gzipSHA": "b60c9ce43edf22068da42289503f9816c7317bb0ced4198aa17973ca20c5dd16",
+        "gzipBytes": 1104,
+        "canonicalReceiptSHA": "915cce1a4c36e89a6c044f10908ef78a5e8ca6f5d66bbb5e13b5c38bf7c2cd49"
+      }
+    },
+    {
+      "district": "YD-SY-02-D01",
+      "originalDigest": "58bd5caeff10ac7ed35dcf86718c49a7e93dc468489eaa71393e48a2c41aa175",
+      "previousCandidateDigest": "07fc9b3a356d19a3b9fa4bfc0cf5ea6ca6c6a6ba3982fa8f1c9a51c5f55fd807",
+      "previousReviewDigest": "8881ec7fd9f455d5b8dd7b0e5c8c18b52cce5becf5928d0436816ecee49ff38a",
+      "candidate": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/districts/YD-SY-02-D01.json.gzip.b64",
+        "gitBlob": "c7f2a2ed5954b0566bb23e1aa8843b69570e9a1f",
+        "rawSHA": "7e8a39941e51b485f41e17a25869d2e4cff0f10af85e3a2187ad69b28b18466e",
+        "rawBytes": 249640,
+        "gzipSHA": "51c33addf12cebcc3bc7d183d0eea79bd7b0e9ddeaca7e1a6acccdc74ee7e46e",
+        "gzipBytes": 46349
+      },
+      "review": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/reviews/YD-SY-02-D01.json.gzip.b64",
+        "gitBlob": "c89533c50aa84ae283b199237b9a47707df8c456",
+        "rawSHA": "b982e2aba3b55af2037df52e22fcbf870884c53bce2bff9c8885b4018c586bf5",
+        "rawBytes": 221306,
+        "gzipSHA": "74195c04067a34d1dd85f38a01991762bbc7ac2886b154dfdae8d67d35ba0ce9",
+        "gzipBytes": 7545,
+        "canonicalReceiptSHA": "b982e2aba3b55af2037df52e22fcbf870884c53bce2bff9c8885b4018c586bf5"
+      }
+    },
+    {
+      "district": "YD-SY-04-D01",
+      "originalDigest": "ea9f740632498384c84e528753a5df6e82402d08c3f9a798805edb802c140c1b",
+      "previousCandidateDigest": "5e49c7538bceb2dad6dd0226ea754f97526c74326de2bf1a0973db6baa7e930a",
+      "previousReviewDigest": "528cb05233c6f95726157045f65de56c47f90ad5af1e09ef13e924bffc6ff3e1",
+      "candidate": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/districts/YD-SY-04-D01.json.gzip.b64",
+        "gitBlob": "48a7fc4fa1c9b3b731a3f58c6d0c37f32ba47594",
+        "rawSHA": "1acdab6d8b36921b75b1ead5841af3f9ef972f371dcea6d25bc10f4a6bfedb6c",
+        "rawBytes": 225570,
+        "gzipSHA": "07e892985222d3984962f0d0a1060dbbfb12dcb16c58e35051cc86794cc8b6a6",
+        "gzipBytes": 43290
+      },
+      "review": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/reviews/YD-SY-04-D01.json.gzip.b64",
+        "gitBlob": "dcce154c9311027cf4ed093c62529767380b2235",
+        "rawSHA": "eec29de1c694684f6603ab373130557e77f76b2258487cdfee1398aa7fb88bb4",
+        "rawBytes": 2231,
+        "gzipSHA": "481cdef2f84ea2067dc7939ab65071f272628fcb26347295b02bf0e4563c9a43",
+        "gzipBytes": 1146,
+        "canonicalReceiptSHA": "eec29de1c694684f6603ab373130557e77f76b2258487cdfee1398aa7fb88bb4"
+      }
+    },
+    {
+      "district": "YD-FY-01-D01",
+      "originalDigest": "e1c731dd449b27735e5c85d2054ce2e7a19356ca2121f4fe386d2d5593593cae",
+      "previousCandidateDigest": "11a7ecc07be8654770b4f14306d182adda18669f37cfaefe7fb29dd7d46daca3",
+      "previousReviewDigest": "ef035fa891141d6bdac451a4509982a165334671e56a3fc9fc78f0e4760ff6ba",
+      "candidate": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/districts/YD-FY-01-D01.json.gzip.b64",
+        "gitBlob": "3d61b0193d19b5e74d248132e86837c37dcc7525",
+        "rawSHA": "169bf2eb42721d6735f09d58289dcef087d19def370ab65c442daa698536ec39",
+        "rawBytes": 559223,
+        "gzipSHA": "9caed7eaf0fec86e2e6ea4cf2164cd559caca69aea5c4d432cebb3d611436a72",
+        "gzipBytes": 96568
+      },
+      "review": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/reviews/YD-FY-01-D01.json.gzip.b64",
+        "gitBlob": "9af31a7788ce58707866b64b0c14203a794ef68e",
+        "rawSHA": "fa77fd7ce5d9214a6c7b0b5a5852277bb0a2ba648fd0bac98fc807bcc2960f5e",
+        "rawBytes": 692396,
+        "gzipSHA": "443a77eae0188fd89b0824a80c90fb4416b59f2c5b6d9bd922e0c7f2280d4837",
+        "gzipBytes": 20080,
+        "canonicalReceiptSHA": "fa77fd7ce5d9214a6c7b0b5a5852277bb0a2ba648fd0bac98fc807bcc2960f5e"
+      }
+    },
+    {
+      "district": "YD-FY-03-D01",
+      "originalDigest": "504251356133545f547104c495003d2cd91541ea18d1b34899b5983ee290debd",
+      "previousCandidateDigest": "9cd87d1e122a84ff51f802f406b84776aeae17d58396548465db09d393dd949f",
+      "previousReviewDigest": "3db129ca9ed5dccc70843efc4647ead81078972bb4983dfc792be90a8991428e",
+      "candidate": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/districts/YD-FY-03-D01.json.gzip.b64",
+        "gitBlob": "799bf4cf701d60b9998a684aa9e008b51cf2b67e",
+        "rawSHA": "93afcc86c16d1d9767021e4d4c9e393855e1d7ea40683be24c7a29e2f4223d31",
+        "rawBytes": 319596,
+        "gzipSHA": "2f290df8e85ac8ad464473995eda832144aa675977c475b7c91ddda8294c51bd",
+        "gzipBytes": 60028
+      },
+      "review": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/reviews/YD-FY-03-D01.json.gzip.b64",
+        "gitBlob": "b73c7813544e55f86c0b64bc3cfeebb306bba62c",
+        "rawSHA": "8588115f745143e88bb397b805be7f62217c0c8769a7c3d4b9bf74ecde2ed6eb",
+        "rawBytes": 78808,
+        "gzipSHA": "dfd70edc4e9e67ff035f337212f06c45a0981239a41b953b25d05ea163e1239e",
+        "gzipBytes": 4486,
+        "canonicalReceiptSHA": "8588115f745143e88bb397b805be7f62217c0c8769a7c3d4b9bf74ecde2ed6eb"
+      }
+    },
+    {
+      "district": "YD-FY-05-D01",
+      "originalDigest": "25ec51400415e67f5995b18c93c0cc35e1f66a4f5dcb0c8f7ab1b250b8d3a1f5",
+      "previousCandidateDigest": "d2ad23741f1a0fe5bb03ca4423c8efaa7e8b6a6226265d074914a274d339ae72",
+      "previousReviewDigest": "47f4d354dcb48895b58b47b3085a42dde71f5d70888140d44bc81e249ff96f8e",
+      "candidate": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/districts/YD-FY-05-D01.json.gzip.b64",
+        "gitBlob": "cd80662d2188beb2109f408511fcc506b3b84fd1",
+        "rawSHA": "aac40fa5545beeb6ee37bb59d2cc17ed2d5d16028823e4c462221eec61fbf441",
+        "rawBytes": 205038,
+        "gzipSHA": "c8fcad97eb0e9de5bfa0363bdb1ba3fea4bd5e03651e4346680a7422e23dc8c7",
+        "gzipBytes": 40776
+      },
+      "review": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/reviews/YD-FY-05-D01.json.gzip.b64",
+        "gitBlob": "c35815e7b07a7f24090499f0a69cc5954ab95c67",
+        "rawSHA": "26cfaea7cd0fa6078d111f71e4248e521c3128ec29a4aaf134aed14221168840",
+        "rawBytes": 2229,
+        "gzipSHA": "64fc86953c8d0a7bcdb7ebde80103be161b3f8ed4d55688f6c4911527c2df9f8",
+        "gzipBytes": 1145,
+        "canonicalReceiptSHA": "26cfaea7cd0fa6078d111f71e4248e521c3128ec29a4aaf134aed14221168840"
+      }
+    },
+    {
+      "district": "YD-YJ-01-D01",
+      "originalDigest": "7603e2e57fe2ebbb124ffc44c5fab66c40243d48b2493bd52d86d8932eee6fcc",
+      "previousCandidateDigest": "ab5e09614737168d5ea3e276cc26f7d27df0c0b0bddd5db7de98d58d0c2e1e59",
+      "previousReviewDigest": "f48d15e02de1be9838128c9c47a0017eff1a597a746da1dc8862595c658b2eba",
+      "candidate": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/districts/YD-YJ-01-D01.json.gzip.b64",
+        "gitBlob": "d8fd976238748f8e856db9842513e01be512b882",
+        "rawSHA": "4ccbec503e330b7156cd690fbd748ab4f2820a8494d7b41b96c4ca665968913d",
+        "rawBytes": 524000,
+        "gzipSHA": "b8d7b83e1e84f772d060a35f5bf3b2b20a42631fa05cc64071077164fc2fc963",
+        "gzipBytes": 102277
+      },
+      "review": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/reviews/YD-YJ-01-D01.json.gzip.b64",
+        "gitBlob": "6ffdc5cbc8fdd9aef98c30cac38b822620707623",
+        "rawSHA": "3fcfd79bb72e71868c163f89095c0fb7e69bd6a9fb003a862dfdc8a45cad671a",
+        "rawBytes": 969241,
+        "gzipSHA": "a047cc1b6ee08d03d4f5bc0065665edfcd6d34b4325740a37aa158eb21efb554",
+        "gzipBytes": 28307,
+        "canonicalReceiptSHA": "3fcfd79bb72e71868c163f89095c0fb7e69bd6a9fb003a862dfdc8a45cad671a"
+      }
+    },
+    {
+      "district": "YD-YJ-03-D01",
+      "originalDigest": "685b1f66936ef86183a8767a5ca9c7d21e9bc34838bd1c533f757c2359b54394",
+      "previousCandidateDigest": "f18d81a2b0e10faefa6aedcbba30cde1b97d1f7c7cc23d11cda6ed941253331e",
+      "previousReviewDigest": "9b4b87e68b2008a14ed1b0143d29a5ca1d29043fbdb4d5ed01e8a625a49d8632",
+      "candidate": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/districts/YD-YJ-03-D01.json.gzip.b64",
+        "gitBlob": "c0abfe30f6d15882f75569d44fe7f699c4e96095",
+        "rawSHA": "ce1375f07d814b7d9ec724b63a1a2cc66ba6c43c39c87e1686370fb0179cf18e",
+        "rawBytes": 266520,
+        "gzipSHA": "b71821dd4b105aec141f3cc68e3fcb34786fb163f8d66eb239a45fcb9897e97d",
+        "gzipBytes": 52549
+      },
+      "review": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/reviews/YD-YJ-03-D01.json.gzip.b64",
+        "gitBlob": "d73783fef18a440d900a2cbaaec4312c75e38c6c",
+        "rawSHA": "697c9eda9dc48fd0915e6e9024ad5ac7d3a899413f8a303ec98ed3c101316d5c",
+        "rawBytes": 2231,
+        "gzipSHA": "ae528af744a4bdd8a39754c09ff6d28c1f8f77bf2798b5b32070c73edf81d2e8",
+        "gzipBytes": 1145,
+        "canonicalReceiptSHA": "697c9eda9dc48fd0915e6e9024ad5ac7d3a899413f8a303ec98ed3c101316d5c"
+      }
+    },
+    {
+      "district": "YD-YJ-05-D01",
+      "originalDigest": "c3739daa4b579bb0c3415e580f5cb4304bfb65e9d223be4cb5d4ea4af6decfe9",
+      "previousCandidateDigest": "25b6e27c5eeda8aa3cc7828b41f7b354541490553f38d3073155be2a511f78df",
+      "previousReviewDigest": "00c902f6ec85f1b1b3ea93818a00116a2e9a07b4b620e13710224a3bccedd723",
+      "candidate": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/districts/YD-YJ-05-D01.json.gzip.b64",
+        "gitBlob": "34df237f28c82fec3c956d1951bc3ef2782ed823",
+        "rawSHA": "b59ede72f9e138570c4a1321c59e4ce70bf4afa6d616bb54de55b54555b30fb5",
+        "rawBytes": 175985,
+        "gzipSHA": "c05fc5584b102fb442b98d708cecba2b7a25c49100a5b41c3671584f26a11bec",
+        "gzipBytes": 31289
+      },
+      "review": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/reviews/YD-YJ-05-D01.json.gzip.b64",
+        "gitBlob": "83fb16eabe9c8f938462901dd4353ca6aec0fd0d",
+        "rawSHA": "b9e7c782101384174eedf680033ff48e4448841352652136ed02571c64d10c64",
+        "rawBytes": 2228,
+        "gzipSHA": "e2918e6a9500a9a9eb1dda90292816648ed4871fc144016bd99ef92eacf629d8",
+        "gzipBytes": 1102,
+        "canonicalReceiptSHA": "b9e7c782101384174eedf680033ff48e4448841352652136ed02571c64d10c64"
+      }
+    },
+    {
+      "district": "YD-CG-02-D01",
+      "originalDigest": "26706cb3631e074ca5f6ef48c15006991ccdab62306e80f319b05c0e0c208c2e",
+      "previousCandidateDigest": "815892e4072ab2883cbbb59276d4fb738d678d272bfb2b4ef3e8d937a4b98df3",
+      "previousReviewDigest": "00142d2575c8d0107b0643a2550784de824794d1d9fc87c8c30afbdd6f183509",
+      "candidate": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/districts/YD-CG-02-D01.json.gzip.b64",
+        "gitBlob": "002660c60b4984e39adf5e1bde93ac70e3c4c9b4",
+        "rawSHA": "95a693c11fd5ffa78ac4d99fb746e5fa4561079b0bcfe065ba9225f8ca09498e",
+        "rawBytes": 378636,
+        "gzipSHA": "42103b18fbf0b95afe6a6e56b95f70e8c394a70763e45e8e24db01c1a8d61de5",
+        "gzipBytes": 62309
+      },
+      "review": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/reviews/YD-CG-02-D01.json.gzip.b64",
+        "gitBlob": "55b18ab5d45a85bf63d0c1cd964d2937dde63f0a",
+        "rawSHA": "f8e867ae924d065d50d0607d090f536af66fe010e9d10d52f2581faef5ac39db",
+        "rawBytes": 459812,
+        "gzipSHA": "12b5539324ab61c13b1a42822d7a8a91062af997fa5794dc36908f1b7b82e14b",
+        "gzipBytes": 13782,
+        "canonicalReceiptSHA": "f8e867ae924d065d50d0607d090f536af66fe010e9d10d52f2581faef5ac39db"
+      }
+    },
+    {
+      "district": "YD-CG-04-D01",
+      "originalDigest": "3a81a3a08f1f7c58ec1bbc9e369f77b344400f6f2cc581539d7f890bc3695b09",
+      "previousCandidateDigest": "142d946a30cf104ed67e3a8445e53b5d9e0a927c76ff03514d0cbc8fbb7ebc12",
+      "previousReviewDigest": "9ab145f5bab0604a33d9f03e4b3c10526c7f0fc2debc606ef20101947846cd14",
+      "candidate": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/districts/YD-CG-04-D01.json.gzip.b64",
+        "gitBlob": "f563d89e088f4d7af21c70ff431fee809c449091",
+        "rawSHA": "436f38d86a8ceecd78b96d627ee853894ef895f90d13430e6edd1bed183febad",
+        "rawBytes": 437760,
+        "gzipSHA": "bc2a07bda5076d72a8dfd923c1ce2b961f9aff2206d35bba6a30f40bf901a696",
+        "gzipBytes": 84649
+      },
+      "review": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/reviews/YD-CG-04-D01.json.gzip.b64",
+        "gitBlob": "b5edc9a59690a9073cf2faf78b4f9fea42735097",
+        "rawSHA": "b2a856332cdb01a385aafa22f4e6767209016a01d07b7dcbc4996154e285502a",
+        "rawBytes": 151299,
+        "gzipSHA": "fdb73e488fbe2359f7612d572666adb3bbc48b6752649ca525665a3ee7706639",
+        "gzipBytes": 7170,
+        "canonicalReceiptSHA": "b2a856332cdb01a385aafa22f4e6767209016a01d07b7dcbc4996154e285502a"
+      }
+    },
+    {
+      "district": "YD-CG-06-D01",
+      "originalDigest": "e400847bb4a55ac278364e84c55b3921e49024815d50f9af9c649eea31fd9fb9",
+      "previousCandidateDigest": "3c8e1e81f04f84daa3b8e4301ba4502e0442b05937908ae74b56c9cedf84492f",
+      "previousReviewDigest": "1b1cfc13cf5c539e4357895e2d228583ff8f043cc0ebcf67d0c7343331e5d5a2",
+      "candidate": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/districts/YD-CG-06-D01.json.gzip.b64",
+        "gitBlob": "8732ab4f79f7c117bef0fa2524eb6c861218afe7",
+        "rawSHA": "38058f94d949c8f4c8490413611621c8ed52e258223669201d3aa2cfe13d1f0d",
+        "rawBytes": 242713,
+        "gzipSHA": "4e8dedbd18c26f5868324320ef43eddcb6e3c257cdb5b300ad6deefdb5f7a609",
+        "gzipBytes": 51723
+      },
+      "review": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/reviews/YD-CG-06-D01.json.gzip.b64",
+        "gitBlob": "9b4ac7ca71823ab843211620288b2a5d22b0656e",
+        "rawSHA": "86959a5c9a698a798db9db6ce4b895883d18d719bde12f2082a44e50b7ec2777",
+        "rawBytes": 1462,
+        "gzipSHA": "a6d1978cbdb55ae09962286b0dec5a865821bdc90808f80d136a685a441e2dbe",
+        "gzipBytes": 883,
+        "canonicalReceiptSHA": "86959a5c9a698a798db9db6ce4b895883d18d719bde12f2082a44e50b7ec2777"
+      }
+    },
+    {
+      "district": "YD-XL2-02-D01",
+      "originalDigest": "d9de382a9fa3e0277ed57818400e588e48ace058d4c572a9baf15c6fabb2d4dd",
+      "previousCandidateDigest": "e788dfffcffaf7a8eafa4678a51cbd41faa981bf561661ad1bb49c24f2aa8617",
+      "previousReviewDigest": "3b9e229005875197e4d5fb8b333b5356ff2e5c2a4ea72c1244ecfdc005d41d7f",
+      "candidate": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/districts/YD-XL2-02-D01.json.gzip.b64",
+        "gitBlob": "338ebbbfdfd784955670f66d89b491f8c881339c",
+        "rawSHA": "8bc39f7197b952de86c51b511cea6f5d3e20a7a54ba4f14937ebfa1e554ae620",
+        "rawBytes": 262443,
+        "gzipSHA": "783c1d066c68231d0241a574a880e927fe9dcce05298adad9b3f80652db996a4",
+        "gzipBytes": 48972
+      },
+      "review": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/reviews/YD-XL2-02-D01.json.gzip.b64",
+        "gitBlob": "73c5b775e5c3260588d70ac2ca995fc24d156c41",
+        "rawSHA": "a2a1fdb93f4cae58cbcb14d2d0334cc507e53435b86ad20b75704146c4c96671",
+        "rawBytes": 140996,
+        "gzipSHA": "00233aeecb1b90c5cb1ce8740b1277b14dd46e92a98f6bb9dd66a212d7cbfd94",
+        "gzipBytes": 5306,
+        "canonicalReceiptSHA": "a2a1fdb93f4cae58cbcb14d2d0334cc507e53435b86ad20b75704146c4c96671"
+      }
+    },
+    {
+      "district": "YD-XL2-04-D01",
+      "originalDigest": "6bf9fad26a1c626024e1f32b9be41b9ceee5cff4918f9f9dce5707e0bd8d346d",
+      "previousCandidateDigest": "84fb89823918cb3b12c58eba16112edc2f10cbad0dc8e42b7d25545b968bb099",
+      "previousReviewDigest": "3f585040745a4faaf74189ed8987b9675acea25ec516209a660114b97b12e0d1",
+      "candidate": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/districts/YD-XL2-04-D01.json.gzip.b64",
+        "gitBlob": "86be7fb64cc58c61baa8ac0c34bb1ab261b088b6",
+        "rawSHA": "94862f904b8267993cf84961730dff531bcc6c1905823aa10708e2afad364c9e",
+        "rawBytes": 269058,
+        "gzipSHA": "3ed461197ecdd3124dd6518fd475feb9252186b4cb5c896bf341abb9ffe66a14",
+        "gzipBytes": 48786
+      },
+      "review": {
+        "path": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/reviews/YD-XL2-04-D01.json.gzip.b64",
+        "gitBlob": "9ae63e893ab29f42ff1d5302d3e1702c217c242c",
+        "rawSHA": "8dc18d544e829a144a172a366ae6ae9f6c6d55fe4cc4341f7efbaf1bef637111",
+        "rawBytes": 2232,
+        "gzipSHA": "6f0a88fa2ebf871fbd6ec8759b1096fa7c7354bebdb4e2ba4e9da54a55566239",
+        "gzipBytes": 1110,
+        "canonicalReceiptSHA": "8dc18d544e829a144a172a366ae6ae9f6c6d55fe4cc4341f7efbaf1bef637111"
+      }
+    }
+  ],
+  "authorizesWrite": false,
+  "signedMap": false,
+  "mayActivate": false
+}
