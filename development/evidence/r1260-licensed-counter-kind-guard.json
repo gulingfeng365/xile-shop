@@ -1,0 +1,176 @@
+{
+  "activeVersion": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
+  "activePercentage": 100,
+  "backend": [
+    {
+      "n": "worker.js",
+      "originalSHA256": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+      "candidateSHA256": "20fb4c6d72bd9295f376c8553f893ca49e380a39253da7525c575b5998a26180",
+      "inverseSHA256": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+      "edit": {
+        "start": 1971792,
+        "end": 1971792,
+        "originalSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "replacementSHA256": "56336e51a339a2c34e06316788f2bb37f87df822eebbbfc3c6f06237a34560cb",
+        "replacement": "i(!c||c.kind===f,\"柜台已登记经营类型与当前建筑用途不一致，未办理本次业务。\");"
+      },
+      "nodeSyntax": 0
+    },
+    {
+      "n": "pop-retail-pilot-runtime.mjs",
+      "originalSHA256": "a4c8573b14d28a111c6cd7c5847a6b611aad1836ba92f2a723cdfb29f8054c6a",
+      "candidateSHA256": "a4f366baa77dd3b6a41bb86a3ff389b3ee7a44e29720bcfcc6f7f879244f4460",
+      "inverseSHA256": "a4c8573b14d28a111c6cd7c5847a6b611aad1836ba92f2a723cdfb29f8054c6a",
+      "at": 1116879,
+      "nodeSyntax": 0,
+      "edit": {
+        "start": 1116879,
+        "end": 1116879,
+        "originalSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "replacementSHA256": "56336e51a339a2c34e06316788f2bb37f87df822eebbbfc3c6f06237a34560cb",
+        "replacement": "i(!c||c.kind===f,\"柜台已登记经营类型与当前建筑用途不一致，未办理本次业务。\");"
+      }
+    },
+    {
+      "n": "pop-service-pilot-runtime.mjs",
+      "originalSHA256": "88bc6e6c07bc6c5afa6d6a52b84b5b336f4ec60d924560a372b1d4000aa0e02d",
+      "candidateSHA256": "f50b50f5c33b95d7af1f2c1befb1ed8c1faa847d8d123b9842219725a08aa1ed",
+      "inverseSHA256": "88bc6e6c07bc6c5afa6d6a52b84b5b336f4ec60d924560a372b1d4000aa0e02d",
+      "at": 1117404,
+      "nodeSyntax": 0,
+      "edit": {
+        "start": 1117404,
+        "end": 1117404,
+        "originalSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "replacementSHA256": "56336e51a339a2c34e06316788f2bb37f87df822eebbbfc3c6f06237a34560cb",
+        "replacement": "i(!c||c.kind===f,\"柜台已登记经营类型与当前建筑用途不一致，未办理本次业务。\");"
+      }
+    }
+  ],
+  "frontend": {
+    "originalSHA256": "bed607b1173b1abb42f73ea2569a0e7e1506fd3009cb0168cfe050e7fc5ff223",
+    "candidateSHA256": "ed944ce73e3f50cbb078c7051d7504da51381bc79a130cb6c0b2bc3c79b12cc6",
+    "inverseSHA256": "bed607b1173b1abb42f73ea2569a0e7e1506fd3009cb0168cfe050e7fc5ff223",
+    "edits": [
+      {
+        "start": 5182,
+        "end": 5196,
+        "old": "service:'短租一晚'",
+        "replacement": "service:'住宿休息（即时恢复体力）'",
+        "originalSHA256": "1014583f40b9471cb34b9b768a9c2e05226b3d6290d4c3e52bbf64c4789ce580",
+        "replacementSHA256": "dbfcde6da8bad1a49976e1d1c8911eb1059064e225256205d76ab4d5ff26635e"
+      },
+      {
+        "start": 13394,
+        "end": 13596,
+        "old": "    if(op==='buy'){\n     const latest=society.tradeSnapshot();\n     if((!viewGuard||viewGuard.accepts(latest))&&latest?.enterprises?.[id]?.kind===kind&&licensedServiceAvailability(latest,kind).blocked){",
+        "replacement": "    if(op&&viewGuard){\n     const latest=society.tradeSnapshot(),unit=latest?.enterprises?.[id],site=latest?.development?.[id];\n     if(!viewGuard.accepts(latest)){hide('wait');return;}\n     if(site?.phase!=='open'||site.kind!==kind||(op==='register'?!!unit:!unit||unit.kind!==kind)){show(latest);return;}\n     if(op==='buy'&&(unit.open!==true||!Number.isSafeInteger(unit.stock)||unit.stock<=0||!Number.isSafeInteger(unit.price)||unit.price<1||unit.price>200||unit.price!==price)){show(latest,'库存或报价已变化，请核对当前柜台。');return;}\n    }\n    if(op==='buy'){\n     const latest=society.tradeSnapshot();\n     if((!viewGuard||viewGuard.accepts(latest))&&latest?.enterprises?.[id]?.kind===kind&&licensedServiceAvailability(latest,kind).blocked){",
+        "originalSHA256": "aea3bb77bb095ee498899b065175ae429558dc4246d4dc96238276c2d0897143",
+        "replacementSHA256": "5394f47fb762efc3ed968407fa661b94e19c3479f5d560faf2f942984d96887d"
+      },
+      {
+        "start": 14450,
+        "end": 14476,
+        "old": "  if(!shop){\n   text.push(",
+        "replacement": "  if(viewGuard&&(data.development?.[id]?.phase!=='open'||data.development[id].kind!==kind||shop&&shop.kind!==kind)){\n   body.textContent='当前建筑用途与已登记服务类型尚未核实。本次仅可刷新账目，未提交业务。';add('刷新账目');return;\n  }\n  if(!shop){\n   text.push(",
+        "originalSHA256": "4a8745501f62b859efd6eb793c69f051b193d884857427e8fa9b06fda744730e",
+        "replacementSHA256": "0abe1ddfd27e5f2b47bace9e6de842cbf5d3015fb5204802177c1e6844a524fd"
+      },
+      {
+        "start": 14477,
+        "end": 14515,
+        "old": "本址公开招募经营者。登记后个人存款转入独立经营账户，已建成的公共楼仍可进入。",
+        "replacement": "本址为现有服务经营登记。登记后个人存款转入独立经营账户；不是店面租约或产权。已建成的公共楼仍可进入。",
+        "originalSHA256": "dbd65035468902fc360b281dfccc6f916f60fec8015d8659411eb033cb6aced1",
+        "replacementSHA256": "df95c72f7d157799ee3ee9bda8d3d3c38918e5b6426e42460f4b99ab2ab9d811"
+      },
+      {
+        "start": 14701,
+        "end": 14746,
+        "old": "(foodShop&&!knownStock?'待核实':shop.stock+' 份')",
+        "replacement": "(!knownStock?'待核实':shop.stock+' 份')",
+        "originalSHA256": "56f01943c3fabbd6829a80fc91c0dba39048ce5b891337084a1684870ab31253",
+        "replacementSHA256": "b6ddcc2886e44ed2b039d86f3bb67d4b3650d5f480fdc95fbda18f106d696265"
+      },
+      {
+        "start": 14752,
+        "end": 14799,
+        "old": "if(foodShop)text.push(retailStockNotice(shop));",
+        "replacement": "text.push(retailStockNotice(shop));",
+        "originalSHA256": "4812188b8e3c4a09680d4631a362be483dbcaacba7d5755edf09ce9e715e12b6",
+        "replacementSHA256": "6f5387005d4a24d1c29350970613e7e9433dec8e4a73ec37821ccb247e955fdf"
+      },
+      {
+        "start": 14893,
+        "end": 14959,
+        "old": "if(foodShop&&shop.open&&knownStock&&shop.stock>0&&!foodQuoteKnown)",
+        "replacement": "if(shop.open&&knownStock&&shop.stock>0&&!foodQuoteKnown)",
+        "originalSHA256": "f65e5be8ba67337306bdceeb0ec84629eb0471f9294c5060b72940b8e833f558",
+        "replacementSHA256": "8f05b17c74d186c57e131de9db68f8718bf0f109c7821789c80c9ca3f93ad872"
+      },
+      {
+        "start": 14991,
+        "end": 15069,
+        "old": "if(shop.open&&(foodShop?knownStock&&shop.stock>0&&foodQuoteKnown:shop.stock)){",
+        "replacement": "if(shop.open===true&&knownStock&&shop.stock>0&&foodQuoteKnown){",
+        "originalSHA256": "2d335282fbc4e75f09b6cb0e7a8f8fc062d698fc8fc48e30fba934a796f5ee2a",
+        "replacementSHA256": "cddef4db618109d721154df6cde47b52d236fa0c904c99250c10877e0310ac38"
+      },
+      {
+        "start": 15074,
+        "end": 15168,
+        "old": "const service=shop.kind===kind?licensedServiceAvailability(data,kind):{blocked:false,note:''};",
+        "replacement": "const service=shop.kind===kind?licensedServiceAvailability(data,kind):{blocked:true,note:'已登记服务类型待核实，未提交购买。'};",
+        "originalSHA256": "c4816ffebac26c5b1edcd0e6373007ffed0f5da1ca81b6f23138766fb805752d",
+        "replacementSHA256": "84cfda0505ed447269db072560a3b61310d974e946a1f11223410e53ba68c86a"
+      },
+      {
+        "start": 16569,
+        "end": 16633,
+        "old": "else if((!foodShop||knownStock)&&shop.stock<=restockStockLimit){",
+        "replacement": "else if(knownStock&&shop.stock<=restockStockLimit){",
+        "originalSHA256": "bf5a5b42450d0c38ef8eb66620992484a668be41166706ad6da2727a371794b0",
+        "replacementSHA256": "a33d042f5b8a6463335186dda5e7191405071af81daa22f9993c002672b1a343"
+      },
+      {
+        "start": 16639,
+        "end": 16700,
+        "old": "if(foodShop&&(!Number.isSafeInteger(shop.cash)||shop.cash<0))",
+        "replacement": "if(!Number.isSafeInteger(shop.cash)||shop.cash<0)",
+        "originalSHA256": "140c537755379bdf004c15c0b7cf687c184c045cb464a99a1fcac5316d6038b9",
+        "replacementSHA256": "af0b8f2a753e582e0763b4a7f06712cb7f527ae13eeb79075ae4826d17e6c5b2"
+      },
+      {
+        "start": 16734,
+        "end": 16772,
+        "old": "else if(foodShop&&shop.cash<orderCost)",
+        "replacement": "else if(shop.cash<orderCost)",
+        "originalSHA256": "b8bdfd7fd7ddadbcd6e8e4361517e124493817f931365d28d2d08960a81c0a8c",
+        "replacementSHA256": "feffada6513e89e650c3b94e2ff967f13311ba2e946ae453bab2e74ef5cc238e"
+      }
+    ],
+    "parentEntryHash": "50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724",
+    "parentCity2dHash": "acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156",
+    "cache": {
+      "start": 13553,
+      "end": 13678,
+      "old": "./city2d-enterprise.js?v=w63owner2-r149-pr71-licensed-scope-v2-nearby-price-v1-development-order-v1-licensed-service-state-v1",
+      "originalSHA256": "1bf90e4b3622abe057b54ce0cd8c92ca367618d743c4b124c70748a7a3d91a91",
+      "candidateLeafSuffix": "ed944ce73e3f"
+    },
+    "nodeSyntax": 0,
+    "leaf": "/city2d-enterprise.js"
+  },
+  "observedFormalAggregate": {
+    "worldVersion": 8422,
+    "registeredLicensedEnterpriseRows": 1,
+    "registeredAtSameOpenKind": 1,
+    "kindMismatchRows": 0,
+    "invalidStockRows": 0,
+    "invalidPriceRows": 0,
+    "dbRowsRead": 3,
+    "dbRowsWritten": 0
+  },
+  "installed": false,
+  "formalWrites": 0
+}
