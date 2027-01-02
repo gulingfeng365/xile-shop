@@ -38,6 +38,29 @@ for(const mutate of [q=>q.f.rejected=true,q=>q.f.scope=q.other,q=>q.f.state='una
 const b=fixture(candidate.city);b.body.setAttribute('data-world63-map-loading','');b.note.dataset.waiting='other';b.step(1);b.f.local=true;b.step(2);assert.equal(b.f.frames,1);assert.ok(b.body.hasAttribute('data-world63-map-loading'));assert.equal(b.note.dataset.waiting,'other');negatives++;
 // Another owner changed the marker while our wait was active: leave it alone.
 const c=fixture(candidate.city);c.step(1);c.note.dataset.waiting='other';c.f.local=true;c.step(2);assert.equal(c.f.frames,1);assert.ok(c.body.hasAttribute('data-world63-map-loading'));assert.equal(c.note.dataset.waiting,'other');negatives++;
+// After successful promotion, every original/current eligibility guard is
+// evaluated again on each later frame. Demote and then re-promote only
+// when the original owner and frame become eligible again.
+for(const [block,restore] of [
+ [q=>q.f.local=false,q=>q.f.local=true],
+ [q=>q.f.foot=false,q=>q.f.foot=true],
+ [q=>q.f.scene=true,q=>q.f.scene=false],
+ [q=>q.f.arrival=true,q=>q.f.arrival=false],
+ [q=>q.f.ready=false,q=>q.f.ready=true],
+ [q=>q.setFrontage(true),q=>q.setFrontage(false)],
+ [q=>q.setRegistered(true),q=>q.setRegistered(false)]
+]){
+ const q=fixture(candidate.city);q.step(1);q.f.local=true;q.step(2);assert.equal(q.f.frames,1);assert.equal(q.waiting().promoted,true);
+ block(q);q.step(3);assert.equal(q.f.frames,1);assert.equal(q.waiting().promoted,false);assert.equal(q.waiting().localFoot,false);
+ if(!q.f.scene)assert.ok(q.body.hasAttribute('data-world63-map-loading'));else assert.ok(!q.body.hasAttribute('data-world63-map-loading'));
+ restore(q);q.step(4);assert.equal(q.f.frames,2);assert.equal(q.waiting().promoted,true);assert.ok(!q.body.hasAttribute('data-world63-map-loading'));negatives++;
+}
+// After promotion, a separate owner can take the loading surface.
+// Demotion and retry cannot overwrite or release it.
+const d=fixture(candidate.city);d.step(1);d.f.local=true;d.step(2);d.body.setAttribute('data-world63-map-loading','');d.note.dataset.waiting='other';d.canvas.parentElement.setAttribute('aria-busy','other');
+d.f.local=false;d.step(3);assert.equal(d.f.frames,1);assert.equal(d.note.dataset.waiting,'other');assert.equal(d.canvas.parentElement.getAttribute('aria-busy'),'other');d.f.local=true;d.step(4);assert.equal(d.f.frames,2);assert.ok(d.body.hasAttribute('data-world63-map-loading'));assert.equal(d.note.dataset.waiting,'other');negatives++;
+// Genuine scope rejection after promotion still reaches the original denial.
+const e=fixture(candidate.city);e.step(1);e.f.local=true;e.step(2);e.f.scope=e.other;e.step(3);assert.equal(e.f.frames,1);assert.equal(e.f.holds,1);negatives++;
 // Initially permitted ordinary foot is unchanged.
 for(const raw of [original,candidate.city]){const q=fixture(raw);q.f.local=true;q.step(1);assert.equal(q.f.frames,1);assert.equal(q.f.clears,0);assert.ok(!q.body.hasAttribute('data-world63-map-loading'));}
 for(const raw of [original,candidate.city])assert.equal(spawnSync(process.execPath,['--input-type=module','--check'],{input:raw}).status,0);
