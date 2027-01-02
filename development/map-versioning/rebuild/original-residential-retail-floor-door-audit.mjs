@@ -30,11 +30,14 @@ export async function openOriginalFloorDoorAudit({mapRoot,entry,nativeDir}){
  const {floor,planRoute}=await import(toURI('city2d-rebuild-floor.js')), {housingFloor}=await import(toURI('city2d-rebuild-housing.js')), {serviceFloor}=await import(toURI('city2d-rebuild-services.js')), {floorClear,clip}=await import(toURI('city2d-rebuild-physics.js')), {fromFloor,toFloor}=await import(toURI('city2d-rebuild-block.js'));
  const {streetGround}=await import(pathToFileURL(resolve(nativeDir,'city2d-rebuild-ground.js')).href);
  const ctx=openVerifiedSchoolBoundaryContext(mapRoot);
- function inspectDesigns(){
+ function signedDesigns(){
 const specs=new Map();
 for(const ref of ctx.artifact.manifest.districts){const sh=ctx.artifact.district(ref.id),counts=new Map();for(const p of sh.places)for(const b of p.blocks)for(const code of [...b[5],...b[6]]){const i=code<0?sh.legacy[-code-1][1]:code;counts.set(i,(counts.get(i)??0)+1);}
  for(const [i,n] of counts){const spec=sh.specs[i],k=JSON.stringify(spec),x=specs.get(k)??{spec,n:0,districts:0};x.n+=n;x.districts++;specs.set(k,x);}}
 
+return specs;
+ }
+ function inspectDesigns(){const specs=signedDesigns();
 const seen=new Map(),report=[],problems=[];
 const sum=(a,b,w=1)=>{for(const [k,v] of Object.entries(b))a[k]=(a[k]??0)+v*w;};
 function physical(spec,state,anchor,targets){
@@ -119,5 +122,5 @@ function inspectExterior(id){const ref=ctx.artifact.manifest.districts.find(x=>x
  }row.digest=h.digest('hex');return {...row,formalWriteAuthorized:false,mayActivate:false,actualSiteEntry:null,actualTitle:null};
 }
 
- return Object.freeze({pin:expectedSchoolSourcePin,districts:ctx.artifact.manifest.districts.map(x=>x.id),inspectDesigns,inspectExterior,inspectCheckedProfiles:()=>[...cache].map(([s,p])=>({specDigest:sha(s),type:JSON.parse(s).type,...p}))});
+ return Object.freeze({pin:expectedSchoolSourcePin,districts:ctx.artifact.manifest.districts.map(x=>x.id),inspectDesigns,inspectExterior,inspectAllProfiles:()=>{for(const {spec} of signedDesigns().values())if(spec.kind==='housing'||['shop','supermarket','multi-tenant-shopping-centre'].includes(spec.type))profile(spec);return [...cache].map(([s,p])=>({specDigest:sha(s),type:JSON.parse(s).type,...p}));},inspectCheckedProfiles:()=>[...cache].map(([s,p])=>({specDigest:sha(s),type:JSON.parse(s).type,...p}))});
 }
