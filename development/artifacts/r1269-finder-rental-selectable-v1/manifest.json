@@ -1,0 +1,139 @@
+{
+  "preserved": [
+    {
+      "name": "world63-map296-runtime.mjs",
+      "bytes": 2213288,
+      "sha": "b072979b72da1aa4c68a8de530c3412c232b8b625a5ab79003ce299155acab69"
+    },
+    {
+      "name": "world63-statistics-runtime.mjs",
+      "bytes": 553432,
+      "sha": "926de419a9c608b60f38e4fd1cbf616c0c95cf22f79271a11e6460642319c11e"
+    }
+  ],
+  "before": {
+    "id": "d095509c-f88a-46dd-8f03-3be0fe159605",
+    "version": "ea51a743-e831-458f-bcd1-845c6d0c3cd4",
+    "percent": 100,
+    "n": 1,
+    "latest": "ea51a743-e831-458f-bcd1-845c6d0c3cd4"
+  },
+  "after": {
+    "id": "d095509c-f88a-46dd-8f03-3be0fe159605",
+    "version": "ea51a743-e831-458f-bcd1-845c6d0c3cd4",
+    "percent": 100,
+    "n": 1,
+    "latest": "ea51a743-e831-458f-bcd1-845c6d0c3cd4"
+  },
+  "meta": {
+    "versionId": "ea51a743-e831-458f-bcd1-845c6d0c3cd4",
+    "mainModule": "world63-map296-entry.mjs",
+    "bindingCount": 91,
+    "versionBindingCount": 91,
+    "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "versionBindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+    "scriptEtag": "52b461885fcf5a01d79ee2373aa42bf8b83241887ab27af590c78fa7e4b3be84",
+    "actualRuntimeCanonicalDigest": "c3dd3f1b57c3e0d5278902ecbcb4289bf81eab7d724dbf99647f58511acb1b26"
+  },
+  "base": {
+    "entry": "10753b7e6c0c617eff7fc684f99f349f794e894531b03012814a5ec8015a77e5",
+    "frame": "b4c33b7558aae78d7b615b26662d9b4eb0b205ffa7d0e23f0c1b590d88fecfb4",
+    "roster": "9e006e36d036412f772a1cda7cf070d0cbc33a0893bb76027b1abade78cf3527",
+    "framed": 36947193
+  },
+  "candidate": {
+    "entry": "c118aad8d3d6fdb046debbdc370ab1692ba34b1810b43d483c5e08cf475c4dd8",
+    "entryBytes": 2951312,
+    "frame": "eb1193c2aa85c7b933008cff2062355167ab22f551cd2ed0482f5a506b0c27ba",
+    "roster": "d498bdc5702b009d54f741c38e0a711c94cdd64be1d6ed62320a2622933e84fe",
+    "framed": 36949761,
+    "leaves": [
+      {
+        "name": "city2d-rebuild-guide.js",
+        "oldSHA": "efd559063591b59896a14cca501e73af166213fb5e0ee4a3ed2e9bed293ab1fd",
+        "sha": "e28d13fe899f6b1c5a497e0a326268b91a18f018743e97f66e9ffeeed2e39c33",
+        "oldBytes": 37459,
+        "bytes": 38383,
+        "oldPackedSHA": "aeef8fabf417d06b99ff84e678663922269ed7dab89a03a37f471d467b2ef189",
+        "packedSHA": "e2cc28c2f3dac5cfce8c239e299a7fa38fd942096bb182150d96708c0bf4cb6e"
+      },
+      {
+        "name": "city2d-rebuild-game.js",
+        "oldSHA": "f451a0d66beeb1403ae00c286339ab089edf623f2bfd0cd252e9e65b6bc32870",
+        "sha": "616375d5401f9105ac47bd50d05f4863923344aac83f03e7f2299f5d4ce26265",
+        "oldBytes": 68602,
+        "bytes": 72307,
+        "oldPackedSHA": "a90f91c7d3094513ab324ece291d810593d1dc69fc8825411ba42e15f7ebd148",
+        "packedSHA": "24a8608545757b63a1cf23c5b9942ee673f20e292cb6ef84076609f6f84ccd80"
+      },
+      {
+        "name": "city2d.js",
+        "oldSHA": "20d721b6ad40a384e13112f16ec3983052f9c1bfce90c326986dd29dd1617e5d",
+        "sha": "758daa6ad1ff76b3daf21473ac996f33eb567681dddb500fb85cf3368ef38c44",
+        "oldBytes": 984131,
+        "bytes": 985023,
+        "oldPackedSHA": "86bd20c17ff79a08495ac696580825b9888f4b103c11b82a609f3b273d93c49b",
+        "packedSHA": "a9537f833fe73c6b9ce1ea7552cfeea630f36583ac1bea25c84493c22469641b"
+      },
+      {
+        "name": "city2d-society.js",
+        "oldSHA": "8be5677395b29613f89832b6ca3a87b372b7454ce6a0a20c934042ff2a8be390",
+        "sha": "a6bc736da1aac7a205667307eef429c215265af6f0db690012e5a4879b2d5397",
+        "oldBytes": 423677,
+        "bytes": 423881,
+        "oldPackedSHA": "8f36488c1bd0aea17b0cf4ec299d9af3f82d18203e199cb690194371ae331bf1",
+        "packedSHA": "e9aa2b878380f2c4af510a90cf7f69aaf6bf7823e4f0d3b229329bc931716b16"
+      }
+    ]
+  },
+  "cacheEdge": [
+    "'./city2d-society.js?v=case-clock-1180-retail-1c997a6c3baa-recruitment-stride-market-v1-wage-reference-cd018590464e-compare-stable-67df89e57271-r1260-narrow-ui-73e470eceedc78da-native-door-phase-v1-r1263-trade-b3857c2a7f26-r1265-found-c3a33b25b591-r1265-market-70d50ebb82a5'",
+    "'./city2d-society.js?v=case-clock-1180-retail-1c997a6c3baa-recruitment-stride-market-v1-wage-reference-cd018590464e-compare-stable-67df89e57271-r1260-narrow-ui-73e470eceedc78da-native-door-phase-v1-r1263-trade-b3857c2a7f26-r1265-found-c3a33b25b591-r1265-market-70d50ebb82a5-r1269-rental-pickup-label-v1'"
+  ],
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "otherPackedUnchanged": 179,
+  "otherOuterUnchanged": 71,
+  "inverse": true,
+  "format": "r1269-finder-rental-selectable-v1",
+  "parents": {
+    "finder": {
+      "pr": 2884,
+      "head": "0ea2292230b6f6a05dd4d90e09492cc868d06de0",
+      "merge": "1204932daafa6589c9f985d446ebfde1326eb700"
+    },
+    "rental": {
+      "pr": 2886,
+      "head": "58496ff31740d029e202dd9717fa1cd31d8e4d73",
+      "merge": "92f3f276d0e385d700f3f710445c0c1f344e0b0f"
+    }
+  },
+  "expectedScriptURL": "/world63-assets/national/xl-map-02-05f56dbbb7a3b6f9ac5af2f9/city2d.js?v=w63owner3-nation296-ui-a9537f833fe73c6b9ce1ea7552cfeea630f36583ac1bea25c84493c22469641b",
+  "static": {
+    "node": "v24.24.0",
+    "checks": [
+      "original-entry",
+      "candidate-entry",
+      "original-city2d-rebuild-guide.js",
+      "candidate-city2d-rebuild-guide.js",
+      "original-city2d-rebuild-game.js",
+      "candidate-city2d-rebuild-game.js",
+      "original-city2d.js",
+      "candidate-city2d.js",
+      "original-city2d-society.js",
+      "candidate-city2d-society.js",
+      "finder-only-entry",
+      "rental-only-entry",
+      "rental-only-city"
+    ],
+    "combinedEntry": "c118aad8d3d6fdb046debbdc370ab1692ba34b1810b43d483c5e08cf475c4dd8",
+    "finderOnlyEntry": "384eb93439ec306448c53bc3db5618edecbff5b0032caca33ed2cef80591bc0c",
+    "rentalOnlyEntry": "8865da70317a069bb9d42dd8e2e295a0d609cb64bbe9ef6a27c8d91c29c6b9af",
+    "rentalOnlyCity": "86bf5b849aebf4e29d013d7a0a0b1c3efa8b0b990fe26338dc4a4d559f5014cf",
+    "fullInverse": true,
+    "commuteOrder": true
+  },
+  "sourceScope": "GET-only actual immutable Cloudflare 72 modules; no deployment or official acceptance"
+}
