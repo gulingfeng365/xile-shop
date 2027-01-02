@@ -1,0 +1,42 @@
+{
+  "schema": "r1260-current-registered-native-crowd-aggregate-v1",
+  "activeVersion": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
+  "activePercentage": 100,
+  "actualSourcePins": {
+    "world63-map296-runtime.mjs": "bfe1c8b48906de58c6fb66ba8af9b4d4e0bc6a7b6fe08406b57113b202609562",
+    "pop-formal-local-scene-runtime.mjs": "568f2bc297ed72c471f320a2c0914d1baf818746b04bda90efb41f13267e414a",
+    "pop-formal-motion-encounter-runtime.mjs": "cc510c9380202d7c427d90457927dede2185c70f4dbc49d3180b508525c40c1b",
+    "pop-formal-current-activity-owner-runtime.mjs": "cecb9b43227ccfb7d2d79af70e3fd6cd993efb278e55567d2096a5f9744baa63",
+    "pop-formal-current-activity-scene-readout-runtime.mjs": "5384f46f7c1e33dfe539657a8944bb1b9ffdfcaa7006a28ee24eff19e2234386"
+  },
+  "referencedCurrentModernMap": {
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestHash": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "aggregate": {
+    "worldVersion": 8422,
+    "processedWorldMs": 1805525507944,
+    "originalStaticRevision": 2,
+    "originalStaticMapDigest": "664c1cef3a3f7143d549a76ad07591af74c6f74e8beb21bb02e49d61678252e6",
+    "registeredGenerated": 4,
+    "activeRegisteredGenerated": 4,
+    "activeWithOccupation": 1,
+    "generatedHeads": 1,
+    "exactReceiptHeads": 1,
+    "materializedActiveReceiptHeads": 1,
+    "materializedActiveCurrentOriginalTopology": 0,
+    "materializedActiveDirectionalWalkHeads": 0,
+    "materializedActiveFreshDirectionalWalkHeadsAtPersistedClock": 0,
+    "materializedActiveSameModernManifestHeads": 0,
+    "unexpiredUnrevokedActivityScopeRows": 0,
+    "typedMapHeadObjectPresent": 0
+  },
+  "checkedRealMs": 1798860136134,
+  "dbRowsRead": 121,
+  "dbRowsWritten": 0,
+  "actualPublicPresenceCount": null,
+  "actualPublicWalkingCount": null,
+  "formalMapAuthorityVerified": false,
+  "publicRouteInstalled": false,
+  "privateRecordsReturned": 0
+}
