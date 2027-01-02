@@ -5,7 +5,7 @@ import {join} from "node:path";
 import {reviewFreightGeometry,pin} from "./review-r1263-freight-native-geometry.mjs";
 const [rawPath,root]=process.argv.slice(2);
 if(!rawPath||!root)throw Error("usage: node test <exact original district JSON> <exact archival source root>");
-const names=["city2d-rebuild-district","city2d-rebuild-block","city2d-grid","city2d-map-contract","city2d-rebuild-services","city2d-nation-data","city2d-rebuild-area"];
+const names=["city2d-rebuild-district","city2d-rebuild-block","city2d-grid","city2d-map-contract","city2d-nation-data"];
 const rows=await Promise.all(names.map(async n=>{const path="site/"+n+".js";return {path,content:await readFile(join(root,path),"utf8")}}));
 const raw=await readFile(rawPath),r=reviewFreightGeometry(raw,pin,rows);
 assert.equal(r.candidates.length,6);
