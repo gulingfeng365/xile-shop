@@ -1,0 +1,9 @@
+# R1260 普通正式登记私家车的最后实际本机观察（仅私有证据）
+
+现役原 entry 50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724；city2d.js acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156 961404B。原 rememberStreetView 对 rebuilt 只调用 rememberUnsignedCabin；原 unsigned helper 在 registeredParkingReady===drivingRegistered 时直接退出，真实正式私车当前物理frame的分数 x/y/bodyYaw 不被这条本机恢复观察链记录，页面刷新可能只剩服务器最后确认的整数姿态。原普通真实登记车和正式车位权利不变。原现役 worker Fo/K4/z3 的 40u sweep 不能扩大：vehicle runtime actual SHA651649fe98336be5f6d1fb426c64adb7973b8f9d85644098711dce681a25bc1a，Fo通过Yd()旧静态地图K4静态车辆hull与路/水/固定碰撞；没有完整真实动态轨迹/他人车辆/行人证据。原signed nativeObservation独立，不作为Fo新权限。此次完全不碰 server、原车位owner、运动阈值、原车辆回执。
+
+只在现有 live frame（rememberStreetView已在普通update计算物理位置后调用、原输入结束及pagehide/visibilitychange已有回调）附加已核实普通正式登记私家车本机姿态；只用实际当前 x,y,bodyYaw，保精确浮点不取服务器整数，不生成轨迹/插值/车权。原 verifiedOrdinaryDrive / reviewedMapIdentityReady / original painted scene 核实同owner scope/CID/generation/title.key/parking revision/准确 map pin。临时 identity read gap 仅同原session/scope/当前可见身份同原title/revision/相应普通正式行程及未被拒绝的已核实本机观察继续，不跨角色/地图/车/其他特殊模式。
+ 
+独立同源localStorage私有key，原本机scope/cid/gen/title/revision/pin全部精确bind；每实际变化最多约180ms，原force页面隐藏/退出捕获当前真实foot frame。错误存储时保持原本机内存，并在后续同实际点尝试保存；不得借此新增服务器同步、正式回执、重放、造路权、GPS/身份曝光。原localStorage原值不匹配不覆盖另一页。本机新载仅被动出一条不同位置观察 vs 正式最近确认的文字信息；不设按钮/大modal，不把本机记录装入世界/车/presence/地图/正式状态，也不替换任何正常ready/authority与位置回执。冷载时正式实际初始化姿态不自动覆盖不同旧本机观察；真实本机姿态改变才持新的记录。原unsignedCabin照旧。
+
+源独立只3原source spans(已核实原frame wrapper/local pagehide)；packed 058baf92df84662347547f96ef1caba0344d3376f0879b289159b6097956fb48 2911376B，city after 029d73257a21718437d47a85fbbe57998b6f15d7dcb01bc63bf2c43bd69d4eb9 965912B，原整entry/leaf逆可恢复 exact、2 syntax、重复byte一致、错误父拒绝。纯提取7 storage/cold/分数/他页/失败恢复/不覆盖旧marker及11原绑定分支（正常、临时同身份、错life/title/revision/pin/scope、session rejected、非ready、非street/特殊role）通过。无真实测试号操作、游戏/隔离运行、正式写或部署。以实际原 R1260 独立 leaf 提供精确语义span，后续并行版本须共享city leaf顺序叠加后重算完整pack，不覆#2644其它源。
