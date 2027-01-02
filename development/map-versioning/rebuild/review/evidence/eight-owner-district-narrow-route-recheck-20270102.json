@@ -1,0 +1,4280 @@
+{
+  "scope": "exact final eight unsigned owner district narrow source review; not official or signed map",
+  "parentManifest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+  "previousSupplementInventory": "834864ccffb141da3cb89f34d35af7344c136ee78ebfda15b6d802124377e94e",
+  "previousV3Inventory": "f5f2c8a1e5db01661b1a7594c65fc58544123ac57373d9fe1217d5cd92f0c14c",
+  "hostPackageManifest": "6bbb43c5de0e4feec32b2a92df8f203dd2900e4694e73d3b654a1007c2a31193",
+  "hostPackageGit": "9908aa6e52ba2c5d16e5e6f46c4cf45cb8a8afc6",
+  "result": {
+    "all": true,
+    "digest": "ff13733f0574e8912c0d0cd84f1537e1126b4a2269b9dd1248fac9f8b2c2cfe2",
+    "rows": [
+      {
+        "d": "YD-BC-01-D01",
+        "wasSup": true,
+        "priorSha": "463b01f83cde9a932e86b41061f8e491f14c24ada384a75c5f0b69e2ec3e90fd",
+        "finalSha": "2e6d47b24d42b3e6529399f4cf9fc30b9ed46af76145edaed4cb81ce5c4d4992",
+        "reviewSha": "e3da4bbfc297b7a9668e1d2f46ff75bd3e3519c0838c15515acdc5c18085bb82",
+        "routeReceiptHash": "eede04cf208c762d7efa71b6eb86acc9b8d5a1d79720154907a0bd7675820134",
+        "oldRoad": {
+          "missing": 41,
+          "proposed": 41,
+          "blocked": 0
+        },
+        "finalRoad": {
+          "missing": 36,
+          "proposed": 36,
+          "blocked": 0,
+          "oldBlockedRestored": 0,
+          "newSolidBlocked": 0,
+          "priorBlockedStillUnproved": 0,
+          "allRowsDigest": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        },
+        "roadBlockers": [],
+        "underground": {
+          "counts": {
+            "yards": 14,
+            "yardGeometryClear": 14,
+            "yardGateStaticClear": 14,
+            "yardGeometryNewlyBlocked": 0,
+            "yardAccessNewlyBlocked": 0,
+            "yardProtectedOwnerRequired": 0,
+            "lines": 4,
+            "lineCoverClear": 4,
+            "lineCoverNewlyBlocked": 0,
+            "lineNewlyGateBlocked": 0,
+            "passages": 0,
+            "passageStaticTwoWayClear": 0,
+            "passageNewlyBlocked": 0
+          },
+          "digest": "a1544f4962b6fc50127d1a114ed844b5e0c8fec6e7212f4a1260cfc215da523a",
+          "newlyCoverBlocked": [],
+          "newlyGateBlocked": []
+        },
+        "gates": [
+          {
+            "line": "xlu-yd-bc-01-main-0001-l2",
+            "id": "xlu-yd-bc-01-main-0001-l2-s4",
+            "old": true,
+            "before": false,
+            "after": true
+          }
+        ],
+        "shopping": {
+          "before": {
+            "checked": 146,
+            "failed": 0,
+            "invalidOriginalGate": 0,
+            "invalidOriginalSchedule": 0,
+            "existingExactGatePassage": 0,
+            "wholeSameShopPurePassage": 0,
+            "both": 0
+          },
+          "after": {
+            "checked": 146,
+            "failed": 0,
+            "invalidOriginalGate": 0,
+            "invalidOriginalSchedule": 0,
+            "existingExactGatePassage": 0,
+            "wholeSameShopPurePassage": 0,
+            "both": 0
+          },
+          "restored": 0,
+          "newFails": 0,
+          "afterFailDigest": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        },
+        "pureWalk": {
+          "beforeTransfer": 0,
+          "afterTransfer": 0,
+          "beforeShopping": 0,
+          "afterShopping": 0,
+          "afterVerifiedTransfers": 0,
+          "afterVerifiedShopping": 0,
+          "afterDigest": "65791726047ea446f2d34438c0ad6b903d54b6b98039b5077b4d7704250d2ff4"
+        },
+        "sourceOnly": true,
+        "actualTravel": null,
+        "mayActivate": false
+      },
+      {
+        "d": "YD-CG-01-D01",
+        "wasSup": true,
+        "priorSha": "7e0478b957568f1ff4c30c4ced59da7fea92f5b499723996dc4ca13ea54fbb49",
+        "finalSha": "55572cfd3163179abc60692763b1b8ece5407f78b35eb3148c0fa45b291c185d",
+        "reviewSha": "6eedfe97aaf39c86e008e4bf18331388bf21890bb159073799e577ebc613ce3f",
+        "routeReceiptHash": "2e566e9c5b8245b070c5890b858d1624616c4a1da8d624226d6d4b034aaf6391",
+        "oldRoad": {
+          "missing": 47,
+          "proposed": 32,
+          "blocked": 15
+        },
+        "finalRoad": {
+          "missing": 47,
+          "proposed": 32,
+          "blocked": 15,
+          "oldBlockedRestored": 0,
+          "newSolidBlocked": 15,
+          "priorBlockedStillUnproved": 15,
+          "allRowsDigest": "db3372f52e10d6b6cadbecd91e1f02bb318706d8656b4fced445ffc7a763353a"
+        },
+        "roadBlockers": [
+          {
+            "id": "street/junction-64885836/junction-64906665",
+            "edge": [
+              14330,
+              3114,
+              1
+            ],
+            "wasBlocked": true,
+            "currentlyBlocked": true,
+            "proposalOnly": false,
+            "actualSourceRestored": false,
+            "newSolidContacts": [
+              {
+                "id": "xlb-yd-cg-01-main-0001-5c",
+                "oldRect": [
+                  12036156,
+                  2244088,
+                  296,
+                  328
+                ],
+                "newRect": [
+                  12037453,
+                  2242736,
+                  328,
+                  296
+                ],
+                "oldBlock": [
+                  12035940,
+                  2242520,
+                  1680,
+                  2160
+                ],
+                "newBlock": [
+                  12035940,
+                  2242520,
+                  2520,
+                  2160
+                ],
+                "kinds": [
+                  "lane",
+                  "sidewalk"
+                ]
+              }
+            ],
+            "oldGeometryVerified": true
+          },
+          {
+            "id": "street/junction-64906665/junction-64927494",
+            "edge": [
+              14330,
+              3115,
+              1
+            ],
+            "wasBlocked": true,
+            "currentlyBlocked": true,
+            "proposalOnly": false,
+            "actualSourceRestored": false,
+            "newSolidContacts": [
+              {
+                "id": "xlb-yd-cg-01-main-0001-5e",
+                "oldRect": [
+                  12036928,
+                  2243109,
+                  476,
+                  1348
+                ],
+                "newRect": [
+                  12036218,
+                  2243604,
+                  1964,
+                  860
+                ],
+                "oldBlock": [
+                  12035940,
+                  2242520,
+                  1680,
+                  2160
+                ],
+                "newBlock": [
+                  12035940,
+                  2242520,
+                  2520,
+                  2160
+                ],
+                "kinds": [
+                  "lane",
+                  "sidewalk"
+                ]
+              }
+            ],
+            "oldGeometryVerified": true
+          },
+          {
+            "id": "street/junction-64927494/junction-64948323",
+            "edge": [
+              14330,
+              3116,
+              1
+            ],
+            "wasBlocked": true,
+            "currentlyBlocked": true,
+            "proposalOnly": false,
+            "actualSourceRestored": false,
+            "newSolidContacts": [
+              {
+                "id": "xlb-yd-cg-01-main-0001-5e",
+                "oldRect": [
+                  12036928,
+                  2243109,
+                  476,
+                  1348
+                ],
+                "newRect": [
+                  12036218,
+                  2243604,
+                  1964,
+                  860
+                ],
+                "oldBlock": [
+                  12035940,
+                  2242520,
+                  1680,
+                  2160
+                ],
+                "newBlock": [
+                  12035940,
+                  2242520,
+                  2520,
+                  2160
+                ],
+                "kinds": [
+                  "lane",
+                  "sidewalk"
+                ]
+              }
+            ],
+            "oldGeometryVerified": true
+          },
+          {
+            "id": "street/junction-65823103/junction-65843932",
+            "edge": [
+              14292,
+              3159,
+              1
+            ],
+            "wasBlocked": true,
+            "currentlyBlocked": true,
+            "proposalOnly": false,
+            "actualSourceRestored": false,
+            "newSolidContacts": [
+              {
+                "id": "xlb-yd-cg-01-main-0001-61",
+                "oldRect": [
+                  12004236,
+                  2276488,
+                  296,
+                  328
+                ],
+                "newRect": [
+                  12005533,
+                  2275136,
+                  328,
+                  296
+                ],
+                "oldBlock": [
+                  12004020,
+                  2274920,
+                  1680,
+                  2160
+                ],
+                "newBlock": [
+                  12004020,
+                  2274920,
+                  2520,
+                  2160
+                ],
+                "kinds": [
+                  "lane",
+                  "sidewalk"
+                ]
+              }
+            ],
+            "oldGeometryVerified": true
+          },
+          {
+            "id": "street/junction-65843932/junction-65864761",
+            "edge": [
+              14292,
+              3160,
+              1
+            ],
+            "wasBlocked": true,
+            "currentlyBlocked": true,
+            "proposalOnly": false,
+            "actualSourceRestored": false,
+            "newSolidContacts": [
+              {
+                "id": "xlb-yd-cg-01-main-0001-63",
+                "oldRect": [
+                  12005008,
+                  2275509,
+                  476,
+                  1348
+                ],
+                "newRect": [
+                  12004298,
+                  2276004,
+                  1964,
+                  860
+                ],
+                "oldBlock": [
+                  12004020,
+                  2274920,
+                  1680,
+                  2160
+                ],
+                "newBlock": [
+                  12004020,
+                  2274920,
+                  2520,
+                  2160
+                ],
+                "kinds": [
+                  "lane",
+                  "sidewalk"
+                ]
+              }
+            ],
+            "oldGeometryVerified": true
+          },
+          {
+            "id": "street/junction-65864761/junction-65885590",
+            "edge": [
+              14292,
+              3161,
+              1
+            ],
+            "wasBlocked": true,
+            "currentlyBlocked": true,
+            "proposalOnly": false,
+            "actualSourceRestored": false,
+            "newSolidContacts": [
+              {
+                "id": "xlb-yd-cg-01-main-0001-63",
+                "oldRect": [
+                  12005008,
+                  2275509,
+                  476,
+                  1348
+                ],
+                "newRect": [
+                  12004298,
+                  2276004,
+                  1964,
+                  860
+                ],
+                "oldBlock": [
+                  12004020,
+                  2274920,
+                  1680,
+                  2160
+                ],
+                "newBlock": [
+                  12004020,
+                  2274920,
+                  2520,
+                  2160
+                ],
+                "kinds": [
+                  "lane",
+                  "sidewalk"
+                ]
+              }
+            ],
+            "oldGeometryVerified": true
+          },
+          {
+            "id": "street/junction-65948077/junction-65968906",
+            "edge": [
+              14292,
+              3165,
+              1
+            ],
+            "wasBlocked": true,
+            "currentlyBlocked": true,
+            "proposalOnly": false,
+            "actualSourceRestored": false,
+            "newSolidContacts": [
+              {
+                "id": "xlb-yd-cg-01-main-0001-8h",
+                "oldRect": [
+                  12004236,
+                  2279463,
+                  476,
+                  1348
+                ],
+                "newRect": [
+                  12004298,
+                  2279456,
+                  1964,
+                  860
+                ],
+                "oldBlock": [
+                  12004020,
+                  2279240,
+                  1680,
+                  2160
+                ],
+                "newBlock": [
+                  12004020,
+                  2279240,
+                  2520,
+                  2160
+                ],
+                "kinds": [
+                  "lane",
+                  "sidewalk"
+                ]
+              }
+            ],
+            "oldGeometryVerified": true
+          },
+          {
+            "id": "street/junction-65968906/junction-65989735",
+            "edge": [
+              14292,
+              3166,
+              1
+            ],
+            "wasBlocked": true,
+            "currentlyBlocked": true,
+            "proposalOnly": false,
+            "actualSourceRestored": false,
+            "newSolidContacts": [
+              {
+                "id": "xlb-yd-cg-01-main-0001-8h",
+                "oldRect": [
+                  12004236,
+                  2279463,
+                  476,
+                  1348
+                ],
+                "newRect": [
+                  12004298,
+                  2279456,
+                  1964,
+                  860
+                ],
+                "oldBlock": [
+                  12004020,
+                  2279240,
+                  1680,
+                  2160
+                ],
+                "newBlock": [
+                  12004020,
+                  2279240,
+                  2520,
+                  2160
+                ],
+                "kinds": [
+                  "lane",
+                  "sidewalk"
+                ]
+              },
+              {
+                "id": "xlb-yd-cg-01-main-0001-8l",
+                "oldRect": [
+                  12004900,
+                  2280400,
+                  584,
+                  736
+                ],
+                "newRect": [
+                  12005551,
+                  2280600,
+                  736,
+                  584
+                ],
+                "oldBlock": [
+                  12004020,
+                  2279240,
+                  1680,
+                  2160
+                ],
+                "newBlock": [
+                  12004020,
+                  2279240,
+                  2520,
+                  2160
+                ],
+                "kinds": [
+                  "lane"
+                ]
+              }
+            ],
+            "oldGeometryVerified": true
+          },
+          {
+            "id": "street/junction-65989735/junction-66010564",
+            "edge": [
+              14292,
+              3167,
+              1
+            ],
+            "wasBlocked": true,
+            "currentlyBlocked": true,
+            "proposalOnly": false,
+            "actualSourceRestored": false,
+            "newSolidContacts": [
+              {
+                "id": "xlb-yd-cg-01-main-0001-8l",
+                "oldRect": [
+                  12004900,
+                  2280400,
+                  584,
+                  736
+                ],
+                "newRect": [
+                  12005551,
+                  2280600,
+                  736,
+                  584
+                ],
+                "oldBlock": [
+                  12004020,
+                  2279240,
+                  1680,
+                  2160
+                ],
+                "newBlock": [
+                  12004020,
+                  2279240,
+                  2520,
+                  2160
+                ],
+                "kinds": [
+                  "lane",
+                  "sidewalk"
+                ]
+              }
+            ],
+            "oldGeometryVerified": true
+          },
+          {
+            "id": "street/junction-66010564/junction-66031393",
+            "edge": [
+              14292,
+              3168,
+              1
+            ],
+            "wasBlocked": true,
+            "currentlyBlocked": true,
+            "proposalOnly": false,
+            "actualSourceRestored": false,
+            "newSolidContacts": [
+              {
+                "id": "xlb-yd-cg-01-main-0001-9w",
+                "oldRect": [
+                  12004236,
+                  2282734.5,
+                  488,
+                  608
+                ],
+                "newRect": [
+                  12005358,
+                  2281616,
+                  608,
+                  488
+                ],
+                "oldBlock": [
+                  12004020,
+                  2281400,
+                  1680,
+                  2160
+                ],
+                "newBlock": [
+                  12004020,
+                  2281400,
+                  2520,
+                  2160
+                ],
+                "kinds": [
+                  "lane",
+                  "sidewalk"
+                ]
+              }
+            ],
+            "oldGeometryVerified": true
+          },
+          {
+            "id": "street/junction-66031393/junction-66052222",
+            "edge": [
+              14292,
+              3169,
+              1
+            ],
+            "wasBlocked": true,
+            "currentlyBlocked": true,
+            "proposalOnly": false,
+            "actualSourceRestored": false,
+            "newSolidContacts": [
+              {
+                "id": "xlb-yd-cg-01-main-0001-9w",
+                "oldRect": [
+                  12004236,
+                  2282734.5,
+                  488,
+                  608
+                ],
+                "newRect": [
+                  12005358,
+                  2281616,
+                  608,
+                  488
+                ],
+                "oldBlock": [
+                  12004020,
+                  2281400,
+                  1680,
+                  2160
+                ],
+                "newBlock": [
+                  12004020,
+                  2281400,
+                  2520,
+                  2160
+                ],
+                "kinds": [
+                  "lane"
+                ]
+              },
+              {
+                "id": "xlb-yd-cg-01-main-0001-9y",
+                "oldRect": [
+                  12005008,
+                  2281989,
+                  476,
+                  1348
+                ],
+                "newRect": [
+                  12004298,
+                  2282484,
+                  1964,
+                  860
+                ],
+                "oldBlock": [
+                  12004020,
+                  2281400,
+                  1680,
+                  2160
+                ],
+                "newBlock": [
+                  12004020,
+                  2281400,
+                  2520,
+                  2160
+                ],
+                "kinds": [
+                  "lane",
+                  "sidewalk"
+                ]
+              }
+            ],
+            "oldGeometryVerified": true
+          },
+          {
+            "id": "street/junction-66052222/junction-66073051",
+            "edge": [
+              14292,
+              3170,
+              1
+            ],
+            "wasBlocked": true,
+            "currentlyBlocked": true,
+            "proposalOnly": false,
+            "actualSourceRestored": false,
+            "newSolidContacts": [
+              {
+                "id": "xlb-yd-cg-01-main-0001-9y",
+                "oldRect": [
+                  12005008,
+                  2281989,
+                  476,
+                  1348
+                ],
+                "newRect": [
+                  12004298,
+                  2282484,
+                  1964,
+                  860
+                ],
+                "oldBlock": [
+                  12004020,
+                  2281400,
+                  1680,
+                  2160
+                ],
+                "newBlock": [
+                  12004020,
+                  2281400,
+                  2520,
+                  2160
+                ],
+                "kinds": [
+                  "lane",
+                  "sidewalk"
+                ]
+              }
+            ],
+            "oldGeometryVerified": true
+          },
+          {
+            "id": "street/junction-66510512/junction-66531341",
+            "edge": [
+              14344,
+              3192,
+              1
+            ],
+            "wasBlocked": true,
+            "currentlyBlocked": true,
+            "proposalOnly": false,
+            "actualSourceRestored": false,
+            "newSolidContacts": [
+              {
+                "id": "xlb-yd-cg-01-main-0001-ay",
+                "oldRect": [
+                  12047916,
+                  2300248,
+                  292,
+                  328
+                ],
+                "newRect": [
+                  12049213,
+                  2298896,
+                  328,
+                  292
+                ],
+                "oldBlock": [
+                  12047700,
+                  2298680,
+                  1680,
+                  2160
+                ],
+                "newBlock": [
+                  12047700,
+                  2298680,
+                  2520,
+                  2160
+                ],
+                "kinds": [
+                  "lane",
+                  "sidewalk"
+                ]
+              }
+            ],
+            "oldGeometryVerified": true
+          },
+          {
+            "id": "street/junction-66531341/junction-66552170",
+            "edge": [
+              14344,
+              3193,
+              1
+            ],
+            "wasBlocked": true,
+            "currentlyBlocked": true,
+            "proposalOnly": false,
+            "actualSourceRestored": false,
+            "newSolidContacts": [
+              {
+                "id": "xlb-yd-cg-01-main-0001-b0",
+                "oldRect": [
+                  12048688,
+                  2299269,
+                  476,
+                  1348
+                ],
+                "newRect": [
+                  12047978,
+                  2299764,
+                  1964,
+                  860
+                ],
+                "oldBlock": [
+                  12047700,
+                  2298680,
+                  1680,
+                  2160
+                ],
+                "newBlock": [
+                  12047700,
+                  2298680,
+                  2520,
+                  2160
+                ],
+                "kinds": [
+                  "lane",
+                  "sidewalk"
+                ]
+              }
+            ],
+            "oldGeometryVerified": true
+          },
+          {
+            "id": "street/junction-66552170/junction-66572999",
+            "edge": [
+              14344,
+              3194,
+              1
+            ],
+            "wasBlocked": true,
+            "currentlyBlocked": true,
+            "proposalOnly": false,
+            "actualSourceRestored": false,
+            "newSolidContacts": [
+              {
+                "id": "xlb-yd-cg-01-main-0001-b0",
+                "oldRect": [
+                  12048688,
+                  2299269,
+                  476,
+                  1348
+                ],
+                "newRect": [
+                  12047978,
+                  2299764,
+                  1964,
+                  860
+                ],
+                "oldBlock": [
+                  12047700,
+                  2298680,
+                  1680,
+                  2160
+                ],
+                "newBlock": [
+                  12047700,
+                  2298680,
+                  2520,
+                  2160
+                ],
+                "kinds": [
+                  "lane",
+                  "sidewalk"
+                ]
+              }
+            ],
+            "oldGeometryVerified": true
+          }
+        ],
+        "underground": {
+          "counts": {
+            "yards": 15,
+            "yardGeometryClear": 15,
+            "yardGateStaticClear": 14,
+            "yardGeometryNewlyBlocked": 0,
+            "yardAccessNewlyBlocked": 0,
+            "yardProtectedOwnerRequired": 1,
+            "lines": 3,
+            "lineCoverClear": 2,
+            "lineCoverNewlyBlocked": 0,
+            "lineNewlyGateBlocked": 0,
+            "passages": 0,
+            "passageStaticTwoWayClear": 0,
+            "passageNewlyBlocked": 0
+          },
+          "digest": "e02482efa95f43f95aaf0a8c630143d88c9c94a885a7253d773a78e5cf882df3",
+          "newlyCoverBlocked": [],
+          "newlyGateBlocked": []
+        },
+        "gates": [
+          {
+            "line": "xlu-yd-cg-01-main-0001-l2",
+            "id": "xlu-yd-cg-01-main-0001-l2-s5",
+            "old": true,
+            "before": false,
+            "after": true
+          }
+        ],
+        "shopping": {
+          "before": {
+            "checked": 4,
+            "failed": 0,
+            "invalidOriginalGate": 0,
+            "invalidOriginalSchedule": 0,
+            "existingExactGatePassage": 0,
+            "wholeSameShopPurePassage": 0,
+            "both": 0
+          },
+          "after": {
+            "checked": 4,
+            "failed": 0,
+            "invalidOriginalGate": 0,
+            "invalidOriginalSchedule": 0,
+            "existingExactGatePassage": 0,
+            "wholeSameShopPurePassage": 0,
+            "both": 0
+          },
+          "restored": 0,
+          "newFails": 0,
+          "afterFailDigest": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        },
+        "pureWalk": {
+          "beforeTransfer": 0,
+          "afterTransfer": 0,
+          "beforeShopping": 0,
+          "afterShopping": 0,
+          "afterVerifiedTransfers": 0,
+          "afterVerifiedShopping": 0,
+          "afterDigest": "f93f15938d3c786f5bb33cb3afc60875214b35846cce9ad4703446e192ea84c3"
+        },
+        "sourceOnly": true,
+        "actualTravel": null,
+        "mayActivate": false
+      },
+      {
+        "d": "YD-FY-01-D01",
+        "wasSup": true,
+        "priorSha": "c5f04dab053e730df5b8098f419221d4bd3fd13e97ae53133ee9820b939ab5c1",
+        "finalSha": "11a7ecc07be8654770b4f14306d182adda18669f37cfaefe7fb29dd7d46daca3",
+        "reviewSha": "ef035fa891141d6bdac451a4509982a165334671e56a3fc9fc78f0e4760ff6ba",
+        "routeReceiptHash": "75285b66c9bbcd011d6dc1bdc41a552a8d5e55c096cd1b18e91db872c4d837ef",
+        "oldRoad": {
+          "missing": 33,
+          "proposed": 33,
+          "blocked": 0
+        },
+        "finalRoad": {
+          "missing": 26,
+          "proposed": 26,
+          "blocked": 0,
+          "oldBlockedRestored": 0,
+          "newSolidBlocked": 0,
+          "priorBlockedStillUnproved": 0,
+          "allRowsDigest": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        },
+        "roadBlockers": [],
+        "underground": {
+          "counts": {
+            "yards": 15,
+            "yardGeometryClear": 15,
+            "yardGateStaticClear": 15,
+            "yardGeometryNewlyBlocked": 0,
+            "yardAccessNewlyBlocked": 0,
+            "yardProtectedOwnerRequired": 0,
+            "lines": 4,
+            "lineCoverClear": 4,
+            "lineCoverNewlyBlocked": 0,
+            "lineNewlyGateBlocked": 0,
+            "passages": 0,
+            "passageStaticTwoWayClear": 0,
+            "passageNewlyBlocked": 0
+          },
+          "digest": "5c5f1d156beaa161fc3bf529effd1338f3f8190c08fcfa94782b9c526dbcb2d6",
+          "newlyCoverBlocked": [],
+          "newlyGateBlocked": []
+        },
+        "gates": [
+          {
+            "line": "xlu-yd-fy-01-main-0001-l1",
+            "id": "xlu-yd-fy-01-main-0001-l1-s5",
+            "old": true,
+            "before": false,
+            "after": true
+          },
+          {
+            "line": "xlu-yd-fy-01-main-0001-l4",
+            "id": "xlu-yd-fy-01-main-0001-l4-s4",
+            "old": true,
+            "before": false,
+            "after": true
+          },
+          {
+            "line": "xlu-yd-fy-01-main-0001-l5",
+            "id": "xlu-yd-fy-01-main-0001-l5-s5",
+            "old": true,
+            "before": false,
+            "after": true
+          },
+          {
+            "line": "xlu-yd-fy-01-main-0001-l5",
+            "id": "xlu-yd-fy-01-main-0001-l5-s4",
+            "old": true,
+            "before": false,
+            "after": true
+          }
+        ],
+        "shopping": {
+          "before": {
+            "checked": 118,
+            "failed": 33,
+            "invalidOriginalGate": 0,
+            "invalidOriginalSchedule": 0,
+            "existingExactGatePassage": 0,
+            "wholeSameShopPurePassage": 0,
+            "both": 0
+          },
+          "after": {
+            "checked": 118,
+            "failed": 33,
+            "invalidOriginalGate": 0,
+            "invalidOriginalSchedule": 0,
+            "existingExactGatePassage": 0,
+            "wholeSameShopPurePassage": 0,
+            "both": 0
+          },
+          "restored": 0,
+          "newFails": 0,
+          "afterFailDigest": "631948795da3f8bd1b55cf234a8ca68feb3b6d9fb51e79e374aef8c68ea321c0"
+        },
+        "pureWalk": {
+          "beforeTransfer": 0,
+          "afterTransfer": 0,
+          "beforeShopping": 0,
+          "afterShopping": 0,
+          "afterVerifiedTransfers": 0,
+          "afterVerifiedShopping": 0,
+          "afterDigest": "5e64dd3b5aeffa4072dee2db5fb785e5d768b77cdf2afeb79a2f4ca1a7c6a49f"
+        },
+        "sourceOnly": true,
+        "actualTravel": null,
+        "mayActivate": false
+      },
+      {
+        "d": "YD-HT-01-D01",
+        "wasSup": true,
+        "priorSha": "ce714a0897c06caa19708e508f88e8d5af4087f033628543350623ef753e0c51",
+        "finalSha": "7a4498bbe04a54f430d2e44050fa94e427c4cf600b37eb21c87861370d9aca08",
+        "reviewSha": "66604825aef38c5f7b10f644231635c60ae71f44771cfcf552278a5c4f90f6eb",
+        "routeReceiptHash": "4c74aba614ea7ad7f73700bce9c5a5478716f2324424902f02fcd1e6425d2bd7",
+        "oldRoad": {
+          "missing": 85,
+          "proposed": 85,
+          "blocked": 0
+        },
+        "finalRoad": {
+          "missing": 85,
+          "proposed": 85,
+          "blocked": 0,
+          "oldBlockedRestored": 0,
+          "newSolidBlocked": 0,
+          "priorBlockedStillUnproved": 0,
+          "allRowsDigest": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        },
+        "roadBlockers": [],
+        "underground": {
+          "counts": {
+            "yards": 13,
+            "yardGeometryClear": 13,
+            "yardGateStaticClear": 12,
+            "yardGeometryNewlyBlocked": 0,
+            "yardAccessNewlyBlocked": 0,
+            "yardProtectedOwnerRequired": 1,
+            "lines": 1,
+            "lineCoverClear": 1,
+            "lineCoverNewlyBlocked": 0,
+            "lineNewlyGateBlocked": 0,
+            "passages": 0,
+            "passageStaticTwoWayClear": 0,
+            "passageNewlyBlocked": 0
+          },
+          "digest": "715ca1c0a8d20d30227f00edc0da5580da77f5af0ea1f4d53290a45d626d8140",
+          "newlyCoverBlocked": [],
+          "newlyGateBlocked": []
+        },
+        "gates": [
+          {
+            "line": "xlu-yd-ht-01-main-0001-l1",
+            "id": "xlu-yd-ht-01-main-0001-l1-s3",
+            "old": true,
+            "before": false,
+            "after": true
+          }
+        ],
+        "shopping": {
+          "before": {
+            "checked": 46,
+            "failed": 40,
+            "invalidOriginalGate": 36,
+            "invalidOriginalSchedule": 0,
+            "existingExactGatePassage": 0,
+            "wholeSameShopPurePassage": 0,
+            "both": 0
+          },
+          "after": {
+            "checked": 46,
+            "failed": 40,
+            "invalidOriginalGate": 36,
+            "invalidOriginalSchedule": 0,
+            "existingExactGatePassage": 0,
+            "wholeSameShopPurePassage": 0,
+            "both": 0
+          },
+          "restored": 0,
+          "newFails": 0,
+          "afterFailDigest": "1ab828a07893237da67e6a7b4f9554cd505dae10bfb855dc734fa5e77d3c349b"
+        },
+        "pureWalk": {
+          "beforeTransfer": 0,
+          "afterTransfer": 0,
+          "beforeShopping": 0,
+          "afterShopping": 0,
+          "afterVerifiedTransfers": 0,
+          "afterVerifiedShopping": 0,
+          "afterDigest": "3465b4010b3313e035cd5451c2eca35f12d2d2b6f14e3c7bf2d6370b4adb00e9"
+        },
+        "sourceOnly": true,
+        "actualTravel": null,
+        "mayActivate": false
+      },
+      {
+        "d": "YD-XL-XLC-YX",
+        "wasSup": true,
+        "priorSha": "4e4533b4f1afdea08ec569ea9d1e1440619295702987cbc6fe07e292c473f4ac",
+        "finalSha": "696800e7e99dfa94740cc483439be6ab2a91c1a947822234656aca9a674d587a",
+        "reviewSha": "e3d62b408bcb2bcf57afe4500983627b14a06c2c658e86168fce83f96d821bad",
+        "routeReceiptHash": "e3074d60334e2ba321f22a60cd29b3447f5ca4187f0f1edef36382fe0eaecf86",
+        "oldRoad": {
+          "missing": 54,
+          "proposed": 48,
+          "blocked": 6
+        },
+        "finalRoad": {
+          "missing": 50,
+          "proposed": 44,
+          "blocked": 6,
+          "oldBlockedRestored": 0,
+          "newSolidBlocked": 6,
+          "priorBlockedStillUnproved": 6,
+          "allRowsDigest": "04400e55e1b6aab038dcfd905f205301dd1734982de194bd1e10aa9414547358"
+        },
+        "roadBlockers": [
+          {
+            "id": "street/junction-240823448/junction-240844277",
+            "edge": [
+              9379,
+              11561,
+              1
+            ],
+            "wasBlocked": true,
+            "currentlyBlocked": true,
+            "proposalOnly": false,
+            "actualSourceRestored": false,
+            "newSolidContacts": [
+              {
+                "id": "xlb-yd-xl-xlc-main-0001-jw",
+                "oldRect": [
+                  7877316,
+                  8325928,
+                  292,
+                  328
+                ],
+                "newRect": [
+                  7878613,
+                  8324576,
+                  328,
+                  292
+                ],
+                "oldBlock": [
+                  7877100,
+                  8324360,
+                  1680,
+                  2160
+                ],
+                "newBlock": [
+                  7877100,
+                  8324360,
+                  2520,
+                  2160
+                ],
+                "kinds": [
+                  "lane",
+                  "sidewalk"
+                ]
+              }
+            ],
+            "oldGeometryVerified": true
+          },
+          {
+            "id": "street/junction-240844277/junction-240865106",
+            "edge": [
+              9379,
+              11562,
+              1
+            ],
+            "wasBlocked": true,
+            "currentlyBlocked": true,
+            "proposalOnly": false,
+            "actualSourceRestored": false,
+            "newSolidContacts": [
+              {
+                "id": "xlb-yd-xl-xlc-main-0001-jy",
+                "oldRect": [
+                  7878088,
+                  8324949,
+                  476,
+                  1348
+                ],
+                "newRect": [
+                  7877378,
+                  8325444,
+                  1964,
+                  860
+                ],
+                "oldBlock": [
+                  7877100,
+                  8324360,
+                  1680,
+                  2160
+                ],
+                "newBlock": [
+                  7877100,
+                  8324360,
+                  2520,
+                  2160
+                ],
+                "kinds": [
+                  "lane",
+                  "sidewalk"
+                ]
+              }
+            ],
+            "oldGeometryVerified": true
+          },
+          {
+            "id": "street/junction-240865106/junction-240885935",
+            "edge": [
+              9379,
+              11563,
+              1
+            ],
+            "wasBlocked": true,
+            "currentlyBlocked": true,
+            "proposalOnly": false,
+            "actualSourceRestored": false,
+            "newSolidContacts": [
+              {
+                "id": "xlb-yd-xl-xlc-main-0001-jy",
+                "oldRect": [
+                  7878088,
+                  8324949,
+                  476,
+                  1348
+                ],
+                "newRect": [
+                  7877378,
+                  8325444,
+                  1964,
+                  860
+                ],
+                "oldBlock": [
+                  7877100,
+                  8324360,
+                  1680,
+                  2160
+                ],
+                "newBlock": [
+                  7877100,
+                  8324360,
+                  2520,
+                  2160
+                ],
+                "kinds": [
+                  "lane",
+                  "sidewalk"
+                ]
+              }
+            ],
+            "oldGeometryVerified": true
+          },
+          {
+            "id": "street/junction-242323176/junction-242344005",
+            "edge": [
+              9419,
+              11633,
+              1
+            ],
+            "wasBlocked": true,
+            "currentlyBlocked": true,
+            "proposalOnly": false,
+            "actualSourceRestored": false,
+            "newSolidContacts": [
+              {
+                "id": "xlb-yd-xl-xlc-main-0001-xe",
+                "oldRect": [
+                  7910916,
+                  8377374.5,
+                  488,
+                  608
+                ],
+                "newRect": [
+                  7912038,
+                  8376256,
+                  608,
+                  488
+                ],
+                "oldBlock": [
+                  7910700,
+                  8376040,
+                  1680,
+                  2160
+                ],
+                "newBlock": [
+                  7910700,
+                  8376040,
+                  2520,
+                  2160
+                ],
+                "kinds": [
+                  "lane",
+                  "sidewalk"
+                ]
+              }
+            ],
+            "oldGeometryVerified": true
+          },
+          {
+            "id": "street/junction-242344005/junction-242364834",
+            "edge": [
+              9419,
+              11634,
+              1
+            ],
+            "wasBlocked": true,
+            "currentlyBlocked": true,
+            "proposalOnly": false,
+            "actualSourceRestored": false,
+            "newSolidContacts": [
+              {
+                "id": "xlb-yd-xl-xlc-main-0001-xe",
+                "oldRect": [
+                  7910916,
+                  8377374.5,
+                  488,
+                  608
+                ],
+                "newRect": [
+                  7912038,
+                  8376256,
+                  608,
+                  488
+                ],
+                "oldBlock": [
+                  7910700,
+                  8376040,
+                  1680,
+                  2160
+                ],
+                "newBlock": [
+                  7910700,
+                  8376040,
+                  2520,
+                  2160
+                ],
+                "kinds": [
+                  "lane"
+                ]
+              },
+              {
+                "id": "xlb-yd-xl-xlc-main-0001-xg",
+                "oldRect": [
+                  7911688,
+                  8376629,
+                  476,
+                  1348
+                ],
+                "newRect": [
+                  7910978,
+                  8377124,
+                  1964,
+                  860
+                ],
+                "oldBlock": [
+                  7910700,
+                  8376040,
+                  1680,
+                  2160
+                ],
+                "newBlock": [
+                  7910700,
+                  8376040,
+                  2520,
+                  2160
+                ],
+                "kinds": [
+                  "lane",
+                  "sidewalk"
+                ]
+              }
+            ],
+            "oldGeometryVerified": true
+          },
+          {
+            "id": "street/junction-242364834/junction-242385663",
+            "edge": [
+              9419,
+              11635,
+              1
+            ],
+            "wasBlocked": true,
+            "currentlyBlocked": true,
+            "proposalOnly": false,
+            "actualSourceRestored": false,
+            "newSolidContacts": [
+              {
+                "id": "xlb-yd-xl-xlc-main-0001-xg",
+                "oldRect": [
+                  7911688,
+                  8376629,
+                  476,
+                  1348
+                ],
+                "newRect": [
+                  7910978,
+                  8377124,
+                  1964,
+                  860
+                ],
+                "oldBlock": [
+                  7910700,
+                  8376040,
+                  1680,
+                  2160
+                ],
+                "newBlock": [
+                  7910700,
+                  8376040,
+                  2520,
+                  2160
+                ],
+                "kinds": [
+                  "lane",
+                  "sidewalk"
+                ]
+              }
+            ],
+            "oldGeometryVerified": true
+          }
+        ],
+        "underground": {
+          "counts": {
+            "yards": 25,
+            "yardGeometryClear": 25,
+            "yardGateStaticClear": 24,
+            "yardGeometryNewlyBlocked": 0,
+            "yardAccessNewlyBlocked": 0,
+            "yardProtectedOwnerRequired": 1,
+            "lines": 4,
+            "lineCoverClear": 3,
+            "lineCoverNewlyBlocked": 0,
+            "lineNewlyGateBlocked": 0,
+            "passages": 0,
+            "passageStaticTwoWayClear": 0,
+            "passageNewlyBlocked": 0
+          },
+          "digest": "22444d2e0f6a423db617215530921996ad15e100fb5f0f101da2f3aadc7a1cf5",
+          "newlyCoverBlocked": [],
+          "newlyGateBlocked": []
+        },
+        "gates": [
+          {
+            "line": "xlu-yd-xl-xlc-main-0001-l2",
+            "id": "xlu-yd-xl-xlc-main-0001-l2-s7",
+            "old": true,
+            "before": false,
+            "after": true
+          },
+          {
+            "line": "xlu-yd-xl-xlc-main-0001-l6",
+            "id": "xlu-yd-xl-xlc-main-0001-l6-s7",
+            "old": true,
+            "before": false,
+            "after": true
+          },
+          {
+            "line": "xlu-yd-xl-xlc-main-0001-l3",
+            "id": "xlu-yd-xl-xlc-main-0001-l3-s8",
+            "old": true,
+            "before": false,
+            "after": true
+          },
+          {
+            "line": "xlu-yd-xl-xlc-main-0001-l6",
+            "id": "xlu-yd-xl-xlc-main-0001-l6-s9",
+            "old": true,
+            "before": false,
+            "after": true
+          },
+          {
+            "line": "xlu-yd-xl-xlc-main-0001-l3",
+            "id": "xlu-yd-xl-xlc-main-0001-l3-s9",
+            "old": true,
+            "before": false,
+            "after": true
+          },
+          {
+            "line": "xlu-yd-xl-xlc-main-0001-l6",
+            "id": "xlu-yd-xl-xlc-main-0001-l6-s5",
+            "old": true,
+            "before": false,
+            "after": true
+          },
+          {
+            "line": "xlu-yd-xl-xlc-main-0001-l3",
+            "id": "xlu-yd-xl-xlc-main-0001-l3-s5",
+            "old": true,
+            "before": false,
+            "after": true
+          }
+        ],
+        "shopping": {
+          "before": {
+            "checked": 317,
+            "failed": 201,
+            "invalidOriginalGate": 201,
+            "invalidOriginalSchedule": 0,
+            "existingExactGatePassage": 0,
+            "wholeSameShopPurePassage": 0,
+            "both": 0
+          },
+          "after": {
+            "checked": 317,
+            "failed": 43,
+            "invalidOriginalGate": 0,
+            "invalidOriginalSchedule": 0,
+            "existingExactGatePassage": 0,
+            "wholeSameShopPurePassage": 0,
+            "both": 0
+          },
+          "restored": 158,
+          "newFails": 0,
+          "afterFailDigest": "8813ff1016073e3e35ddacde6a5d768e523fbebff079625c8bf71afe092de40f"
+        },
+        "pureWalk": {
+          "beforeTransfer": 0,
+          "afterTransfer": 0,
+          "beforeShopping": 0,
+          "afterShopping": 0,
+          "afterVerifiedTransfers": 0,
+          "afterVerifiedShopping": 0,
+          "afterDigest": "03f01588a9df2903231618051d58303c38dfb2d3ac745dba7ca18458cfaa2eec"
+        },
+        "sourceOnly": true,
+        "actualTravel": null,
+        "mayActivate": false
+      },
+      {
+        "d": "YD-XL2-01-D01",
+        "wasSup": true,
+        "priorSha": "a3bc1e38490001d4464734b7bfb85b07e69813091ffdb236fadeb6e06fe3bde0",
+        "finalSha": "de884a1729ae8d85d77bf86ca18e34dd49d322dbd6754ce3c3acbad03c4cb119",
+        "reviewSha": "5f9141f3093df6caf948b9c5ca9c92145b515983de21f081daa4dbfc1db78ee5",
+        "routeReceiptHash": "30d4fd2a6e1aed832d1e85bc631f996d41fd332fa7ad75e07f771e482fea633c",
+        "oldRoad": {
+          "missing": 55,
+          "proposed": 55,
+          "blocked": 0
+        },
+        "finalRoad": {
+          "missing": 55,
+          "proposed": 55,
+          "blocked": 0,
+          "oldBlockedRestored": 0,
+          "newSolidBlocked": 0,
+          "priorBlockedStillUnproved": 0,
+          "allRowsDigest": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        },
+        "roadBlockers": [],
+        "underground": {
+          "counts": {
+            "yards": 11,
+            "yardGeometryClear": 11,
+            "yardGateStaticClear": 10,
+            "yardGeometryNewlyBlocked": 0,
+            "yardAccessNewlyBlocked": 0,
+            "yardProtectedOwnerRequired": 1,
+            "lines": 3,
+            "lineCoverClear": 3,
+            "lineCoverNewlyBlocked": 0,
+            "lineNewlyGateBlocked": 0,
+            "passages": 0,
+            "passageStaticTwoWayClear": 0,
+            "passageNewlyBlocked": 0
+          },
+          "digest": "0348e1de9792fdad9a89836cf3e5140877f947af531e0841fef1d7e293a1ea81",
+          "newlyCoverBlocked": [],
+          "newlyGateBlocked": []
+        },
+        "gates": [
+          {
+            "line": "xlu-yd-xl2-01-main-0001-l3",
+            "id": "xlu-yd-xl2-01-main-0001-l3-s3",
+            "old": true,
+            "before": false,
+            "after": true
+          }
+        ],
+        "shopping": {
+          "before": {
+            "checked": 7,
+            "failed": 0,
+            "invalidOriginalGate": 0,
+            "invalidOriginalSchedule": 0,
+            "existingExactGatePassage": 0,
+            "wholeSameShopPurePassage": 0,
+            "both": 0
+          },
+          "after": {
+            "checked": 7,
+            "failed": 0,
+            "invalidOriginalGate": 0,
+            "invalidOriginalSchedule": 0,
+            "existingExactGatePassage": 0,
+            "wholeSameShopPurePassage": 0,
+            "both": 0
+          },
+          "restored": 0,
+          "newFails": 0,
+          "afterFailDigest": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        },
+        "pureWalk": {
+          "beforeTransfer": 0,
+          "afterTransfer": 0,
+          "beforeShopping": 0,
+          "afterShopping": 0,
+          "afterVerifiedTransfers": 0,
+          "afterVerifiedShopping": 0,
+          "afterDigest": "4b2d0bcfec8dac45c05a1ea740767fa51d306975a18dc37187825deff1c81273"
+        },
+        "sourceOnly": true,
+        "actualTravel": null,
+        "mayActivate": false
+      },
+      {
+        "d": "YD-YL-01-D01",
+        "wasSup": true,
+        "priorSha": "585045cc1f5eb6d671a644c84d9a5b2116f7c5a738c775afc104e5b6098d97b6",
+        "finalSha": "d658918df67d435072efe3629c8b9de01bb427f67fdf2d1c23da4204c22bf4ce",
+        "reviewSha": "90d6acbb1244a5dea17faef4799ac2c2966f48b36452007425f5eff1641b18b5",
+        "routeReceiptHash": "0ec58997115fb6aa7a1032a9a8f1fcc51c9f24dbceb7ca4750ad751763b67748",
+        "oldRoad": {
+          "missing": 36,
+          "proposed": 36,
+          "blocked": 0
+        },
+        "finalRoad": {
+          "missing": 36,
+          "proposed": 36,
+          "blocked": 0,
+          "oldBlockedRestored": 0,
+          "newSolidBlocked": 0,
+          "priorBlockedStillUnproved": 0,
+          "allRowsDigest": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        },
+        "roadBlockers": [],
+        "underground": {
+          "counts": {
+            "yards": 20,
+            "yardGeometryClear": 20,
+            "yardGateStaticClear": 20,
+            "yardGeometryNewlyBlocked": 0,
+            "yardAccessNewlyBlocked": 0,
+            "yardProtectedOwnerRequired": 0,
+            "lines": 3,
+            "lineCoverClear": 3,
+            "lineCoverNewlyBlocked": 0,
+            "lineNewlyGateBlocked": 0,
+            "passages": 0,
+            "passageStaticTwoWayClear": 0,
+            "passageNewlyBlocked": 0
+          },
+          "digest": "7dab587069786bd9f96c1ee9dce96da67261d9b41a16fb87a25c1b5da67c55d1",
+          "newlyCoverBlocked": [],
+          "newlyGateBlocked": []
+        },
+        "gates": [
+          {
+            "line": "xlu-yd-yl-01-main-0001-l4",
+            "id": "xlu-yd-yl-01-main-0001-l4-s2",
+            "old": true,
+            "before": false,
+            "after": true
+          }
+        ],
+        "shopping": {
+          "before": {
+            "checked": 161,
+            "failed": 0,
+            "invalidOriginalGate": 0,
+            "invalidOriginalSchedule": 0,
+            "existingExactGatePassage": 0,
+            "wholeSameShopPurePassage": 0,
+            "both": 0
+          },
+          "after": {
+            "checked": 161,
+            "failed": 0,
+            "invalidOriginalGate": 0,
+            "invalidOriginalSchedule": 0,
+            "existingExactGatePassage": 0,
+            "wholeSameShopPurePassage": 0,
+            "both": 0
+          },
+          "restored": 0,
+          "newFails": 0,
+          "afterFailDigest": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        },
+        "pureWalk": {
+          "beforeTransfer": 0,
+          "afterTransfer": 0,
+          "beforeShopping": 0,
+          "afterShopping": 0,
+          "afterVerifiedTransfers": 0,
+          "afterVerifiedShopping": 0,
+          "afterDigest": "2e9432a8993e3f506d77fd7e5d57c58bb95b86fe41c8acd42b0182309fc5243a"
+        },
+        "sourceOnly": true,
+        "actualTravel": null,
+        "mayActivate": false
+      },
+      {
+        "d": "YD-XL-03-D02",
+        "wasSup": false,
+        "priorSha": "eb4c01177e8f8459cf8b16e58e98b7f803fa55823690df69d7e2db74ed274626",
+        "finalSha": "6af0281e00d0baab109870231a036504f71e6206622f4cd8315dad8a202fc421",
+        "reviewSha": "3df1e3b7de4873cca0c0c655d12fb4c44c6546f664b0f600e1bc77522c59ccfe",
+        "routeReceiptHash": "4282504213a2f6c144cdd52d4d15e6fdacb7ea5ef184d5e2e79057e071c0a1f7",
+        "routeCounts": {
+          "selectedRouteReceipts": 64,
+          "verifiedNarrowReceipts": 33,
+          "unverified": 31,
+          "changedParking": 30,
+          "prospectiveAmendments": 0
+        },
+        "oldRoad": {
+          "missing": 0,
+          "proposed": 0,
+          "blocked": 0
+        },
+        "finalRoad": {
+          "missing": 0,
+          "proposed": 0,
+          "blocked": 0,
+          "oldBlockedRestored": 0,
+          "newSolidBlocked": 0,
+          "priorBlockedStillUnproved": 0,
+          "allRowsDigest": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        },
+        "roadBlockers": [],
+        "underground": {
+          "counts": {
+            "yards": 31,
+            "yardGeometryClear": 31,
+            "yardGateStaticClear": 31,
+            "yardGeometryNewlyBlocked": 0,
+            "yardAccessNewlyBlocked": 0,
+            "yardProtectedOwnerRequired": 0,
+            "lines": 1,
+            "lineCoverClear": 1,
+            "lineCoverNewlyBlocked": 0,
+            "lineNewlyGateBlocked": 0,
+            "passages": 0,
+            "passageStaticTwoWayClear": 0,
+            "passageNewlyBlocked": 0
+          },
+          "digest": "86f4a164b4268e652a32a16d78c0d18fcf517f1ea92beda37136eb5b6e54a4b1",
+          "newlyCoverBlocked": [],
+          "newlyGateBlocked": []
+        },
+        "gates": [],
+        "shopping": {
+          "before": {
+            "checked": 0,
+            "failed": 0,
+            "invalidOriginalGate": 0,
+            "invalidOriginalSchedule": 0,
+            "existingExactGatePassage": 0,
+            "wholeSameShopPurePassage": 0,
+            "both": 0
+          },
+          "after": {
+            "checked": 0,
+            "failed": 0,
+            "invalidOriginalGate": 0,
+            "invalidOriginalSchedule": 0,
+            "existingExactGatePassage": 0,
+            "wholeSameShopPurePassage": 0,
+            "both": 0
+          },
+          "restored": 0,
+          "newFails": 0,
+          "afterFailDigest": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        },
+        "pureWalk": {
+          "beforeTransfer": 0,
+          "afterTransfer": 0,
+          "beforeShopping": 0,
+          "afterShopping": 0,
+          "afterVerifiedTransfers": 0,
+          "afterVerifiedShopping": 0,
+          "afterDigest": "04d399f6237766af41ad9acf084ea56600585acf3a37b55f4c5da6569540b640"
+        },
+        "sourceOnly": true,
+        "actualTravel": null,
+        "mayActivate": false
+      }
+    ]
+  },
+  "xlcExact201": {
+    "digest": "73bc03efe1fb858af0183a5fa556d9abf42232b4ce99958bfd90eafb56be2663",
+    "district": "YD-XL-XLC-YX",
+    "rawSha": "696800e7e99dfa94740cc483439be6ab2a91c1a947822234656aca9a674d587a",
+    "priorSha": "4e4533b4f1afdea08ec569ea9d1e1440619295702987cbc6fe07e292c473f4ac",
+    "prior": {
+      "checked": 317,
+      "failed": 201,
+      "invalidOriginalGate": 201,
+      "invalidOriginalSchedule": 0,
+      "existingExactGatePassage": 0,
+      "wholeSameShopPurePassage": 0,
+      "both": 0
+    },
+    "after": {
+      "checked": 317,
+      "failed": 43,
+      "invalidOriginalGate": 0,
+      "invalidOriginalSchedule": 0,
+      "existingExactGatePassage": 0,
+      "wholeSameShopPurePassage": 0,
+      "both": 0
+    },
+    "baseline201": {
+      "total": 201,
+      "restored": 158,
+      "stillFailed": 43,
+      "stillGateInvalid": 0
+    },
+    "group": {
+      "[\"xlu-yd-xl-xlc-main-0001-l3\",\"xlu-yd-xl-xlc-main-0001-l3-s7\",\"xlu-yd-xl-xlc-main-0001-l3-s8\",\"road-964293799\"]": {
+        "old": 1,
+        "restored": 1,
+        "remaining": 0,
+        "remainingGate": 0
+      },
+      "[\"xlu-yd-xl-xlc-main-0001-l3\",\"xlu-yd-xl-xlc-main-0001-l3-s8\",\"xlu-yd-xl-xlc-main-0001-l3-s7\",\"plot-ginkgo-1832\"]": {
+        "old": 20,
+        "restored": 0,
+        "remaining": 20,
+        "remainingGate": 0
+      },
+      "[\"xlu-yd-xl-xlc-main-0001-l3\",\"xlu-yd-xl-xlc-main-0001-l3-s9\",\"xlu-yd-xl-xlc-main-0001-l3-s10\",\"road-968959560\"]": {
+        "old": 12,
+        "restored": 12,
+        "remaining": 0,
+        "remainingGate": 0
+      },
+      "[\"xlu-yd-xl-xlc-main-0001-l6\",\"xlu-yd-xl-xlc-main-0001-l6-s6\",\"xlu-yd-xl-xlc-main-0001-l6-s5\",\"xlb-yd-xl-xlc-main-0001-7u1\"]": {
+        "old": 107,
+        "restored": 107,
+        "remaining": 0,
+        "remainingGate": 0
+      },
+      "[\"xlu-yd-xl-xlc-main-0001-l6\",\"xlu-yd-xl-xlc-main-0001-l6-s7\",\"xlu-yd-xl-xlc-main-0001-l6-s8\",\"road-939715197\"]": {
+        "old": 61,
+        "restored": 38,
+        "remaining": 23,
+        "remainingGate": 0
+      }
+    },
+    "gateProof": [
+      {
+        "line": "xlu-yd-xl-xlc-main-0001-l3",
+        "id": "xlu-yd-xl-xlc-main-0001-l3-s7",
+        "before": true,
+        "after": true
+      },
+      {
+        "line": "xlu-yd-xl-xlc-main-0001-l3",
+        "id": "xlu-yd-xl-xlc-main-0001-l3-s8",
+        "before": false,
+        "after": true
+      },
+      {
+        "line": "xlu-yd-xl-xlc-main-0001-l3",
+        "id": "xlu-yd-xl-xlc-main-0001-l3-s9",
+        "before": false,
+        "after": true
+      },
+      {
+        "line": "xlu-yd-xl-xlc-main-0001-l3",
+        "id": "xlu-yd-xl-xlc-main-0001-l3-s10",
+        "before": true,
+        "after": true
+      },
+      {
+        "line": "xlu-yd-xl-xlc-main-0001-l6",
+        "id": "xlu-yd-xl-xlc-main-0001-l6-s6",
+        "before": true,
+        "after": true
+      },
+      {
+        "line": "xlu-yd-xl-xlc-main-0001-l6",
+        "id": "xlu-yd-xl-xlc-main-0001-l6-s5",
+        "before": false,
+        "after": true
+      },
+      {
+        "line": "xlu-yd-xl-xlc-main-0001-l6",
+        "id": "xlu-yd-xl-xlc-main-0001-l6-s7",
+        "before": false,
+        "after": true
+      },
+      {
+        "line": "xlu-yd-xl-xlc-main-0001-l6",
+        "id": "xlu-yd-xl-xlc-main-0001-l6-s8",
+        "before": true,
+        "after": true
+      }
+    ],
+    "newFails": 0,
+    "oldFailureKeysDigest": "b6a91d7b783a0f88b6f9bb7d2994c0c7130eeb1fe939aa91e636b92dafa4074e",
+    "restoredKeysDigest": "f669be843f21c3f10f6f2127ebe4c60dafa598c1d2af1ed7370cabce4447d12c",
+    "stillFailedRecords": [
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l3",
+          "xlu-yd-xl-xlc-main-0001-l3-s8",
+          "xlu-yd-xl-xlc-main-0001-l3-s7",
+          "plot-ginkgo-1832"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-27v",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-27v",
+          "shop": "plot-ginkgo-1832",
+          "slot": 7,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l3",
+            "xlu-yd-xl-xlc-main-0001-l3-s8",
+            "xlu-yd-xl-xlc-main-0001-l3-s7",
+            "plot-ginkgo-1832"
+          ],
+          "originalRecordDigest": "cb13eb194b5bf62fa69ffbe3af290aaff85565225a6b00f1ebce539bb72d7acb",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l3",
+          "xlu-yd-xl-xlc-main-0001-l3-s8",
+          "xlu-yd-xl-xlc-main-0001-l3-s7",
+          "plot-ginkgo-1832"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-27y",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-27y",
+          "shop": "plot-ginkgo-1832",
+          "slot": 7,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l3",
+            "xlu-yd-xl-xlc-main-0001-l3-s8",
+            "xlu-yd-xl-xlc-main-0001-l3-s7",
+            "plot-ginkgo-1832"
+          ],
+          "originalRecordDigest": "a509198b7b693df464112603d7ce179b9ca088235048943a2e3f05371ef03fe6",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l3",
+          "xlu-yd-xl-xlc-main-0001-l3-s8",
+          "xlu-yd-xl-xlc-main-0001-l3-s7",
+          "plot-ginkgo-1832"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-29t",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-29t",
+          "shop": "plot-ginkgo-1832",
+          "slot": 7,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l3",
+            "xlu-yd-xl-xlc-main-0001-l3-s8",
+            "xlu-yd-xl-xlc-main-0001-l3-s7",
+            "plot-ginkgo-1832"
+          ],
+          "originalRecordDigest": "98a9fd56c4375e6c249e18c9903ae9cf58697050fcf3c6f1cfb26fc271545cab",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l3",
+          "xlu-yd-xl-xlc-main-0001-l3-s8",
+          "xlu-yd-xl-xlc-main-0001-l3-s7",
+          "plot-ginkgo-1832"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-29u",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-29u",
+          "shop": "plot-ginkgo-1832",
+          "slot": 7,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l3",
+            "xlu-yd-xl-xlc-main-0001-l3-s8",
+            "xlu-yd-xl-xlc-main-0001-l3-s7",
+            "plot-ginkgo-1832"
+          ],
+          "originalRecordDigest": "623d0aa60e09e93e21cb1ccdbf1b74ea206dd6269daa927f5742b3db623e6b9b",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l3",
+          "xlu-yd-xl-xlc-main-0001-l3-s8",
+          "xlu-yd-xl-xlc-main-0001-l3-s7",
+          "plot-ginkgo-1832"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-29v",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-29v",
+          "shop": "plot-ginkgo-1832",
+          "slot": 7,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l3",
+            "xlu-yd-xl-xlc-main-0001-l3-s8",
+            "xlu-yd-xl-xlc-main-0001-l3-s7",
+            "plot-ginkgo-1832"
+          ],
+          "originalRecordDigest": "67c5baf66e340cc9fb129fcfb67abc33f8c791605c37e4bf27c230c79af1e718",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l3",
+          "xlu-yd-xl-xlc-main-0001-l3-s8",
+          "xlu-yd-xl-xlc-main-0001-l3-s7",
+          "plot-ginkgo-1832"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-29w",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-29w",
+          "shop": "plot-ginkgo-1832",
+          "slot": 7,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l3",
+            "xlu-yd-xl-xlc-main-0001-l3-s8",
+            "xlu-yd-xl-xlc-main-0001-l3-s7",
+            "plot-ginkgo-1832"
+          ],
+          "originalRecordDigest": "f0728eb3e90c051923d3dac9f83b08bd8b543551a63e019cdf64ec896ac8afa9",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l3",
+          "xlu-yd-xl-xlc-main-0001-l3-s8",
+          "xlu-yd-xl-xlc-main-0001-l3-s7",
+          "plot-ginkgo-1832"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-29x",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-29x",
+          "shop": "plot-ginkgo-1832",
+          "slot": 7,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l3",
+            "xlu-yd-xl-xlc-main-0001-l3-s8",
+            "xlu-yd-xl-xlc-main-0001-l3-s7",
+            "plot-ginkgo-1832"
+          ],
+          "originalRecordDigest": "2a7ed7734e78657fdf65b3877b0e477d79d784bd1f47931d1bc4a6c52a7f5180",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l3",
+          "xlu-yd-xl-xlc-main-0001-l3-s8",
+          "xlu-yd-xl-xlc-main-0001-l3-s7",
+          "plot-ginkgo-1832"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-29y",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-29y",
+          "shop": "plot-ginkgo-1832",
+          "slot": 7,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l3",
+            "xlu-yd-xl-xlc-main-0001-l3-s8",
+            "xlu-yd-xl-xlc-main-0001-l3-s7",
+            "plot-ginkgo-1832"
+          ],
+          "originalRecordDigest": "9bf4bc426ea146a243ff238f1fbd07f67c18a3c12dc90cbdb43cd5b0957cfd55",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l3",
+          "xlu-yd-xl-xlc-main-0001-l3-s8",
+          "xlu-yd-xl-xlc-main-0001-l3-s7",
+          "plot-ginkgo-1832"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-29z",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-29z",
+          "shop": "plot-ginkgo-1832",
+          "slot": 7,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l3",
+            "xlu-yd-xl-xlc-main-0001-l3-s8",
+            "xlu-yd-xl-xlc-main-0001-l3-s7",
+            "plot-ginkgo-1832"
+          ],
+          "originalRecordDigest": "8c630862d6b20705be4ae41acacaf52003d6fa1400484db07b011b0bd6837d62",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l3",
+          "xlu-yd-xl-xlc-main-0001-l3-s8",
+          "xlu-yd-xl-xlc-main-0001-l3-s7",
+          "plot-ginkgo-1832"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-2a0",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-2a0",
+          "shop": "plot-ginkgo-1832",
+          "slot": 7,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l3",
+            "xlu-yd-xl-xlc-main-0001-l3-s8",
+            "xlu-yd-xl-xlc-main-0001-l3-s7",
+            "plot-ginkgo-1832"
+          ],
+          "originalRecordDigest": "82324ff571d3b241d420884322566afa48517d2bad8ab9e6e58ab25aa6c54e9f",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l3",
+          "xlu-yd-xl-xlc-main-0001-l3-s8",
+          "xlu-yd-xl-xlc-main-0001-l3-s7",
+          "plot-ginkgo-1832"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-2o3",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-2o3",
+          "shop": "plot-ginkgo-1832",
+          "slot": 7,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l3",
+            "xlu-yd-xl-xlc-main-0001-l3-s8",
+            "xlu-yd-xl-xlc-main-0001-l3-s7",
+            "plot-ginkgo-1832"
+          ],
+          "originalRecordDigest": "06f257f2b30a47a5a11a5bba17ca656a38074bdaa89ea0aaa617c878bfdebf73",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l3",
+          "xlu-yd-xl-xlc-main-0001-l3-s8",
+          "xlu-yd-xl-xlc-main-0001-l3-s7",
+          "plot-ginkgo-1832"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-2qi",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-2qi",
+          "shop": "plot-ginkgo-1832",
+          "slot": 7,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l3",
+            "xlu-yd-xl-xlc-main-0001-l3-s8",
+            "xlu-yd-xl-xlc-main-0001-l3-s7",
+            "plot-ginkgo-1832"
+          ],
+          "originalRecordDigest": "c4162a6207fc61f1ce184aecf805647187bf32af7fad2a395d982265ca2ba99b",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l3",
+          "xlu-yd-xl-xlc-main-0001-l3-s8",
+          "xlu-yd-xl-xlc-main-0001-l3-s7",
+          "plot-ginkgo-1832"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-2qj",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-2qj",
+          "shop": "plot-ginkgo-1832",
+          "slot": 7,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l3",
+            "xlu-yd-xl-xlc-main-0001-l3-s8",
+            "xlu-yd-xl-xlc-main-0001-l3-s7",
+            "plot-ginkgo-1832"
+          ],
+          "originalRecordDigest": "ef9d549c151d31ca949e17d5b466127fbd9283b8d28e067507d7b9fc37954618",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l3",
+          "xlu-yd-xl-xlc-main-0001-l3-s8",
+          "xlu-yd-xl-xlc-main-0001-l3-s7",
+          "plot-ginkgo-1832"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-2ql",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-2ql",
+          "shop": "plot-ginkgo-1832",
+          "slot": 7,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l3",
+            "xlu-yd-xl-xlc-main-0001-l3-s8",
+            "xlu-yd-xl-xlc-main-0001-l3-s7",
+            "plot-ginkgo-1832"
+          ],
+          "originalRecordDigest": "1de277429497c3dcf8e43350ac97fa5d9dbb96d28f7b55302a7f8f2b514eb6be",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l3",
+          "xlu-yd-xl-xlc-main-0001-l3-s8",
+          "xlu-yd-xl-xlc-main-0001-l3-s7",
+          "plot-ginkgo-1832"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-2tf",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-2tf",
+          "shop": "plot-ginkgo-1832",
+          "slot": 7,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l3",
+            "xlu-yd-xl-xlc-main-0001-l3-s8",
+            "xlu-yd-xl-xlc-main-0001-l3-s7",
+            "plot-ginkgo-1832"
+          ],
+          "originalRecordDigest": "0e1488ba888ffd929843ed431c2c22437aeb4624e0518be19d00fba3b17dcc80",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l3",
+          "xlu-yd-xl-xlc-main-0001-l3-s8",
+          "xlu-yd-xl-xlc-main-0001-l3-s7",
+          "plot-ginkgo-1832"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-2th",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-2th",
+          "shop": "plot-ginkgo-1832",
+          "slot": 7,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l3",
+            "xlu-yd-xl-xlc-main-0001-l3-s8",
+            "xlu-yd-xl-xlc-main-0001-l3-s7",
+            "plot-ginkgo-1832"
+          ],
+          "originalRecordDigest": "d0481d59428519ac14f65645f3f2330aec905595688a7c8ef42712aac8060011",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l3",
+          "xlu-yd-xl-xlc-main-0001-l3-s8",
+          "xlu-yd-xl-xlc-main-0001-l3-s7",
+          "plot-ginkgo-1832"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-2ti",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-2ti",
+          "shop": "plot-ginkgo-1832",
+          "slot": 7,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l3",
+            "xlu-yd-xl-xlc-main-0001-l3-s8",
+            "xlu-yd-xl-xlc-main-0001-l3-s7",
+            "plot-ginkgo-1832"
+          ],
+          "originalRecordDigest": "6145a06965b819ba339b20fa4800350875cec5c3a8fd160bb4b84b38355d9d05",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l3",
+          "xlu-yd-xl-xlc-main-0001-l3-s8",
+          "xlu-yd-xl-xlc-main-0001-l3-s7",
+          "plot-ginkgo-1832"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-2xk",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-2xk",
+          "shop": "plot-ginkgo-1832",
+          "slot": 7,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l3",
+            "xlu-yd-xl-xlc-main-0001-l3-s8",
+            "xlu-yd-xl-xlc-main-0001-l3-s7",
+            "plot-ginkgo-1832"
+          ],
+          "originalRecordDigest": "df3110aa4d2458827f789e59f5abfa56451ca4364ab906344a49f3191cd2830b",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l3",
+          "xlu-yd-xl-xlc-main-0001-l3-s8",
+          "xlu-yd-xl-xlc-main-0001-l3-s7",
+          "plot-ginkgo-1832"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-2xo",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-2xo",
+          "shop": "plot-ginkgo-1832",
+          "slot": 7,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l3",
+            "xlu-yd-xl-xlc-main-0001-l3-s8",
+            "xlu-yd-xl-xlc-main-0001-l3-s7",
+            "plot-ginkgo-1832"
+          ],
+          "originalRecordDigest": "a0faca4df58887b983d0b2c47de0900bb52a4282f0e59f5d0d3d70ec4d72e271",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l3",
+          "xlu-yd-xl-xlc-main-0001-l3-s8",
+          "xlu-yd-xl-xlc-main-0001-l3-s7",
+          "plot-ginkgo-1832"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-2xp",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-2xp",
+          "shop": "plot-ginkgo-1832",
+          "slot": 7,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l3",
+            "xlu-yd-xl-xlc-main-0001-l3-s8",
+            "xlu-yd-xl-xlc-main-0001-l3-s7",
+            "plot-ginkgo-1832"
+          ],
+          "originalRecordDigest": "ba15dd0937578f557e0fc088c3d4e5adb833dbc337130e89e6e24edea1f9d701",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l6",
+          "xlu-yd-xl-xlc-main-0001-l6-s7",
+          "xlu-yd-xl-xlc-main-0001-l6-s8",
+          "road-939715197"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-101",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-101",
+          "shop": "road-939715197",
+          "slot": 11,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l6",
+            "xlu-yd-xl-xlc-main-0001-l6-s7",
+            "xlu-yd-xl-xlc-main-0001-l6-s8",
+            "road-939715197"
+          ],
+          "originalRecordDigest": "6a2ea309a468868bede0f346863ae8893b728ed80824507ed9c15f1b75d22f8c",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l6",
+          "xlu-yd-xl-xlc-main-0001-l6-s7",
+          "xlu-yd-xl-xlc-main-0001-l6-s8",
+          "road-939715197"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-102",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-102",
+          "shop": "road-939715197",
+          "slot": 11,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l6",
+            "xlu-yd-xl-xlc-main-0001-l6-s7",
+            "xlu-yd-xl-xlc-main-0001-l6-s8",
+            "road-939715197"
+          ],
+          "originalRecordDigest": "7ee1bde643b194753ce51945bc928407627b24c8c0090e1300f14c1f08dfda88",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l6",
+          "xlu-yd-xl-xlc-main-0001-l6-s7",
+          "xlu-yd-xl-xlc-main-0001-l6-s8",
+          "road-939715197"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-103",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-103",
+          "shop": "road-939715197",
+          "slot": 11,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l6",
+            "xlu-yd-xl-xlc-main-0001-l6-s7",
+            "xlu-yd-xl-xlc-main-0001-l6-s8",
+            "road-939715197"
+          ],
+          "originalRecordDigest": "f43aab02d4a95f501f20b56b83b65db6a0675295fa1cf3722a1742fb8ae61027",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l6",
+          "xlu-yd-xl-xlc-main-0001-l6-s7",
+          "xlu-yd-xl-xlc-main-0001-l6-s8",
+          "road-939715197"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-18o",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-18o",
+          "shop": "road-939715197",
+          "slot": 11,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l6",
+            "xlu-yd-xl-xlc-main-0001-l6-s7",
+            "xlu-yd-xl-xlc-main-0001-l6-s8",
+            "road-939715197"
+          ],
+          "originalRecordDigest": "82fe0eb16e42c25dc35fa82a8b38bc963204e64559fac89bb94c6c050100468c",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l6",
+          "xlu-yd-xl-xlc-main-0001-l6-s7",
+          "xlu-yd-xl-xlc-main-0001-l6-s8",
+          "road-939715197"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-18p",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-18p",
+          "shop": "road-939715197",
+          "slot": 11,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l6",
+            "xlu-yd-xl-xlc-main-0001-l6-s7",
+            "xlu-yd-xl-xlc-main-0001-l6-s8",
+            "road-939715197"
+          ],
+          "originalRecordDigest": "2439720c8458c9ba13acf5ecb0800d2fe51c0903d06f19b81c4d48ba9d1f96fc",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l6",
+          "xlu-yd-xl-xlc-main-0001-l6-s7",
+          "xlu-yd-xl-xlc-main-0001-l6-s8",
+          "road-939715197"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-18q",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-18q",
+          "shop": "road-939715197",
+          "slot": 11,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l6",
+            "xlu-yd-xl-xlc-main-0001-l6-s7",
+            "xlu-yd-xl-xlc-main-0001-l6-s8",
+            "road-939715197"
+          ],
+          "originalRecordDigest": "6462ef062e59bdf1d0367103220926f5ad8a679d3cf90cc0a04a3d0cc96cec4a",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l6",
+          "xlu-yd-xl-xlc-main-0001-l6-s7",
+          "xlu-yd-xl-xlc-main-0001-l6-s8",
+          "road-939715197"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-18r",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-18r",
+          "shop": "road-939715197",
+          "slot": 11,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l6",
+            "xlu-yd-xl-xlc-main-0001-l6-s7",
+            "xlu-yd-xl-xlc-main-0001-l6-s8",
+            "road-939715197"
+          ],
+          "originalRecordDigest": "d94fe823ea261c45b2cc4bc51da7cd189b20d490da2ef8c0aa8921357b17747b",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l6",
+          "xlu-yd-xl-xlc-main-0001-l6-s7",
+          "xlu-yd-xl-xlc-main-0001-l6-s8",
+          "road-939715197"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-18s",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-18s",
+          "shop": "road-939715197",
+          "slot": 11,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l6",
+            "xlu-yd-xl-xlc-main-0001-l6-s7",
+            "xlu-yd-xl-xlc-main-0001-l6-s8",
+            "road-939715197"
+          ],
+          "originalRecordDigest": "54a5d49505265e1837ab066722eaedfb25bc6a10026f2f1810e844339320db28",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l6",
+          "xlu-yd-xl-xlc-main-0001-l6-s7",
+          "xlu-yd-xl-xlc-main-0001-l6-s8",
+          "road-939715197"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-1cr",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-1cr",
+          "shop": "road-939715197",
+          "slot": 11,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l6",
+            "xlu-yd-xl-xlc-main-0001-l6-s7",
+            "xlu-yd-xl-xlc-main-0001-l6-s8",
+            "road-939715197"
+          ],
+          "originalRecordDigest": "01221059b777466a099dfa8ec6be2d7bc43df9f788dd1f252a26260902fd77a2",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l6",
+          "xlu-yd-xl-xlc-main-0001-l6-s7",
+          "xlu-yd-xl-xlc-main-0001-l6-s8",
+          "road-939715197"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-1cs",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-1cs",
+          "shop": "road-939715197",
+          "slot": 11,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l6",
+            "xlu-yd-xl-xlc-main-0001-l6-s7",
+            "xlu-yd-xl-xlc-main-0001-l6-s8",
+            "road-939715197"
+          ],
+          "originalRecordDigest": "eec4035badb23c7b42cf5de89669c2ffb446ebd24ab0249bef4044c92798c002",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l6",
+          "xlu-yd-xl-xlc-main-0001-l6-s7",
+          "xlu-yd-xl-xlc-main-0001-l6-s8",
+          "road-939715197"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-1ct",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-1ct",
+          "shop": "road-939715197",
+          "slot": 11,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l6",
+            "xlu-yd-xl-xlc-main-0001-l6-s7",
+            "xlu-yd-xl-xlc-main-0001-l6-s8",
+            "road-939715197"
+          ],
+          "originalRecordDigest": "5051ece94ab418b887d44853e45bf2bc803d079b632b8ed855ca80d6ae707663",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l6",
+          "xlu-yd-xl-xlc-main-0001-l6-s7",
+          "xlu-yd-xl-xlc-main-0001-l6-s8",
+          "road-939715197"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-1cu",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-1cu",
+          "shop": "road-939715197",
+          "slot": 11,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l6",
+            "xlu-yd-xl-xlc-main-0001-l6-s7",
+            "xlu-yd-xl-xlc-main-0001-l6-s8",
+            "road-939715197"
+          ],
+          "originalRecordDigest": "b0fb37c0f68e516aa60ae1be9f6b00876ec94ba08254d8e93430d31cb2a11040",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l6",
+          "xlu-yd-xl-xlc-main-0001-l6-s7",
+          "xlu-yd-xl-xlc-main-0001-l6-s8",
+          "road-939715197"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-1cv",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-1cv",
+          "shop": "road-939715197",
+          "slot": 11,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l6",
+            "xlu-yd-xl-xlc-main-0001-l6-s7",
+            "xlu-yd-xl-xlc-main-0001-l6-s8",
+            "road-939715197"
+          ],
+          "originalRecordDigest": "ffbf6b6f2b7e355c24430fa75fa8684ce4e348e035b24cabb21794345872eaa6",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l6",
+          "xlu-yd-xl-xlc-main-0001-l6-s7",
+          "xlu-yd-xl-xlc-main-0001-l6-s8",
+          "road-939715197"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-1cw",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-1cw",
+          "shop": "road-939715197",
+          "slot": 11,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l6",
+            "xlu-yd-xl-xlc-main-0001-l6-s7",
+            "xlu-yd-xl-xlc-main-0001-l6-s8",
+            "road-939715197"
+          ],
+          "originalRecordDigest": "d6979fd98a16a7daeb2a1771c3513e8840dfed97409351a356b5f521e0a76308",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l6",
+          "xlu-yd-xl-xlc-main-0001-l6-s7",
+          "xlu-yd-xl-xlc-main-0001-l6-s8",
+          "road-939715197"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-1cx",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-1cx",
+          "shop": "road-939715197",
+          "slot": 11,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l6",
+            "xlu-yd-xl-xlc-main-0001-l6-s7",
+            "xlu-yd-xl-xlc-main-0001-l6-s8",
+            "road-939715197"
+          ],
+          "originalRecordDigest": "1e83a95831f8b56aa63b03606e116b20db099034af24894bae67b0a5d2e6fb58",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l6",
+          "xlu-yd-xl-xlc-main-0001-l6-s7",
+          "xlu-yd-xl-xlc-main-0001-l6-s8",
+          "road-939715197"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-1cy",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-1cy",
+          "shop": "road-939715197",
+          "slot": 11,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l6",
+            "xlu-yd-xl-xlc-main-0001-l6-s7",
+            "xlu-yd-xl-xlc-main-0001-l6-s8",
+            "road-939715197"
+          ],
+          "originalRecordDigest": "e0664b8af84825f6dc81d70ee08387a10b5e9edd068b5f1802b7b65103959ec9",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l6",
+          "xlu-yd-xl-xlc-main-0001-l6-s7",
+          "xlu-yd-xl-xlc-main-0001-l6-s8",
+          "road-939715197"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-1nt",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-1nt",
+          "shop": "road-939715197",
+          "slot": 11,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l6",
+            "xlu-yd-xl-xlc-main-0001-l6-s7",
+            "xlu-yd-xl-xlc-main-0001-l6-s8",
+            "road-939715197"
+          ],
+          "originalRecordDigest": "7055d96001c2fa38a08e6f1081b882eaf1112bea7eb2587fbc910cc7349350b1",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l6",
+          "xlu-yd-xl-xlc-main-0001-l6-s7",
+          "xlu-yd-xl-xlc-main-0001-l6-s8",
+          "road-939715197"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-1nu",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-1nu",
+          "shop": "road-939715197",
+          "slot": 11,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l6",
+            "xlu-yd-xl-xlc-main-0001-l6-s7",
+            "xlu-yd-xl-xlc-main-0001-l6-s8",
+            "road-939715197"
+          ],
+          "originalRecordDigest": "afc733060ba49fde82eea0a7a96333b4b4a45e006e85e6e443d9edb14b0a2768",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l6",
+          "xlu-yd-xl-xlc-main-0001-l6-s7",
+          "xlu-yd-xl-xlc-main-0001-l6-s8",
+          "road-939715197"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-1nv",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-1nv",
+          "shop": "road-939715197",
+          "slot": 11,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l6",
+            "xlu-yd-xl-xlc-main-0001-l6-s7",
+            "xlu-yd-xl-xlc-main-0001-l6-s8",
+            "road-939715197"
+          ],
+          "originalRecordDigest": "8daa4ac35328d3ad78eb79c50ff5714b636c63f0fbd56ff89e967bb940b9948b",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l6",
+          "xlu-yd-xl-xlc-main-0001-l6-s7",
+          "xlu-yd-xl-xlc-main-0001-l6-s8",
+          "road-939715197"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-1nw",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-1nw",
+          "shop": "road-939715197",
+          "slot": 11,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l6",
+            "xlu-yd-xl-xlc-main-0001-l6-s7",
+            "xlu-yd-xl-xlc-main-0001-l6-s8",
+            "road-939715197"
+          ],
+          "originalRecordDigest": "5a6ccba575d63d8143736317ffc3caa1a162ca1add70fe03031f5370ec4b4864",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l6",
+          "xlu-yd-xl-xlc-main-0001-l6-s7",
+          "xlu-yd-xl-xlc-main-0001-l6-s8",
+          "road-939715197"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-1nx",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-1nx",
+          "shop": "road-939715197",
+          "slot": 11,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l6",
+            "xlu-yd-xl-xlc-main-0001-l6-s7",
+            "xlu-yd-xl-xlc-main-0001-l6-s8",
+            "road-939715197"
+          ],
+          "originalRecordDigest": "8d575d72d4f874bd6c02bd94fa87c4db39f83c9f93f54fb63e8dc51c34dcb063",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l6",
+          "xlu-yd-xl-xlc-main-0001-l6-s7",
+          "xlu-yd-xl-xlc-main-0001-l6-s8",
+          "road-939715197"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-1ny",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-1ny",
+          "shop": "road-939715197",
+          "slot": 11,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l6",
+            "xlu-yd-xl-xlc-main-0001-l6-s7",
+            "xlu-yd-xl-xlc-main-0001-l6-s8",
+            "road-939715197"
+          ],
+          "originalRecordDigest": "1dbeb329556274e8c474fd2c7226ddea51d898c56a6e5db7e97c8989f2110833",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      },
+      {
+        "original": [
+          "xlu-yd-xl-xlc-main-0001-l6",
+          "xlu-yd-xl-xlc-main-0001-l6-s7",
+          "xlu-yd-xl-xlc-main-0001-l6-s8",
+          "road-939715197"
+        ],
+        "home": "xlb-yd-xl-xlc-main-0001-1nz",
+        "after": {
+          "home": "xlb-yd-xl-xlc-main-0001-1nz",
+          "shop": "road-939715197",
+          "slot": 11,
+          "original": [
+            "xlu-yd-xl-xlc-main-0001-l6",
+            "xlu-yd-xl-xlc-main-0001-l6-s7",
+            "xlu-yd-xl-xlc-main-0001-l6-s8",
+            "road-939715197"
+          ],
+          "originalRecordDigest": "269606b545ea92f63eb678ad4fee30c7e3eb6f0ff7dd4c3c64f1c57119dfb6b9",
+          "originalGateValid": true,
+          "entryValid": true,
+          "exitValid": true,
+          "entryDirect": false,
+          "exitDirect": true,
+          "originalSchedule": true,
+          "originalGateAlternative": false,
+          "gateAccess": null,
+          "wholeSameShopPurePassage": null
+        }
+      }
+    ],
+    "sourceOnly": true,
+    "actualTravel": null,
+    "mayActivate": false
+  },
+  "xlcNarrow43Locator": {
+    "digest": "fa8f857e1e71e640c4648d474bdefcbe6922f2e9a6107f61d7e51772018a5433",
+    "rows": [
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-27v",
+        "entry": "xlu-yd-xl-xlc-main-0001-l3-s8",
+        "oldPoint": [
+          7885692,
+          8390759
+        ],
+        "newPoint": [
+          7885692,
+          8390759
+        ],
+        "gate": [
+          7886988,
+          8381623
+        ],
+        "cap": 681.8824595692216,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 384.4777121123032,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-27y",
+        "entry": "xlu-yd-xl-xlc-main-0001-l3-s8",
+        "oldPoint": [
+          7886988,
+          8390264
+        ],
+        "newPoint": [
+          7886988,
+          8390264
+        ],
+        "gate": [
+          7886988,
+          8381623
+        ],
+        "cap": 681.8824595692216,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 360.0416666666667,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-29t",
+        "entry": "xlu-yd-xl-xlc-main-0001-l3-s8",
+        "oldPoint": [
+          7884012,
+          8389576
+        ],
+        "newPoint": [
+          7884012,
+          8389576
+        ],
+        "gate": [
+          7886988,
+          8381623
+        ],
+        "cap": 681.8824595692216,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 353.81547538936167,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-29u",
+        "entry": "xlu-yd-xl-xlc-main-0001-l3-s8",
+        "oldPoint": [
+          7884012,
+          8390120
+        ],
+        "newPoint": [
+          7884012,
+          8390120
+        ],
+        "gate": [
+          7886988,
+          8381623
+        ],
+        "cap": 681.8824595692216,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 375.12864691477654,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-29v",
+        "entry": "xlu-yd-xl-xlc-main-0001-l3-s8",
+        "oldPoint": [
+          7884012,
+          8390464
+        ],
+        "newPoint": [
+          7884012,
+          8390464
+        ],
+        "gate": [
+          7886988,
+          8381623
+        ],
+        "cap": 681.8824595692216,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 388.6851433036771,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-29w",
+        "entry": "xlu-yd-xl-xlc-main-0001-l3-s8",
+        "oldPoint": [
+          7884012,
+          8390796
+        ],
+        "newPoint": [
+          7884012,
+          8390796
+        ],
+        "gate": [
+          7886988,
+          8381623
+        ],
+        "cap": 681.8824595692216,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 401.81987266615425,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-29x",
+        "entry": "xlu-yd-xl-xlc-main-0001-l3-s8",
+        "oldPoint": [
+          7885308,
+          8389376
+        ],
+        "newPoint": [
+          7885308,
+          8389376
+        ],
+        "gate": [
+          7886988,
+          8381623
+        ],
+        "cap": 681.8824595692216,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 330.5388304008741,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-29y",
+        "entry": "xlu-yd-xl-xlc-main-0001-l3-s8",
+        "oldPoint": [
+          7885308,
+          8389720
+        ],
+        "newPoint": [
+          7885308,
+          8389720
+        ],
+        "gate": [
+          7886988,
+          8381623
+        ],
+        "cap": 681.8824595692216,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 344.56043102045254,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-29z",
+        "entry": "xlu-yd-xl-xlc-main-0001-l3-s8",
+        "oldPoint": [
+          7885308,
+          8390264
+        ],
+        "newPoint": [
+          7885308,
+          8390264
+        ],
+        "gate": [
+          7886988,
+          8381623
+        ],
+        "cap": 681.8824595692216,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 366.78331714530185,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-2a0",
+        "entry": "xlu-yd-xl-xlc-main-0001-l3-s8",
+        "oldPoint": [
+          7885308,
+          8390796
+        ],
+        "newPoint": [
+          7885308,
+          8390796
+        ],
+        "gate": [
+          7886988,
+          8381623
+        ],
+        "cap": 681.8824595692216,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 388.5655801398837,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-2o3",
+        "entry": "xlu-yd-xl-xlc-main-0001-l3-s8",
+        "oldPoint": [
+          7885692,
+          8391561
+        ],
+        "newPoint": [
+          7885692,
+          8391561
+        ],
+        "gate": [
+          7886988,
+          8381623
+        ],
+        "cap": 681.8824595692216,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 417.5895196774513,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-2qi",
+        "entry": "xlu-yd-xl-xlc-main-0001-l3-s8",
+        "oldPoint": [
+          7884012,
+          8391736.5
+        ],
+        "newPoint": [
+          7884012,
+          8391736.5
+        ],
+        "gate": [
+          7886988,
+          8381623
+        ],
+        "cap": 681.8824595692216,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 439.2612529585263,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-2qj",
+        "entry": "xlu-yd-xl-xlc-main-0001-l3-s8",
+        "oldPoint": [
+          7884012,
+          8392289.5
+        ],
+        "newPoint": [
+          7884012,
+          8392289.5
+        ],
+        "gate": [
+          7886988,
+          8381623
+        ],
+        "cap": 681.8824595692216,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 461.41162903231,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-2ql",
+        "entry": "xlu-yd-xl-xlc-main-0001-l3-s8",
+        "oldPoint": [
+          7885308,
+          8391728
+        ],
+        "newPoint": [
+          7885308,
+          8391728
+        ],
+        "gate": [
+          7886988,
+          8381623
+        ],
+        "cap": 681.8824595692216,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 426.82090514575833,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-2tf",
+        "entry": "xlu-yd-xl-xlc-main-0001-l3-s8",
+        "oldPoint": [
+          7882332,
+          8391561
+        ],
+        "newPoint": [
+          7882332,
+          8391561
+        ],
+        "gate": [
+          7886988,
+          8381623
+        ],
+        "cap": 681.8824595692216,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 457.2756356339625,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-2th",
+        "entry": "xlu-yd-xl-xlc-main-0001-l3-s8",
+        "oldPoint": [
+          7883628,
+          8391728
+        ],
+        "newPoint": [
+          7883628,
+          8391728
+        ],
+        "gate": [
+          7886988,
+          8381623
+        ],
+        "cap": 681.8824595692216,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 443.70720646552996,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-2ti",
+        "entry": "xlu-yd-xl-xlc-main-0001-l3-s8",
+        "oldPoint": [
+          7883628,
+          8392264
+        ],
+        "newPoint": [
+          7883628,
+          8392264
+        ],
+        "gate": [
+          7886988,
+          8381623
+        ],
+        "cap": 681.8824595692216,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 464.9531058343411,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-2xk",
+        "entry": "xlu-yd-xl-xlc-main-0001-l3-s8",
+        "oldPoint": [
+          7880652,
+          8391537
+        ],
+        "newPoint": [
+          7880652,
+          8391537
+        ],
+        "gate": [
+          7886988,
+          8381623
+        ],
+        "cap": 681.8824595692216,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 490.2385544587225,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-2xo",
+        "entry": "xlu-yd-xl-xlc-main-0001-l3-s8",
+        "oldPoint": [
+          7881948,
+          8391536.5
+        ],
+        "newPoint": [
+          7881948,
+          8391536.5
+        ],
+        "gate": [
+          7886988,
+          8381623
+        ],
+        "cap": 681.8824595692216,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 463.37957325096886,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-2xp",
+        "entry": "xlu-yd-xl-xlc-main-0001-l3-s8",
+        "oldPoint": [
+          7881948,
+          8392073.5
+        ],
+        "newPoint": [
+          7881948,
+          8392073.5
+        ],
+        "gate": [
+          7886988,
+          8381623
+        ],
+        "cap": 681.8824595692216,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 483.43129440102445,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-101",
+        "entry": "xlu-yd-xl-xlc-main-0001-l6-s7",
+        "oldPoint": [
+          7876908,
+          8320468
+        ],
+        "newPoint": [
+          7876908,
+          8320468
+        ],
+        "gate": [
+          7885692,
+          8321303
+        ],
+        "cap": 692.3216711064474,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 367.64991509511395,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-102",
+        "entry": "xlu-yd-xl-xlc-main-0001-l6-s7",
+        "oldPoint": [
+          7876908,
+          8320916
+        ],
+        "newPoint": [
+          7876908,
+          8320916
+        ],
+        "gate": [
+          7885692,
+          8321303
+        ],
+        "cap": 692.3216711064474,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 366.35504039797235,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-103",
+        "entry": "xlu-yd-xl-xlc-main-0001-l6-s7",
+        "oldPoint": [
+          7876908,
+          8321568
+        ],
+        "newPoint": [
+          7876908,
+          8321568
+        ],
+        "gate": [
+          7885692,
+          8321303
+        ],
+        "cap": 692.3216711064474,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 366.166517315248,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-18o",
+        "entry": "xlu-yd-xl-xlc-main-0001-l6-s7",
+        "oldPoint": [
+          7875612,
+          8318464
+        ],
+        "newPoint": [
+          7875612,
+          8318464
+        ],
+        "gate": [
+          7885692,
+          8321303
+        ],
+        "cap": 692.3216711064474,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 436.3403698980622,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-18p",
+        "entry": "xlu-yd-xl-xlc-main-0001-l6-s7",
+        "oldPoint": [
+          7875612,
+          8319016
+        ],
+        "newPoint": [
+          7875612,
+          8319016
+        ],
+        "gate": [
+          7885692,
+          8321303
+        ],
+        "cap": 692.3216711064474,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 430.6744730490897,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-18q",
+        "entry": "xlu-yd-xl-xlc-main-0001-l6-s7",
+        "oldPoint": [
+          7875612,
+          8319512
+        ],
+        "newPoint": [
+          7875612,
+          8319512
+        ],
+        "gate": [
+          7885692,
+          8321303
+        ],
+        "cap": 692.3216711064474,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 426.57811784595793,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-18r",
+        "entry": "xlu-yd-xl-xlc-main-0001-l6-s7",
+        "oldPoint": [
+          7876908,
+          8318280.5
+        ],
+        "newPoint": [
+          7876908,
+          8318280.5
+        ],
+        "gate": [
+          7885692,
+          8321303
+        ],
+        "cap": 692.3216711064474,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 387.06104674359835,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-18s",
+        "entry": "xlu-yd-xl-xlc-main-0001-l6-s7",
+        "oldPoint": [
+          7876908,
+          8318673.5
+        ],
+        "newPoint": [
+          7876908,
+          8318673.5
+        ],
+        "gate": [
+          7885692,
+          8321303
+        ],
+        "cap": 692.3216711064474,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 382.0470408290712,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-1cr",
+        "entry": "xlu-yd-xl-xlc-main-0001-l6-s7",
+        "oldPoint": [
+          7873932,
+          8318257
+        ],
+        "newPoint": [
+          7873932,
+          8318257
+        ],
+        "gate": [
+          7885692,
+          8321303
+        ],
+        "cap": 692.3216711064474,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 506.16977416453636,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-1cs",
+        "entry": "xlu-yd-xl-xlc-main-0001-l6-s7",
+        "oldPoint": [
+          7873932,
+          8318603
+        ],
+        "newPoint": [
+          7873932,
+          8318603
+        ],
+        "gate": [
+          7885692,
+          8321303
+        ],
+        "cap": 692.3216711064474,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 502.7486946775696,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-1ct",
+        "entry": "xlu-yd-xl-xlc-main-0001-l6-s7",
+        "oldPoint": [
+          7873932,
+          8318949
+        ],
+        "newPoint": [
+          7873932,
+          8318949
+        ],
+        "gate": [
+          7885692,
+          8321303
+        ],
+        "cap": 692.3216711064474,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 499.7202620244429,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-1cu",
+        "entry": "xlu-yd-xl-xlc-main-0001-l6-s7",
+        "oldPoint": [
+          7873932,
+          8319479
+        ],
+        "newPoint": [
+          7873932,
+          8319479
+        ],
+        "gate": [
+          7885692,
+          8321303
+        ],
+        "cap": 692.3216711064474,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 495.8588508839991,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-1cv",
+        "entry": "xlu-yd-xl-xlc-main-0001-l6-s7",
+        "oldPoint": [
+          7875228,
+          8318256
+        ],
+        "newPoint": [
+          7875228,
+          8318256
+        ],
+        "gate": [
+          7885692,
+          8321303
+        ],
+        "cap": 692.3216711064474,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 454.1083773756853,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-1cw",
+        "entry": "xlu-yd-xl-xlc-main-0001-l6-s7",
+        "oldPoint": [
+          7875228,
+          8318800
+        ],
+        "newPoint": [
+          7875228,
+          8318800
+        ],
+        "gate": [
+          7885692,
+          8321303
+        ],
+        "cap": 692.3216711064474,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 448.29984579086255,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-1cx",
+        "entry": "xlu-yd-xl-xlc-main-0001-l6-s7",
+        "oldPoint": [
+          7875228,
+          8319344
+        ],
+        "newPoint": [
+          7875228,
+          8319344
+        ],
+        "gate": [
+          7885692,
+          8321303
+        ],
+        "cap": 692.3216711064474,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 443.5748421912586,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-1cy",
+        "entry": "xlu-yd-xl-xlc-main-0001-l6-s7",
+        "oldPoint": [
+          7875228,
+          8319676
+        ],
+        "newPoint": [
+          7875228,
+          8319676
+        ],
+        "gate": [
+          7885692,
+          8321303
+        ],
+        "cap": 692.3216711064474,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 441.2388356315029,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-1nt",
+        "entry": "xlu-yd-xl-xlc-main-0001-l6-s7",
+        "oldPoint": [
+          7873932,
+          8316840
+        ],
+        "newPoint": [
+          7873932,
+          8316840
+        ],
+        "gate": [
+          7885692,
+          8321303
+        ],
+        "cap": 692.3216711064474,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 524.0997059111091,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-1nu",
+        "entry": "xlu-yd-xl-xlc-main-0001-l6-s7",
+        "oldPoint": [
+          7873932,
+          8317184
+        ],
+        "newPoint": [
+          7873932,
+          8317184
+        ],
+        "gate": [
+          7885692,
+          8321303
+        ],
+        "cap": 692.3216711064474,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 519.1869996687128,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-1nv",
+        "entry": "xlu-yd-xl-xlc-main-0001-l6-s7",
+        "oldPoint": [
+          7873932,
+          8317516
+        ],
+        "newPoint": [
+          7873932,
+          8317516
+        ],
+        "gate": [
+          7885692,
+          8321303
+        ],
+        "cap": 692.3216711064474,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 514.7797685121711,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-1nw",
+        "entry": "xlu-yd-xl-xlc-main-0001-l6-s7",
+        "oldPoint": [
+          7875228,
+          8316096
+        ],
+        "newPoint": [
+          7875228,
+          8316096
+        ],
+        "gate": [
+          7885692,
+          8321303
+        ],
+        "cap": 692.3216711064474,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 486.99786283183806,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-1nx",
+        "entry": "xlu-yd-xl-xlc-main-0001-l6-s7",
+        "oldPoint": [
+          7875228,
+          8316440
+        ],
+        "newPoint": [
+          7875228,
+          8316440
+        ],
+        "gate": [
+          7885692,
+          8321303
+        ],
+        "cap": 692.3216711064474,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 480.7836214192409,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-1ny",
+        "entry": "xlu-yd-xl-xlc-main-0001-l6-s7",
+        "oldPoint": [
+          7875228,
+          8316984
+        ],
+        "newPoint": [
+          7875228,
+          8316984
+        ],
+        "gate": [
+          7885692,
+          8321303
+        ],
+        "cap": 692.3216711064474,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 471.6789180534902,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      },
+      {
+        "home": "xlb-yd-xl-xlc-main-0001-1nz",
+        "entry": "xlu-yd-xl-xlc-main-0001-l6-s7",
+        "oldPoint": [
+          7875228,
+          8317516
+        ],
+        "newPoint": [
+          7875228,
+          8317516
+        ],
+        "gate": [
+          7885692,
+          8321303
+        ],
+        "cap": 692.3216711064474,
+        "oldPath": null,
+        "newPath": null,
+        "newReturn": null,
+        "euclidean": 463.6746812900662,
+        "changedSolids": [],
+        "origBlockedSegments": [],
+        "possiblyMissingRoads": []
+      }
+    ]
+  },
+  "nativeOwnerEvidenceSeparate": true,
+  "mayActivate": false,
+  "actualTravel": null
+}
