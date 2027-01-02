@@ -31,7 +31,7 @@ export const plans=Object.freeze({
   },
   "online": {
     "source": "c824c7fcd3946997b5424687713b3acb1aee2dab9e010d27f8018ebc3cb0cabd",
-    "candidate": "17f61d9890791e6ad6bdb726db14efad72b594672d04233cb5790e34719612bc",
+    "candidate": "199477147730a6772a2057475201186c4b8c8da6565835ebc6066d9893088e37",
     "edits": [
       {
         "start": 3493,
@@ -44,14 +44,14 @@ export const plans=Object.freeze({
         "start": 7733,
         "end": 7821,
         "before": "  pending=true;\n  const ticket=sequence;\n  try{\n   const response=await request(sample);",
-        "after": "  pending=true;\n  const ticket=sequence,trace=sample.vehicle&&sample.parkingDriving===true?registeredDriveTrace():null;\n  const observed=trace?.issue?.(sample,scope);\n  const wire=observed&&Number.isSafeInteger(observed.frameSeq)&&observed.frameSeq>0?{...sample,registeredDriveFrameSeq:observed.frameSeq}:sample;\n  try{\n   const response=await request(wire);",
+        "after": "  pending=true;\n  const ticket=sequence;\n  try{\n   let trace=null,observed=null;\n   // An optional private adapter cannot stall the original heartbeat.\n   try{trace=sample.vehicle&&sample.parkingDriving===true?registeredDriveTrace():null;observed=trace?.issue?.(sample,scope)}catch{trace=observed=null;}\n   const wire=observed&&Number.isSafeInteger(observed.frameSeq)&&observed.frameSeq>0?{...sample,registeredDriveFrameSeq:observed.frameSeq}:sample;\n   const response=await request(wire);",
         "label": "only future genuine request-local frame sequence, current sample unchanged"
       },
       {
         "start": 8364,
         "end": 8536,
         "before": "   if(ticket!==sequence||document.hidden||currentScope()!==scope){observePeerContext();clearFresh();diagnostic('stale');return false;}\n   if(position().room===sample.room){",
-        "after": "   if(ticket!==sequence||document.hidden||currentScope()!==scope){observePeerContext();clearFresh();diagnostic('stale');return false;}\n   if(observed&&result.registeredDriveAnchor)trace?.accept?.(observed,result.registeredDriveAnchor,scope);\n   if(position().room===sample.room){",
+        "after": "   if(ticket!==sequence||document.hidden||currentScope()!==scope){observePeerContext();clearFresh();diagnostic('stale');return false;}\n   if(observed&&result.registeredDriveAnchor)try{trace?.accept?.(observed,result.registeredDriveAnchor,scope)}catch{}\n   if(position().room===sample.room){",
         "label": "accept only current request original private response, no simulated receipt"
       }
     ]

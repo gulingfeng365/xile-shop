@@ -33,7 +33,7 @@
     },
     "online": {
       "source": "c824c7fcd3946997b5424687713b3acb1aee2dab9e010d27f8018ebc3cb0cabd",
-      "candidate": "17f61d9890791e6ad6bdb726db14efad72b594672d04233cb5790e34719612bc",
+      "candidate": "199477147730a6772a2057475201186c4b8c8da6565835ebc6066d9893088e37",
       "edits": [
         {
           "start": 3493,
@@ -82,5 +82,12 @@
     "maxCenterEnvelopeUnits": 720,
     "maxActualConsecutiveSweptStepUnits": 40,
     "serverStillProvesActualHullAndSixSources": true
+  },
+  "reviewV2": {
+    "optionalIssueWithinOriginalTry": true,
+    "optionalIssueExceptionLeavesOriginalSample": true,
+    "optionalAcceptExceptionDoesNotBreakOriginalHeartbeat": true,
+    "activeProviderStillLiteralNull": true,
+    "actualCompleteOwnerLifecycleStillMissing": true
   }
 }
