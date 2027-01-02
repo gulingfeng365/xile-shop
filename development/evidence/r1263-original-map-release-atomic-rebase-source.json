@@ -1,0 +1,106 @@
+{
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "authorizesWrite": false,
+  "actualR1263": {
+    "version": "4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf",
+    "percentage": 100,
+    "modules": 72,
+    "entry": "966e99f1a78de84164177093fc330a9c35dd4b3dfe7743fa3710810f727e8a6d",
+    "worker": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+    "runtime": "bfe1c8b48906de58c6fb66ba8af9b4d4e0bc6a7b6fe08406b57113b202609562"
+  },
+  "sources": {
+    "map": {
+      "pr": 2442,
+      "followup": 2716,
+      "head": "75fc17bd2b22dcdd6e29adf0fa771281e88e75ae",
+      "blob": "bfca0c461ac5df977697c5fcb9ae16496a014702"
+    },
+    "gate": {
+      "pr": 2434,
+      "head": "ef2bb912fcb14c05a2330ddb22901572ee55c852",
+      "blob": "28753d38ad42b49a8b7a9810b9bc2da55ec8731d"
+    },
+    "owner": {
+      "pr": 2437,
+      "head": "e54ddbca253202b9f8221892d21e167da3930861",
+      "blob": "140f9bdd09e72a73e0e5aa014f3399bca9c083bd"
+    }
+  },
+  "pins": {
+    "map": {
+      "original": "94eb7cc33c447fe7d48433ce4f58fdc0f54b648f671a51de85d9cca8502c32fe",
+      "candidate": "f620f73d62006f42c0ebcc621d06f39700021e0678f761415c2ccdb677559577",
+      "oldSyntax": 0,
+      "newSyntax": 0
+    },
+    "gate": {
+      "original": "1a41c7b88634ab5db263e0f94a9bb49fb0a99bd26be1da0ae1362f69126f844c",
+      "candidate": "59212315ed7788e89674fecd048f786811d2448b09f7021923e3458677a0261c",
+      "oldSyntax": 0,
+      "newSyntax": 0
+    },
+    "owner": {
+      "original": "e99f68d0a59d297c63989d8e22c8a60a726af968a4ffb662201b63120fc21bbc",
+      "candidate": "5a350effbe4b79d5213f2b7b24d71eb5703bd4475764a80b15ef7f9dd3453148",
+      "oldSyntax": 0,
+      "newSyntax": 0
+    }
+  },
+  "exactOriginalGeometry": {
+    "old": "bfe1c8b48906de58c6fb66ba8af9b4d4e0bc6a7b6fe08406b57113b202609562",
+    "candidate": "fa9a791081ce306d7f2e47f7015df1d0c029cbac435cc97395eb520630f35507",
+    "uniqueOriginalAnchorUTF16": 2152347,
+    "inverse": true,
+    "actualCFChecked": true,
+    "notMounted": true
+  },
+  "contract": "6e4b91a98ae41454232cb60cddba8c38dc886b265a756de61acb1baffb39d55c",
+  "actualAggregate": {
+    "worldVersion": 8423,
+    "gateTable": 0,
+    "typedHead": 0,
+    "typedReleaseReceipts": 0,
+    "typedRevocations": 0,
+    "rowsRead": 17917,
+    "rowsWritten": 0
+  },
+  "changes": [
+    "Re-pin base entry only to actual R1263, no target upload or signed claim; old original runtime/worker unchanged",
+    "Reuse all #2437 V2 original exact gate edits; candidate gate byte-identical",
+    "Reapply all original map edits to #2442+2716 including original geometry provider terminal binding",
+    "Preserve original map final geometry and station binding during initial preparation/revalidation; add one-use synchronous terminal native-map proof after final gate await with same context, DB identity, provider token, station source, monotonic real expiry and session expiry; no new read/write authority or DB transaction"
+  ],
+  "staticTests": {
+    "threeOriginalAndCandidateCompleteNodeSyntax": true,
+    "threeExactComposeInverseAndWrongPinRejected": [
+      {
+        "kind": "map",
+        "after": "f620f73d62006f42c0ebcc621d06f39700021e0678f761415c2ccdb677559577",
+        "tamperDenied": true,
+        "edits": 6
+      },
+      {
+        "kind": "gate",
+        "after": "59212315ed7788e89674fecd048f786811d2448b09f7021923e3458677a0261c",
+        "tamperDenied": true,
+        "edits": 6
+      },
+      {
+        "kind": "owner",
+        "after": "5a350effbe4b79d5213f2b7b24d71eb5703bd4475764a80b15ef7f9dd3453148",
+        "tamperDenied": true,
+        "edits": 2
+      }
+    ],
+    "pureTerminalMapHelperCases": 12,
+    "actualLiveGeometryTwoSpanInverse": true,
+    "wholeActivationNotRun": true
+  },
+  "remainingBlockers": [
+    "Original authoritative station root key and scope grant, verified not-revoked, explicit map authorization and genuine current signed request",
+    "Original formal release gate DDL/table and durable exclusive original release broker, current verified artifact/deployment and CAS ownership, no approved installation yet",
+    "Native private consumer/sole broker still missing and candidate source pins must be revalidated against actual release selected; not an official release or current map authority"
+  ]
+}
