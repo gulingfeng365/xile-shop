@@ -21,6 +21,7 @@ const prove=new Function('saved','outbox','persistMovement','same','steps',`let 
  fn=prove(foreign,{read:()=>({...record,saved:{...original,motionMs:121}}),archiveOrdinary:()=>assert.fail('wrong record archived')},()=>assert.fail('foreign'),same,[]);assert.equal(fn(candidate,'old'),false);
  fn=prove(original,{archiveOrdinary:()=>false},()=>true,same,[]);assert.equal(fn(candidate,'old'),false);
  // Existing draftStored flag must never manufacture a successful latest write.
+ let fenced=0;const oldAttempt={saved:original,request,tail:[[6,2]]};const failedWrite=prove(original,{read:()=>oldAttempt,archiveOrdinary:()=>{fenced++;return true}},()=>false,same,[[6,2]]);assert.equal(failedWrite({saved:original,request,readOnlyRefusal:true}),false);assert.equal(fenced,1);
  const failed=prove(original,{write:()=>false,archiveOrdinary:()=>assert.fail('stale prior draft incorrectly archived')},()=>true,same,[[6,2]]);assert.equal(failed({saved:original,request,localDraft:true},'old'),false);
  const draft={saved:original,request,localDraft:true};fn=prove(original,{write:()=>false,archiveOrdinary:()=>assert.fail('failed write archived')},()=>assert.fail('draft'),same,[]);assert.equal(fn(draft,'old'),false);
  const inB={...original,scene:'indoor',door:'A',level:0};fn=prove(foreign,{read:()=>({...record,saved:{...inB,door:'B'}}),archiveOrdinary:()=>assert.fail('wrong indoor archived')},()=>assert.fail('foreign'),same,[]);assert.equal(fn({saved:inB,request},'old'),false);
@@ -28,9 +29,9 @@ const prove=new Function('saved','outbox','persistMovement','same','steps',`let 
 const make=new Function('original','request','same','recoverSource',`return (()=>{
  let candidate={saved:original,request},movementFault=candidate,saved=original,fault='original fault',locked=false,sending=false,retainedFlight=null,draftStored=false,steps=[[7,2]],queuedMotionDistance=2;
  let result='restore',p=original,readError=null,onRead=()=>{},lastAction='',persistCount=0,clearCount=0,retires=0;
- const canRecoverMovement=()=>!!movementFault&&!!fault,visibleWalkRead=async()=>{await onRead();if(readError)throw readError;return {pose:p,journey:{clock:{}},ok:true}},verifiedMovementRead=q=>q.pose,movementRecovery=()=>result,temporaryMapFailure=e=>e?.code==='map-tmp',retireMovementFault=()=>{retires++;movementFault=null;fault='retired'},distanceAlong=(p,steps)=>steps.reduce((n,x)=>n+Math.abs(x[0]-p[0]),0),uniqueWalkPrefix=(list,p)=>{const a=list.map((x,i)=>same(x,p)?i:-1).filter(i=>i>=0);return a.length===1?a[0]:-1},persistDraft=()=>{persistCount++},outbox={clear(){clearCount++}},onChange=a=>lastAction=a,expectRevision=()=>{},restore=()=>{throw Error('forbidden restore')};
+ const preserveOriginalOrdinaryEvidence=()=>true,canRecoverMovement=()=>!!movementFault&&!!fault,visibleWalkRead=async()=>{await onRead();if(readError)throw readError;return {pose:p,journey:{clock:{}},ok:true}},verifiedMovementRead=q=>q.pose,movementRecovery=()=>result,temporaryMapFailure=e=>e?.code==='map-tmp',retireMovementFault=()=>{retires++;movementFault=null;fault='retired'},distanceAlong=(p,steps)=>steps.reduce((n,x)=>n+Math.abs(x[0]-p[0]),0),uniqueWalkPrefix=(list,p)=>{const a=list.map((x,i)=>same(x,p)?i:-1).filter(i=>i>=0);return a.length===1?a[0]:-1},persistDraft=()=>{persistCount++},outbox={clear(){clearCount++}},onChange=a=>lastAction=a,expectRevision=()=>{},restore=()=>{throw Error('forbidden restore')};
  const get=()=>({saved,fault,movementFault,steps,persistCount,clearCount,retires,lastAction,locked});
- return {get,config(x){if(x.result!==undefined)result=x.result;if(x.p)p=x.p;if(x.readError)readError=x.readError;if(x.readOnly)candidate.readOnlyRefusal=true;if(x.foreign)onRead=()=>{fault='foreign fault'};if(x.replaced)onRead=()=>{saved=x.replaced};if(x.otherCandidate)onRead=()=>{movementFault={saved:original,request}}},run:eval('( '+recoverSource+' )')};
+ return {get,config(x){if(x.result!==undefined)result=x.result;if(x.p)p=x.p;if(x.readError)readError=x.readError;if(x.readOnly)candidate.readOnlyRefusal=true;if(x.cold){candidate.coldObservation=true;candidate.awaitingCommit=true;}if(x.foreign)onRead=()=>{fault='foreign fault'};if(x.replaced)onRead=()=>{saved=x.replaced};if(x.otherCandidate)onRead=()=>{movementFault={saved:original,request}}},run:eval('( '+recoverSource+' )')};
 })()`);
 {
  let h=make(original,request,same,recover);assert.equal(await h.run(),false);assert.deepEqual(h.get().steps,[[7,2]]);assert.equal(h.get().clearCount,0);assert.equal(h.get().fault,'original fault');
@@ -41,6 +42,7 @@ const make=new Function('original','request','same','recoverSource',`return (()=
  h=make(original,request,same,recover);h.config({otherCandidate:true});assert.equal(await h.run(),false);assert.equal(h.get().fault,'original fault');assert.equal(h.get().retires,0);
  for(const e of [{code:'map-tmp'},{status:429},{status:500},new Error('actor map window superseded')]){h=make(original,request,same,recover);h.config({readError:e});assert.equal(await h.run(),false);assert.equal(h.get().retires,0);assert.equal(h.get().fault,'original fault')}
  h=make(original,request,same,recover);h.config({readOnly:true});assert.equal(await h.run(),false);assert.equal(h.get().retires,0);assert.equal(h.get().clearCount,0);
+ h=make(original,request,same,recover);h.config({cold:true});assert.equal(await h.run(()=>true,true),false);assert.equal(h.get().retires,0);assert.equal(h.get().clearCount,0);assert.deepEqual(h.get().steps,[[7,2]]);
 }
 // Actual extracted outbox serialization only; no game/client/network execution.
 const outboxSource=segment('export function ordinaryOutbox(','\n// An ambiguous move').replace('export function','function');
@@ -52,7 +54,7 @@ try{
  assert.ok(box.write(before,req,[[7,2]],false,true));assert.equal(box.read().readOnlyRefusal,true);assert.equal(box.read().draft,undefined);
  assert.equal(box.write(before,req,[[7,2]],true,true),false);assert.equal(box.read().readOnlyRefusal,true);
  const reloaded=makeBox('b'.repeat(64),pin,'c'.repeat(64),same);assert.equal(reloaded.read().readOnlyRefusal,true);
- assert.match(out,/pending.readOnlyRefusal===true\?\{readOnlyRefusal:true\}:\{awaitingCommit:true\}/);assert.match(out,/else if\(pending.readOnlyRefusal===true\)/);assert.match(out,/saved.door===pending.saved.door&&saved.level===pending.saved.level/);
+ assert.match(out,/pending.readOnlyRefusal===true\?\{readOnlyRefusal:true\}:\{awaitingCommit:true,coldObservation:true\}/);assert.match(out,/else if\(pending.readOnlyRefusal===true\)/);assert.match(out,/saved.door===pending.saved.door&&saved.level===pending.saved.level/);
 }finally{if(oldWindow===undefined)delete globalThis.window;else globalThis.window=oldWindow;if(oldStorage===undefined)delete globalThis.sessionStorage;else globalThis.sessionStorage=oldStorage}
 const actualRetire=segment('  function retireMovementFault(','\n  // The original walk');
 const retired=new Function('candidate','source','ok',`let movementFault=candidate,retainedFlight=null,draftStored=true,fault='old';let attempts=0;const preserveOriginalOrdinaryEvidence=()=>{attempts++;return ok};eval('('+source+')')(false);return {movementFault,fault,attempts,draftStored}`);
@@ -64,5 +66,5 @@ console.log('Ordinary movement pure source contracts passed: owner-bound archive
 if(process.argv[4]){
  const {composeR1260OrdinaryMovementEvidenceEntry}=await import('./compose-r1260-ordinary-movement-evidence.mjs');
  const p=composeR1260OrdinaryMovementEvidenceEntry(readFileSync(process.argv[4],'utf8'));
- assert.equal(p.sha,'7f68d56d8b984b9226ea166304c32efd28d56ca86a686346a0238848ce630ede');assert.deepEqual(p.cacheEdges,[1,2]);assert.ok(p.inverseExact);assert.equal(p.session,out);
+ assert.equal(p.sha,'7670b4f94b7831f95af4af706eb7e738a0fccbc60ca87648413bf8d8048abff8');assert.deepEqual(p.cacheEdges,[1,2]);assert.ok(p.inverseExact);assert.equal(p.session,out);
 }
