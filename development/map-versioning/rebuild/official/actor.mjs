@@ -15,6 +15,7 @@ import {sameRecord} from '../json-equal.mjs';
 import {projectEntry,resolveBirth,formerStreet} from './entry-point.mjs';
 import {originalParkStillCurrent,readParkMapArrival} from './registered-park-handoff.mjs';
 import {journeyRevision} from './journey-revision.mjs';
+import {reviewedNativeRouteWitness,reviewedRetentionLeaseFingerprint,configuredRetentionManifest} from '../worker-bundle-map.mjs';
 import {createPoseHost} from '../pose-host.mjs';
 
 const epoch=`SELECT request_id,world_ms FROM society_receipts
@@ -157,6 +158,45 @@ const initialBirthGuard=ownerGuard.replace('p.revision=?2',
  AND EXISTS(SELECT 1 ${initialBirthSource} AND ${initialBirthProof}=json_extract(?2,'$.birthProof'))
  AND json_extract(p.body,'$.birthHome.x')=json_extract(?2,'$.point[0]')
  AND json_extract(p.body,'$.birthHome.y')=json_extract(?2,'$.point[1]')`)+initialBirthFresh;
+// Only a NEW reviewed-route mutation uses this additional same-D1 witness.
+// ?2 remains a single original revision argument: the authenticated owner
+// embeds the exact raw signed-map head/receipt and observed clock in it.
+// No SQL text interpolation, new table, timestamp update or ordinary pose
+// predicate. Revocations are checked through the version at COMMIT, not the
+// earlier read's version. Invalid historical non-JSON commands stay inert.
+const reviewedRouteFence=` AND
+ json_type(?2,'$.reviewed.headRaw')='text'
+ AND json_type(?2,'$.reviewed.receiptCommand')='text'
+ AND json_extract(w.body,'$.formalSignedMapAuthorityV2')=json_extract(?2,'$.reviewed.headRaw')
+ AND json_extract(?2,'$.reviewed.head.source')='original-official-signed-map-head-v2'
+ AND json_extract(?2,'$.reviewed.head.epochId')=e.request_id
+ AND json_extract(?2,'$.reviewed.head.epochAt')=e.world_ms
+ AND w.version>=json_extract(?2,'$.reviewed.observedVersion')
+ AND json_extract(w.body,'$.now')>=json_extract(?2,'$.reviewed.observedWorldMs')
+ AND w.version>=json_extract(?2,'$.reviewed.head.effectiveVersion')
+ AND json_extract(w.body,'$.now')>=json_extract(?2,'$.reviewed.head.effectiveWorldMs')
+ AND json_extract(w.body,'$.now')<json_extract(?2,'$.reviewed.head.expiresWorldMs')
+ AND CAST(unixepoch('subsec')*1000 AS INTEGER)<json_extract(?2,'$.reviewed.head.expiresRealMs')
+ AND EXISTS(SELECT 1 FROM society_receipts mr
+   WHERE mr.actor=json_extract(?2,'$.reviewed.head.receiptActor')
+   AND mr.request_id=json_extract(?2,'$.reviewed.head.receiptId')
+   AND mr.delta=0 AND mr.version=json_extract(?2,'$.reviewed.head.effectiveVersion')
+   AND mr.world_ms=json_extract(?2,'$.reviewed.head.effectiveWorldMs')
+   AND mr.command=json_extract(?2,'$.reviewed.receiptCommand'))
+ AND NOT EXISTS(SELECT 1 FROM society_receipts revoked
+   WHERE revoked.actor=json_extract(?2,'$.reviewed.head.receiptActor')
+   AND revoked.delta=0 AND revoked.version<=w.version
+   AND CASE WHEN json_valid(revoked.command) THEN
+      json_extract(revoked.command,'$.source')='original-signed-map-revocation-v1'
+      AND json_extract(revoked.command,'$.type')='formalSignedMapReleaseRevocation'
+      AND json_extract(revoked.command,'$.authorityDomain')='formal-official-signed-map'
+      AND json_extract(revoked.command,'$.epochId')=e.request_id
+      AND json_extract(revoked.command,'$.epochAt')=e.world_ms
+      AND json_extract(revoked.command,'$.revokedReceipt')=json_extract(?2,'$.reviewed.head.receiptId')
+      AND json_extract(revoked.command,'$.revokedPayloadHash')=json_extract(?2,'$.reviewed.head.receiptHash')
+   ELSE 0 END)`;
+const reviewedRouteOwnerGuard=ownerGuard.replace('p.revision=?2',"p.revision=json_extract(?2,'$.revision')")+reviewedRouteFence;
+const reviewedRouteFootGuard=atFoot.replace('p.revision=?2',"p.revision=json_extract(?2,'$.revision')")+reviewedRouteFence;
 const current=`SELECT revision,seq,state_json FROM world63_map_journeys_v1 WHERE scope=?1`;
 // An old request can never recreate a missing row at an arbitrary sequence
 // or replace an existing journey using a different map or life. RETURNING
@@ -192,9 +232,29 @@ function visible(token,lot) {
  if(!token||lot.id!==token.door||lot.spec.kind!=='housing'||token.floor>lot.spec.levels)return [];
  return housingSlots(lot.spec,token.floor).some(u=>u.room===token.room)?[token.room]:[];
 }
+// Pure classification of ORIGINAL server-validated before/after states.
+// This is not a new transport entitlement. A saved station visit, legal
+// paid or unpaid trip, or original legacy continuation remains its existing
+// owner's responsibility, including board/wait/transfer/final acknowledgement.
+// The additional predicate covers only a NEW top-level route authorization,
+// a new guide, or an idle route-triggered child activation.
+function reviewedRouteMutationKind({action,transport,prior,next,branchMigrating,ordinary,parkArrival,originalRecovery,legacy,occupied}){
+ if(!next||ordinary||parkArrival||originalRecovery||action==='pose')return null;
+ if(action==='guide'){
+  if(next.guide===null)return null; // cancel remains the original route owner
+  if(typeof next.guide==='string'&&next.guide.length&&next.guide!==prior?.guide)return 'new-guide';
+ }
+ const held=x=>!!(x?.transit?.saved||x?.air?.trip||x?.link?.trip);
+ if(!(action==='guide'||transport)||legacy||occupied||held(prior))return null;
+ const from=prior?.ground?.pose,to=next.ground?.pose;
+ if(from&&from.seq!==to?.seq)return null;
+ if(transport&&held(next))return 'new-transport';
+ if(branchMigrating)return 'idle-route-activation';
+ return null;
+}
 // The caller is createReviewedMapAssets, which authenticated the request
 // with the original World63 entry and verified the active release digest.
-export function liveActor({view,original,readClock,activeRelease,redirects,onJourneyHold}){
+export function liveActor({view,original,readClock,activeRelease,redirects,onJourneyHold,reviewedRouteLease=null,readReviewedRouteLease=null}){
  const normal=journeyRevision(view,ownerGuard,onJourneyHold,original);
  const parkGuard=ownerGuard+originalParkStillCurrent;
  const parked=normal&&journeyRevision(view,parkGuard,onJourneyHold,original);
@@ -206,6 +266,15 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
  const nativePositionOwner=normal&&journeyRevision(view,nativePositionGuard,onJourneyHold,original);
  const arrivedGuard=atFoot+latestOriginalArrivalGuard;
  const arrived=normal&&journeyRevision(view,arrivedGuard,onJourneyHold,original);
+ const routeFingerprint=reviewedRetentionLeaseFingerprint(reviewedRouteLease);
+ const configuredReviewed=configuredRetentionManifest();
+ // A reviewed geometry cannot reach the native actor with a missing
+ // branded lease. This is a construction/activation gate, not a save gate.
+ check(!configuredReviewed||!sameRecord(configuredReviewed.pin,view.pin)||
+   routeFingerprint&&reviewedNativeRouteWitness(reviewedRouteLease)&&typeof readReviewedRouteLease==='function');
+ // Ordinary and parking paths never invoke this lease reader or its SQL.
+ const reviewedRouteNormal=routeFingerprint&&normal&&journeyRevision(view,reviewedRouteOwnerGuard,onJourneyHold,original);
+ const reviewedRouteWalking=routeFingerprint&&normal&&journeyRevision(view,reviewedRouteFootGuard,onJourneyHold,original);
  return async function openActor(env,context){
   const {user,pin,bundleDigest,releaseDigest}=context,db=env.XILE_DB;
   check(user&&sameRecord(view.pin,pin)&&activeRelease()===releaseDigest);
@@ -395,7 +464,37 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
     const firstBirth=firstPresence&&Object.hasOwn(initial.initialPresence,'birthProof');
     if(firstBirth&&!branch?.requiresOriginalFirst)return false;
     const presenceArgs=firstPresence?[user,JSON.stringify({revision:row.revision,...initial.initialPresence}),...ownerArgs.slice(2)]:ownerArgs;
+    // Only new route authorizations enter the extra D1 typed-map fence.
+    // Already waiting, paid, riding, transferring, arriving or recovering
+    // remains on its actual original owner CAS. Normal position saves,
+    // formal initial motion/birth, native/registered parking and legal
+    // destination ground acknowledgements never acquire this predicate.
+    const routeKind=routeFingerprint?reviewedRouteMutationKind({
+      action:context.action,transport,prior:record,next:journey,branchMigrating:branch?.migrate===true,
+      ordinary:stableStep||firstPresence,parkArrival:consume,originalRecovery:recovering,
+      legacy:!!(legacy.active||legacy.unclaimedArrival),occupied:!!(row.occupied||row.vehicle)
+    }):null;
+    const reviewedRoute=routeKind!==null;
+    let routeArgs=null;
+    if(reviewedRoute){
+     const fresh=typeof readReviewedRouteLease==='function'?await readReviewedRouteLease(env):null;
+     const witness=reviewedNativeRouteWitness(fresh);
+     if(!witness||reviewedRetentionLeaseFingerprint(fresh)!==routeFingerprint||
+       activeRelease()!==releaseDigest||witness.head.epochId!==epochId||witness.head.epochAt!==epochAt||
+       witness.head.mapRevision!==pin.revision||witness.head.manifestHash!==pin.manifestDigest||
+       witness.head.bundleHash!==bundleDigest)return false;
+     routeArgs=[user,JSON.stringify({revision:row.revision,reviewed:witness}),...ownerArgs.slice(2)];
+    }
     if(branch){
+     if(reviewedRoute){
+      const reopen=transport?reviewedRouteWalking:reviewedRouteNormal;
+      if(!reopen)return false;
+      const exact=await reopen({db,key,subject,vehicle:row.vehicle});
+      if(exact.requiresOriginalFirst||exact.requiresOriginalFirst!==branch.requiresOriginalFirst||
+        exact.migrate!==branch.migrate||exact.version!==version||!sameRecord(exact.data,branch.data)||
+        activeRelease()!==releaseDigest)return false;
+      return exact.finish(routeArgs,journey,post);
+     }
      if(firstPresence){
       const exact=await (firstBirth?initialBirthOwner:firstMotion?initialMotionOwner:initialPresenceOwner)({db,key,subject,vehicle:row.vehicle});
       if(exact.migrate||exact.version!==version||!sameRecord(exact.data,branch.data))return false;
@@ -413,10 +512,10 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
     }
     const json=JSON.stringify({...journey,scope:key});
     check(json.length<=65536);
-    const prepare=sql=>db.prepare(firstPresence?sql.replace(ownerGuard,firstMotion?initialMotionGuard:initialPresenceGuard):
+    const prepare=sql=>db.prepare(reviewedRoute?sql.replace(ownerGuard,transport?reviewedRouteFootGuard:reviewedRouteOwnerGuard):firstPresence?sql.replace(ownerGuard,firstMotion?initialMotionGuard:initialPresenceGuard):
       stableStep?sql.replace(ownerGuard,ordinaryFootGuard):
       consume?sql.replace(ownerGuard,parkGuard):recovering?sql.replace(ownerGuard,arrivedGuard):transport?sql.replace(ownerGuard,atFoot):sql);
-    const commitArgs=firstPresence?[...presenceArgs,key,pin.revision]:stableStep?[...stableArgs,key,pin.revision]:args;
+    const commitArgs=reviewedRoute?[...routeArgs,key,pin.revision]:firstPresence?[...presenceArgs,key,pin.revision]:stableStep?[...stableArgs,key,pin.revision]:args;
     const s=version===0?prepare(insert).bind(...commitArgs,json):
      prepare(update).bind(...commitArgs,json,version);
     if(post)return post(s,key,version+1);
