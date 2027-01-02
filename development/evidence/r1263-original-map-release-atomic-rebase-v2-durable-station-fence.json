@@ -1,0 +1,88 @@
+{
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "authorizesWrite": false,
+  "review": "Late root or station signing grant revocation between map callback and final gate await is not guarded by original D1 receipt; no real root/grant durable owner exists.",
+  "v1": "476a045f1f9a7b23a740d6f314a945af531aa260",
+  "actualR1263": {
+    "version": "4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf",
+    "modules": 72,
+    "currentTypedOwnerTermsFound": 0,
+    "exactTerms": [
+      "original-native-map-signing-grant-status-v1",
+      "original-station-map-signing-scope-v1",
+      "original-official-signed-map-head-v2",
+      "world63_official_release_gate_v1",
+      "originalRevocationHeadHash",
+      "formalSignedMapAuthorityV2"
+    ],
+    "schemaReadRows": 1105,
+    "schemaDDLReadRows": 1074,
+    "rowsWritten": 0,
+    "actualNearbyTables": [
+      "society_pop_authority_proofs: domain CHECK allows only seven population authority domains, not station map signing",
+      "world63_family_dealer_grants_v1: family market contract/grant only",
+      "society_receipts: actor/request_id PK, no existing native durable station root/grant owner"
+    ],
+    "gateTable": 0,
+    "typedHead": 0,
+    "typedMapReleaseReceipts": 0,
+    "typedRevocations": 0
+  },
+  "pins": {
+    "map": {
+      "original": "94eb7cc33c447fe7d48433ce4f58fdc0f54b648f671a51de85d9cca8502c32fe",
+      "candidate": "cb12ca08a2a0669e736bf51d8e51778747da62689a3ce8ba2b5264b1633aa3ef",
+      "oldSyntax": 0,
+      "newSyntax": 0
+    },
+    "gate": {
+      "original": "1a41c7b88634ab5db263e0f94a9bb49fb0a99bd26be1da0ae1362f69126f844c",
+      "candidate": "59212315ed7788e89674fecd048f786811d2448b09f7021923e3458677a0261c",
+      "oldSyntax": 0,
+      "newSyntax": 0
+    },
+    "owner": {
+      "original": "e99f68d0a59d297c63989d8e22c8a60a726af968a4ffb662201b63120fc21bbc",
+      "candidate": "1db6713e0feb30320d382b0eba27b92e9ac3e7c14347e87346599c3b56542bbf",
+      "oldSyntax": 0,
+      "newSyntax": 0
+    }
+  },
+  "changes": [
+    "Explicit typed future original owner contract for same formal D1 root+station-grant generations, hashes, independent revocation heads, active status, exact signed operation/scope and expiry",
+    "Non-authorizing pure snapshot comparator; matching shape never grants authority or accepts arbitrary callback SQL",
+    "Unconditional exact-source private fail-closed function returns false; formal map authority read, map plan preparation, consumed-map final check and atomic commit all refuse before native activity, even fake callback says current",
+    "No DDL/table/SQL guard invented. Future actual native owner must serialize root revoke/rotation and grant revoke/replacement in same D1, create genuine private exact proof, and wire exact native SQL predicate/binds into original CASE guarded receipt within single D1 batch; review all original read/prepare/commit gates prior to any activation"
+  ],
+  "static": {
+    "threeFullOriginalAndCandidateNodeSyntax": 0,
+    "threeExactInverseAndWrongPinRejected": [
+      {
+        "kind": "map",
+        "after": "cb12ca08a2a0669e736bf51d8e51778747da62689a3ce8ba2b5264b1633aa3ef",
+        "tamperDenied": true,
+        "edits": 8
+      },
+      {
+        "kind": "gate",
+        "after": "59212315ed7788e89674fecd048f786811d2448b09f7021923e3458677a0261c",
+        "tamperDenied": true,
+        "edits": 6
+      },
+      {
+        "kind": "owner",
+        "after": "1db6713e0feb30320d382b0eba27b92e9ac3e7c14347e87346599c3b56542bbf",
+        "tamperDenied": true,
+        "edits": 3
+      }
+    ],
+    "pureNonauthorizingSnapshotAndHardFalseChecks": 21,
+    "exactActualReadPrepareCommitFinalRefuseChecks": 5,
+    "observedNativeReadOrWriteCalls": 0,
+    "lateRootAndGrantRevocationGenerationChangesAndRevocationHeadMismatchDenied": true
+  },
+  "formalRuntimeExecuted": false,
+  "productionWrites": 0,
+  "requiresFreshActualSourcePinStill": true
+}
