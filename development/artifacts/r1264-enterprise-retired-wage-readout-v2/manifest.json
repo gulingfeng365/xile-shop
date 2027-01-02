@@ -1,0 +1,116 @@
+{
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "before": {
+    "id": "165aaefb-0e26-4586-8e22-5fd12cce75d3",
+    "version": "67aedc28-0067-4056-81fc-8b9e26a67077",
+    "percent": 100,
+    "n": 1,
+    "latest": "67aedc28-0067-4056-81fc-8b9e26a67077"
+  },
+  "after": {
+    "id": "165aaefb-0e26-4586-8e22-5fd12cce75d3",
+    "version": "67aedc28-0067-4056-81fc-8b9e26a67077",
+    "percent": 100,
+    "n": 1,
+    "latest": "67aedc28-0067-4056-81fc-8b9e26a67077"
+  },
+  "beforeMetadata": {
+    "versionId": "67aedc28-0067-4056-81fc-8b9e26a67077",
+    "mainModule": "world63-map296-entry.mjs",
+    "bindingCount": 91,
+    "versionBindingCount": 91,
+    "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "versionBindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+    "scriptEtag": "b0f197608f0430ac570cffdd83dd455de6e40a29d38591069ba1a2f460cf4213",
+    "actualRuntimeCanonicalDigest": "c3dd3f1b57c3e0d5278902ecbcb4289bf81eab7d724dbf99647f58511acb1b26"
+  },
+  "afterMetadataSame": true,
+  "bindings": 91,
+  "main": "world63-map296-entry.mjs",
+  "result": [
+    {
+      "label": "wage-only",
+      "entry": "0e2d6dbab7557b68412d7b06eb3d2938e69333f397ca162fb0114125af67939c",
+      "bytes": 2933924,
+      "assets": [
+        {
+          "name": "city2d-enterprise.js",
+          "old": "bed607b1173b1abb42f73ea2569a0e7e1506fd3009cb0168cfe050e7fc5ff223",
+          "new": "7bcadaad06db71f8aff5eaed4200b42eda224bd10e912394d2c76b3d3b9b6801",
+          "bytes": 22415,
+          "packedSHA": "67e22ae9fefc04cc5695a903a8bab563857cb9d0ff7aab089a16cd7ffad319fa"
+        },
+        {
+          "name": "city2d.js",
+          "old": "2238264fb4dcf09b27de2778c92b4022edaa3f172628b0ace668364ac77ba35b",
+          "new": "fb61ff0fc20d37ad4e8d1608d300fe619c4486b77082e77420d0a62f1b840b62",
+          "bytes": 971057,
+          "packedSHA": "77ea1a96de949bab5b515ecba9bff6b1a0dfaa159fc2a404f129df7f4fd30750"
+        }
+      ],
+      "inverse": true,
+      "changedSlots": [
+        "/city2d-enterprise.js",
+        "/city2d.js"
+      ],
+      "unchanged": 181,
+      "frame": "8177683b4b017a9448e5cb9fdb822fad0093c3b269ac82690560ed602b2368d2",
+      "roster": "13617f6fcc7097b536274f22481cc2cf2e3541122a933188e0e43aab77ca9ef8",
+      "framed": 36931578,
+      "relativeOriginalChangedSlots": [
+        "/city2d-enterprise.js",
+        "/city2d.js"
+      ],
+      "relativeOriginalUnchanged": 181,
+      "bothCityOrdersExact": true
+    },
+    {
+      "label": "bridge-plus-wage",
+      "entry": "71a5aaef5eb4ba9705dd909fb4487082dcb1eecabef5d0adae634f7bbdab1d32",
+      "bytes": 2934532,
+      "assets": [
+        {
+          "name": "city2d-enterprise.js",
+          "old": "bed607b1173b1abb42f73ea2569a0e7e1506fd3009cb0168cfe050e7fc5ff223",
+          "new": "7bcadaad06db71f8aff5eaed4200b42eda224bd10e912394d2c76b3d3b9b6801",
+          "bytes": 22415,
+          "packedSHA": "67e22ae9fefc04cc5695a903a8bab563857cb9d0ff7aab089a16cd7ffad319fa"
+        },
+        {
+          "name": "city2d.js",
+          "old": "bcffa99895ce63746c2cf222e4f2778614b43c142cb9496ff7e7d9c648ad868c",
+          "new": "a956e715938852be318b5b98d5fe457445be32d0bf95d8798ec68eac4f8edd83",
+          "bytes": 971113,
+          "packedSHA": "27b9932413e58f8c856da5cac6728e3dd0c0c8f0446d34680fbf2c444f0d0b76"
+        }
+      ],
+      "inverse": true,
+      "changedSlots": [
+        "/city2d-enterprise.js",
+        "/city2d.js"
+      ],
+      "unchanged": 181,
+      "frame": "3a84a41ce96387f5a83868d4aa27c253ed248bd4d413931ab37f4117cedcc340",
+      "roster": "ac354fed8bfa4b80f029112a66f05d393ac22cac71e10416ca141f68148a5e47",
+      "framed": 36932186,
+      "relativeOriginalChangedSlots": [
+        "/city2d-enterprise.js",
+        "/city2d-rebuild-exterior.js",
+        "/city2d-rebuild-game.js",
+        "/city2d-rebuild-session.js",
+        "/city2d-rebuild-world.js",
+        "/city2d.js"
+      ],
+      "relativeOriginalUnchanged": 177,
+      "bothCityOrdersExact": true
+    }
+  ],
+  "sourceDependencies": {
+    "bridge": "380d4da6394e42a61830852516c4b405ead634f9",
+    "enterprise": "V2 exact same commit as manifest"
+  },
+  "note": "All read-only official immutable source, no game execution. Combined 6 changed and 177 untouched packed JS slots; both city import stamp orders source-identical. Both variants change only modern entry; other 71 modules byte-identical. Node CLI supplied but not executed."
+}
