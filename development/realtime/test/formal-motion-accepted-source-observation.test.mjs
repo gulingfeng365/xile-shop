@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createOriginalFormalMotionReceiptObserver,exactAcceptedFormalMotionPair} from '../src/formal-motion-accepted-source-observation.mjs';
+import {stageR1263FormalMotionReceiptObservation} from '../../../tools/stage-r1263-formal-motion-source-observation.mjs';
+async function runContract(assert){
+ let now=1000,db={},other={},auth=Symbol(),bad=Symbol(),hash='a'.repeat(64),top='b'.repeat(64);
+ const q={epochId:'epoch',epochAt:1,worldVersion:5,worldMs:100,processedMs:99,nowMs:1000,topologyHash:top,actorCid:'cid',actorGeneration:2};
+ const p={kind:'player',id:'uid',cid:'cid',generation:2,requestId:'receipt',expectedSeq:3,operation:'hold',from:[10,20],to:[10,20],sourceReceipt:'direction:hold'};
+ const r={epoch_id:'epoch',epoch_at:1,subject_kind:'player',subject_key:'uid',cid:'cid',generation:2,request_id:'receipt',expected_seq:3,kind:'hold',world_version:5,world_ms:100,real_ms:1000,topology_hash:top,x0:10,y0:20,x:10,y:20,source_receipt:'direction:hold',payload_hash:hash};
+ const h={...r,seq:4,last_request:'receipt'};let result={ok:true,replayed:false,head:{seq:4}};const fresh=()=>{result={ok:true,replayed:false,head:{seq:4}}};
+ let live={uid:'uid',cid:'cid',generation:2,epochId:'epoch',epochAt:1,version:5,processedMs:99},readR=r,readH=h;
+ const o=createOriginalFormalMotionReceiptObserver({authority:auth,readHead:async()=>readH,readReceipt:async()=>readR,verifyLive:async()=>live,now:()=>now});
+ const capture=(res=result,inserted=true,authority=auth)=>o.capture(db,q,p,r,h,res,hash,inserted,authority);
+ const take=(res=result,d=db,u='uid',z=q,authority=auth)=>o.take(d,u,z,res,authority);
+ let n=0;const ck=(v,m)=>{assert(v,m);n++};
+ ck(exactAcceptedFormalMotionPair(q,p,r,h,hash),'pair');
+ ck(!exactAcceptedFormalMotionPair(q,p,{...r,expected_seq:2},h,hash),'sequence');
+ ck(!exactAcceptedFormalMotionPair(q,p,r,{...h,seq:5},hash),'head');
+ ck(!exactAcceptedFormalMotionPair({...q,actorGeneration:3},p,r,h,hash),'generation');
+ ck(!capture(result,false),'ambiguous');
+ ck(!capture({...result,replayed:true}),'replay');
+ ck(!capture(result,true,bad),'wrong authority');
+ ck(capture(),'capture');
+ ck(await take({...result})===null,'copied result');
+ ck(await take(result,other)===null,'cross DB');
+ ck(await take(result,db,'wrong')===null,'cross actor');
+ ck(await take(result,db,'uid',{...q})===null,'cross context');
+ const token=await take();ck(token?.actualAcceptedReceipt===true&&token.mayPublishWatermark===false&&token.coverageComplete===false&&token.committable===false,'private observation');
+ ck(await take()===null,'one use accepted');ck(!capture(),'same result may not recapture');
+ ck(o.takePrivateObservation(db,'uid',q,{...token},auth)===null,'copied token');
+ ck(o.takePrivateObservation(db,'uid',q,token,auth)?.complete===false,'private raw pair read only');
+ ck(o.takePrivateObservation(db,'uid',q,token,auth)===null,'one use token');
+ fresh();ck(capture(),'second');readH={...h,seq:5};ck(await take()===null,'superseded');readH=h;
+ fresh();ck(capture(),'third');live={...live,generation:3};ck(await take()===null,'live life change');live={...live,generation:2};
+ fresh();ck(capture(),'fourth');now=3001;ck(await take()===null,'expired');now=1000;
+ fresh();ck(capture(),'fifth');now=999;ck(await take()===null,'rollback');now=1000;
+ fresh();ck(capture(),'sixth');q.worldVersion=6;ck(await take()===null,'scope changed');q.worldVersion=5;
+ return n;
+}
+test('pure original owner receipt observer contract, not formal data',async()=>assert.equal(await runContract((v,m)=>assert.ok(v,m)),28));
+test('exact actual runtime insertion, inverse, source-only',{skip:!process.env.XL_R1263_FORMAL_MOTION_RUNTIME},()=>{
+ const raw=readFileSync(process.env.XL_R1263_FORMAL_MOTION_RUNTIME,'utf8'),s=stageR1263FormalMotionReceiptObservation(raw);
+ assert.equal(Buffer.byteLength(s.source),57037);assert.equal(s.coverageComplete,false);assert.equal(s.mayPublishWatermark,false);assert.equal(s.mayDeploy,false);
+ assert.throws(()=>stageR1263FormalMotionReceiptObservation(raw+' '));
+});
