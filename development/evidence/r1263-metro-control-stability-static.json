@@ -1,0 +1,13 @@
+{
+  "version": "4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf",
+  "exactActualParent": "83cbdab21d525d946aaac36b752a3dd55779897c3cde37277b28381f4a901f3b",
+  "candidate": "b01c649c25c65eff7d23498810dfaba580da6b8cf7eba84505c7deb28c0a8557",
+  "anchors": 3,
+  "sourceInverse": true,
+  "nodeSyntax": 0,
+  "originalPointerGuardExact": true,
+  "originalActPrefixExact": true,
+  "sourceOnly": true,
+  "actualNewGameplay": false,
+  "formalWrites": 0
+}
