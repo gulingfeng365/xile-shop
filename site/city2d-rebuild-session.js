@@ -2494,44 +2494,55 @@ export async function openRebuildSession(binding) {
     }
   }
   let streetWindowRetry=null;
+  function retireOrdinaryWindow(attempt){
+    if(attempt?.ownerToken&&!locked&&!nativePending&&!riding()&&!floor&&!metro.pose()&&!metro.pending())
+      world.supersedeWindow?.(attempt.ownerToken);
+  }
   function ready(x,y) {
     if(!world.ready(x,y)){
       // An ordinary signed map download outage must not permanently
       // break movement when the same legitimate window is still needed.
       // No coordinate is accepted until the original digest is verified.
       const key=districtWindow(x,y).join('|');
-      if(streetWindowRetry?.key!==key)streetWindowRetry={key,attempts:0,nextAt:0,offline:false};
+      const windowPin=map.pin();
+      if(streetWindowRetry?.key!==key||!sameRevision(streetWindowRetry.pin,windowPin)){
+        retireOrdinaryWindow(streetWindowRetry);
+        streetWindowRetry={key,pin:windowPin,attempts:0,nextAt:0,offline:false};
+      }
       const attempt=streetWindowRetry;
       // Keep the verified scene and original foot. A returning network
       // can wake this same window, never one since replaced by a new goal.
       const offline=globalThis.navigator?.onLine===false;
       if(attempt.offline&&!offline)attempt.nextAt=0;
       attempt.offline=offline;
-      if(!world.busy()&&(!fault||localMovementAllowed())&&performance.now()>=attempt.nextAt){
+      if(!offline&&!world.busy()&&(!fault||localMovementAllowed())&&performance.now()>=attempt.nextAt){
         attempt.attempts++;
-        void world.ensure(x,y).then(ok=>{
-          if(streetWindowRetry!==attempt)return;
+        const job=world.ensure(x,y);
+        attempt.ownerToken=world.windowOwnerToken?.()??null;
+        void job.then(ok=>{
+          if(streetWindowRetry!==attempt||!sameRevision(attempt.pin,map.pin()))return;
           streetWindowRetry=null;if(ok)onChange('district')
         }).catch(e=>{
-          if(streetWindowRetry!==attempt)return;
-          if(temporaryMapFailure(e)){
-            // Network loss is not an invalid district. Retain one retry
-            // per active window, at most every 30s on a sustained outage.
-            attempt.nextAt=performance.now()+Math.min(30000,750*2**Math.min(attempt.attempts-1,6));
-            return
-          }
-          streetWindowRetry=null;
-          fault='周边地图核验失败。请重新连接，原存档会保留。'
+          if(streetWindowRetry!==attempt||!sameRevision(attempt.pin,map.pin()))return;
+          // Map payload verification is separate from the original actor
+          // receipt. An invalid digest/authorization never admits new
+          // geometry, but also cannot turn the already proved same-life
+          // street into a global movement fault. Slow harder failures,
+          // retry only the same desired window/verified reader, and let
+          // a genuine identity/session rejection retain its original guard.
+          const transient=temporaryMapFailure(e)||e?.mapStartupMissing===true||[429,500].includes(e?.status);
+          const delay=750*2**Math.min(attempt.attempts-1,7);
+          attempt.nextAt=performance.now()+Math.min(transient?30000:60000,transient?delay:Math.max(5000,delay));
         });
       }
       return false;
     }
-    streetWindowRetry=null;
+    retireOrdinaryWindow(streetWindowRetry);streetWindowRetry=null;
     // A genuine return to the current resident scene supersedes an
     // obsolete walking-window request, but never an in-flight owner
     // placement or locked transition loading its own confirmed target.
     if(world.busy()&&!locked&&!sending&&!fault)void world.ensure(x,y)
-      .catch(()=>{fault='周边地图核验失败。请重新连接，原存档会保留。'});
+      .catch(()=>{/* A stale window read cannot fault the current verified street. */});
     return true;
   }
   return Object.freeze({

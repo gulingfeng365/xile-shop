@@ -19,9 +19,10 @@ import {createStreetAccess} from './city2d-rebuild-access.js?v=w63owner3-nation2
 
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const $=id=>document.getElementById(id);
+const windowLocalNotice='周边地图加载中，已核街面可以行走。',windowWaitNotice='周边地图正在自动核验，原位置保留。';
 const set=(el,value)=>{
   if(el.textContent===value)return;
-  if(el.id==='xlMapInformation')el.classList.toggle('streetSyncHint',value==='位置正在同步，仍可正常行走。');
+  if(el.id==='xlMapInformation')el.classList.toggle('streetSyncHint',['位置正在同步，仍可正常行走。',windowLocalNotice,windowWaitNotice].includes(value));
   el.textContent=value
 };
 const ordinaryWalkingNotice='本机仍在步行，位置待确认。';
@@ -550,6 +551,7 @@ export async function prepareRebuildGame(binding) {
   }
   function interact(id){
     if(session.locked()||['air','link'].includes(current()))return true;
+    if(current()==='street'&&!context.travelling?.()&&!world.ready(...context.point()))return true;
     const metro=session.metro(),pending=metro.pending();
     if(pending&&!metro.canAlightIntent?.()){
       if(metro.pose()?.stage==='ride'&&metro.pose()?.status==='ready-to-alight')staleAlightNotice();
@@ -780,6 +782,11 @@ export async function prepareRebuildGame(binding) {
     else if(readout){readout.hidden=false;set(readout,message)}
     return true
   }
+  function localWindowFoot(p,options){
+    return options.onFoot&&!options.nativeTrip&&session.scene()==='street'&&
+      !nativeArrivalViewActive()&&!session.nativeArrivalNotice?.()&&
+      session.localMovementAllowed?.()===true&&world.residentMotionSegment?.(p,p)===true;
+  }
   function frame(options) {
     const {ctx}=context,{time,ratio}=options;
     const dt=Math.min(.08,Math.max(0,(time-priorTime)/1000));priorTime=time;
@@ -810,6 +817,7 @@ export async function prepareRebuildGame(binding) {
     if(mode==='street'){
       const p=context.point();
       if(!options.onFoot){
+        if(readout&&[windowLocalNotice,windowWaitNotice].includes(readout.textContent))readout.hidden=true;
         // Native interiors/passenger views can bypass street drawing. Ordinary
         // outdoor driving keeps the existing per-render eligibility decision.
         if(!options.outdoor)population.suspend();
@@ -823,7 +831,7 @@ export async function prepareRebuildGame(binding) {
       if(session.fault()&&session.localMovementAllowed?.()===true&&!nativeArrivalViewActive()){
         // Ordinary synchronization can keep physical walking, but must not
         // dispatch the normal host's automatic arrival/transaction scene.
-        return session.ready(...p)?'ordinary-sync-view':'native-arrival-hold';
+        return session.ready(...p)?'ordinary-sync-view':localWindowFoot(p,options)?'resident-window-view':'native-arrival-hold';
       }
       if(away||session.nativeArrivalNotice?.()||nativeArrivalUI){
         if(session.metro().pending())return true;
@@ -831,7 +839,15 @@ export async function prepareRebuildGame(binding) {
           return nativeArrivalFrame(p,time);
         away=false;
       }
-      if(!session.ready(...p))return true;
+      if(!session.ready(...p)){
+        const local=localWindowFoot(p,options);
+        if(readout){readout.hidden=false;set(readout,local?windowLocalNotice:windowWaitNotice)}
+        // No arrival, door or business dispatch before the full verified
+        // window is available. The same local physical view may keep moving.
+        access.refresh(null,false);choices.hidden=true;gateKey='';gatePreview.reset();
+        return local?'resident-window-view':true;
+      }
+      if(readout&&[windowLocalNotice,windowWaitNotice].includes(readout.textContent))readout.hidden=true;
       session.mark(p);
       link?.approachFrame();
       nearby(p,time);

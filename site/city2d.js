@@ -2668,7 +2668,7 @@ function showLakeStatus(footing){
  if(control.textContent!==action)control.textContent=action;
  control.disabled=!canAssistShore();
 }
-function steer(a,b,manual=false){
+function steer(a,b,manual=false,residentGuard=null){
   if(!a&&!b)return;
   const [lateral]=rotate(a,b,angle());
   if(lateral)dir=Math.sign(lateral);
@@ -2678,6 +2678,7 @@ function steer(a,b,manual=false){
   const road=world63OwnerPlay&&!indoor()&&roadBodies.length;
   const hitX=!!(a&&road&&pedestrianVehicleBlocked(roadBodies,x,y,nx,y));
   const fits=(u,v)=>{
+   if(residentGuard&&!residentGuard([x,y],[u,v]))return false;
    const wet=world63OwnerPlay&&manual&&!indoor()&&!car?currentWetVehicle():null;
    // Only the affected driver may wade/swim along the short verified exit
    // corridor towards the dry entry; other pedestrian rules stay unchanged.
@@ -2704,11 +2705,12 @@ function steer(a,b,manual=false){
 // A planned outdoor segment was swept along its actual line. Manual steer()
 // intentionally slides along one axis at a wall, but consuming an entire
 // navigation stride for such a slide loses distance and leaves that line.
-function steerPlannedFoot(a,b){
+function steerPlannedFoot(a,b,residentGuard=null){
  if(!a&&!b)return;
  const [lateral]=rotate(a,b,angle());
  if(lateral)dir=Math.sign(lateral);
  const nx=x+a,ny=y+b,hit=pedestrianVehicleBlocked(roadBodies,x,y,nx,ny);
+ if(residentGuard&&!residentGuard([x,y],[nx,ny]))return;
  canvas.dataset.blockedByVehicle=String(hit);
  if(hit)return;
  // Match the planner's existing two-unit ground sweep, including the
@@ -6144,10 +6146,11 @@ function pendingWalkVisible(session){
 // Temporary identity/clock gaps may use a previously painted view only.
 // Initial admission comes from the regular frame after identity and clock.
 function pendingLocalFootFrame(t,scene=null){
- const session=rebuilt?.session;
+ const session=rebuilt?.session,residentWindow=scene==='resident-window-view';
+ const residentGuard=residentWindow?(a,b)=>rebuilt?.world.residentMotionSegment?.(a,b)===true:null;
  if(!session||!reviewedGroundWalk()||session.localMovementAllowed?.()!==true||
     session.nativeArrivalNotice?.()&&!session.nativeArrivalCanWalk?.()||
-    document.hidden||!session.ready(x,y))return false;
+    document.hidden||residentWindow&&!mapEntryPainted||!(residentWindow?residentGuard([x,y],[x,y]):session.ready(x,y)))return false;
  const elapsed=Math.max(0,Math.min(.08,(t-last)/1000)),slices=Math.max(1,Math.ceil(elapsed/.04));
  if(elapsed>0&&!motionModalActive()&&!footRoutePaused()&&!pedestrianRoadFramePending&&!registeredFootMode){
   const [inputX,inputY]=streetMovementInput(stick,down),pitch=angle()&&!flatTrainCabin()?cam.pitch:1;
@@ -6159,11 +6162,11 @@ function pendingLocalFootFrame(t,scene=null){
    const damage=armory.field.terrain(x,y,roomKey()).speed;
    const pace=gait.pace*lakePace(waterBefore,waterBefore?.kind==='deep'&&currentLakeCondition()?.swimTrained===true)*damage;
    const px=x,py=y;
-   if(a||b){if(path.length)stop();const d=dt*pace/Math.max(1,Math.hypot(a,b));steer(a*d,b*d,true);}
+   if(a||b){if(path.length)stop();const d=dt*pace/Math.max(1,Math.hypot(a,b));steer(a*d,b*d,true,residentGuard);}
    else if(path.length&&!waterBefore){
     let budget=dt*gait.pathPace*damage;
     while(budget>0&&path.length){const [u,v]=path[0],d=Math.hypot(u-x,v-y);if(d<.01){path.shift();continue}
-     const step=Math.min(budget,d,4),bx=x,by=y;steerPlannedFoot((u-x)*step/d,(v-y)*step/d);
+     const step=Math.min(budget,d,4),bx=x,by=y;steerPlannedFoot((u-x)*step/d,(v-y)*step/d,residentGuard);
      if(x===bx&&y===by)break;budget-=step;
     }
    }
@@ -6359,11 +6362,11 @@ function frame(t){
    input:streetMovementInput(stick,down),paused:paused()||document.hidden,
    run:running||down.has('ShiftLeft')||down.has('ShiftRight'),
    outdoor:!indoor()&&!!(car||cycleRide||cab||silverRide||streetTramRide),nativeTrip,onFoot:!indoor()&&!nativeTrip});
-  if(scene==='ordinary-sync-view'||scene==='native-arrival-view'||scene==='native-arrival-paint'||scene==='native-arrival-hold'){
+  if(scene==='ordinary-sync-view'||scene==='resident-window-view'||scene==='native-arrival-view'||scene==='native-arrival-paint'||scene==='native-arrival-hold'){
    // Keep the same physical local view and movement. No automatic
    // boarding, business or arrival is dispatched while position is pending.
    paintReviewedLawHud();
-   if((scene==='native-arrival-view'||scene==='ordinary-sync-view')&&pendingLocalFootFrame(t,scene))return;
+   if((scene==='native-arrival-view'||scene==='ordinary-sync-view'||scene==='resident-window-view')&&pendingLocalFootFrame(t,scene))return;
    if(!document.hidden&&scene!=='native-arrival-hold'){draw(t);lastPaint='ordinary-local-sync';lastTick=Math.floor(t/(perspective?50:1000/32))}
    // No observed landing yet. Show only the verified checkpoint we just
    // drew. Do not advance a walk, consume an intent or confirm an arrival.
