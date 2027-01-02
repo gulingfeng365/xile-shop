@@ -1,0 +1,291 @@
+{
+  "actualPins": {
+    "entry": "50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724",
+    "interior": "7219314ebda9d74df6d0142805c0ea62ecab265e19e0f237f5fb17d9c3279343",
+    "interior3d": "847f4a2ce264f47e919201e66fcfa5fd53567e6ffd709c95fbb15ab83c9980e4",
+    "floor": "b4385bd5ea55bd8ab7160e3ab1c32cb2f0f5e81766cd084af83b572940157fa3",
+    "services": "647dad72c9f36fde371daf0d24e97bf2e004ee4074b1498d3c9a9a00b652f0a9",
+    "housing": "d580cf36ef1f8a1bdbd85497a1a2654a553f96bcafebed2565af7fe84abd729d"
+  },
+  "originalSpanPins": {
+    "interior": "9560dd96afb1c5c61ce2c2f579e981dc38ea7a97d2c7e2712925f622363c8fb1",
+    "interior3d": "b6a5f252e6dedbbc2abec6b6e1fab1ed6c7955a98ee097dbda0be3972a621738"
+  },
+  "fixtureKinds": [
+    "toilet",
+    "toilet-envelope",
+    "privacy-screen",
+    "sanitary-privacy-screen-envelope",
+    "changing-locker-envelope",
+    "changing-bench-envelope",
+    "shower-envelope"
+  ],
+  "independentSpans": {
+    "interior": {
+      "sha256": "6ed962944d7cb7e4f4e78d53da5662cc208d306726e0ad3e9048dbac9c78b4bb",
+      "parentSha": "7219314ebda9d74df6d0142805c0ea62ecab265e19e0f237f5fb17d9c3279343",
+      "originalSpanSha": "9560dd96afb1c5c61ce2c2f579e981dc38ea7a97d2c7e2712925f622363c8fb1",
+      "newSpanSha": "196a9bf0559baaa7a6644bb4247adea77c57b0c0b496ec1d9c4424cc64fef9b2",
+      "insertionBytes": 1927
+    },
+    "interior3d": {
+      "sha256": "e36089c0235064bb06c4c6416e5b961a25ffa8a9a7cbd6b82517a959ed067b15",
+      "parentSha": "847f4a2ce264f47e919201e66fcfa5fd53567e6ffd709c95fbb15ab83c9980e4",
+      "originalSpanSha": "b6a5f252e6dedbbc2abec6b6e1fab1ed6c7955a98ee097dbda0be3972a621738",
+      "newSpanSha": "34aa77203c4cf7b6ae81be492fd14124b63cd17b22d1f84c59bb279a461155a7",
+      "insertionBytes": 2198
+    }
+  },
+  "slots": [
+    {
+      "key": "interior",
+      "start": 1094849,
+      "end": 1103213,
+      "originalEncodedSha": "acd20b102dbd9eaae8ed12e10bdbab8067cf70a42bc069be71c127ef2eb38b7b",
+      "leafSha": "6ed962944d7cb7e4f4e78d53da5662cc208d306726e0ad3e9048dbac9c78b4bb",
+      "encodedSha": "826bd26575f442a0929c47af9283b46552dd7840eb79479f409551cac8011cc5"
+    },
+    {
+      "key": "interior3d",
+      "start": 1103248,
+      "end": 1116632,
+      "originalEncodedSha": "f8bf62eb9cffbbf3d0b37108b19c15518358bda76c56addb90f9bd35940b76b7",
+      "leafSha": "9882d9e4651a1a9fc09c134abc940240c6f82b9cfeed0d66d3ffebfc173a16e2",
+      "encodedSha": "94e9802f4cb040736998b764f1861f157276fdb014e646a82e0e34fb01136c9c"
+    },
+    {
+      "key": "floor",
+      "start": 1010786,
+      "end": 1016854,
+      "originalEncodedSha": "6a3038d443a23b8660dd067b402f240888331bf64f31a5d89540169be64e737a",
+      "leafSha": "1e831d2253e5ddb5a7d51b688710cacfddc6a10cb2d90e36b63f7e816c48881c",
+      "encodedSha": "15ea62eb79669002efcb540f5e7864aa311bc0560809d3bb7685bbc0527b279b"
+    }
+  ],
+  "directCache": {
+    "floor": {
+      "sha256": "1e831d2253e5ddb5a7d51b688710cacfddc6a10cb2d90e36b63f7e816c48881c",
+      "changes": [
+        {
+          "old": "'./city2d-rebuild-interior.js?v=w63owner3-nation296'",
+          "value": "'./city2d-rebuild-interior.js?v=w63owner3-nation296-sanitary-fixture-art-v1'"
+        },
+        {
+          "old": "'./city2d-rebuild-interior3d.js?v=retail-foyer-gait-v1-signed-building-vertical-v1'",
+          "value": "'./city2d-rebuild-interior3d.js?v=retail-foyer-gait-v1-signed-building-vertical-v1-sanitary-fixture-art-v1'"
+        }
+      ]
+    },
+    "interior3d": {
+      "sha256": "9882d9e4651a1a9fc09c134abc940240c6f82b9cfeed0d66d3ffebfc173a16e2",
+      "changes": [
+        {
+          "old": "'./city2d-rebuild-interior.js?v=w63owner3-nation296'",
+          "value": "'./city2d-rebuild-interior.js?v=w63owner3-nation296-sanitary-fixture-art-v1'"
+        }
+      ]
+    }
+  },
+  "v6": [
+    {
+      "variant": "currentIndependentV6",
+      "original3d": "1b6616580987be35d002b1cbc33f66fc8b5476dd4804f809acd92ab2adba5487",
+      "patched3d": "f7a0839998df376fdfcea768b6e948fb55cf0488c7241d0163adf256cc430cfc",
+      "patched3dAndCache": "d2d5bfe2b5fe454e4f11f260d17e1f5c7237ef03e09ee9e044a37f4f63117928",
+      "originalFloor": "40306d9a91c2dc0b83268cc634748f686ef5e1ba320dd41dfb42e04a444bac3f",
+      "patchedFloorCache": "fd3ce99fae0ac3b09481d258b997abf89ceb0ff2392bf11c88d9169bad7162df",
+      "originalSpan": "b6a5f252e6dedbbc2abec6b6e1fab1ed6c7955a98ee097dbda0be3972a621738",
+      "independentNewSpan": "34aa77203c4cf7b6ae81be492fd14124b63cd17b22d1f84c59bb279a461155a7",
+      "threeCacheChanges": [
+        {
+          "old": "'./city2d-rebuild-interior.js?v=w63owner3-nation296'",
+          "value": "'./city2d-rebuild-interior.js?v=w63owner3-nation296-sanitary-fixture-art-v1'"
+        }
+      ],
+      "floorCacheChanges": [
+        {
+          "old": "'./city2d-rebuild-interior.js?v=w63owner3-nation296'",
+          "value": "'./city2d-rebuild-interior.js?v=w63owner3-nation296-sanitary-fixture-art-v1'"
+        },
+        {
+          "old": "'./city2d-rebuild-interior3d.js?v=retail-foyer-gait-v1-signed-building-vertical-v1-r1260-v6-7bbe1d9a57a7cd7c'",
+          "value": "'./city2d-rebuild-interior3d.js?v=retail-foyer-gait-v1-signed-building-vertical-v1-r1260-v6-7bbe1d9a57a7cd7c-sanitary-fixture-art-v1'"
+        }
+      ]
+    },
+    {
+      "variant": "ordinaryEvidenceV6",
+      "original3d": "c86cb4c7a15933d7a8af9bdfbc1cb8fe946a2c3e4934e24f38f7d6d6eb24a347",
+      "patched3d": "f03368f69385478d293ede230276e4cdf2b0b548019b2e54d3b11802dda9f2e5",
+      "patched3dAndCache": "e02598e3e121266fb8fe928971e553861fdfdec4e206299bff3493f4e5dca02a",
+      "originalFloor": "43e93f5c2d54e727d6a9d61b40eb720a9985d28d222ea9c64275be221345ceb8",
+      "patchedFloorCache": "7b6f63602ca4f3d99040c056f33200ff4ee26f37c321975f5230e139ab9b5197",
+      "originalSpan": "b6a5f252e6dedbbc2abec6b6e1fab1ed6c7955a98ee097dbda0be3972a621738",
+      "independentNewSpan": "34aa77203c4cf7b6ae81be492fd14124b63cd17b22d1f84c59bb279a461155a7",
+      "threeCacheChanges": [
+        {
+          "old": "'./city2d-rebuild-interior.js?v=w63owner3-nation296'",
+          "value": "'./city2d-rebuild-interior.js?v=w63owner3-nation296-sanitary-fixture-art-v1'"
+        }
+      ],
+      "floorCacheChanges": [
+        {
+          "old": "'./city2d-rebuild-interior.js?v=w63owner3-nation296'",
+          "value": "'./city2d-rebuild-interior.js?v=w63owner3-nation296-sanitary-fixture-art-v1'"
+        },
+        {
+          "old": "'./city2d-rebuild-interior3d.js?v=retail-foyer-gait-v1-signed-building-vertical-v1-r1260-v6-d613b00d0ec62a60'",
+          "value": "'./city2d-rebuild-interior3d.js?v=retail-foyer-gait-v1-signed-building-vertical-v1-r1260-v6-d613b00d0ec62a60-sanitary-fixture-art-v1'"
+        }
+      ]
+    }
+  ],
+  "actualFormalFixtures": 0,
+  "formalWriteAuthorized": false,
+  "mayActivate": false,
+  "transitiveCacheCoordinatorRequired": true,
+  "sourceCandidates": {
+    "sports": {
+      "pr": 2651,
+      "exactHead": "e1f231fb682848577e14c0b9079f641257ac02de",
+      "kinds": [
+        "changing-locker-envelope",
+        "changing-bench-envelope",
+        "sanitary-privacy-screen-envelope",
+        "toilet-envelope",
+        "shower-envelope"
+      ]
+    },
+    "office": {
+      "pr": 2673,
+      "exactHead": "31f417df2bb19bbe9a5305e92910208ac45918f5",
+      "kinds": [
+        "toilet",
+        "privacy-screen"
+      ]
+    }
+  },
+  "staticTests": {
+    "passed": 3,
+    "failed": 0,
+    "skipped": 0,
+    "old2DOriginalKindsCompared": 22,
+    "old3DOriginalKindsCompared": 25,
+    "representativeShapes": [
+      {
+        "kind": "toilet",
+        "rect": [
+          719,
+          388,
+          12,
+          18
+        ],
+        "primitives2D": 10,
+        "parts3D": 7
+      },
+      {
+        "kind": "toilet-envelope",
+        "rect": [
+          250,
+          450,
+          14,
+          18
+        ],
+        "primitives2D": 10,
+        "parts3D": 7
+      },
+      {
+        "kind": "privacy-screen",
+        "rect": [
+          758,
+          330,
+          4,
+          80
+        ],
+        "primitives2D": 5,
+        "parts3D": 5
+      },
+      {
+        "kind": "privacy-screen",
+        "rect": [
+          762,
+          330,
+          8,
+          4
+        ],
+        "primitives2D": 5,
+        "parts3D": 5
+      },
+      {
+        "kind": "sanitary-privacy-screen-envelope",
+        "rect": [
+          210,
+          260,
+          2,
+          64
+        ],
+        "primitives2D": 5,
+        "parts3D": 5
+      },
+      {
+        "kind": "sanitary-privacy-screen-envelope",
+        "rect": [
+          210,
+          324,
+          56,
+          2
+        ],
+        "primitives2D": 5,
+        "parts3D": 5
+      },
+      {
+        "kind": "changing-locker-envelope",
+        "rect": [
+          110,
+          224,
+          12,
+          12
+        ],
+        "primitives2D": 6,
+        "parts3D": 8
+      },
+      {
+        "kind": "changing-locker-envelope",
+        "rect": [
+          366,
+          224,
+          12,
+          12
+        ],
+        "primitives2D": 6,
+        "parts3D": 8
+      },
+      {
+        "kind": "changing-bench-envelope",
+        "rect": [
+          180,
+          265,
+          50,
+          14
+        ],
+        "primitives2D": 8,
+        "parts3D": 7
+      },
+      {
+        "kind": "shower-envelope",
+        "rect": [
+          250,
+          247,
+          20,
+          20
+        ],
+        "primitives2D": 10,
+        "parts3D": 6
+      }
+    ],
+    "actualCanvasOr3DPlaytest": null,
+    "officialRuntimeAcceptance": null
+  },
+  "formalGeometryChanged": false,
+  "actualOfficialFixtureVisible": null
+}
