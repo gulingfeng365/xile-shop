@@ -5,7 +5,7 @@ import {streetX,streetY,streetRect,pitch,rowDepth,sideSetback,overlaps} from '..
 import {blockClear} from '../../../site/city2d-rebuild-physics.js';
 import {landIndex} from './land.mjs';
 import {planHousing} from './housing.mjs';
-import {planServices} from './services.mjs';
+import {planServices,bindServiceAllocation} from './services.mjs';
 
 const order=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0;
 const entries=['city','variant','sector','schoolIndex','schoolStage','terminalMode','officeCode',
@@ -208,7 +208,8 @@ function assignServices(services,land,settlements) {
       if(d<best){best=d;settlementId=id}
       if(!d)break;
     }
-    return {...row,settlementId};
+    return row.use==='healthcare'&&row.settlementId==null&&typeof settlementId==='string'&&settlementId?
+      bindServiceAllocation(row,settlementId):{...row,settlementId};
   });
 }
 

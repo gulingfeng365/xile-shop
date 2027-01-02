@@ -68,6 +68,29 @@ function atlasTrade(key) {
   n=Math.imul(n^(n>>>15),0x846ca68b);
   return ((n^(n>>>16))>>>0)%6;
 }
+// A geometric allocation is not evidence that the original catalogue was
+// settlement-bound. Keep that provenance privately for healthcare only.
+// Do not serialize it, accept a caller-declared flag, or reinterpret other
+// industries. The original registry and all fixed priority checks still
+// run on the real source record and its allocated settlement.
+const allocatedHealthcareCatalogue=new WeakMap();
+const catalogueIdentityFields=['id','use','slot','lotId','variant','tileI','tileJ'];
+export function bindServiceAllocation(source,settlementId) {
+  if(!source||source.use!=='healthcare'||typeof source.id!=='string'||!source.id||source.settlementId!=null||
+     typeof settlementId!=='string'||!settlementId)throw Error('invalid original service allocation');
+  const allocated={...source,settlementId};
+  if(source.use==='healthcare'){
+    const catalogue=Object.freeze(Object.fromEntries(catalogueIdentityFields.map(k=>[k,source[k]])));
+    allocatedHealthcareCatalogue.set(allocated,Object.freeze({settlementId,catalogue}));
+  }
+  return allocated;
+}
+function originalHealthcareCatalogue(source) {
+  const origin=allocatedHealthcareCatalogue.get(source);
+  return origin&&source.use==='healthcare'&&source.settlementId===origin.settlementId&&
+    catalogueIdentityFields.every(k=>source[k]===origin.catalogue[k])?origin.catalogue:source;
+}
+
 function catalogueType({id,use,slot,lotId,variant,tileI,tileJ,settlementId}) {
   if (settlementId || ![slot,lotId,tileI,tileJ].every(Number.isSafeInteger)) return;
   if (id==='plot-ginkgo-'+String(lotId+1).padStart(3,'0')) return ginkgoVariants[use]?.[variant];
@@ -148,7 +171,7 @@ export function serviceType(source) {
     }[sector+':'+use];
     if (type) return type;
   }
-  return catalogueType(source) ?? programmeFor(source);
+  return catalogueType(originalHealthcareCatalogue(source)) ?? programmeFor(source);
 }
 
 const areaKeys=['grossM2','usableM2','freeM2','walkableM2'];
