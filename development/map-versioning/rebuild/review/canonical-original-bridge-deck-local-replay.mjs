@@ -1,0 +1,26 @@
+// Source-only deterministic geometry replay. No game/runtime/startup or deployment.
+// CITY_NATIONAL=1 node development/map-versioning/rebuild/review/canonical-original-bridge-deck-local-replay.mjs <Git checkout>
+import {execFileSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {gunzipSync} from 'node:zlib';
+import {sourceRef,originalRef,priorManifestSHA,sourcePins,candidateSourceRef,candidateDistrictIDs,nativeGeometry,inspectBridgeScope} from './canonical-original-bridge-deck-local.mjs';
+const ck=(x,m)=>{if(!x)throw Error(m)},sha=b=>createHash('sha256').update(b).digest('hex'),hash=x=>sha(JSON.stringify(x)+'\n'),blob=b=>createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
+const root=process.argv[2];ck(root,'explicit Git checkout required');const git=(r,p)=>execFileSync('git',['-C',root,'show',r+':'+p],{maxBuffer:32*1024*1024});
+const prevRef='52e03e963b6500aaccae2a96536142c314d77f3e',prevPath='development/map-versioning/rebuild/review/evidence/native-other-route-locator-binding-v1/',curPath='development/map-versioning/rebuild/review/evidence/original-seventeen-footway-pair-source-v1/';
+const priorRaw=git(prevRef,prevPath+'manifest.json');ck(sha(priorRaw)===priorManifestSHA,'exact #2797 input manifest');const prior=JSON.parse(priorRaw);ck(prior.sourceOnly===true&&prior.mayActivate===false&&prior.actualTravel===null&&prior.counts.bridgeDeclarations===127&&prior.counts.channelIntersectsDeck===103,'prior evidence boundary');
+const priorRows=[];for(const p of prior.states){const f=git(prevRef,prevPath+p.file),gzip=Buffer.from(f.toString('utf8').trim(),'base64'),raw=gunzipSync(gzip);ck(blob(f)===p.blob&&sha(gzip)===p.gzipSHA&&raw.length===p.rawBytes&&sha(raw)===p.rawSHA,'exact state '+p.state);const x=JSON.parse(raw);ck(x.state===p.state&&x.sourceOnly===true&&x.mayActivate===false,'state scope '+p.state);priorRows.push(...x.rows);}
+const nativeSources={};for(const [p,h] of Object.entries(sourcePins)){const b=git(sourceRef,p);ck(sha(b)===h,'exact static native '+p);nativeSources[p]=b.toString('utf8')}
+const data=git(sourceRef,'site/city2d-nation-data.js');ck(sha(data)==='f03f315e689ac55a465bfed49b6f756333d48d391833a642e3583d81fc3f2604'&&blob(data)==='c8292050da844932c2e6f6f5bbfe2bc1872494f2','exact source seat origin');const seats=JSON.parse(data.toString('utf8').match(/^export const seats=(.*);?$/m)[1].replace(/;$/,''));
+const original=new Map(),current=new Map();
+for(const row of priorRows.filter(q=>q.rows.some(r=>r.kind==='bridges'))){const b=git(originalRef,'development/map-versioning/rebuild/rail-map/districts/'+row.district+'.json');ck(sha(b)===row.originalSHA&&blob(b)===row.originalGitBlob,'exact original district '+row.district);const d=JSON.parse(b);ck(d.district===row.district,'district identity');original.set(d.district,{district:d.district,sha:blob(b),roads:d.footways.roads,bridges:d.footways.bridges});}
+for(const id of candidateDistrictIDs){const b=gunzipSync(Buffer.from(git(candidateSourceRef,curPath+id+'.json.gzip.b64').toString('utf8').trim(),'base64')),doc=JSON.parse(b),{originalStreetRetentionCompact:mask,...base}=doc;ck(doc.district===id,'exact current district');current.set(id,{district:id,compactSHA:sha(b),baseSHA:hash(base),maskSHA:mask?hash(mask):null,roads:doc.footways.roads,bridges:doc.footways.bridges});}
+const native=nativeGeometry(nativeSources,seats),proof=inspectBridgeScope(native,priorRows,original,current),result=Buffer.from(JSON.stringify(proof)+'\n');
+const evidence=readFileSync(new URL('./evidence/native-original-bridge-deck-local-v1/review.json.gzip.b64',import.meta.url)),compressed=Buffer.from(evidence.toString('utf8').trim(),'base64'),expected=gunzipSync(compressed);
+ck(sha(compressed)==='32b68be5cd393287d249fcb734e7edba10ce1ed7c4abfb94d98f289983e539da'&&sha(expected)==='12e08c4fbf62999cca5a1f014004e632a398f8cb075012fe3e4aa93e3e993717'&&expected.length===420840&&result.equals(expected),'exact durable proof does not reproduce');
+function reject(fn,label){try{fn()}catch{return label}throw Error('expected rejection '+label)}
+const mutatedSource={...nativeSources,'site/city2d-rebuild-links.js':nativeSources['site/city2d-rebuild-links.js']+'\n'};
+const originalId=original.keys().next().value,wrongOriginal=new Map(original);wrongOriginal.set(originalId,{...original.get(originalId),sha:'0'.repeat(40)});
+const currentId=current.keys().next().value,wrongCurrent=new Map(current),wrongCurrentGeometry=new Map(current);wrongCurrent.set(currentId,{...current.get(currentId),compactSHA:'0'.repeat(64)});wrongCurrentGeometry.set(currentId,{...current.get(currentId),roads:[]});
+const negatives=[reject(()=>nativeGeometry(mutatedSource,seats),'altered native source'),reject(()=>inspectBridgeScope(native,priorRows,wrongOriginal,current),'wrong original source'),reject(()=>inspectBridgeScope(native,priorRows,original,wrongCurrent),'wrong current compact'),reject(()=>inspectBridgeScope(native,priorRows,original,wrongCurrentGeometry),'different candidate road layer')];
+console.log(JSON.stringify({sourceOnly:true,mayActivate:false,actualOfficialTravel:null,counts:proof.counts,proofSHA:sha(result),bytes:result.length,negativeSourceChecks:negatives}));
