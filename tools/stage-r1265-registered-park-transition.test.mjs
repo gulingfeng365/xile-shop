@@ -61,4 +61,37 @@ const resume=departurePerson("driving"),rp=draft.parkingCommit(actor,departureSp
 assert.deepEqual(draft.parkedTransitionWrites(forbidden,rp.plan,actor,departure,driving(resume),version,true),[]);
 assert.throws(()=>draft.parkingCommit(actor,departureSpot,departurePerson("parked"),{...departure,pickupId:"wrong"},null),/parked transition original scope unavailable/);
 assert.equal(prepared.length,15);
-console.log(JSON.stringify({wholeSyntax:2,disabledOriginalFenceExact:true,disabledNoPrepare:true,ordinaryNonParkNoPrepare:true,draftKnownParkAndStopped:2,draftUnknownIdentity:1,draftStationaryDepart:2,drivingResumeNoMarker:true,rejectedDraft:18,sqlBindArity:true,actualSqlExecuted:false,gameRun:false}));
+const returned={type:"returnCar",request:"return-fixture",plate:"fixture"},returnP=person();
+returnP.caravan.rentedUntil=1000;returnP.caravan.vehicleParking={status:"parked",revision:9,pose:{x:10000,y:10000,angle:0}};
+const nextLife={cid:returnP.cid,generation:returnP.generation},priorRaw=JSON.stringify(returnP);
+assert.equal(disabled.parkedTransitionProjectionEnabled,false);
+assert.equal(await disabled.stageParkedTitleRetirement(forbidden,actor,returned,returnP,priorRaw,version),null);
+assert.deepEqual(disabled.parkedTitleRetirementWrites(forbidden,null,actor,returned,nextLife,version+1,true),[]);
+let epochReads=0;const captureDb={prepare(sql){assert.match(sql,/initial-national-world/);epochReads++;return{async first(){return {id:"national-initial-world.formal.v2",worldMs:2}}}}};
+const retire=await draft.stageParkedTitleRetirement(captureDb,actor,returned,returnP,priorRaw,version);assert.equal(epochReads,1);assert(retire.fence.bind.includes(priorRaw)&&retire.fence.bind.includes(version));assert.match(retire.fence.sql,/p.body=\?/);assert.match(retire.fence.sql,/world63_region_lease_cell_v1/);assert(Object.isFrozen(retire)&&Object.isFrozen(retire.fence)&&Object.isFrozen(retire.fence.bind));
+const q=draft.parkedTitleRetirementWrites(db,retire,actor,returned,nextLife,version+1,true);assert.equal(q.length,3);
+assert.match(q[0].sql,/json_type\(p.body,'\$\.caravan'\) IS NULL/);
+assert.match(q[0].sql,/'retired-title',\?,NULL,NULL,NULL,NULL,NULL,\?,1,\?/);assert.equal(q[0].args.at(-1),retire.digest);
+assert.equal(q[1].args.length,2);assert.equal(q[2].args.length,2);assert(!q[1].sql.includes('min_x'));
+assert.deepEqual(draft.parkedTitleRetirementWrites(forbidden,retire,actor,returned,nextLife,version+1,false),[]);
+assert.deepEqual(draft.parkedTitleRetirementWrites(forbidden,retire,actor,{...returned,type:"sellCar"},nextLife,version+1,true),[]);
+const unlocated=person();unlocated.caravan.rentedUntil=1000;delete unlocated.caravan.vehicleParking;delete unlocated.caravan.vehicleInstanceId;
+const unknown=await draft.stageParkedTitleRetirement(captureDb,actor,returned,unlocated,JSON.stringify(unlocated),version);
+const uq=draft.parkedTitleRetirementWrites(db,unknown,actor,returned,nextLife,version+1,true);assert.equal(unknown.status,"unknown");assert.equal(unknown.revision,null);assert.equal(unknown.identityUnknown,1);assert.equal(uq[0].args.at(-2),1);
+const badRead=[
+ ()=>draft.stageParkedTitleRetirement(forbidden,actor,returned,returnP,JSON.stringify({...returnP,generation:2}),version),
+ ()=>draft.stageParkedTitleRetirement(forbidden,actor,{...returned,plate:"other"},returnP,priorRaw,version),
+ ()=>draft.stageParkedTitleRetirement(forbidden,actor,returned,{...returnP,generation:0},priorRaw,version),
+ ()=>draft.stageParkedTitleRetirement(forbidden,actor,returned,{...returnP,caravan:{...returnP.caravan,model:7}},priorRaw,version),
+ ()=>draft.stageParkedTitleRetirement(forbidden,actor,returned,returnP,"{}",version)];
+for(const fail of badRead)await assert.rejects(fail,/retired title original pre-state unavailable/);
+const badRet=[
+ ()=>draft.parkedTitleRetirementWrites(forbidden,{...retire},actor,returned,nextLife,version+1,true),
+ ()=>draft.parkedTitleRetirementWrites(forbidden,retire,"other",returned,nextLife,version+1,true),
+ ()=>draft.parkedTitleRetirementWrites(forbidden,retire,actor,{...returned,request:"other"},nextLife,version+1,true),
+ ()=>draft.parkedTitleRetirementWrites(forbidden,retire,actor,returned,{...nextLife,generation:2},version+1,true),
+ ()=>draft.parkedTitleRetirementWrites(forbidden,retire,actor,returned,returnP,version+1,true),
+ ()=>draft.parkedTitleRetirementWrites(forbidden,retire,actor,returned,nextLife,version+2,true)];
+for(const fail of badRet)assert.throws(fail,/retired title original staged source changed/);
+assert.equal(prepared.length,21);
+console.log(JSON.stringify({wholeSyntax:2,disabledOriginalFenceExact:true,disabledNoPrepare:true,ordinaryNonParkNoPrepare:true,draftKnownParkAndStopped:2,draftUnknownIdentity:1,draftStationaryDepart:2,drivingResumeNoMarker:true,rejectedDraft:29,draftTitleRetirement:2,titlePhysicalLocationUnknownAlways:true,retirementNoBounds:true,sqlBindArity:true,actualSqlExecuted:false,gameRun:false}));
