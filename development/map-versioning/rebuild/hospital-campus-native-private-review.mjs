@@ -25,8 +25,39 @@ const measures=['grossM2','usableM2','freeM2','walkableM2'];
 const facing={N:[0,-1],S:[0,1],E:[1,0],W:[-1,0]};
 const inside=(a,b)=>has(b,[a[0],a[1]])&&has(b,[a[0]+a[2],a[1]+a[3]]);
 const overlap=(a,b)=>a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];
+// Pure native room enclosure predicate. The existing v1 service floor uses
+// a wall-band door midpoint 2 world units beyond the open room rectangle.
+// A point merely in the corridor, or a common-area exemption, is not a room.
+function roomDoorBoundary(r){
+ if(!r||!rect(r.rect)||!point(r.door)||!point(r.point)||!has(r.rect,r.point))return null;
+ const [x,y,w,h]=r.rect,[u,v]=r.door,radius=8,candidates=[
+  {normal:0,edge:x,tangent:v,along:[y,y+h],sign:1},
+  {normal:0,edge:x+w,tangent:v,along:[y,y+h],sign:-1},
+  {normal:1,edge:y,tangent:u,along:[x,x+w],sign:1},
+  {normal:1,edge:y+h,tangent:u,along:[x,x+w],sign:-1}
+ ].filter(d=>Math.abs(r.door[d.normal]-d.edge)<=4&&d.tangent>d.along[0]+radius&&d.tangent<d.along[1]-radius);
+ if(candidates.length!==1)return null;return candidates[0];
+}
+export function inspectNativeHospitalFloorRoomEnclosures(spec,plan){
+ if(!plan||!Array.isArray(plan.rooms)||!Array.isArray(plan.walls)||!Array.isArray(plan.fixtures))return 'native-floor-room-shape';
+ if(plan.rooms.some(r=>r.common!==undefined&&r.common!==false))return 'native-common-room-unsupported';
+ if(plan.rooms.some(r=>!rect(r.rect)))return 'native-room-rectangle';
+ if(plan.rooms.some((r,i)=>plan.rooms.slice(i+1).some(q=>overlap(r.rect,q.rect))))return 'native-room-overlap';
+ for(const r of plan.rooms){
+  const side=roomDoorBoundary(r);if(!side)return 'native-room-door-boundary';
+  const n=side.normal,t=1-n,normalValue=r.door[n],tangentValue=r.door[t],radius=8;
+  // Both actual bounding wall segments must exist alongside the aperture.
+  // The open segment must pass between them, not just terminate in a corridor.
+  const adjacent=plan.walls.filter(w=>rect(w)&&normalValue>=w[n]&&normalValue<=w[n]+w[n+2]&&w[t]<side.along[1]&&w[t]+w[t+2]>side.along[0]);
+  const before=adjacent.filter(w=>w[t]+w[t+2]<=tangentValue).map(w=>w[t]+w[t+2]),after=adjacent.filter(w=>w[t]>=tangentValue).map(w=>w[t]);
+  if(!before.length||!after.length||tangentValue-Math.max(...before)<=radius||Math.min(...after)-tangentValue<=radius)return 'native-room-door-opening';
+  const inside=r.door.slice(),outside=r.door.slice();inside[n]=side.edge+side.sign*(radius+1);outside[n]=side.edge-side.sign*(radius+5);
+  if(!has(r.rect,inside)||!floorClear(spec,plan,outside,inside)||!floorClear(spec,plan,inside,outside))return 'native-room-door-not-clear';
+ }
+ return null;
+}
 function physicalRoom(room,plan){
- if(!room||!id(room.id)||!id(room.kind)||!rect(room.rect)||!point(room.door))throw Error('invalid physical room');
+ if(!room||!id(room.id)||!id(room.kind)||room.common===true||!roomDoorBoundary(room))throw Error('invalid physical room');
  const fixtures=plan.fixtures.filter(f=>f.room===room.id);
  if(fixtures.some(f=>!rect(f.rect)||!has(room.rect,[f.rect[0],f.rect[1]])||!has(room.rect,[f.rect[0]+f.rect[2],f.rect[1]+f.rect[3]])))throw Error('room fixture containment');
  const designBeds=fixtures.filter(f=>f.kind==='patient-bed').length,designWorkstations=fixtures.filter(f=>f.kind==='workstation').length;
@@ -106,26 +137,31 @@ export function inspectHospitalCampusPhysical(requirements,proposal,e){
  try{
   const shape=inspectHospitalCampusMapping(requirements,proposal);
   if(!shape.proposal)return shape;
+  const sourceHospitalID=requirements.sourceHospitalID;
    const p=shape.proposal,building=new Map(),physical=new Map(),source=new Map(requirements.rooms.map(r=>[r.logicalRoomId,r]));
    if(e.buildings.length!==p.buildingIDs.length)return refuse('native-building-coverage');
    for(const b of e.buildings){
     if(!p.buildingIDs.includes(b?.id)||building.has(b.id)||b.hospitalOwnerID!==sourceHospitalID||b.district!==requirements.district||!point(b.entry)||!rect(b.rect)||!rect(b.parcel)||!Array.isArray(b.floors)||!b.floors.length||b.floors.length>99)return refuse('native-building-scope');
     const v=facing[b.facing];if(!v||!point(b.threshold)||!same(b.entry,b.threshold.map((n,i)=>n+v[i]*24))||!inside(b.rect,b.parcel)||[...building.values()].some(x=>overlap(x.rect,b.rect)))return refuse('native-building-geometry-mismatch');
-    if(b.id===sourceHospitalID&&(!same(b.entry,requirements.originalDoor)||!same(b.threshold,requirements.originalThreshold)||b.facing!==requirements.originalFacing||!same(b.rect,requirements.originalRect)||!same(b.parcel,requirements.originalParcel)||!same(b.parking,requirements.originalParking)))return refuse('original-core-identity-or-placement-changed');
+    if(b.id===sourceHospitalID&&(!same(b.entry,requirements.originalDoor)||!same(b.threshold,requirements.originalThreshold)||b.facing!==requirements.originalFacing||!same(b.rect,requirements.originalRect)||!same(b.parcel,requirements.originalParcel)||!same(b.parking,requirements.originalParking)||b.floors.length!==requirements.originalSpec.levels))return refuse('original-core-identity-or-placement-changed');
     const levelSeen=new Set();for(const f of b.floors){
      if(!Number.isSafeInteger(f.level)||f.level<1||f.level>b.floors.length||levelSeen.has(f.level)||!Array.isArray(f.plan?.rooms)||!Array.isArray(f.plan?.fixtures)||!Array.isArray(f.plan?.walls)||!Number.isFinite(f.frontage)||!Number.isFinite(f.depth))return refuse('invalid-native-floor');
      const w=v[0]?b.rect[3]:b.rect[2],h=v[0]?b.rect[2]:b.rect[3];
      if(!close(f.frontage,w)||!close(f.depth,h)||!point(f.level===1?f.plan.entry:f.plan.core)||!floorClear({frontage:w,depth:h},f.plan,f.level===1?f.plan.entry:f.plan.core))return refuse('native-floor-envelope-or-entry-mismatch');
      levelSeen.add(f.level);
      // This binds actual room enclosure geometry, never a declared area scalar.
+     const enclosureFailure=inspectNativeHospitalFloorRoomEnclosures({frontage:f.frontage,depth:f.depth},f.plan);if(enclosureFailure)return refuse(enclosureFailure);
      measureFloor({frontage:f.frontage,depth:f.depth},f.plan);
      if(!Array.isArray(f.roomRoutes)||f.roomRoutes.length!==f.plan.rooms.length||new Set(f.roomRoutes.map(r=>r?.roomID)).size!==f.plan.rooms.length)return refuse('native-room-route-coverage');
      const nativeIDs=new Set(f.plan.rooms.map(r=>r.id)),capacityFixtures=f.plan.fixtures.filter(r=>['patient-bed','workstation'].includes(r.kind));
      if(capacityFixtures.some((r,i)=>!nativeIDs.has(r.room)||capacityFixtures.slice(i+1).some(q=>overlap(r.rect,q.rect))))return refuse('unassigned-or-overlapping-capacity-fixture');
      if(physical.size+f.plan.rooms.length>requirements.rooms.length*2+64)return refuse('physical-review-size-bound');
      const landing=f.level===1?f.plan.entry:f.plan.core;
-     for(const r of f.plan.rooms){const a=physicalRoom(r,f.plan);if(!floorClear({frontage:f.frontage,depth:f.depth},f.plan,a.door))return refuse('native-room-door-not-clear');const route=f.roomRoutes.find(q=>q.roomID===a.roomId)?.points;
-      if(!Array.isArray(route)||route.length<2||route.length>4096||!route.every(point)||!same(route[0],landing)||!same(route.at(-1),a.door)||route.slice(1).some((q,i)=>!floorClear({frontage:f.frontage,depth:f.depth},f.plan,route[i],q)))return refuse('native-room-route-not-clear');const k=key(b.id,f.level,a.roomId);if(physical.has(k))return refuse('duplicate-native-room');physical.set(k,a);}
+     for(const r of f.plan.rooms){const a=physicalRoom(r,f.plan);if(!floorClear({frontage:f.frontage,depth:f.depth},f.plan,a.door))return refuse('native-room-door-not-clear');const roomRoute=f.roomRoutes.find(q=>q.roomID===a.roomId),route=roomRoute?.points;
+      if(!Array.isArray(route)||route.length<2||route.length>4096||!route.every(point)||!same(route[0],landing)||!same(route.at(-1),a.door)||route.slice(1).some((q,i)=>!floorClear({frontage:f.frontage,depth:f.depth},f.plan,route[i],q)))return refuse('native-room-route-not-clear');
+      const insideRoute=roomRoute?.insidePoints,roomInset=[r.rect[0]+8,r.rect[1]+8,r.rect[2]-16,r.rect[3]-16];
+      if(!rect(roomInset)||!Array.isArray(insideRoute)||insideRoute.length<2||insideRoute.length>4096||!insideRoute.every(point)||!same(insideRoute[0],r.door)||!same(insideRoute.at(-1),r.point)||!insideRoute.slice(1).every(q=>has(roomInset,q))||insideRoute.slice(1).some((q,i)=>!floorClear({frontage:f.frontage,depth:f.depth},f.plan,insideRoute[i],q)))return refuse('native-room-interior-access-not-clear');
+      const k=key(b.id,f.level,a.roomId);if(physical.has(k))return refuse('duplicate-native-room');physical.set(k,a);}
     }
     building.set(b.id,b);
    }
@@ -171,7 +207,24 @@ export function inspectHospitalCampusPhysical(requirements,proposal,e){
 // Both signed-map geometry and original authority/road owners must validate the
 // same immutable payload, under a live same-snapshot scope. Even a successful
 // review here produces no access grant, mutation or activation.
-export function createHospitalCampusPrivateReviewer({originalRequirements,readCurrentOwnerSnapshot,readNativeCampusEvidence,verifyNativeOwnerReceipt}={}){
+// Static shape/time predicate only, never an authorization. The wall-clock
+// expiration is evaluated after the real asynchronous reread resolves.
+export async function inspectOwnerSnapshotFreshness(snapshot,reread){
+ if(!snapshot||!Number.isSafeInteger(snapshot.expiresAtMs)||snapshot.expiresAtMs<=Date.now()||typeof reread!=='function')return false;
+ try{const pinned=freeze(clone(snapshot)),current=await reread();return pinned.expiresAtMs>Date.now()&&same(current,pinned);}catch{return false;}
+}
+// Unmounted module-owned bridge. There is deliberately NO external setter,
+// no factory argument, and no user/caller-supplied callback promotion.
+// Only a separately reviewed source change importing the actual private
+// native map/authority owner may replace this null constant.
+const installedNativeHospitalBridge=null;
+export function createHospitalCampusPrivateReviewer(){
+ if(installedNativeHospitalBridge===null)return Object.freeze({review:async()=>refuse('native-campus-authority-and-signed-room-owner-not-installed')});
+ return buildNativeHospitalCampusReviewer(installedNativeHospitalBridge);
+}
+// This function is module-private and is reachable only via the lexical
+// installed bridge above, not a public callback injection interface.
+function buildNativeHospitalCampusReviewer({originalRequirements,readCurrentOwnerSnapshot,readNativeCampusEvidence,verifyNativeOwnerReceipt}){
  const complete=[originalRequirements?.readOriginal,readCurrentOwnerSnapshot,readNativeCampusEvidence,verifyNativeOwnerReceipt].every(f=>typeof f==='function');
  return Object.freeze({async review(sourceHospitalID,proposal){
   if(!complete)return refuse('native-campus-authority-and-signed-room-owner-not-installed');
@@ -191,7 +244,7 @@ export function createHospitalCampusPrivateReviewer({originalRequirements,readCu
    if(physical.status!=='physical-requirements-only')return physical;
    // Re-read live owner snapshot after all asynchronous owner proof reads. No
    // stale or same-title new generation may produce a source evidence review.
-   if(ss.expiresAtMs<=Date.now()||!same(await readCurrentOwnerSnapshot(sourceHospitalID),ss))return refuse('owner-snapshot-changed');
+   if(!await inspectOwnerSnapshotFreshness(ss,()=>readCurrentOwnerSnapshot(sourceHospitalID)))return refuse('owner-snapshot-changed');
    return freeze({scope:'hospital-campus-private-review-v1',status:'review-evidence-only',sourceHospitalID,requirementsDigest:requirements.requirementsDigest,proposalDigest:shape.proposalDigest,evidenceDigest:payloadDigest,designBeds:physical.designBeds,designWorkstations:physical.designWorkstations,activeMeasuredAreaM2:physical.activeMeasuredAreaM2,actualLandRights:null,actualAccess:null,actualOperatingCapacity:null,actualMedicalOperation:null,authorizesAccess:false,authorizesWrite:false,mayActivate:false});
   }catch{return refuse('native-evidence-invalid-or-unavailable')}
  }});
