@@ -312,7 +312,7 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal,vie
      if(lower<shop.price)add('提案降价至 '+lower+' 元','proposePrice',lower);
      if(higher>shop.price)add('提案提价至 '+higher+' 元','proposePrice',higher)
     }
-    add('发放工资 12 元','payWages');
+    text.push('柜台暂不支持发薪。员工仍可按原流程领取已结算的工资。');
     add('追加 60 元','deposit');
     if(shop.cash>=orderCost+30)add('取回 30 元','withdraw');
     text.push(...shop.journal.slice(0,3))

@@ -141,20 +141,39 @@ test('transit executives must propose and a separate approver must sign extreme 
  assert.ok(world.people.ceo.health>=1);
 });
 
+test('desk refuses an unreceipted payroll without initializing books or writing a journal',()=>{
+ const {s,site,op}=shopWorld();
+ op('owner','register');
+ const q=s.enterprises[site.id];
+ delete q.pnl;
+ const before=structuredClone(s.enterprises);
+ const pay=(id,extra,spot=desk(site.id))=>enterprise(s,id,s.people[id],
+  {id:site.id,op:'payWages',...extra},spot,check);
+ for(const request of [{},{amount:17},{price:12},{employee:'other',receipt:'client-only'},{amount:17}]){
+  assert.throws(()=>pay('owner',request),/缺少已核验收款人/);
+  assert.deepEqual(s.enterprises,before);
+ }
+ assert.throws(()=>pay('other',{}),/仅经营者/);
+ assert.throws(()=>pay('owner',{},null),/服务台/);
+ assert.deepEqual(s.enterprises,before);
+});
+
 test('P&L ledger balances revenue minus wages and costs across periods',()=>{
  const {s,site,op,license}=shopWorld();
  op('owner','register');
  const q=s.enterprises[site.id];
  s.firms.forEach(f=>{f.stock=20;f.open=true;f.sealed=0});
  op('owner','order');
- op('owner','payWages',12);
+ const before=structuredClone(q);
+ assert.throws(()=>op('owner','payWages',12),/缺少已核验收款人/);
+ assert.deepEqual(q,before);
  q.stock=6;q.open=true;
  s.people.rider={health:50,energy:40,funds:200,history:[]};
  // Direct buy through enterprise() keeps desk and stock rules, and posts sale P&L.
  enterprise(s,'rider',s.people.rider,{type:'enterprise',id:site.id,op:'buy',price:license.price},desk(site.id),check);
  let books=enterprisePnl(q);
  assert.equal(books.revenue,license.price);
- assert.equal(books.wages,12);
+ assert.equal(books.wages,0);
  assert.equal(books.costs,48+Math.floor(license.price/10));
  assert.equal(books.netProfit,books.revenue-books.wages-books.costs);
  assert.equal(books.balanced,true);
