@@ -1,0 +1,691 @@
+{
+  "scope": "fire-annex-1x1-provisional-cross-owner-protection-not-rights",
+  "rows": [
+    {
+      "district": "YD-BC-01-D01",
+      "q": [
+        16748,
+        7455,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 205.84281776394334
+    },
+    {
+      "district": "YD-BC-02-D01",
+      "q": [
+        15020,
+        6770,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 81.82518628827624
+    },
+    {
+      "district": "YD-BC-03-D01",
+      "q": [
+        18324,
+        6283,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 42.4560434449561
+    },
+    {
+      "district": "YD-BC-04-D01",
+      "q": [
+        17542,
+        9083,
+        1,
+        1
+      ],
+      "state": "two-original-road-contacts-static-candidate",
+      "distanceM": 409.908966858632
+    },
+    {
+      "district": "YD-CG-01-D01",
+      "q": [
+        14336,
+        3126,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 39.81659341419242
+    },
+    {
+      "district": "YD-CG-02-D01",
+      "q": [
+        12719,
+        2840,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 83.21210192183585
+    },
+    {
+      "district": "YD-CG-03-D01",
+      "q": [
+        15926,
+        2707,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 85.23708765033628
+    },
+    {
+      "district": "YD-CG-04-D01",
+      "q": [
+        17350,
+        3300,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 23.34167447637618
+    },
+    {
+      "district": "YD-CG-05-D01",
+      "q": [
+        15326,
+        4596,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 39.81659341419242
+    },
+    {
+      "district": "YD-CG-06-D01",
+      "q": [
+        12884,
+        4552,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 36.33201928051894
+    },
+    {
+      "district": "YD-FY-01-D01",
+      "q": [
+        12046,
+        17759,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 24.103113272862583
+    },
+    {
+      "district": "YD-FY-02-D01",
+      "q": [
+        10980,
+        15995,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 46.31804304060256
+    },
+    {
+      "district": "YD-FY-03-D01",
+      "q": [
+        13229,
+        16115,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 100.78450091655958
+    },
+    {
+      "district": "YD-FY-04-D01",
+      "q": [
+        13702,
+        19126,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 57.31806967363007
+    },
+    {
+      "district": "YD-FY-05-D01",
+      "q": [
+        10315,
+        18362,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 42.4560434449561
+    },
+    {
+      "district": "YD-HT-01-D01",
+      "q": [
+        8076,
+        1512,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 46.31804304060256
+    },
+    {
+      "district": "YD-HT-02-D01",
+      "q": [
+        6557,
+        1875,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 67.26073850653474
+    },
+    {
+      "district": "YD-HT-03-D01",
+      "q": [
+        9523,
+        2650,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 57.31806967363007
+    },
+    {
+      "district": "YD-HT-04-D01",
+      "q": [
+        5744,
+        3292,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 69.9124483481145
+    },
+    {
+      "district": "YD-HT-05-D01",
+      "q": [
+        7952,
+        3419,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 79.97100168880662
+    },
+    {
+      "district": "YD-HT-06-D01",
+      "q": [
+        9198,
+        3984,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 67.35180491271187
+    },
+    {
+      "district": "YD-JC-01-D01",
+      "q": [
+        17269,
+        17005,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 53.33154700784518
+    },
+    {
+      "district": "YD-JC-02-D01",
+      "q": [
+        16245,
+        15531,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 26.932528865873536
+    },
+    {
+      "district": "YD-JC-03-D01",
+      "q": [
+        18553,
+        15263,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 35.56354348205476
+    },
+    {
+      "district": "YD-JC-04-D01",
+      "q": [
+        19313,
+        16827,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 26.932528865873536
+    },
+    {
+      "district": "YD-JC-05-D01",
+      "q": [
+        17375,
+        18934,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 24.103113272862583
+    },
+    {
+      "district": "YD-JC-06-D01",
+      "q": [
+        15887,
+        18566,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 58.952193437658536
+    },
+    {
+      "district": "YD-JH-01-D01",
+      "q": [
+        14272,
+        11909,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 33.24697145772997
+    },
+    {
+      "district": "YD-JH-02-D01",
+      "q": [
+        12931,
+        11030,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 23.75402926347444
+    },
+    {
+      "district": "YD-JH-03-D01",
+      "q": [
+        15635,
+        10928,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 143.615323385463
+    },
+    {
+      "district": "YD-JH-04-D01",
+      "q": [
+        15383,
+        13482,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 83.2842459592449
+    },
+    {
+      "district": "YD-JH-05-D01",
+      "q": [
+        13296,
+        13424,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 95.89244553723255
+    },
+    {
+      "district": "YD-QL-01-D01",
+      "q": [
+        4876,
+        7675,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 175.39317439683907
+    },
+    {
+      "district": "YD-QL-02-D01",
+      "q": [
+        3442,
+        6550,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 39.81659341419242
+    },
+    {
+      "district": "YD-QL-03-D01",
+      "q": [
+        6222,
+        6823,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 72.66371601425296
+    },
+    {
+      "district": "YD-QL-04-D01",
+      "q": [
+        5888,
+        8903,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 120.85264213541677
+    },
+    {
+      "district": "YD-QL-05-D01",
+      "q": [
+        3193,
+        8627,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 47.66615675717941
+    },
+    {
+      "district": "YD-SY-01-D01",
+      "q": [
+        4381,
+        12566,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 26.932528865873536
+    },
+    {
+      "district": "YD-SY-02-D01",
+      "q": [
+        3010,
+        11348,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 67.44196321859098
+    },
+    {
+      "district": "YD-SY-03-D01",
+      "q": [
+        5931,
+        11615,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 88.40453105532042
+    },
+    {
+      "district": "YD-SY-04-D01",
+      "q": [
+        5379,
+        14016,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 80.96073508189016
+    },
+    {
+      "district": "YD-SY-05-D01",
+      "q": [
+        3346,
+        13744,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 26.932528865873536
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "q": [
+        10628,
+        10710,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 47.301632576946474
+    },
+    {
+      "district": "YD-XL-03-D01",
+      "q": [
+        8370,
+        10929,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 52.28693537692863
+    },
+    {
+      "district": "YD-XL-04-D01",
+      "q": [
+        7924,
+        12693,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 73.5629720083035
+    },
+    {
+      "district": "YD-XL-06-D01",
+      "q": [
+        11340,
+        12500,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 36.33201928051894
+    },
+    {
+      "district": "YD-XL-XLC-YX",
+      "q": [
+        9337,
+        11582,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 169.7459703334499
+    },
+    {
+      "district": "YD-XL2-01-D01",
+      "q": [
+        7158,
+        16013,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 33.24697145772997
+    },
+    {
+      "district": "YD-XL2-02-D01",
+      "q": [
+        5738,
+        15603,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 24.310812923470905
+    },
+    {
+      "district": "YD-XL2-03-D01",
+      "q": [
+        8127,
+        14774,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 120.85264213541677
+    },
+    {
+      "district": "YD-XL2-04-D01",
+      "q": [
+        8718,
+        17217,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 42.4560434449561
+    },
+    {
+      "district": "YD-XL2-05-D01",
+      "q": [
+        6741,
+        16753,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 26.932528865873536
+    },
+    {
+      "district": "YD-YJ-01-D01",
+      "q": [
+        2441,
+        4306,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 23.769728648009423
+    },
+    {
+      "district": "YD-YJ-02-D01",
+      "q": [
+        3998,
+        3714,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 26.932528865873536
+    },
+    {
+      "district": "YD-YJ-03-D01",
+      "q": [
+        1523,
+        5692,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 24.005533216323272
+    },
+    {
+      "district": "YD-YJ-04-D01",
+      "q": [
+        1206,
+        4251,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 79.97100168880662
+    },
+    {
+      "district": "YD-YJ-05-D01",
+      "q": [
+        4164,
+        2527,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 42.4560434449561
+    },
+    {
+      "district": "YD-YL-01-D01",
+      "q": [
+        10270,
+        6778,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 92.69845687092099
+    },
+    {
+      "district": "YD-YL-02-D01",
+      "q": [
+        8610,
+        5794,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 26.932528865873536
+    },
+    {
+      "district": "YD-YL-03-D01",
+      "q": [
+        11822,
+        5849,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 66.87146927335887
+    },
+    {
+      "district": "YD-YL-04-D01",
+      "q": [
+        11256,
+        8265,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 46.31804304060256
+    },
+    {
+      "district": "YD-YL-05-D01",
+      "q": [
+        8706,
+        7903,
+        1,
+        1
+      ],
+      "state": "one-original-road-contact-direction-and-turn-unproved",
+      "distanceM": 42.4560434449561
+    }
+  ],
+  "sourceReportSHA": "3faa39afa009f2aa352ddedc4e8b03636264e2642fe879437710a698471e6434",
+  "sourceOnly": true,
+  "mayActivate": false,
+  "actualLandRights": null
+}

@@ -2,14 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {routeMetres} from '../../../site/city2d-map-contract.js';
 import {streetRect} from '../../../site/city2d-rebuild-block.js';
-import {loadFixedCampusReservations,auditPreviouslySelectedConnectors,loadSoftIndustryReservations,loadLatestSoftIndustryReservations,loadCurrentSoftIndustryReservations,openSoftOwnerResolver,auditPreviouslySelectedSoftDelta,softFallbackPermitted,chooseCleanOrientationCombination,reviewSchoolMultiparcel} from './school-campus-multiparcel-preflight.mjs';
+import {loadFixedCampusReservations,auditPreviouslySelectedConnectors,loadSoftIndustryReservations,loadLatestSoftIndustryReservations,loadCurrentSoftIndustryReservations,openSoftOwnerResolver,auditPreviouslySelectedSoftDelta,softFallbackPermitted,chooseCleanOrientationCombination,reviewSchoolMultiparcel,reviewSchoolMultiparcelV73} from './school-campus-multiparcel-preflight.mjs';
 
 const files={schoolFile:process.env.SCHOOL_LAND_V3,institutionFile:process.env.INSTITUTION_LAND_V3,jointFile:process.env.JOINT_AREA_V3};
 const hardInputs=[['extra','INSTITUTION_EXTRA_V1'],['station','STATION_SITE_V1'],['airport','AIRPORT_SITE_V1'],['annex','STATION_ANNEX_V1'],['annex6','STATION_ANNEX6_V1'],['annexFinal','STATION_ANNEX_FINAL_V1'],['retarget','INSTITUTION_RETARGET_V1']];
 const softInputs=[['factory','FACTORY_SOFT_V3'],['freight','FREIGHT_SOFT_V2'],['shared','SHARED_SOFT_V1'],['ownerManifest','SOFT_OWNER_MANIFEST_V1'],['factoryCurrent','FACTORY_SOFT_CURRENT_V4'],['factoryLatest','FACTORY_SOFT_CURRENT_V5'],['legacy31','FACTORY_LEGACY31_V1'],['freightCurrent','FREIGHT_SOFT_CURRENT_V3'],['sharedCurrent','SHARED_SOFT_CURRENT_V2'],['school304Correction','INDUSTRY_SCHOOL304_V1'],['sharedRailCorrection','SHARED_RAIL_CORRECTION_V1'],['railOverlay','INDUSTRIAL_RAIL_OVERLAY_V1']];
 function loadInputs(inputs){let missing=false;for(const [key,env] of inputs){const raw=process.env[env+'_RAW'];if(raw!==undefined){files[key+'Raw']=raw;delete process.env[env+'_RAW'];}else if(process.env[env])files[key+'File']=process.env[env];else missing=true;}return missing;}
 const hardMissing=Object.values(files).some(v=>!v)||loadInputs(hardInputs),softMissing=loadInputs(softInputs);
-const shardRaw=process.env.SOFT_OWNER_SHARDS_V1_RAW;delete process.env.SOFT_OWNER_SHARDS_V1_RAW;if(shardRaw)files.ownerShardsRaw=JSON.parse(shardRaw);
+const planningInputs={};let planningMissing=false;
+ for(const [key,env] of [['fireLock','FIRE_PROVISIONAL_V1'],['fireRefit','FIRE_NATIVE_REFIT_V1'],['fireSummaryV3','FIRE_SUMMARY_V3'],['fireFullV3','FIRE_NATIVE_V3'],['designatedFactory','INDUSTRIAL_DESIGNATED_V1']]){
+ const raw=process.env[env+'_RAW'];if(raw!==undefined){planningInputs[key+'Raw']=raw;delete process.env[env+'_RAW'];}else if(process.env[env])planningInputs[key+'File']=process.env[env];else planningMissing=true;}
+ const shardRaw=process.env.SOFT_OWNER_SHARDS_V1_RAW;delete process.env.SOFT_OWNER_SHARDS_V1_RAW;if(shardRaw)files.ownerShardsRaw=JSON.parse(shardRaw);
 const retainedRaw=process.env.SCHOOL_RETAINED_COMPONENTS_V6_RAW;delete process.env.SCHOOL_RETAINED_COMPONENTS_V6_RAW;
 const deltaRaw=process.env.SCHOOL_SOFT_DELTA_COMPONENTS_V71_RAW;delete process.env.SCHOOL_SOFT_DELTA_COMPONENTS_V71_RAW;
 const railDeltaRaw=process.env.SCHOOL_RAIL_DELTA_COMPONENTS_V72_RAW;delete process.env.SCHOOL_RAIL_DELTA_COMPONENTS_V72_RAW;
@@ -91,4 +94,15 @@ test('exact original route lengths of the affected retained 156 components remai
 test('exact native original routes of selected affected components checked against newest 197 soft rectangles',{skip:hardMissing||softMissing||!railDeltaRaw?'requires exact current proof and previous affected component evidence':false},()=>{
  const r=auditPreviouslySelectedSoftDelta({...files,components:JSON.parse(railDeltaRaw),deltaScope:'rail197'});
  assert.equal(r.observed,360);assert.equal(r.reverified,360);assert.deepEqual(r.unverifiable,[]);assert.deepEqual(r.conflicts,[]);assert.equal(r.mayActivate,false);
+});
+
+test('actual V7.3 protects 118 conservative fire holds and 3 actual original factory identities, emits exact compact row recovery',{skip:hardMissing||softMissing||planningMissing?'requires all exact signed-map and current cross-owner proofs':false},()=>{
+ const detail=[];
+ const r=reviewSchoolMultiparcelV73({...files,planningDeltaInputs:planningInputs,districtIds:['YD-SY-04-D01'],compactOutput:true,progressRowDetail:e=>detail.push(e)});
+ assert.equal(r.preservedFixedReservations.fireProvisional,118);assert.equal(r.preservedFixedReservations.total,2593);assert.equal(r.preservedFixedReservations.airportRects,4);
+ assert.deepEqual(r.softReservationProof.counts,{factory:7342,freight:70,shared:1557});
+ assert.equal(r.observed,8);assert.equal(r.complete,0);assert.equal(detail.length,8);assert.equal(new Set(detail.map(e=>e.sourceId)).size,8);
+ assert.ok(detail.every(e=>e.sourceId&&e.existingAcademicSeats===850&&e.additionalAcademicSeats===0&&e.mayActivate===false&&e.actualLandRights===null));
+ assert.equal(r.districts[0].rows.length,8);assert.equal(r.mayActivate,false);assert.equal(r.actualLandRights,null);
+ assert.throws(()=>reviewSchoolMultiparcelV73({...files,planningDeltaInputs:{...planningInputs,fireSummaryV3Raw:'{}'},districtIds:['YD-SY-04-D01']}),/wrong exact planning reservation proof fireSummaryV3/);
 });

@@ -18,6 +18,7 @@ import {nationalIndex} from './build.mjs';
 import {hash} from './artifact.mjs';
 import {retainedWorld,surveyTiles} from './settlement-audit.mjs';
 import {schoolCampusCandidate} from './school-campus-native-candidate.mjs';
+import {loadAdditionalPlanningReservations,planningDeltaDigests} from './school-campus-planning-delta.mjs';
 import {openVerifiedSchoolBoundaryContext,expectedSchoolSourcePin} from './school-campus-site-review.mjs';
 import {buildSignedSchoolSurfaceBarrierIndex} from './school-campus-land-preflight.mjs';
 
@@ -506,6 +507,20 @@ export function loadCurrentSoftIndustryReservations({railOverlayFile=join(root,'
  return registerSoftSet({rows,byDistrict,counts,digests:{...latestSoftDigests,railOverlay:railSoftOverlaySHA},added:[...base.added,...railAdded],removed:base.removed,railAdded,actualLandRights:null,mayActivate:false});
 }
 const softOwnerManifestSHA='af560ca8c8883a7b8d0d7038bc4e79fdc8413f488576a5b3c2f46155788d3c40';
+// V7.3 explicit source-only overlay. Older V7.2 proofs remain reproducible.
+function appendPlanningReservations(prior,soft,delta){
+ const occupied=new Set(prior.reservations.flatMap(r=>cells(r.q))),ids=new Set(prior.reservations.map(r=>r.id)),fireCells=new Map();
+ for(const row of delta.fireRows){
+  check(validGrid(row.q)&&!ids.has(row.id)&&cells(row.q).every(c=>!occupied.has(c)&&(!fireCells.has(c)||fireCells.get(c)===row.originalOwnerId))&&prior.externalRects.every(r=>!overlapRect(streetRect(...row.q),r.rect)),'new provisional fire hold conflicts with original exact hard reservation or different fire owner');
+  prior.reservations.push(row);ids.add(row.id);for(const cell of cells(row.q))fireCells.set(cell,row.originalOwnerId);
+ }
+ prior.counts={...prior.counts,fireProvisional:delta.fireRows.length,total:prior.reservations.length};
+ const oldIds=new Set(soft.rows.map(r=>r.id));
+ for(const row of delta.factoryRows){check(validGrid(row.q)&&!oldIds.has(row.id),'designated factory proposal duplicates exact soft reservation');oldIds.add(row.id);}
+ const rows=[...soft.rows,...delta.factoryRows],byDistrict=new Map();
+ for(const row of rows){const a=byDistrict.get(row.district)??[];a.push(row);byDistrict.set(row.district,a);}
+ return registerSoftSet({...soft,rows,byDistrict,counts:{...soft.counts,factory:soft.counts.factory+delta.factoryRows.length},digests:{...soft.digests,designatedFactory:planningDeltaDigests.designatedFactory},added:[...soft.added,...delta.factoryRows],designatedAdded:delta.factoryRows,actualLandRights:null,mayActivate:false});
+}
 export function openSoftOwnerResolver({ownerManifestFile=join(root,'development/map-versioning/rebuild/evidence/industrial-candidate-owner-index-v1/manifest.json'),ownerManifestRaw,ownerShardsRaw={},softReservations}={}){
  const bytes=ownerManifestRaw===undefined?readFileSync(ownerManifestFile):Buffer.from(ownerManifestRaw);
  check(createHash('sha256').update(bytes).digest('hex')===softOwnerManifestSHA,'wrong exact soft owner identity manifest');
@@ -530,8 +545,8 @@ export function openSoftOwnerResolver({ownerManifestFile=join(root,'development/
   check(r.reasons===undefined||(Array.isArray(r.reasons)&&r.reasons.every(v=>['parcelOverlap','originalForward','originalReverse','proposedConnector'].includes(v))),'invalid soft conflict reason');
   r={...canonical,...(r.reasons?{reasons:[...r.reasons]}:{})};
   if(r.category==='freight'){check(typeof r.ownerIdentity==='string','freight owner identity unavailable');return r;}
-  check(['factory','shared'].includes(r.category)&&(r.proofSha256===softDigests[r.category]||r.proofSha256===latestSoftDigests[r.category]||r.proofSha256===railSoftOverlaySHA),'unknown soft reservation category');
-  if(r.ownerIdentity!==null){check((r.category==='factory'&&[latestSoftDigests.school304Correction,latestSoftDigests.legacy31,railSoftOverlaySHA].includes(r.ownerOverlaySHA))||(r.category==='shared'&&r.ownerOverlaySHA===latestSoftDigests.sharedRailCorrection),'unverified soft replacement owner identity');return r;}
+  check(['factory','shared'].includes(r.category)&&(r.proofSha256===softDigests[r.category]||r.proofSha256===latestSoftDigests[r.category]||r.proofSha256===railSoftOverlaySHA||r.proofSha256===planningDeltaDigests.designatedFactory),'unknown soft reservation category');
+  if(r.ownerIdentity!==null){check((r.category==='factory'&&[latestSoftDigests.school304Correction,latestSoftDigests.legacy31,railSoftOverlaySHA,planningDeltaDigests.designatedFactory].includes(r.ownerOverlaySHA))||(r.category==='shared'&&r.ownerOverlaySHA===latestSoftDigests.sharedRailCorrection),'unverified soft replacement owner identity');return r;}
   const row=forState(r.district.split('-')[1]).get(r.district);check(row&&row.sourceDigest===r.sourceDigest,'soft reservation original owner source differs');
   const matches=(r.category==='factory'?row.dedicated:row.shared).filter(x=>same(x.q,r.q));
   check(matches.length===1,'soft proposal original owner identity missing/ambiguous '+r.id);
@@ -563,14 +578,15 @@ function softOptionConflicts(softRows,q,walk){
 // intersection is real, report the exact original owner and reason; an
 // unverifiable prior route remains unresolved, not equivalent evidence.
 export function auditPreviouslySelectedSoftDelta({components,mapRoot=join(root,'development/map-versioning/rebuild/rail-map'),deltaScope='latest55',...proofs}={}){
- check(['latest55','rail197','all252'].includes(deltaScope),'invalid exact soft delta scope');
- const retained=auditPreviouslySelectedConnectors({components,mapRoot,...proofs}),latest=deltaScope==='latest55'?loadLatestSoftIndustryReservations(proofs):loadCurrentSoftIndustryReservations(proofs);
- const deltaRows=deltaScope==='rail197'?latest.railAdded:latest.added;
+ check(['latest55','rail197','all252','planning121'].includes(deltaScope),'invalid exact soft delta scope');
+ const retained=auditPreviouslySelectedConnectors({components,mapRoot,...proofs});
  const ctx=openVerifiedSchoolBoundaryContext(mapRoot),native=surveyTiles(retainedWorld(ctx.artifact));
+ const delta=deltaScope==='planning121'?loadAdditionalPlanningReservations(ctx,proofs.planningDeltaInputs):null,latest=delta?null:deltaScope==='latest55'?loadLatestSoftIndustryReservations(proofs):loadCurrentSoftIndustryReservations(proofs);
+ const deltaRows=delta?[...delta.fireRows,...delta.factoryRows]:deltaScope==='rail197'?latest.railAdded:latest.added;
  const input=new Map(components.map(e=>[e.district+'/'+e.sourceId+'/'+e.kind,e])),rows=[];
  for(const [district,selected] of Object.entries(Object.groupBy(retained.rows,e=>e.district))){
   const {view,districtSurface}=ctx.districtFor(district),ground=streetGround(view,native);
-  const added=deltaRows.filter(r=>{const b=r.rect;return districtSurface.intersects([b[0]-8,b[1]-8,b[2]+16,b[3]+16]);}).map(r=>({...r,proofSha256:r.ownerOverlaySHA===railSoftOverlaySHA?railSoftOverlaySHA:latestSoftDigests[r.category]}));
+  const added=deltaRows.filter(r=>{const b=r.rect;return districtSurface.intersects([b[0]-8,b[1]-8,b[2]+16,b[3]+16]);}).map(r=>({...r,proofSha256:delta?r.proofSha256:r.ownerOverlaySHA===railSoftOverlaySHA?railSoftOverlaySHA:latestSoftDigests[r.category]}));
   for(const e of selected){
    const original=input.get(e.district+'/'+e.sourceId+'/'+e.kind),origin=view.locate(e.sourceId)?.point,anchor=e.connector[0];
    check(origin&&Number.isFinite(original.forward)&&Number.isFinite(original.reverse),'missing exact original prior route evidence');
@@ -587,14 +603,16 @@ export function auditPreviouslySelectedSoftDelta({components,mapRoot=join(root,'
 }
 
 export function reviewSchoolMultiparcel({mapRoot=join(root,'development/map-versioning/rebuild/rail-map'),
- schoolFile,institutionFile,jointFile,extraFile,extraRaw,stationFile,stationRaw,airportFile,airportRaw,annexFile,annexRaw,annex6File,annex6Raw,annexFinalFile,annexFinalRaw,retargetFile,retargetRaw,factoryFile,factoryRaw,freightFile,freightRaw,sharedFile,sharedRaw,factoryCurrentFile,factoryCurrentRaw,factoryLatestFile,factoryLatestRaw,legacy31File,legacy31Raw,freightCurrentFile,freightCurrentRaw,sharedCurrentFile,sharedCurrentRaw,school304CorrectionFile,school304CorrectionRaw,sharedRailCorrectionFile,sharedRailCorrectionRaw,railOverlayFile,railOverlayRaw,ownerManifestFile,ownerManifestRaw,ownerShardsRaw,districtIds,searchRadiusCells=12,maxOptions=8,progress=()=>{},progressRow=()=>{},progressDistrict=()=>{}}={}){
+ schoolFile,institutionFile,jointFile,extraFile,extraRaw,stationFile,stationRaw,airportFile,airportRaw,annexFile,annexRaw,annex6File,annex6Raw,annexFinalFile,annexFinalRaw,retargetFile,retargetRaw,factoryFile,factoryRaw,freightFile,freightRaw,sharedFile,sharedRaw,factoryCurrentFile,factoryCurrentRaw,factoryLatestFile,factoryLatestRaw,legacy31File,legacy31Raw,freightCurrentFile,freightCurrentRaw,sharedCurrentFile,sharedCurrentRaw,school304CorrectionFile,school304CorrectionRaw,sharedRailCorrectionFile,sharedRailCorrectionRaw,railOverlayFile,railOverlayRaw,ownerManifestFile,ownerManifestRaw,ownerShardsRaw,districtIds,planningDeltaInputs,compactOutput=false,searchRadiusCells=12,maxOptions=8,progress=()=>{},progressRow=()=>{},progressRowDetail=()=>{},progressDistrict=()=>{}}={}){
  check(national&&m===24&&Number.isSafeInteger(searchRadiusCells)&&searchRadiusCells>0&&searchRadiusCells<=12&&
    Number.isSafeInteger(maxOptions)&&maxOptions>=2&&maxOptions<=16,'invalid static candidate scope');
  verifySourceModules();
  const prior=loadFixedCampusReservations({schoolFile,institutionFile,jointFile,extraFile,extraRaw,stationFile,stationRaw,airportFile,airportRaw,annexFile,annexRaw,annex6File,annex6Raw,annexFinalFile,annexFinalRaw,retargetFile,retargetRaw}),ctx=openVerifiedSchoolBoundaryContext(mapRoot),artifact=ctx.artifact;
  const ids=districtIds??prior.school.districts.map(r=>r.district);
  check(Array.isArray(ids)&&ids.length&&new Set(ids).size===ids.length&&ids.every(id=>artifact.manifest.districts.some(r=>r.id===id)),'invalid district selection');
- const softIndustry=loadCurrentSoftIndustryReservations({factoryFile,factoryRaw,freightFile,freightRaw,sharedFile,sharedRaw,factoryCurrentFile,factoryCurrentRaw,factoryLatestFile,factoryLatestRaw,legacy31File,legacy31Raw,freightCurrentFile,freightCurrentRaw,sharedCurrentFile,sharedCurrentRaw,school304CorrectionFile,school304CorrectionRaw,sharedRailCorrectionFile,sharedRailCorrectionRaw,railOverlayFile,railOverlayRaw,ownerManifestFile,ownerManifestRaw,ownerShardsRaw});
+ let softIndustry=loadCurrentSoftIndustryReservations({factoryFile,factoryRaw,freightFile,freightRaw,sharedFile,sharedRaw,factoryCurrentFile,factoryCurrentRaw,factoryLatestFile,factoryLatestRaw,legacy31File,legacy31Raw,freightCurrentFile,freightCurrentRaw,sharedCurrentFile,sharedCurrentRaw,school304CorrectionFile,school304CorrectionRaw,sharedRailCorrectionFile,sharedRailCorrectionRaw,railOverlayFile,railOverlayRaw,ownerManifestFile,ownerManifestRaw,ownerShardsRaw});
+ const planningDelta=planningDeltaInputs===undefined?null:loadAdditionalPlanningReservations(ctx,planningDeltaInputs);
+ if(planningDelta)softIndustry=appendPlanningReservations(prior,softIndustry,planningDelta);
  let softOwnerResolver=null;
  const softRefs=new Map(artifact.manifest.districts.map(r=>[r.id,r.digest]));for(const r of softIndustry.rows)check(softRefs.get(r.district)===r.sourceDigest,'soft industry original signed source differs');
  const {base}=nationalIndex(),regions=world('regions.json'),hydro=world('hydrology.json'),transport=world('transport-network.json');
@@ -611,7 +629,12 @@ export function reviewSchoolMultiparcel({mapRoot=join(root,'development/map-vers
   const previous=prior.school.districts.find(q=>q.district===id),region=regions.find(q=>q.id===id);
   const {view,districtSurface,adminDigest}=ctx.districtFor(id);
   check(previous?.sourceDigest===ref.digest&&boundary?.digest===adminDigest&&region&&Array.isArray(footprintByDistrict[id])&&Array.isArray(cellsByDistrict[id]),'original district provenance differs');
-  const rows=[],targets=previous.rows.filter(r=>r.state==='campus-land-or-explicit-migration-required'&&r.oldOccupied<r.searched)
+  const rows=[],compact=r=>({sourceId:r.sourceId,state:r.state,reason:r.reason,existingAcademicSeats:r.existingAcademicSeats,additionalAcademicSeats:r.additionalAcademicSeats,
+    cleanSearchIncomplete:r.cleanSearchIncomplete,cleanAlternativesExhausted:r.cleanAlternativesExhausted,cleanCombinationSearchCapped:r.cleanCombinationSearchCapped,fullCleanOrientationSearch:r.fullCleanOrientationSearch,
+    activationBlockedByCompetingUnsignedGeometry:r.activationBlockedByCompetingUnsignedGeometry,softReservationConflicts:r.softReservationConflicts,actualLandRights:null,mayActivate:false,
+    components:r.components?.map(c=>({kind:c.kind,q:c.q,door:c.candidateDoor,forward:c.walk.originalForward.distanceM,reverse:c.walk.originalReverse.distanceM,connector:c.walk.proposedConnectorDistanceM,softReservationConflicts:c.softReservationConflicts}))}),
+    recordRow=r=>{const evidence=compact(r);progressRowDetail({id,sourceDigest:ref.digest,adminDigest,...evidence});rows.push(compactOutput?evidence:r);},
+    targets=previous.rows.filter(r=>r.state==='campus-land-or-explicit-migration-required'&&r.oldOccupied<r.searched)
    .sort((a,b)=>(a.searched-a.oldOccupied)-(b.searched-b.oldOccupied)||a.sourceId.localeCompare(b.sourceId));
   if(!targets.length){districts.push({id,adminDigest,rows});progress({id,targets:0,complete:0});continue;}
   const land=landIndex({boundary:boundary.payload.boundary,footprints:footprintByDistrict[id],
@@ -699,7 +722,7 @@ export function reviewSchoolMultiparcel({mapRoot=join(root,'development/map-vers
     combinationSearchCapped:combined.searchCapped,cleanAlternativesExhausted,cleanSearchIncomplete,cleanCombinationSearchCapped:cleanCombined.searchCapped,fullCleanOrientationSearch:cleanSearch.fullOrientationSearch,
     softReservationPreference:'clean-first; fallback only after exhausted original bounded clean search; never legal prohibition',...pendingRights};
    if(!combined.selected){
-    geometryBlocked++;progressRow({id,sourceId:lot.id,observed,complete,geometryBlocked,state:'blocked'});rows.push({...baseRow,state:'blocked-no-complete-connected-multiparcel-candidate',
+    geometryBlocked++;progressRow({id,sourceId:lot.id,observed,complete,geometryBlocked,state:'blocked'});recordRow({...baseRow,state:'blocked-no-complete-connected-multiparcel-candidate',
      reason:cleanSearchIncomplete?'clean industrial alternative search capped/incomplete; no conflicting fallback authorized':Object.entries(byKind).filter(([k,v])=>!v.length).map(([k])=>k+' no qualified geometrically connected site').join('; ')||'no disjoint four-component route-compatible allocation'});
     continue;
    }
@@ -713,22 +736,26 @@ export function reviewSchoolMultiparcel({mapRoot=join(root,'development/map-vers
     priorAcceptedConnectors.push(q.walk.proposedSameSideConnector);priorAcceptedLayouts.push(q.lot.proposedNativeLocalLayout);}
    const currentSoft=components.flatMap(c=>c.softReservationConflicts.map(r=>({...r,schoolComponent:c.kind})));check(!softFallback||currentSoft.length>0,'fallback must identify actual competing unsigned geometry');
    complete++;if(softFallback)softConflictComplete++;else cleanComplete++;
-   progressRow({id,sourceId:lot.id,observed,complete,geometryBlocked,cleanComplete,softConflictComplete,state:softFallback?'complete-with-soft-conflicts':'complete',q:components.map(c=>[c.kind,c.q]),softReservationConflicts:currentSoft});rows.push({...baseRow,state:softFallback?'complete-multiparcel-geometry-soft-owner-resolution-required':'complete-multiparcel-geometry-and-original-road-corner-candidate',components,softReservationConflicts:currentSoft,activationBlockedByCompetingUnsignedGeometry:softFallback,
+   progressRow({id,sourceId:lot.id,observed,complete,geometryBlocked,cleanComplete,softConflictComplete,state:softFallback?'complete-with-soft-conflicts':'complete',q:components.map(c=>[c.kind,c.q]),softReservationConflicts:currentSoft});recordRow({...baseRow,state:softFallback?'complete-multiparcel-geometry-soft-owner-resolution-required':'complete-multiparcel-geometry-and-original-road-corner-candidate',components,softReservationConflicts:currentSoft,activationBlockedByCompetingUnsignedGeometry:softFallback,
     required:['actual title and legal campus owner','new signed parcel and local roadway continuity','actual signed school-side connector and permission','joint cross-purpose final route dependency closure',...(softFallback?['resolve explicitly listed competing unsigned industry/freight candidate geometry with original owner before any activation']:[])],
     originalRoadRoutesVerified:4,formalWriteAuthorized:false,mayActivate:false});
   }
   districts.push({id,adminDigest,sourceDigest:ref.digest,rows});
-  progressDistrict({id,sourceDigest:ref.digest,rows:rows.map(r=>({sourceId:r.sourceId,state:r.state,reason:r.reason,cleanSearchIncomplete:r.cleanSearchIncomplete,cleanAlternativesExhausted:r.cleanAlternativesExhausted,softReservationConflicts:r.softReservationConflicts,components:r.components?.map(c=>({kind:c.kind,q:c.q,door:c.candidateDoor,forward:c.walk.originalForward.distanceM,reverse:c.walk.originalReverse.distanceM,connector:c.walk.proposedConnectorDistanceM,softReservationConflicts:c.softReservationConflicts}))}))});
+  progressDistrict({id,sourceDigest:ref.digest,rows:compactOutput?rows:rows.map(compact)});
   progress({id,targets:targets.length,complete:rows.filter(r=>r.components).length,cleanComplete:rows.filter(r=>r.components&&!r.activationBlockedByCompetingUnsignedGeometry).length,softConflictComplete:rows.filter(r=>r.activationBlockedByCompetingUnsignedGeometry).length});
  }
  if(districtIds===undefined)check(observed===2720&&districts.length===296,'missing priority school rows');
  return {scope:'school-connected-multiparcel-candidate-source-v1',pin:expectedSchoolSourcePin,priorProofDigests:proofDigests,
-  sourceGeometryRef,sourceBarrierRef,sourceBarrierIntegrationRef,preservedFixedReservations:prior.counts,softReservationProof:{counts:softIndustry.counts,digests:softIndustry.digests,actualLandRights:null,mayActivate:false},observed,complete,geometryBlocked,cleanComplete,softConflictComplete,districts,
+  sourceGeometryRef,sourceBarrierRef,sourceBarrierIntegrationRef,preservedFixedReservations:prior.counts,planningDeltaProof:planningDelta?.digests??null,compactOutput,softReservationProof:{counts:softIndustry.counts,digests:softIndustry.digests,actualLandRights:null,mayActivate:false},observed,complete,geometryBlocked,cleanComplete,softConflictComplete,districts,
   actualPlacedCount:0,...pendingRights};
+}
+// New source entry point is explicit; historical proof replay is unchanged.
+export function reviewSchoolMultiparcelV73({planningDeltaInputs={},...options}={}){
+ return reviewSchoolMultiparcel({...options,planningDeltaInputs});
 }
 if(import.meta.main){
  const [schoolFile,institutionFile,jointFile,...districtIds]=process.argv.slice(2);
  check(schoolFile&&institutionFile&&jointFile,'usage: CITY_NATIONAL=1 node school-campus-multiparcel-preflight.mjs SCHOOL_V3 INSTITUTION JOINT_V3 [DISTRICT...]');
- console.log(JSON.stringify(reviewSchoolMultiparcel({schoolFile,institutionFile,jointFile,
+ console.log(JSON.stringify(reviewSchoolMultiparcelV73({schoolFile,institutionFile,jointFile,planningDeltaInputs:{fireLockFile:process.env.FIRE_PROVISIONAL_V1,fireSummaryV3File:process.env.FIRE_SUMMARY_V3,fireFullV3File:process.env.FIRE_NATIVE_V3,fireRefitFile:process.env.FIRE_NATIVE_REFIT_V1,designatedFactoryFile:process.env.INDUSTRIAL_DESIGNATED_V1},
   extraFile:process.env.INSTITUTION_EXTRA_V1,stationFile:process.env.STATION_SITE_V1,airportFile:process.env.AIRPORT_SITE_V1,annexFile:process.env.STATION_ANNEX_V1,annex6File:process.env.STATION_ANNEX6_V1,annexFinalFile:process.env.STATION_ANNEX_FINAL_V1,retargetFile:process.env.INSTITUTION_RETARGET_V1,factoryFile:process.env.FACTORY_SOFT_V3,freightFile:process.env.FREIGHT_SOFT_V2,sharedFile:process.env.SHARED_SOFT_V1,factoryCurrentFile:process.env.FACTORY_SOFT_CURRENT_V4,factoryLatestFile:process.env.FACTORY_SOFT_CURRENT_V5,legacy31File:process.env.FACTORY_LEGACY31_V1,freightCurrentFile:process.env.FREIGHT_SOFT_CURRENT_V3,sharedCurrentFile:process.env.SHARED_SOFT_CURRENT_V2,school304CorrectionFile:process.env.INDUSTRY_SCHOOL304_V1,sharedRailCorrectionFile:process.env.SHARED_RAIL_CORRECTION_V1,railOverlayFile:process.env.INDUSTRIAL_RAIL_OVERLAY_V1,ownerManifestFile:process.env.SOFT_OWNER_MANIFEST_V1,...(districtIds.length?{districtIds}:{}),progress:p=>console.error(JSON.stringify(p))})));
 }

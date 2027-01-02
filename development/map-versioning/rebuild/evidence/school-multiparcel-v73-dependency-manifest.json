@@ -1,0 +1,34 @@
+{
+  "schema": "school-v73-current-proof-dependencies",
+  "baseAtBranch": "d1fca82a6b807c102558831e16153436c8368f49",
+  "targetObserved": "99e382f66842c62e6893b680fca032e8959664f2",
+  "sourceOnly": true,
+  "firePrior": {
+    "ref": "8f4019912a740d8473a899b5a4006e5f4b4f51bc",
+    "path": "development/map-versioning/rebuild/evidence/fire-annex-v1-provisional-q-lock.json",
+    "blob": "2a8e24b015b6e11d6903462460925e64bd6aca71",
+    "rawSHA256": "270f5359502e81ff3bd13769dd037a73219a59188bba4321504cd206a5eb4963",
+    "copiedExact": true
+  },
+  "fireRefit": {
+    "ref": "3da748e088ee3f6ef9fc47d743ac589314d32d62",
+    "decodedSHA256": "181975f50aacb22c03408dc350fe70d23237f76b24ccfb320ad12e3bbe985a90"
+  },
+  "fireV3": {
+    "ref": "2787329a85dba65721c1b31c4f98f13a88889dd1",
+    "summaryBlob": "815ad3cefc89b9a1994071944e6cec9151d85300",
+    "summaryRawSHA256": "318318b96b77b1ce661f9d0a415982435fa701848eb8be25c7d94eb8b62702d8",
+    "fullBlob": "75323e3fc8fd4678604546866a18ff8102374c16",
+    "decodedSHA256": "8503e225a5ceab5f6dff3150de4b34e8cdead681d94c7144bddb7ce50b8ebe31",
+    "union118": true
+  },
+  "designatedFactory": {
+    "ref": "aa3e567598b47aa064ec0c96acdbfbb2a26964e0",
+    "blob": "503e09527a1baab87b6e69fd2faf9c1bc22efd22",
+    "rawSHA256": "455159fdfc98a1f57be7e36992f0f909dbe83515245bee1c838fb8202277aa68"
+  },
+  "staticTest": "✔ actual V7.3 protects 118 conservative fire holds and 3 actual original factory identities, emits exact compact row recovery (14966.930547ms)\r\nℹ tests 1\r\nℹ suites 0\r\nℹ pass 1\r\nℹ fail 0\r\nℹ cancelled 0\r\nℹ skipped 0\r\nℹ todo 0\r\nℹ duration_ms 15063.021594\r\n",
+  "formalWriteAuthorized": false,
+  "actualLandRights": null,
+  "mayActivate": false
+}
