@@ -1,0 +1,204 @@
+{
+  "format": "xl-r1260-second-generation-native-first-source-v1",
+  "base": "b638a85e330d30c46f30342afad59206bc03325a",
+  "sources": {
+    "journey-revision": {
+      "path": "development/map-versioning/rebuild/official/journey-revision.mjs",
+      "oldGitBlob": "b53bc763f3796cbb4ba2ba82a4946f5dcee58d25",
+      "oldSHA": "c91535bfd457e108cffb4400f8daac52731f3a821924843438c1c93866297aed",
+      "newSHA": "f113c16c25be4cfe30e9caab7205424945bcb758d4a65bc56ec0a7d9a5306d4a",
+      "anchors": [
+        {
+          "old": "export function journeyRevision(view,ownerGuard,onHold=code=>console.warn('national journey preserved',code),original){",
+          "next": "// The only absent-parent insert consumers are the original private\n// first-position owners. A child row with no ancestors must remember\n// that initial native CAS; ordinary future saves need no old presence\n// heartbeat or original motion re-read.\nconst firstSourceKinds=new Set(['formal-motion','legacy-presence','enrolled-birth']);\nconst exactKeys=(value,keys)=>value&&Object.keys(value).length===keys.length&&keys.every(k=>Object.hasOwn(value,k));\nfunction validFirstSource(marker){\n return exactKeys(marker,['kind','digest'])&&firstSourceKinds.has(marker.kind)&&\n  typeof marker.digest==='string'&&/^[a-f0-9]{64}$/.test(marker.digest);\n}\nasync function firstSourceCheckpoint(kind,ownerArgs,journey,key,priorKey,child,origin){\n if(!firstSourceKinds.has(kind)||ownerArgs.length!==8)return null;\n let proof;\n try{proof=JSON.parse(ownerArgs[1])}catch{return null}\n const field=kind==='formal-motion'?'formalMotion':kind==='enrolled-birth'?'birthProof':'seen';\n if(!exactKeys(proof,['revision','point',field])||!seq(proof.revision)||\n  !Array.isArray(proof.point)||proof.point.length!==2||\n  !proof.point.every(n=>Number.isSafeInteger(n)&&n>=0)||\n  (kind==='legacy-presence'?!seq(proof.seen):typeof proof[field]!=='string'||!proof[field]))return null;\n const pose=journey?.ground?.pose;\n if(pose?.scene!=='street'||pose.seq!==1||!same(pose.point,proof.point)||journey.transit?.saved!==null||\n  journey.transit.seq!==0||journey.guide!==null||journey.air||journey.link||journey.metroMeter)return null;\n // This digest never leaves the original private journal. Its only\n // writer is the selected original first-source SQL CAS below.\n return {...origin,firstSource:{kind,digest:await digest(JSON.stringify(\n  ['world63-map-first-native-source-v1',kind,key,priorKey,child,origin,ownerArgs,pose.point]))}};\n}\n\nexport function journeyRevision(view,ownerGuard,onHold=code=>console.warn('national journey preserved',code),original,initialKind=null){\n check(initialKind===null||firstSourceKinds.has(initialKind));"
+        },
+        {
+          "old": "   if(!prior)hold('unverified-parent-scope');\n   if(ancestor)valid(JSON.parse(pair.ancestorState),key,lineage);\n   const previous=JSON.parse(pair.previousState);\n   valid(previous,priorKey,parent);\n   const checkpoint={pin:lineage,seq:ancestor,digest:ancestor?await digest(pair.ancestorState):null};\n   if(prior<=ancestor||!same(previous.parentCheckpoint,checkpoint))hold('ancestor-progress-changed');",
+          "next": "   if(!prior){\n    // Real absence at both original generations, not a malformed zero\n    // row. Existing older accepted positions cannot be skipped.\n    if(ancestor||pair.ancestorRevision!=null||pair.previous!=null||\n      pair.previousSeq!=null||pair.previousState!=null)hold('unverified-parent-scope');\n   }else{\n    if(ancestor)valid(JSON.parse(pair.ancestorState),key,lineage);\n    const previous=JSON.parse(pair.previousState);\n    valid(previous,priorKey,parent);\n    const checkpoint={pin:lineage,seq:ancestor,digest:ancestor?await digest(pair.ancestorState):null};\n    if(prior<=ancestor||!same(previous.parentCheckpoint,checkpoint))hold('ancestor-progress-changed');\n   }"
+        },
+        {
+          "old": "  const origin={pin:parent,seq:prior,digest:prior?await digest(pair.previousState):null};\n  let data=null,moved=false;\n  if(current){\n   const {parentCheckpoint,...record}=JSON.parse(pair.currentState);\n   if(current<=prior||!same(parentCheckpoint,origin))hold('parent-progress-changed');",
+          "next": "  let origin={pin:parent,seq:prior,digest:prior?await digest(pair.previousState):null};\n  const absentLineage=!!lineage&&!prior;\n  const requiresOriginalFirst=absentLineage&&!current;\n  if(requiresOriginalFirst&&(pair.currentRevision!=null||pair.currentSeq!=null||pair.currentState!=null))\n   hold('unverified-child-scope');\n  let data=null,moved=false;\n  if(current){\n   const {parentCheckpoint,...record}=JSON.parse(pair.currentState);\n   if(absentLineage){\n    // The original owner must have committed an explicit first-source\n    // checkpoint when both ancestors were absent. This is not a fresh\n    // placement, and subsequent saves retain it unchanged.\n    if(!validFirstSource(parentCheckpoint?.firstSource))hold('unverified-first-source');\n    origin={...origin,firstSource:parentCheckpoint.firstSource};\n   }\n   if(current<=prior||!same(parentCheckpoint,origin))hold('parent-progress-changed');"
+        },
+        {
+          "old": "  return {key:child,version,data,migrate:!!prior&&!current,async finish(ownerArgs,journey,post=null){\n   expectRevision(view.pin,pin);",
+          "next": "  return {key:child,version,data,migrate:!!prior&&!current,requiresOriginalFirst,async finish(ownerArgs,journey,post=null){\n   expectRevision(view.pin,pin);\n   let checkpoint=origin;\n   if(requiresOriginalFirst){\n    // A normal actor, commerce, transport or unknown source cannot\n    // promote absence to an initial position. Only the specialized\n    // owner uses its original exact SQL witness and original point.\n    if(vehicle||post||!journey)return false;\n    checkpoint=await firstSourceCheckpoint(initialKind,ownerArgs,journey,key,priorKey,child,origin);\n    if(!checkpoint)return false;\n    moved=true;\n   }"
+        },
+        {
+          "old": "   const state={...journey,scope:child,parentCheckpoint:origin};",
+          "next": "   const state={...journey,scope:child,parentCheckpoint:checkpoint};"
+        }
+      ]
+    },
+    "actor": {
+      "path": "development/map-versioning/rebuild/official/actor.mjs",
+      "oldGitBlob": "ea9fce0c41d30a292bace0588ebbcec1ba94bc6b",
+      "oldSHA": "add2c7616d6907d9659a22d20d052354493e1ad1118e2d114d748e93d8517a70",
+      "newSHA": "059579977b4cbc8885973a343b3b0f533070fcb85422482ddc6ed60b33939050",
+      "anchors": [
+        {
+          "old": "const current=`SELECT revision,seq,state_json FROM world63_map_journeys_v1 WHERE scope=?1`;",
+          "next": "// The actual original voluntary first-registration owner writes one\n// solo registration stamp, exact birth-home address and original stats.\n// No generic birth-home/default residence, missing history alone or\n// invented receipt qualifies. This is deliberately narrower than the\n// original enrollment (group/old untyped/other birth remains pending).\nconst initialBirthProof=`json_array(json_extract(p.body,'$.birthHome'),json_extract(p.body,'$.birthChange'),u.created_at,s.revision,s.updated_at,s.fitness,s.agility,s.learning,s.craft,s.social,s.presence)`;\nconst initialBirthSource=`FROM users u JOIN xile_character_stats_v1 s ON s.user_id=u.id\n WHERE u.id=p.entity_id AND s.revision=1\n AND typeof(s.fitness)='integer' AND typeof(s.agility)='integer' AND typeof(s.learning)='integer'\n AND typeof(s.craft)='integer' AND typeof(s.social)='integer' AND typeof(s.presence)='integer'\n AND s.fitness BETWEEN 2 AND 10 AND s.agility BETWEEN 2 AND 10 AND s.learning BETWEEN 2 AND 10\n AND s.craft BETWEEN 2 AND 10 AND s.social BETWEEN 2 AND 10 AND s.presence BETWEEN 2 AND 10\n AND s.fitness+s.agility+s.learning+s.craft+s.social+s.presence=36`;\nconst initialBirthFresh=` AND (json_extract(p.body,'$.generation')=1\n AND json_type(p.body,'$.history')='array' AND json_array_length(p.body,'$.history')=0 AND json_type(p.body,'$.lease') IS NULL\n AND json_type(p.body,'$.homeTitle') IS NULL\n AND json_type(p.body,'$.birthHome.registration')='text'\n AND json_extract(p.body,'$.birthHome.registration') GLOB '[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-4[0-9a-f][0-9a-f][0-9a-f]-[89ab][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'\n AND json_extract(p.body,'$.birthChange')=json_extract(p.body,'$.birthHome.registration')\n AND coalesce(json_extract(p.body,'$.birthHome.cohortSize'),1)=1\n AND json_type(p.body,'$.birthHome.x')='integer' AND json_type(p.body,'$.birthHome.y')='integer'\n AND json_extract(p.body,'$.birthHome.x')>=0 AND json_extract(p.body,'$.birthHome.y')>=0\n AND json_type(p.body,'$.birthHome.door')='text' AND json_type(p.body,'$.birthHome.room')='text'\n AND json_extract(p.body,'$.birthHome.home')=json_extract(p.body,'$.birthHome.door')||'#'||json_extract(p.body,'$.birthHome.room')\n AND NOT EXISTS(SELECT 1 FROM society_receipts WHERE actor=?1)\n AND NOT EXISTS(SELECT 1 FROM shop_admins WHERE uid=?1)\n AND NOT EXISTS(SELECT 1 FROM society_presence WHERE actor=?1)\n AND NOT EXISTS(SELECT 1 FROM world63_formal_motion_heads h WHERE h.subject_kind='player' AND h.subject_key=?1\n  AND h.epoch_id=?3 AND h.epoch_at=?4 AND h.cid=?5 AND h.generation=?6))`;\nconst readInitialBirth=ownerGuard.replace('SELECT 1',`SELECT (SELECT ${initialBirthProof} ${initialBirthSource}) proof`)+initialBirthFresh;\nconst initialBirthGuard=ownerGuard.replace('p.revision=?2',\n `p.revision=json_extract(?2,'$.revision') AND json_type(?2,'$.birthProof')='text'\n AND EXISTS(SELECT 1 ${initialBirthSource} AND ${initialBirthProof}=json_extract(?2,'$.birthProof'))\n AND json_extract(p.body,'$.birthHome.x')=json_extract(?2,'$.point[0]')\n AND json_extract(p.body,'$.birthHome.y')=json_extract(?2,'$.point[1]')`)+initialBirthFresh;\nconst current=`SELECT revision,seq,state_json FROM world63_map_journeys_v1 WHERE scope=?1`;"
+        },
+        {
+          "old": " const initialPresenceOwner=normal&&journeyRevision(view,initialPresenceGuard,onJourneyHold,original);\n const initialMotionOwner=normal&&journeyRevision(view,initialMotionGuard,onJourneyHold,original);",
+          "next": " const initialPresenceOwner=normal&&journeyRevision(view,initialPresenceGuard,onJourneyHold,original,'legacy-presence');\n const initialMotionOwner=normal&&journeyRevision(view,initialMotionGuard,onJourneyHold,original,'formal-motion');\n const initialBirthOwner=normal&&journeyRevision(view,initialBirthGuard,onJourneyHold,original,'enrolled-birth');"
+        },
+        {
+          "old": "  const initial=record?{}:await projectEntry({row,claim,birth,view,original,redirects,\n   allowOriginalPresence:firstRead&&generation===1,allowOriginalMotion:firstRead,formalMotion});",
+          "next": "  // Only a second child with both original generations absent may\n  // consult the original enrolled-birth owner. No ongoing save queries it.\n  let birthProof=null;\n  if(branch?.requiresOriginalFirst&&firstRead&&generation===1&&row.room==null&&row.since==null&&\n    typeof birth?.registration==='string'){\n   const witness=await db.prepare(readInitialBirth).bind(...ownerArgs).first();\n   if(typeof witness?.proof==='string')birthProof=witness.proof;\n  }\n  const initial=record?{}:await projectEntry({row,claim,birth,view,original,redirects,\n   allowOriginalPresence:firstRead&&generation===1,allowOriginalMotion:firstRead,formalMotion,birthProof});\n  // Unknown original source is not a first location. Do not present an\n  // invented birth/residence/door before the owner accepts the exact CAS.\n  if(branch?.requiresOriginalFirst&&!initial.initialPresence)check(false);"
+        },
+        {
+          "old": "    const firstMotion=firstPresence&&Object.hasOwn(initial.initialPresence,'formalMotion');\n    const presenceArgs=",
+          "next": "    const firstMotion=firstPresence&&Object.hasOwn(initial.initialPresence,'formalMotion');\n    const firstBirth=firstPresence&&Object.hasOwn(initial.initialPresence,'birthProof');\n    if(firstBirth&&!branch?.requiresOriginalFirst)return false;\n    const presenceArgs="
+        },
+        {
+          "old": "      const exact=await (firstMotion?initialMotionOwner:initialPresenceOwner)({db,key,subject,vehicle:row.vehicle});",
+          "next": "      const exact=await (firstBirth?initialBirthOwner:firstMotion?initialMotionOwner:initialPresenceOwner)({db,key,subject,vehicle:row.vehicle});"
+        }
+      ]
+    },
+    "entry-point": {
+      "path": "development/map-versioning/rebuild/official/entry-point.mjs",
+      "oldGitBlob": "7b605e8c3949ef582fd77a06bec4c3fe22bda431",
+      "oldSHA": "3186fb0571d27104a1b246cbd5a4602ad54d94f4f9ff85759c9d9d1fa4de682c",
+      "newSHA": "a19ce1b0eb237c56ad72c3e9f174caab4e4db189a87eae4163d4ffca33e82957",
+      "anchors": [
+        {
+          "old": "allowOriginalPresence=false,allowOriginalMotion=false,formalMotion=null}){",
+          "next": "allowOriginalPresence=false,allowOriginalMotion=false,formalMotion=null,birthProof=null}){"
+        },
+        {
+          "old": " const born=await resolveBirth(view,birth,redirects);\n if(!motion&&room){",
+          "next": " const born=await resolveBirth(view,birth,redirects);\n if(typeof birthProof==='string'&&birthProof&&!motion&&row.room==null){\n  // Actual native enrolled birth has a precise original public point.\n  // Never manufacture a new address or point if its geometry changed.\n  const point=[birth.x,birth.y],area=point.every(n=>Number.isSafeInteger(n)&&n>=0)&&view.districtAt(...point);\n  if(!area||!born||born!==birth.door||view.districtFor(born)!==area)throw Error('original birth geometry unavailable');\n  const district=await view.district(area,pin),ground=streetGround(district,original);\n  if(!ground.clear(point,point,8))throw Error('original birth geometry unavailable');\n  return {initialDoor:born,initialPresence:{point,birthProof},\n   migration:{ok:true,pose:{...pose,scene:'street',x:point[0],y:point[1]}}};\n }\n if(!motion&&room){"
+        }
+      ]
+    }
+  },
+  "official": {
+    "version": 1260,
+    "module": "world63-map296-runtime.mjs",
+    "officialOld": "bfe1c8b48906de58c6fb66ba8af9b4d4e0bc6a7b6fe08406b57113b202609562",
+    "base": "6ad82af463ec5948603c0196476030b7131fa715830d155524ea3a0a84fa89f4",
+    "candidate": "050ffb26463d401f8117a6cbbd9b387506dd40725612f71b4f18470c949eccc3",
+    "baseBytes": 2217647,
+    "candidateBytes": 2223939,
+    "uniqueNewAnchors": 12,
+    "inverse": true
+  },
+  "packed": {
+    "anchors": [
+      {
+        "k": "j",
+        "old": "function re(t,e,n=i=>console.warn(\"national journey preserved\",i),o){let i=",
+        "next": "const __xileFirstSourceKinds=new Set([\"formal-motion\",\"legacy-presence\",\"enrolled-birth\"]);function __xileExactFirstKeys(v,keys){return v&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k))}function __xileValidFirstSource(v){return __xileExactFirstKeys(v,[\"kind\",\"digest\"])&&__xileFirstSourceKinds.has(v.kind)&&typeof v.digest===\"string\"&&/^[a-f0-9]{64}$/.test(v.digest)}async function __xileFirstSourceCheckpoint(kind,args,journey,key,priorKey,child,origin){if(!__xileFirstSourceKinds.has(kind)||args.length!==8)return null;let proof;try{proof=JSON.parse(args[1])}catch{return null}const field=kind===\"formal-motion\"?\"formalMotion\":kind===\"enrolled-birth\"?\"birthProof\":\"seen\";if(!__xileExactFirstKeys(proof,[\"revision\",\"point\",field])||!lr(proof.revision)||!Array.isArray(proof.point)||proof.point.length!==2||!proof.point.every(n=>Number.isSafeInteger(n)&&n>=0)||(kind===\"legacy-presence\"?!lr(proof.seen):typeof proof[field]!==\"string\"||!proof[field]))return null;const pose=journey?.ground?.pose;if(pose?.scene!==\"street\"||pose.seq!==1||!m0(pose.point,proof.point)||journey.transit?.saved!==null||journey.transit.seq!==0||journey.guide!==null||journey.air||journey.link||journey.metroMeter)return null;return{...origin,firstSource:{kind,digest:await nM(JSON.stringify([\"world63-map-first-native-source-v1\",kind,key,priorKey,child,origin,args,pose.point]))}}}function re(t,e,n=i=>console.warn(\"national journey preserved\",i),o,__initialKind=null){g4(__initialKind===null||__xileFirstSourceKinds.has(__initialKind));let i="
+      },
+      {
+        "k": "j",
+        "old": "if(!x)d(\"unverified-parent-scope\");if(__ancestor)Rd(JSON.parse(y.ancestorState),p,__lineage);const __previous=JSON.parse(y.previousState);Rd(__previous,__priorKey,s);const __checkpoint={pin:__lineage,seq:__ancestor,digest:__ancestor?await nM(y.ancestorState):null};if(x<=__ancestor||!m0(__previous.parentCheckpoint,__checkpoint))d(\"ancestor-progress-changed\")}",
+        "next": "if(!x){if(__ancestor||y.ancestorRevision!=null||y.previous!=null||y.previousSeq!=null||y.previousState!=null)d(\"unverified-parent-scope\")}else{if(__ancestor)Rd(JSON.parse(y.ancestorState),p,__lineage);const __previous=JSON.parse(y.previousState);Rd(__previous,__priorKey,s);const __checkpoint={pin:__lineage,seq:__ancestor,digest:__ancestor?await nM(y.ancestorState):null};if(x<=__ancestor||!m0(__previous.parentCheckpoint,__checkpoint))d(\"ancestor-progress-changed\")}}"
+      },
+      {
+        "k": "j",
+        "old": "let k={pin:s,seq:x,digest:x?await nM(y.previousState):null},w=null,M=!1;if(D){let{parentCheckpoint:Y,...C}=JSON.parse(y.currentState);(D<=x||!m0(Y,k))&&d(\"parent-progress-changed\"),Rd(C,g,r),w=C}",
+        "next": "let k={pin:s,seq:x,digest:x?await nM(y.previousState):null};const __absentLineage=!!__lineage&&!x,__requiresOriginalFirst=__absentLineage&&!D;if(__requiresOriginalFirst&&(y.currentRevision!=null||y.currentSeq!=null||y.currentState!=null))d(\"unverified-child-scope\");let w=null,M=!1;if(D){let{parentCheckpoint:Y,...C}=JSON.parse(y.currentState);if(__absentLineage){if(!__xileValidFirstSource(Y?.firstSource))d(\"unverified-first-source\");k={...k,firstSource:Y.firstSource}}(D<=x||!m0(Y,k))&&d(\"parent-progress-changed\"),Rd(C,g,r),w=C}"
+      },
+      {
+        "k": "j",
+        "old": "migrate:!!x&&!D,async finish(Y,C,j=null){l0(t.pin,r);let v=",
+        "next": "migrate:!!x&&!D,requiresOriginalFirst:__requiresOriginalFirst,async finish(Y,C,j=null){l0(t.pin,r);let __firstCheckpoint=k;if(__requiresOriginalFirst){if(m||j||!C)return false;__firstCheckpoint=await __xileFirstSourceCheckpoint(__initialKind,Y,C,p,__priorKey,g,k);if(!__firstCheckpoint)return false;M=true}let v="
+      },
+      {
+        "k": "j",
+        "old": "let H={...C,scope:g,parentCheckpoint:k};",
+        "next": "let H={...C,scope:g,parentCheckpoint:__firstCheckpoint};"
+      },
+      {
+        "k": "a",
+        "old": ";const nativePositionGuard=A5.replace",
+        "next": ";const __xileInitialBirthProof=`json_array(json_extract(p.body,'$.birthHome'),json_extract(p.body,'$.birthChange'),u.created_at,s.revision,s.updated_at,s.fitness,s.agility,s.learning,s.craft,s.social,s.presence)`,__xileInitialBirthSource=`FROM users u JOIN xile_character_stats_v1 s ON s.user_id=u.id\n WHERE u.id=p.entity_id AND s.revision=1\n AND typeof(s.fitness)='integer' AND typeof(s.agility)='integer' AND typeof(s.learning)='integer'\n AND typeof(s.craft)='integer' AND typeof(s.social)='integer' AND typeof(s.presence)='integer'\n AND s.fitness BETWEEN 2 AND 10 AND s.agility BETWEEN 2 AND 10 AND s.learning BETWEEN 2 AND 10\n AND s.craft BETWEEN 2 AND 10 AND s.social BETWEEN 2 AND 10 AND s.presence BETWEEN 2 AND 10\n AND s.fitness+s.agility+s.learning+s.craft+s.social+s.presence=36`,__xileInitialBirthFresh=` AND (json_extract(p.body,'$.generation')=1\n AND json_type(p.body,'$.history')='array' AND json_array_length(p.body,'$.history')=0 AND json_type(p.body,'$.lease') IS NULL\n AND json_type(p.body,'$.homeTitle') IS NULL\n AND json_type(p.body,'$.birthHome.registration')='text'\n AND json_extract(p.body,'$.birthHome.registration') GLOB '[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-4[0-9a-f][0-9a-f][0-9a-f]-[89ab][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'\n AND json_extract(p.body,'$.birthChange')=json_extract(p.body,'$.birthHome.registration')\n AND coalesce(json_extract(p.body,'$.birthHome.cohortSize'),1)=1\n AND json_type(p.body,'$.birthHome.x')='integer' AND json_type(p.body,'$.birthHome.y')='integer'\n AND json_extract(p.body,'$.birthHome.x')>=0 AND json_extract(p.body,'$.birthHome.y')>=0\n AND json_type(p.body,'$.birthHome.door')='text' AND json_type(p.body,'$.birthHome.room')='text'\n AND json_extract(p.body,'$.birthHome.home')=json_extract(p.body,'$.birthHome.door')||'#'||json_extract(p.body,'$.birthHome.room')\n AND NOT EXISTS(SELECT 1 FROM society_receipts WHERE actor=?1)\n AND NOT EXISTS(SELECT 1 FROM shop_admins WHERE uid=?1)\n AND NOT EXISTS(SELECT 1 FROM society_presence WHERE actor=?1)\n AND NOT EXISTS(SELECT 1 FROM world63_formal_motion_heads h WHERE h.subject_kind='player' AND h.subject_key=?1\n  AND h.epoch_id=?3 AND h.epoch_at=?4 AND h.cid=?5 AND h.generation=?6))`,__xileReadInitialBirth=A5.replace('SELECT 1',`SELECT (SELECT ${__xileInitialBirthProof} ${__xileInitialBirthSource}) proof`)+__xileInitialBirthFresh,initialBirthGuard=A5.replace('p.revision=?2',`p.revision=json_extract(?2,'$.revision') AND json_type(?2,'$.birthProof')='text'\n AND EXISTS(SELECT 1 ${__xileInitialBirthSource} AND ${__xileInitialBirthProof}=json_extract(?2,'$.birthProof'))\n AND json_extract(p.body,'$.birthHome.x')=json_extract(?2,'$.point[0]')\n AND json_extract(p.body,'$.birthHome.y')=json_extract(?2,'$.point[1]')`)+__xileInitialBirthFresh;const nativePositionGuard=A5.replace"
+      },
+      {
+        "k": "a",
+        "old": "initialPresenceOwner=s&&re(t,initialPresenceGuard,r,e),initialMotionOwner=s&&re(t,initialMotionGuard,r,e),nativePositionOwner=",
+        "next": "initialPresenceOwner=s&&re(t,initialPresenceGuard,r,e,\"legacy-presence\"),initialMotionOwner=s&&re(t,initialMotionGuard,r,e,\"formal-motion\"),initialBirthOwner=s&&re(t,initialBirthGuard,r,e,\"enrolled-birth\"),nativePositionOwner="
+      },
+      {
+        "k": "a",
+        "old": "let R=F?{}:await Ld({row:D,claim:Z,birth:q,view:t,original:e,redirects:i,allowOriginalPresence:__xileFirstReadR1260&&Y===1,allowOriginalMotion:__xileFirstReadR1260,formalMotion:__xileFormalMotionR1260}),J=",
+        "next": "let __xileBirthProof=null;if(E?.requiresOriginalFirst&&__xileFirstReadR1260&&Y===1&&D.room==null&&D.since==null&&typeof q?.registration===\"string\"){const witness=await x.prepare(__xileReadInitialBirth).bind(...Q).first();if(typeof witness?.proof===\"string\")__xileBirthProof=witness.proof}let R=F?{}:await Ld({row:D,claim:Z,birth:q,view:t,original:e,redirects:i,allowOriginalPresence:__xileFirstReadR1260&&Y===1,allowOriginalMotion:__xileFirstReadR1260,formalMotion:__xileFormalMotionR1260,birthProof:__xileBirthProof});if(E?.requiresOriginalFirst&&!R.initialPresence)a6(false);let J="
+      },
+      {
+        "k": "a",
+        "old": "let firstMotion=firstPresence&&Object.hasOwn(R.initialPresence,'formalMotion'),presenceArgs=",
+        "next": "let firstMotion=firstPresence&&Object.hasOwn(R.initialPresence,'formalMotion'),firstBirth=firstPresence&&Object.hasOwn(R.initialPresence,'birthProof');if(firstBirth&&!E?.requiresOriginalFirst)return false;let presenceArgs="
+      },
+      {
+        "k": "a",
+        "old": "let exact=await (firstMotion?initialMotionOwner:initialPresenceOwner)",
+        "next": "let exact=await (firstBirth?initialBirthOwner:firstMotion?initialMotionOwner:initialPresenceOwner)"
+      },
+      {
+        "k": "e",
+        "old": "allowOriginalMotion:__firstMotion=false,formalMotion:__formalMotion=null})",
+        "next": "allowOriginalMotion:__firstMotion=false,formalMotion:__formalMotion=null,birthProof:__birthProof=null})"
+      },
+      {
+        "k": "e",
+        "old": "A=await cr(e,i,r);if(!l&&c){",
+        "next": "A=await cr(e,i,r);if(typeof __birthProof===\"string\"&&__birthProof&&!l&&t.room==null){const point=[i.x,i.y],area=point.every(n=>Number.isSafeInteger(n)&&n>=0)&&e.districtAt(...point);if(!area||!A||A!==i.door||e.districtFor(A)!==area)throw Error(\"original birth geometry unavailable\");const district=await e.district(area,s),ground=$4(district,n);if(!ground.clear(point,point,8))throw Error(\"original birth geometry unavailable\");return{initialDoor:A,initialPresence:{point,birthProof:__birthProof},migration:{ok:true,pose:{...a,scene:\"street\",x:point[0],y:point[1]}}}}if(!l&&c){"
+      }
+    ]
+  },
+  "officialReadOnlyExplain": {
+    "readInitialBirth": {
+      "success": true,
+      "planRows": 21,
+      "changes": 0,
+      "changed_db": false
+    },
+    "legacySecondInsert": {
+      "success": true,
+      "planRows": 28,
+      "changes": 0,
+      "changed_db": false
+    },
+    "motionSecondInsert": {
+      "success": true,
+      "planRows": 27,
+      "changes": 0,
+      "changed_db": false
+    },
+    "birthSecondInsert": {
+      "success": true,
+      "planRows": 33,
+      "changes": 0,
+      "changed_db": false
+    },
+    "normalSecondUpdate": {
+      "success": true,
+      "planRows": 20,
+      "changes": 0,
+      "changed_db": false
+    },
+    "normalSecondConfirm": {
+      "success": true,
+      "planRows": 20,
+      "changes": 0,
+      "changed_db": false
+    }
+  },
+  "narrowActualOriginalSoloBirthEligibleAggregate": {
+    "row": {
+      "n": 0
+    },
+    "changes": 0,
+    "changed_db": false
+  },
+  "nativeBirthSource": "actual R1260 A2 /open-world/birth-trial original voluntary enrollment; only explicit solo registration stamp and exact original fresh stats",
+  "unknownBirthOrOldIndoorDeferred": true,
+  "originalPositionContinuityVerified": false,
+  "formalMapActivationApproved": false,
+  "formalDataWrites": 0,
+  "releaseApproved": false
+}

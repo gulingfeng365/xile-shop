@@ -57,12 +57,22 @@ function localDoor(district,point,settlements){
 
 // The initial landing is computed exactly once, before the first conditional
 // insert. Later reads restore the server checkpoint, never browser storage.
-export async function projectEntry({row,view,original,claim,birth,redirects,allowOriginalPresence=false,allowOriginalMotion=false,formalMotion=null}){
+export async function projectEntry({row,view,original,claim,birth,redirects,allowOriginalPresence=false,allowOriginalMotion=false,formalMotion=null,birthProof=null}){
  const pin=view.pin;
  const pose={version:2,mode:'national-63',mapRevision:pin.revision,mapManifestDigest:pin.manifestDigest};
  const room=typeof row.room==='string'?/^([a-z0-9-]+):([1-9][0-9]{0,2})$/.exec(row.room):null;
  const motion=finite([row.mx,row.my])&&row.since>0&&row.since>=(row.seen??0);
  const born=await resolveBirth(view,birth,redirects);
+ if(typeof birthProof==='string'&&birthProof&&!motion&&row.room==null){
+  // Actual native enrolled birth has a precise original public point.
+  // Never manufacture a new address or point if its geometry changed.
+  const point=[birth.x,birth.y],area=point.every(n=>Number.isSafeInteger(n)&&n>=0)&&view.districtAt(...point);
+  if(!area||!born||born!==birth.door||view.districtFor(born)!==area)throw Error('original birth geometry unavailable');
+  const district=await view.district(area,pin),ground=streetGround(district,original);
+  if(!ground.clear(point,point,8))throw Error('original birth geometry unavailable');
+  return {initialDoor:born,initialPresence:{point,birthProof},
+   migration:{ok:true,pose:{...pose,scene:'street',x:point[0],y:point[1]}}};
+ }
  if(!motion&&room){
   const door=room[1]===birth?.door?born:room[1];
   const lot=door?await view.locate(door,pin):null;

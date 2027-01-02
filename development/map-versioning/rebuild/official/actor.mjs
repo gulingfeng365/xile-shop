@@ -122,6 +122,41 @@ const initialMotionGuard=ownerGuard.replace('p.revision=?2',
  AND EXISTS(SELECT 1 ${initialMotionSource}
  AND ${initialMotionProof}=json_extract(?2,'$.formalMotion')
  AND h.x=json_extract(?2,'$.point[0]') AND h.y=json_extract(?2,'$.point[1]'))`);
+// The actual original voluntary first-registration owner writes one
+// solo registration stamp, exact birth-home address and original stats.
+// No generic birth-home/default residence, missing history alone or
+// invented receipt qualifies. This is deliberately narrower than the
+// original enrollment (group/old untyped/other birth remains pending).
+const initialBirthProof=`json_array(json_extract(p.body,'$.birthHome'),json_extract(p.body,'$.birthChange'),u.created_at,s.revision,s.updated_at,s.fitness,s.agility,s.learning,s.craft,s.social,s.presence)`;
+const initialBirthSource=`FROM users u JOIN xile_character_stats_v1 s ON s.user_id=u.id
+ WHERE u.id=p.entity_id AND s.revision=1
+ AND typeof(s.fitness)='integer' AND typeof(s.agility)='integer' AND typeof(s.learning)='integer'
+ AND typeof(s.craft)='integer' AND typeof(s.social)='integer' AND typeof(s.presence)='integer'
+ AND s.fitness BETWEEN 2 AND 10 AND s.agility BETWEEN 2 AND 10 AND s.learning BETWEEN 2 AND 10
+ AND s.craft BETWEEN 2 AND 10 AND s.social BETWEEN 2 AND 10 AND s.presence BETWEEN 2 AND 10
+ AND s.fitness+s.agility+s.learning+s.craft+s.social+s.presence=36`;
+const initialBirthFresh=` AND (json_extract(p.body,'$.generation')=1
+ AND json_type(p.body,'$.history')='array' AND json_array_length(p.body,'$.history')=0 AND json_type(p.body,'$.lease') IS NULL
+ AND json_type(p.body,'$.homeTitle') IS NULL
+ AND json_type(p.body,'$.birthHome.registration')='text'
+ AND json_extract(p.body,'$.birthHome.registration') GLOB '[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-4[0-9a-f][0-9a-f][0-9a-f]-[89ab][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'
+ AND json_extract(p.body,'$.birthChange')=json_extract(p.body,'$.birthHome.registration')
+ AND coalesce(json_extract(p.body,'$.birthHome.cohortSize'),1)=1
+ AND json_type(p.body,'$.birthHome.x')='integer' AND json_type(p.body,'$.birthHome.y')='integer'
+ AND json_extract(p.body,'$.birthHome.x')>=0 AND json_extract(p.body,'$.birthHome.y')>=0
+ AND json_type(p.body,'$.birthHome.door')='text' AND json_type(p.body,'$.birthHome.room')='text'
+ AND json_extract(p.body,'$.birthHome.home')=json_extract(p.body,'$.birthHome.door')||'#'||json_extract(p.body,'$.birthHome.room')
+ AND NOT EXISTS(SELECT 1 FROM society_receipts WHERE actor=?1)
+ AND NOT EXISTS(SELECT 1 FROM shop_admins WHERE uid=?1)
+ AND NOT EXISTS(SELECT 1 FROM society_presence WHERE actor=?1)
+ AND NOT EXISTS(SELECT 1 FROM world63_formal_motion_heads h WHERE h.subject_kind='player' AND h.subject_key=?1
+  AND h.epoch_id=?3 AND h.epoch_at=?4 AND h.cid=?5 AND h.generation=?6))`;
+const readInitialBirth=ownerGuard.replace('SELECT 1',`SELECT (SELECT ${initialBirthProof} ${initialBirthSource}) proof`)+initialBirthFresh;
+const initialBirthGuard=ownerGuard.replace('p.revision=?2',
+ `p.revision=json_extract(?2,'$.revision') AND json_type(?2,'$.birthProof')='text'
+ AND EXISTS(SELECT 1 ${initialBirthSource} AND ${initialBirthProof}=json_extract(?2,'$.birthProof'))
+ AND json_extract(p.body,'$.birthHome.x')=json_extract(?2,'$.point[0]')
+ AND json_extract(p.body,'$.birthHome.y')=json_extract(?2,'$.point[1]')`)+initialBirthFresh;
 const current=`SELECT revision,seq,state_json FROM world63_map_journeys_v1 WHERE scope=?1`;
 // An old request can never recreate a missing row at an arbitrary sequence
 // or replace an existing journey using a different map or life. RETURNING
@@ -165,8 +200,9 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
  const parked=normal&&journeyRevision(view,parkGuard,onJourneyHold,original);
  const walking=normal&&journeyRevision(view,atFoot,onJourneyHold,original);
  const ordinary=normal&&journeyRevision(view,ordinaryFootGuard,onJourneyHold,original);
- const initialPresenceOwner=normal&&journeyRevision(view,initialPresenceGuard,onJourneyHold,original);
- const initialMotionOwner=normal&&journeyRevision(view,initialMotionGuard,onJourneyHold,original);
+ const initialPresenceOwner=normal&&journeyRevision(view,initialPresenceGuard,onJourneyHold,original,'legacy-presence');
+ const initialMotionOwner=normal&&journeyRevision(view,initialMotionGuard,onJourneyHold,original,'formal-motion');
+ const initialBirthOwner=normal&&journeyRevision(view,initialBirthGuard,onJourneyHold,original,'enrolled-birth');
  const nativePositionOwner=normal&&journeyRevision(view,nativePositionGuard,onJourneyHold,original);
  const arrivedGuard=atFoot+latestOriginalArrivalGuard;
  const arrived=normal&&journeyRevision(view,arrivedGuard,onJourneyHold,original);
@@ -219,8 +255,19 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
     row.room??null,row.x??null,row.y??null,row.vehicle??null,row.seen??null).first();
    if(typeof witness?.proof==='string')formalMotion=witness.proof;
   }
+  // Only a second child with both original generations absent may
+  // consult the original enrolled-birth owner. No ongoing save queries it.
+  let birthProof=null;
+  if(branch?.requiresOriginalFirst&&firstRead&&generation===1&&row.room==null&&row.since==null&&
+    typeof birth?.registration==='string'){
+   const witness=await db.prepare(readInitialBirth).bind(...ownerArgs).first();
+   if(typeof witness?.proof==='string')birthProof=witness.proof;
+  }
   const initial=record?{}:await projectEntry({row,claim,birth,view,original,redirects,
-   allowOriginalPresence:firstRead&&generation===1,allowOriginalMotion:firstRead,formalMotion});
+   allowOriginalPresence:firstRead&&generation===1,allowOriginalMotion:firstRead,formalMotion,birthProof});
+  // Unknown original source is not a first location. Do not present an
+  // invented birth/residence/door before the owner accepts the exact CAS.
+  if(branch?.requiresOriginalFirst&&!initial.initialPresence)check(false);
   const args=[...ownerArgs,key,pin.revision];
   // Only an internal original parking issuer receives this function. Prepare a
   // statement, never execute it here. Original map subject/parent/head/clock
@@ -345,10 +392,12 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
     // traffic, vehicles or assets. Existing formal position always wins.
     if(initial.initialPresence&&!firstPresence)return false;
     const firstMotion=firstPresence&&Object.hasOwn(initial.initialPresence,'formalMotion');
+    const firstBirth=firstPresence&&Object.hasOwn(initial.initialPresence,'birthProof');
+    if(firstBirth&&!branch?.requiresOriginalFirst)return false;
     const presenceArgs=firstPresence?[user,JSON.stringify({revision:row.revision,...initial.initialPresence}),...ownerArgs.slice(2)]:ownerArgs;
     if(branch){
      if(firstPresence){
-      const exact=await (firstMotion?initialMotionOwner:initialPresenceOwner)({db,key,subject,vehicle:row.vehicle});
+      const exact=await (firstBirth?initialBirthOwner:firstMotion?initialMotionOwner:initialPresenceOwner)({db,key,subject,vehicle:row.vehicle});
       if(exact.migrate||exact.version!==version||!sameRecord(exact.data,branch.data))return false;
       return exact.finish(presenceArgs,journey,post);
      }
