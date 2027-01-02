@@ -2464,13 +2464,13 @@
     }
   ],
   "before": "2238264fb4dcf09b27de2778c92b4022edaa3f172628b0ace668364ac77ba35b",
-  "after": "deaa3554671defd2fa67a84df6272d01a8fef9bf54ce0a64ec1f709d7a46c59f",
+  "after": "cbbd670400e3d8cef67bbcdd7fb1782de7f4a4867cacce3352b96a0021065594",
   "spans": [
     [
       785368,
       785442,
       "2906a3ae4dbbfed4d688e279263c394d19b1173bd05e6ca7edb38281aa8aa6d0",
-      "e3eee17ea418475418e69173ca1a5ddcead3f69d48b94c4946d92e6a1034ace6"
+      "037739f656aa6fd71ae3d06f25a1ba0a238bc118e54973e54d3a1cdd6844b485"
     ],
     [
       835810,
@@ -2482,10 +2482,10 @@
       836108,
       836372,
       "e0d4d1766a50adb3ba3f49e920dbd400171ffb2f3e76e2404945e2904ac3c018",
-      "7098e664d199721cdeec271624ee26bef90377f55192587e84c8305f26245fc1"
+      "36c8d5c17ab9368198e6621028da11201162c0d8678e99ec164d3d9af5ab3e4a"
     ]
   ],
-  "bytes": 980847,
+  "bytes": 981810,
   "good": [
     {
       "door": "xlb-yd-bc-01-dispersed-0006-2",
@@ -2650,19 +2650,39 @@
   "sourceOnly": true,
   "noDatabaseWrites": true,
   "scope": "public physical geometry only; no occupancy/title/vacancy/tenancy/household rights; original legacy nonnational catalogue unchanged",
-  "testBoundary": "actual signed archive blocks + actual original native readBlock/housingSlots; mounted panel helper in deterministic minimal DOM fixture with legacy visualScope=null, current source scope callback, source read mock; no browser game, no real actor data",
+  "testBoundary": "Actual signed archive blocks + actual original native readBlock/housingSlots; literal actual V3 Finder callback tested with NO global data and legacy visualScope=null, one authoritative snapshot per scope check, minimal DOM fixture; no browser game or real actor data",
   "archiveManifestBlob": "41296f0510a4b977eaa49516deee011c320e8ab1",
   "mounted": [
-    "native scope positive with legacy visualScope null",
+    "actual modern callback positive with legacy visualScope null and no global data",
     "open displayed rows removed on scope mismatch",
-    "nearby exact native signed door",
+    "nearby exact native signed door and original tile key",
     "stale pin clears and denies nearby",
-    "actor generation mismatch clears and denies nearby",
+    "actor life/generation invalid clears and denies nearby",
+    "deceased current actor clears and denies",
     "same actor scene transition clears displayed rows",
+    "verified original floor owner level change clears rows",
+    "open nearby rows clear when local tile crossed",
+    "exact same-space tile key change clears rows",
+    "pending nearby crossing denied before async display",
     "same door but stale measured point denied",
     "close invalidates and cancels visual watcher"
   ],
-  "version": 2,
+  "version": 3,
   "priorV1SHA": "b7d9e850168a7607c4f194b58cc8632c4fbdba052182c4320d0626fb7c51b849",
-  "v2Correction": "modern rebuilt session.scope (not legacy visualScope) exact current society, data, tradeSnapshot actor CID/generation and life, scene, map owner readiness and map pin; display per-visible-panel local RAF invalidates outstanding/displayed rows on scope, role, pin or scene change; nearby verifies each candidate via original native signed destination and exact measured point, bounded 24; legacy branch unchanged"
+  "v2Correction": "modern rebuilt session.scope (not legacy visualScope) exact current society, data, tradeSnapshot actor CID/generation and life, scene, map owner readiness and map pin; display per-visible-panel local RAF invalidates outstanding/displayed rows on scope, role, pin or scene change; nearby verifies each candidate via original native signed destination and exact measured point, bounded 24; legacy branch unchanged",
+  "actualNearbyTile": {
+    "key": 241260853,
+    "bounds": [
+      7875000,
+      8339040,
+      840,
+      720
+    ],
+    "point": [
+      7875612,
+      8339055
+    ]
+  },
+  "priorV2SHA": "deaa3554671defd2fa67a84df6272d01a8fef9bf54ce0a64ec1f709d7a46c59f",
+  "v3Correction": "Actual Finder closure invokes nativeResidenceScope(rebuilt.session,society,reviewedMapIdentityReady()) without unbound data. Helper reads exactly one authoritative society.tradeSnapshot and validates actual native scope/CID/generation/life, map pin/scene. Verified indoor floor identity only through original saved indoor receipt + matching session.lot.id + floor.pose.level; otherwise no precise room fact. Nearby actual tile key and local bounds checked throughout source await and displayed result watcher; exact current key also re-read, original point verified; label 查询时街区, old/stale tile rejected. No additional runtime request or watcher beyond V2's local visible lookup cleanup."
 }
