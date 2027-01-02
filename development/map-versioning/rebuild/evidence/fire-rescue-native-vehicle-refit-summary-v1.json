@@ -1,0 +1,1203 @@
+{
+  "scope": "signed-63-fire-garage-native-body-fit-source-candidate",
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "pins": {
+    "site/city2d-catalog.js": "8cedfd753d7803281a9855af7cc10c259f33bf8a559a6e27b94fab78d47760c8",
+    "site/city2d-grid.js": "0e557c0ef0b01c1e2603ff207a95dbedd1dcca157d4fc905ba22f7a7f99e46bb",
+    "site/city2d-rebuild-services.js": "1d0afa7cbb589b5f42239b22c0826599acb5a6cd25c2552ce39024cb0765468d",
+    "site/city2d-rebuild-area.js": "3e6bc7934963e2cb68311acb6a39b29f92152516f73c2b894ce6bdf459632fed",
+    "site/city2d-rebuild-block.js": "8dff50fb2c198b468118f01e7bc55abb241b9e2f51af06f3f70037d5a0559c98",
+    "site/city2d-map-contract.js": "b5fb659b3b19babed9d2c2d8f9157244ae706a1ff4eb75c83070b2645509bebe",
+    "site/city2d-rebuild-district.js": "006267b3f879071579fecc55171f2b9b16a64b5b0a07ef5149b7cc95f4c8a942",
+    "development/map-versioning/rebuild/artifact.mjs": "0a297dbbaeefef7ae83933d12893bfb581869ab3e45f076e342727a442a116bf"
+  },
+  "originalStations": 63,
+  "originalDesignBays": 378,
+  "oldBodyMarkersFit": 0,
+  "interiorBodyCandidateFit": 378,
+  "exteriorBlocked": 378,
+  "exteriorPotentiallyClear": 0,
+  "formalVehicleAccessProved": 0,
+  "sourceOnly": true,
+  "signedMapChanged": false,
+  "mayActivate": false,
+  "authorizesWrite": false,
+  "actualConstructionRights": null,
+  "actualStructuralApproval": null,
+  "actualRoadConnection": null,
+  "actualSweptVehicleMotion": null,
+  "actualVehicleAssignment": null,
+  "actualOperatingCapacity": null,
+  "refit": {
+    "body": {
+      "models": [
+        {
+          "id": "v-fire",
+          "body": "heavy",
+          "length": 168.9,
+          "width": 58,
+          "height": 58.5,
+          "unitsPerMetre": 24
+        },
+        {
+          "id": "v-ladder",
+          "body": "heavy",
+          "length": 177.3,
+          "width": 58,
+          "height": 58.5,
+          "unitsPerMetre": 24
+        }
+      ],
+      "laneWidth": 72,
+      "bodyWidth": 58,
+      "bodyLength": 177.3,
+      "sideClearanceUnits": 7,
+      "designBayLength": 192
+    },
+    "oldMarkersFit": 0,
+    "newMarkersFit": 6,
+    "oldDesignBayCount": 6,
+    "proposedDesignBayCount": 6,
+    "oldPublicDoor": [
+      346,
+      572
+    ],
+    "originalPublicDoorWidth": 48,
+    "rooms": [
+      "1-2-0",
+      "1-3-0"
+    ],
+    "proposals": [
+      {
+        "roomId": "1-2-0",
+        "fixtureIndex": 8,
+        "originalMarker": [
+          7,
+          403,
+          54,
+          150
+        ],
+        "proposedMarker": [
+          38,
+          386,
+          72,
+          192
+        ],
+        "localAperture": [
+          38,
+          590,
+          72,
+          6
+        ],
+        "checks": [
+          {
+            "model": "v-fire",
+            "parked": [
+              45,
+              397.55,
+              58,
+              168.9
+            ],
+            "interiorScreen": [
+              45,
+              397.55,
+              58,
+              198.45
+            ],
+            "staticInsideBodyFits": true
+          },
+          {
+            "model": "v-ladder",
+            "parked": [
+              45,
+              393.35,
+              58,
+              177.3
+            ],
+            "interiorScreen": [
+              45,
+              393.35,
+              58,
+              202.64999999999998
+            ],
+            "staticInsideBodyFits": true
+          }
+        ]
+      },
+      {
+        "roomId": "1-2-0",
+        "fixtureIndex": 9,
+        "originalMarker": [
+          239,
+          403,
+          54,
+          150
+        ],
+        "proposedMarker": [
+          114,
+          386,
+          72,
+          192
+        ],
+        "localAperture": [
+          114,
+          590,
+          72,
+          6
+        ],
+        "checks": [
+          {
+            "model": "v-fire",
+            "parked": [
+              121,
+              397.55,
+              58,
+              168.9
+            ],
+            "interiorScreen": [
+              121,
+              397.55,
+              58,
+              198.45
+            ],
+            "staticInsideBodyFits": true
+          },
+          {
+            "model": "v-ladder",
+            "parked": [
+              121,
+              393.35,
+              58,
+              177.3
+            ],
+            "interiorScreen": [
+              121,
+              393.35,
+              58,
+              202.64999999999998
+            ],
+            "staticInsideBodyFits": true
+          }
+        ]
+      },
+      {
+        "roomId": "1-2-0",
+        "fixtureIndex": 10,
+        "originalMarker": [
+          63,
+          403,
+          54,
+          150
+        ],
+        "proposedMarker": [
+          190,
+          386,
+          72,
+          192
+        ],
+        "localAperture": [
+          190,
+          590,
+          72,
+          6
+        ],
+        "checks": [
+          {
+            "model": "v-fire",
+            "parked": [
+              197,
+              397.55,
+              58,
+              168.9
+            ],
+            "interiorScreen": [
+              197,
+              397.55,
+              58,
+              198.45
+            ],
+            "staticInsideBodyFits": true
+          },
+          {
+            "model": "v-ladder",
+            "parked": [
+              197,
+              393.35,
+              58,
+              177.3
+            ],
+            "interiorScreen": [
+              197,
+              393.35,
+              58,
+              202.64999999999998
+            ],
+            "staticInsideBodyFits": true
+          }
+        ]
+      },
+      {
+        "roomId": "1-3-0",
+        "fixtureIndex": 11,
+        "originalMarker": [
+          399,
+          403,
+          54,
+          150
+        ],
+        "proposedMarker": [
+          430,
+          386,
+          72,
+          192
+        ],
+        "localAperture": [
+          430,
+          590,
+          72,
+          6
+        ],
+        "checks": [
+          {
+            "model": "v-fire",
+            "parked": [
+              437,
+              397.55,
+              58,
+              168.9
+            ],
+            "interiorScreen": [
+              437,
+              397.55,
+              58,
+              198.45
+            ],
+            "staticInsideBodyFits": true
+          },
+          {
+            "model": "v-ladder",
+            "parked": [
+              437,
+              393.35,
+              58,
+              177.3
+            ],
+            "interiorScreen": [
+              437,
+              393.35,
+              58,
+              202.64999999999998
+            ],
+            "staticInsideBodyFits": true
+          }
+        ]
+      },
+      {
+        "roomId": "1-3-0",
+        "fixtureIndex": 12,
+        "originalMarker": [
+          631,
+          403,
+          54,
+          150
+        ],
+        "proposedMarker": [
+          506,
+          386,
+          72,
+          192
+        ],
+        "localAperture": [
+          506,
+          590,
+          72,
+          6
+        ],
+        "checks": [
+          {
+            "model": "v-fire",
+            "parked": [
+              513,
+              397.55,
+              58,
+              168.9
+            ],
+            "interiorScreen": [
+              513,
+              397.55,
+              58,
+              198.45
+            ],
+            "staticInsideBodyFits": true
+          },
+          {
+            "model": "v-ladder",
+            "parked": [
+              513,
+              393.35,
+              58,
+              177.3
+            ],
+            "interiorScreen": [
+              513,
+              393.35,
+              58,
+              202.64999999999998
+            ],
+            "staticInsideBodyFits": true
+          }
+        ]
+      },
+      {
+        "roomId": "1-3-0",
+        "fixtureIndex": 13,
+        "originalMarker": [
+          455,
+          403,
+          54,
+          150
+        ],
+        "proposedMarker": [
+          582,
+          386,
+          72,
+          192
+        ],
+        "localAperture": [
+          582,
+          590,
+          72,
+          6
+        ],
+        "checks": [
+          {
+            "model": "v-fire",
+            "parked": [
+              589,
+              397.55,
+              58,
+              168.9
+            ],
+            "interiorScreen": [
+              589,
+              397.55,
+              58,
+              198.45
+            ],
+            "staticInsideBodyFits": true
+          },
+          {
+            "model": "v-ladder",
+            "parked": [
+              589,
+              393.35,
+              58,
+              177.3
+            ],
+            "interiorScreen": [
+              589,
+              393.35,
+              58,
+              202.64999999999998
+            ],
+            "staticInsideBodyFits": true
+          }
+        ]
+      }
+    ],
+    "candidateFloor": {
+      "entry": [
+        346,
+        572
+      ],
+      "core": [
+        346,
+        222
+      ],
+      "walls": [
+        [
+          0,
+          0,
+          692,
+          6
+        ],
+        [
+          0,
+          6,
+          6,
+          584
+        ],
+        [
+          686,
+          6,
+          6,
+          584
+        ],
+        [
+          0,
+          590,
+          38,
+          6
+        ],
+        [
+          110,
+          590,
+          4,
+          6
+        ],
+        [
+          186,
+          590,
+          4,
+          6
+        ],
+        [
+          262,
+          590,
+          60,
+          6
+        ],
+        [
+          370,
+          590,
+          60,
+          6
+        ],
+        [
+          502,
+          590,
+          4,
+          6
+        ],
+        [
+          578,
+          590,
+          4,
+          6
+        ],
+        [
+          654,
+          590,
+          38,
+          6
+        ],
+        [
+          294,
+          6,
+          4,
+          244
+        ],
+        [
+          6,
+          246,
+          108,
+          4
+        ],
+        [
+          186,
+          246,
+          108,
+          4
+        ],
+        [
+          394,
+          6,
+          4,
+          244
+        ],
+        [
+          398,
+          246,
+          108,
+          4
+        ],
+        [
+          578,
+          246,
+          108,
+          4
+        ],
+        [
+          294,
+          346,
+          4,
+          244
+        ],
+        [
+          6,
+          346,
+          108,
+          4
+        ],
+        [
+          186,
+          346,
+          108,
+          4
+        ],
+        [
+          394,
+          346,
+          4,
+          244
+        ],
+        [
+          398,
+          346,
+          108,
+          4
+        ],
+        [
+          578,
+          346,
+          108,
+          4
+        ]
+      ],
+      "fixtures": [
+        {
+          "kind": "stairs",
+          "rect": [
+            300,
+            6,
+            48,
+            192
+          ]
+        },
+        {
+          "kind": "lift",
+          "rect": [
+            352,
+            6,
+            40,
+            46
+          ]
+        },
+        {
+          "kind": "shelf",
+          "room": "1-0-0",
+          "rect": [
+            28,
+            26,
+            20,
+            184
+          ]
+        },
+        {
+          "kind": "shelf",
+          "room": "1-0-0",
+          "rect": [
+            252,
+            26,
+            20,
+            184
+          ]
+        },
+        {
+          "kind": "shelf",
+          "room": "1-0-0",
+          "rect": [
+            92,
+            26,
+            20,
+            184
+          ]
+        },
+        {
+          "kind": "shelf",
+          "room": "1-0-0",
+          "rect": [
+            188,
+            26,
+            20,
+            184
+          ]
+        },
+        {
+          "kind": "counter",
+          "room": "1-1-0",
+          "rect": [
+            450,
+            110,
+            23,
+            17
+          ]
+        },
+        {
+          "kind": "counter",
+          "room": "1-1-0",
+          "rect": [
+            611,
+            110,
+            23,
+            17
+          ]
+        },
+        {
+          "kind": "vehicle-bay",
+          "room": "1-2-0",
+          "rect": [
+            38,
+            386,
+            72,
+            192
+          ]
+        },
+        {
+          "kind": "vehicle-bay",
+          "room": "1-2-0",
+          "rect": [
+            114,
+            386,
+            72,
+            192
+          ]
+        },
+        {
+          "kind": "vehicle-bay",
+          "room": "1-2-0",
+          "rect": [
+            190,
+            386,
+            72,
+            192
+          ]
+        },
+        {
+          "kind": "vehicle-bay",
+          "room": "1-3-0",
+          "rect": [
+            430,
+            386,
+            72,
+            192
+          ]
+        },
+        {
+          "kind": "vehicle-bay",
+          "room": "1-3-0",
+          "rect": [
+            506,
+            386,
+            72,
+            192
+          ]
+        },
+        {
+          "kind": "vehicle-bay",
+          "room": "1-3-0",
+          "rect": [
+            582,
+            386,
+            72,
+            192
+          ]
+        }
+      ],
+      "rooms": [
+        {
+          "id": "1-0-0",
+          "kind": "storage",
+          "label": "库房",
+          "rect": [
+            6,
+            6,
+            288,
+            240
+          ],
+          "door": [
+            150,
+            248
+          ],
+          "point": [
+            150,
+            126
+          ]
+        },
+        {
+          "id": "1-1-0",
+          "kind": "dispatch",
+          "label": "调度室",
+          "rect": [
+            398,
+            6,
+            288,
+            240
+          ],
+          "door": [
+            542,
+            248
+          ],
+          "point": [
+            542,
+            126
+          ]
+        },
+        {
+          "id": "1-2-0",
+          "kind": "garage",
+          "label": "车库",
+          "rect": [
+            6,
+            350,
+            288,
+            240
+          ],
+          "door": [
+            150,
+            348
+          ],
+          "point": [
+            150,
+            470
+          ],
+          "capacity": 3
+        },
+        {
+          "id": "1-3-0",
+          "kind": "garage",
+          "label": "车库",
+          "rect": [
+            398,
+            350,
+            288,
+            240
+          ],
+          "door": [
+            542,
+            348
+          ],
+          "point": [
+            542,
+            470
+          ],
+          "capacity": 3
+        }
+      ],
+      "corridor": [
+        346,
+        298
+      ]
+    },
+    "originalFloorDigest": "b81fa7c4f3d0f04450f62330dda8cb847556c5471b1039108aa1ee3a89cde67c",
+    "proposedFloorDigest": "7ba4d12bdcc11ac6506976b375d8e9a901d28cfbea45b7c5f60c6ea84cec52c8",
+    "measuredBefore": {
+      "grossM2": 716.0277777777778,
+      "usableM2": 480,
+      "freeM2": 546.6840277777778,
+      "walkableM2": 422.0104166666667
+    },
+    "measuredCandidate": {
+      "grossM2": 716.0277777777778,
+      "usableM2": 480,
+      "freeM2": 491.55902777777777,
+      "walkableM2": 348.8576388888889
+    },
+    "sourceOnly": true,
+    "signedMapChanged": false,
+    "mayActivate": false,
+    "authorizesWrite": false,
+    "actualConstructionRights": null,
+    "actualStructuralApproval": null,
+    "actualRoadConnection": null,
+    "actualSweptVehicleMotion": null,
+    "actualVehicleAssignment": null,
+    "actualOperatingCapacity": null
+  },
+  "stationProofs": [
+    {
+      "id": "post-33-2",
+      "district": "YD-BC-01-D01",
+      "sourceDigest": "be5d0a3866db6624eba0c24f469cbda71716f4b176295b1be0642d9878b26aeb",
+      "blocked": 6
+    },
+    {
+      "id": "post-34-2",
+      "district": "YD-BC-02-D01",
+      "sourceDigest": "5252e32b5e9b1e832f88850008f39a47565a6eb40d7178550f92efc5602bacd3",
+      "blocked": 6
+    },
+    {
+      "id": "post-35-2",
+      "district": "YD-BC-03-D01",
+      "sourceDigest": "24cffa517611ec72ff0b1a1155b3d26a662b0ff07bc2761d02d7732b435d69ac",
+      "blocked": 6
+    },
+    {
+      "id": "post-36-2",
+      "district": "YD-BC-04-D01",
+      "sourceDigest": "dd4f53899e352a2757f234c15112bf0f186c5b5f84842b510b89b22c01b61d35",
+      "blocked": 6
+    },
+    {
+      "id": "post-52-2",
+      "district": "YD-CG-01-D01",
+      "sourceDigest": "7231ca4546bedf0bee1d1c745aa1738e55b666e561c94c26951f21ef128e2454",
+      "blocked": 6
+    },
+    {
+      "id": "post-53-2",
+      "district": "YD-CG-02-D01",
+      "sourceDigest": "26706cb3631e074ca5f6ef48c15006991ccdab62306e80f319b05c0e0c208c2e",
+      "blocked": 6
+    },
+    {
+      "id": "post-54-2",
+      "district": "YD-CG-03-D01",
+      "sourceDigest": "d208de26f97208faf41e3e1ebb0b614918ee8ea70eee4a884dd8faba503a761a",
+      "blocked": 6
+    },
+    {
+      "id": "post-55-2",
+      "district": "YD-CG-04-D01",
+      "sourceDigest": "3a81a3a08f1f7c58ec1bbc9e369f77b344400f6f2cc581539d7f890bc3695b09",
+      "blocked": 6
+    },
+    {
+      "id": "post-56-2",
+      "district": "YD-CG-05-D01",
+      "sourceDigest": "02eeca388699ab0ff7b13b3e23aa7f8c34c842834cc89b57b10baa90d94a56e9",
+      "blocked": 6
+    },
+    {
+      "id": "post-57-2",
+      "district": "YD-CG-06-D01",
+      "sourceDigest": "e400847bb4a55ac278364e84c55b3921e49024815d50f9af9c649eea31fd9fb9",
+      "blocked": 6
+    },
+    {
+      "id": "post-42-2",
+      "district": "YD-FY-01-D01",
+      "sourceDigest": "e1c731dd449b27735e5c85d2054ce2e7a19356ca2121f4fe386d2d5593593cae",
+      "blocked": 6
+    },
+    {
+      "id": "post-43-2",
+      "district": "YD-FY-02-D01",
+      "sourceDigest": "734a10ad7c06788dfb81b7c342db7fd8994b12c83e06ade60bf1d3e1dbb3fdc4",
+      "blocked": 6
+    },
+    {
+      "id": "post-44-2",
+      "district": "YD-FY-03-D01",
+      "sourceDigest": "504251356133545f547104c495003d2cd91541ea18d1b34899b5983ee290debd",
+      "blocked": 6
+    },
+    {
+      "id": "post-45-2",
+      "district": "YD-FY-04-D01",
+      "sourceDigest": "b4666c7c4a1d2ee0a86f78a17100ec67d9a0649e76c9cf8aa205b600ff345676",
+      "blocked": 6
+    },
+    {
+      "id": "post-46-2",
+      "district": "YD-FY-05-D01",
+      "sourceDigest": "25ec51400415e67f5995b18c93c0cc35e1f66a4f5dcb0c8f7ab1b250b8d3a1f5",
+      "blocked": 6
+    },
+    {
+      "id": "post-6-2",
+      "district": "YD-HT-01-D01",
+      "sourceDigest": "68bb65dc613045b646ac0e46b16b6993d6e94cac53ef39fec7f34b4da74e88ad",
+      "blocked": 6
+    },
+    {
+      "id": "post-7-2",
+      "district": "YD-HT-02-D01",
+      "sourceDigest": "f8b9dbb432d3e1cb0786d777d956afca0fc336d092324ce0a12dc0c566796261",
+      "blocked": 6
+    },
+    {
+      "id": "post-8-2",
+      "district": "YD-HT-03-D01",
+      "sourceDigest": "d39e4a011d100c8b940643319b91697bb04c842cc50f382845016718b1ff3070",
+      "blocked": 6
+    },
+    {
+      "id": "post-9-2",
+      "district": "YD-HT-04-D01",
+      "sourceDigest": "29bd8945426b35fe09f1e33fafb5939f3f70a6baaff37d0f57a72fe0b60d7899",
+      "blocked": 6
+    },
+    {
+      "id": "post-10-2",
+      "district": "YD-HT-05-D01",
+      "sourceDigest": "37eb771b698640a87e802778056e85360076a2811eb4d84e08efe2736949f36c",
+      "blocked": 6
+    },
+    {
+      "id": "post-11-2",
+      "district": "YD-HT-06-D01",
+      "sourceDigest": "95b6844863539a91f9f2345455a7f911ad4b57f806dd858f9b34605ba91227de",
+      "blocked": 6
+    },
+    {
+      "id": "post-27-2",
+      "district": "YD-JC-01-D01",
+      "sourceDigest": "460d5cf19f3da413ef140cee1600487f4f5143cc53c45def2fc3284663171304",
+      "blocked": 6
+    },
+    {
+      "id": "post-28-2",
+      "district": "YD-JC-02-D01",
+      "sourceDigest": "18212a6c333b4250c8f554532c44489728836825c520aa8bb084f53a9fd35fb1",
+      "blocked": 6
+    },
+    {
+      "id": "post-29-2",
+      "district": "YD-JC-03-D01",
+      "sourceDigest": "52087d203b8220a5bcc91ea8a7d02a1eabfb9df60e2ec8fa68b5a0fc1aa7750a",
+      "blocked": 6
+    },
+    {
+      "id": "post-30-2",
+      "district": "YD-JC-04-D01",
+      "sourceDigest": "8cf9f2aca294c7697e58491ffc3199f6645c82c1305a823d6ff038c48426a80a",
+      "blocked": 6
+    },
+    {
+      "id": "post-31-2",
+      "district": "YD-JC-05-D01",
+      "sourceDigest": "12700ad49a3176dd938c83d756a97152dd2c2bb1afb2aab0c0e85c99d68205a1",
+      "blocked": 6
+    },
+    {
+      "id": "post-32-2",
+      "district": "YD-JC-06-D01",
+      "sourceDigest": "703c8cd52b619bb29b5717645705172fb2065ab1bef646dd98d5c9ae505b5ee3",
+      "blocked": 6
+    },
+    {
+      "id": "post-22-2",
+      "district": "YD-JH-01-D01",
+      "sourceDigest": "6fc959272cf98cafaebb22e39c0461da5ac7935a5a57ef28ccf654ec5e079274",
+      "blocked": 6
+    },
+    {
+      "id": "post-23-2",
+      "district": "YD-JH-02-D01",
+      "sourceDigest": "1666f17e6040d24324daae54800a03c64c8ee1cb191b94d8e5c55cf661e39ed0",
+      "blocked": 6
+    },
+    {
+      "id": "post-24-2",
+      "district": "YD-JH-03-D01",
+      "sourceDigest": "e964fd8fe752a280c73cbc6149c82d076b7ba146c8ff51763898a332a73147a2",
+      "blocked": 6
+    },
+    {
+      "id": "post-25-2",
+      "district": "YD-JH-04-D01",
+      "sourceDigest": "7113e36c6bef0084d6723af27875528bc470177f54e52c5df07a8318df5a0828",
+      "blocked": 6
+    },
+    {
+      "id": "post-26-2",
+      "district": "YD-JH-05-D01",
+      "sourceDigest": "f518e0ef6378462c39c612732cbb786d1d66ec1f16c4ca5288adaaa43a393d3d",
+      "blocked": 6
+    },
+    {
+      "id": "post-12-2",
+      "district": "YD-QL-01-D01",
+      "sourceDigest": "89ec4585e6542fc9b03bdf60f198a27eab5a1e4df3e71e025e40d9b89fbb9c35",
+      "blocked": 6
+    },
+    {
+      "id": "post-13-2",
+      "district": "YD-QL-02-D01",
+      "sourceDigest": "172465f86e109e351449e91187001caeec3996620755ea9073eb748cec4b6167",
+      "blocked": 6
+    },
+    {
+      "id": "post-14-2",
+      "district": "YD-QL-03-D01",
+      "sourceDigest": "66aac595f302780851c01197ed70776ad52584ccf062c4b3a60c1fe17ef3b6c8",
+      "blocked": 6
+    },
+    {
+      "id": "post-15-2",
+      "district": "YD-QL-04-D01",
+      "sourceDigest": "d709027ba7c5d55b23fb41f8d7d48baca80b3964a3dc8db5960dbe1124939290",
+      "blocked": 6
+    },
+    {
+      "id": "post-16-2",
+      "district": "YD-QL-05-D01",
+      "sourceDigest": "ceb48a0e4be1c7fb4517d5f270c35346ee77711c9d58f2e677e43d645c540f0d",
+      "blocked": 6
+    },
+    {
+      "id": "post-37-2",
+      "district": "YD-SY-01-D01",
+      "sourceDigest": "e34ee37889a2f60d02c6f7c81550a34f3b7c1b6c820f5769c37fdce781157be7",
+      "blocked": 6
+    },
+    {
+      "id": "post-38-2",
+      "district": "YD-SY-02-D01",
+      "sourceDigest": "58bd5caeff10ac7ed35dcf86718c49a7e93dc468489eaa71393e48a2c41aa175",
+      "blocked": 6
+    },
+    {
+      "id": "post-39-2",
+      "district": "YD-SY-03-D01",
+      "sourceDigest": "dc321c4939b151bdea3853a2e1df620d273ab365ab72d74b37a81b56d4acbd18",
+      "blocked": 6
+    },
+    {
+      "id": "post-40-2",
+      "district": "YD-SY-04-D01",
+      "sourceDigest": "ea9f740632498384c84e528753a5df6e82402d08c3f9a798805edb802c140c1b",
+      "blocked": 6
+    },
+    {
+      "id": "post-41-2",
+      "district": "YD-SY-05-D01",
+      "sourceDigest": "361f8e768fdb929a1b1399980dbc97fc5701c1200a19c92095f13b0510cf2f98",
+      "blocked": 6
+    },
+    {
+      "id": "post-1-2",
+      "district": "YD-XL-02-D01",
+      "sourceDigest": "f379714d84ab89117ab3f042de09366ca94c4aa67ed89e4be1a5f4cf68e38c08",
+      "blocked": 6
+    },
+    {
+      "id": "post-2-2",
+      "district": "YD-XL-03-D01",
+      "sourceDigest": "dfee9e2c422f7aad61788dece657cae4baeef461602960b5f058caa3b4699f52",
+      "blocked": 6
+    },
+    {
+      "id": "post-3-2",
+      "district": "YD-XL-04-D01",
+      "sourceDigest": "ca3e7fa6b17068b39aad79d5a2cfd613246c7528a1528f1a55ec215d0a9cd0ee",
+      "blocked": 6
+    },
+    {
+      "id": "post-4-2",
+      "district": "YD-XL-05-D01",
+      "sourceDigest": "d3919c802445fb019936331d5ec315c0034c5112fd67852460735420273e2699",
+      "blocked": 6
+    },
+    {
+      "id": "post-5-2",
+      "district": "YD-XL-06-D01",
+      "sourceDigest": "a0983046a3e9b1ff2abbd4c7d9ed0d82e931e6f4f9b6ef83dcf57908cd5d7e68",
+      "blocked": 6
+    },
+    {
+      "id": "post-0-2",
+      "district": "YD-XL-XLC-YX",
+      "sourceDigest": "6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7",
+      "blocked": 6
+    },
+    {
+      "id": "post-58-2",
+      "district": "YD-XL2-01-D01",
+      "sourceDigest": "70408abc329886579718cf600944426c2c6ba021c0afc96347bc31c85f6941d9",
+      "blocked": 6
+    },
+    {
+      "id": "post-59-2",
+      "district": "YD-XL2-02-D01",
+      "sourceDigest": "d9de382a9fa3e0277ed57818400e588e48ace058d4c572a9baf15c6fabb2d4dd",
+      "blocked": 6
+    },
+    {
+      "id": "post-60-2",
+      "district": "YD-XL2-03-D01",
+      "sourceDigest": "273f40fb8068cd3dd1fe84abc40130501f869f163ac5246583df5cf48e3fe814",
+      "blocked": 6
+    },
+    {
+      "id": "post-61-2",
+      "district": "YD-XL2-04-D01",
+      "sourceDigest": "6bf9fad26a1c626024e1f32b9be41b9ceee5cff4918f9f9dce5707e0bd8d346d",
+      "blocked": 6
+    },
+    {
+      "id": "post-62-2",
+      "district": "YD-XL2-05-D01",
+      "sourceDigest": "d0c82b2383ecee9a322c5233613efb89f69758924544d38dfc512fb16f9068c1",
+      "blocked": 6
+    },
+    {
+      "id": "post-47-2",
+      "district": "YD-YJ-01-D01",
+      "sourceDigest": "7603e2e57fe2ebbb124ffc44c5fab66c40243d48b2493bd52d86d8932eee6fcc",
+      "blocked": 6
+    },
+    {
+      "id": "post-48-2",
+      "district": "YD-YJ-02-D01",
+      "sourceDigest": "70909de8a9817f9656479c6743f45d079f7db2e653e2b79a453d884556d46bd1",
+      "blocked": 6
+    },
+    {
+      "id": "post-49-2",
+      "district": "YD-YJ-03-D01",
+      "sourceDigest": "685b1f66936ef86183a8767a5ca9c7d21e9bc34838bd1c533f757c2359b54394",
+      "blocked": 6
+    },
+    {
+      "id": "post-50-2",
+      "district": "YD-YJ-04-D01",
+      "sourceDigest": "3d12c681a4e57e020a7746a92b44b6964750d45207863397411d684079161a93",
+      "blocked": 6
+    },
+    {
+      "id": "post-51-2",
+      "district": "YD-YJ-05-D01",
+      "sourceDigest": "c3739daa4b579bb0c3415e580f5cb4304bfb65e9d223be4cb5d4ea4af6decfe9",
+      "blocked": 6
+    },
+    {
+      "id": "post-17-2",
+      "district": "YD-YL-01-D01",
+      "sourceDigest": "b73c50dd38e422e2bf8c5f002ec22fd48030b0c913c658b283dc83bb151a6d97",
+      "blocked": 6
+    },
+    {
+      "id": "post-18-2",
+      "district": "YD-YL-02-D01",
+      "sourceDigest": "11459b0389e1d0f504058e69c87528450dc41816dc16511760e7cd032324be8a",
+      "blocked": 6
+    },
+    {
+      "id": "post-19-2",
+      "district": "YD-YL-03-D01",
+      "sourceDigest": "cfc000344e3cfacc7b14ac7a41298ebad961eb78f96a02c2f4fe53a980aad9f7",
+      "blocked": 6
+    },
+    {
+      "id": "post-20-2",
+      "district": "YD-YL-04-D01",
+      "sourceDigest": "e1d9de81e0de9fd3db0eb781e76fb5565fbc7c12beb5f3370400a5ec130148b8",
+      "blocked": 6
+    },
+    {
+      "id": "post-21-2",
+      "district": "YD-YL-05-D01",
+      "sourceDigest": "919138b7789e10eb73e9662d05eab700fa557f60f75cf3ba6793e3c489b93109",
+      "blocked": 6
+    }
+  ],
+  "full": {
+    "rawSHA256": "181975f50aacb22c03408dc350fe70d23237f76b24ccfb320ad12e3bbe985a90",
+    "rawBytes": 179287,
+    "gzipBytes": 16490,
+    "gzipSHA256": "c32d7cd23fc30a67e20a3facb353b46aae0fa45d4c7efc9eb3ff8e125e7178b1",
+    "file": "fire-rescue-native-vehicle-refit-v1.json.gzip.b64",
+    "encoding": "base64 gzip UTF8 JSON LF"
+  }
+}
