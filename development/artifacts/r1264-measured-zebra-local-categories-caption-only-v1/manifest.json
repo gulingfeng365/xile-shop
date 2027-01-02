@@ -1,0 +1,193 @@
+{
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "before": {
+    "id": "165aaefb-0e26-4586-8e22-5fd12cce75d3",
+    "version": "67aedc28-0067-4056-81fc-8b9e26a67077",
+    "percent": 100,
+    "n": 1,
+    "latest": "67aedc28-0067-4056-81fc-8b9e26a67077"
+  },
+  "after": {
+    "id": "165aaefb-0e26-4586-8e22-5fd12cce75d3",
+    "version": "67aedc28-0067-4056-81fc-8b9e26a67077",
+    "percent": 100,
+    "n": 1,
+    "latest": "67aedc28-0067-4056-81fc-8b9e26a67077"
+  },
+  "beforeMetadata": {
+    "versionId": "67aedc28-0067-4056-81fc-8b9e26a67077",
+    "mainModule": "world63-map296-entry.mjs",
+    "bindingCount": 91,
+    "versionBindingCount": 91,
+    "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "versionBindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+    "scriptEtag": "b0f197608f0430ac570cffdd83dd455de6e40a29d38591069ba1a2f460cf4213",
+    "actualRuntimeCanonicalDigest": "c3dd3f1b57c3e0d5278902ecbcb4289bf81eab7d724dbf99647f58511acb1b26"
+  },
+  "afterMetadataSame": true,
+  "original": {
+    "roster": "ebd96a9603bffb3c3daeabca0c5ba614a9cfdea6b239b62126a3e0eefab15055",
+    "frame": "cc08972179affc86497184402f4020954fca8da179ad5b0668a1f1ac243adc56",
+    "framed": 36931526
+  },
+  "candidate": {
+    "entry": "9eb09ada1268cba0e4dc7d9412f8934d96324eb7df036bb9e18b784ccc06bfb4",
+    "bytes": 2935692,
+    "changedSlots": [
+      "/city2d-ambient-motion.js",
+      "/city2d.js"
+    ],
+    "unchanged": 181,
+    "exactInverse": true,
+    "assets": [
+      {
+        "name": "city2d-ambient-motion.js",
+        "oldSHA": "ed90dece800e00f6f3ec37db9174a9260ead743c2b686e14750716b22cb7b7bd",
+        "newSHA": "ff8712264c8d0385b4e86fd64d18c0505b0b716ee67df5203305938b724deede",
+        "rawBytes": 88507,
+        "packedSHA": "956cce0291a7a0543686b7bd1e95111cc06dd134f6d9510a81933adf46e7684c"
+      },
+      {
+        "name": "city2d.js",
+        "oldSHA": "2238264fb4dcf09b27de2778c92b4022edaa3f172628b0ace668364ac77ba35b",
+        "newSHA": "237d520ae4a85d6d16cc3331a6ae71fd52b620fa576614ce2e3520f6e3f0900a",
+        "rawBytes": 971101,
+        "packedSHA": "bb44bbabec5bcec73de6fd0298b5ba6505c993dabf6775cce035661ccb41e539"
+      }
+    ],
+    "roster": "b5f3e6223a960d481f39f3898ef0885afb3118b096f20b4d0e49e32c7c2ffca3",
+    "frame": "5e1260ce39209e8aca95a55427b082630a83381efee8fd9c5df88c67254bf3ea",
+    "framed": 36933346,
+    "changed": [
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2935692,
+        "sha": "9eb09ada1268cba0e4dc7d9412f8934d96324eb7df036bb9e18b784ccc06bfb4"
+      }
+    ]
+  },
+  "outerUnchanged": 71,
+  "optionalDiagnosis": {
+    "entry": "cb8c49792cbac809329eb9c4b1b39feed111b70460264fdeb5625b59ea6bb11b",
+    "bytes": 2936520,
+    "changedSlots": [
+      "/city2d-ambient-motion.js",
+      "/city2d.js"
+    ],
+    "unchanged": 181,
+    "exactInverse": true,
+    "compatibility": [
+      {
+        "name": "city2d-ambient-motion.js",
+        "sharedSpans": 1,
+        "nonSharedDisjoint": true,
+        "bothOrdersExact": true,
+        "bothInverse": true,
+        "diagnosticSHA": "5e049f135b9faccc0230cc3597bfa247a04096c023ba8ee199559bae5dff55f3",
+        "standaloneSHA": "ff8712264c8d0385b4e86fd64d18c0505b0b716ee67df5203305938b724deede",
+        "combinedSHA": "d73495d0448beff014ced82601621e9e80f567137c4928c19cca864842b8b5b3"
+      },
+      {
+        "name": "city2d.js",
+        "sharedSpans": 3,
+        "nonSharedDisjoint": true,
+        "bothOrdersExact": true,
+        "bothInverse": true,
+        "diagnosticSHA": "d8c9012d62635b88663b428fd8b8b901bed913aa317113fa4890cd68a2fd667c",
+        "standaloneSHA": "237d520ae4a85d6d16cc3331a6ae71fd52b620fa576614ce2e3520f6e3f0900a",
+        "combinedSHA": "586d01be7604abbb31634c1538698fec2be5f4eb5cd19a15f785453c5053ad4f"
+      }
+    ],
+    "assets": [
+      {
+        "name": "city2d-ambient-motion.js",
+        "oldSHA": "ed90dece800e00f6f3ec37db9174a9260ead743c2b686e14750716b22cb7b7bd",
+        "newSHA": "d73495d0448beff014ced82601621e9e80f567137c4928c19cca864842b8b5b3",
+        "rawBytes": 89776,
+        "packedSHA": "0f2d740ccbcfefd96aafef7f329c25771ba384d69815ba8b05082e5d564b8511"
+      },
+      {
+        "name": "city2d.js",
+        "oldSHA": "2238264fb4dcf09b27de2778c92b4022edaa3f172628b0ace668364ac77ba35b",
+        "newSHA": "586d01be7604abbb31634c1538698fec2be5f4eb5cd19a15f785453c5053ad4f",
+        "rawBytes": 971645,
+        "packedSHA": "5dd3e8bd25b0787530d8c6a179c99970eded266fe299ec73b13d4bd5fe5ce846"
+      }
+    ],
+    "roster": "74f9b3893b7b83d5d990fdab0083c924b2a8385afe43280876b4569412c1da54",
+    "frame": "5fc50696e6c71b5e2c08e94d588e0bca06a44037840f42f63bfe124d8ff6efc1",
+    "framed": 36934174,
+    "changed": [
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2936520,
+        "sha": "cb8c49792cbac809329eb9c4b1b39feed111b70460264fdeb5625b59ea6bb11b"
+      }
+    ]
+  },
+  "optionalCaptionOnly": {
+    "entry": "cc50850529d3f17c02a330688256e9c10fa82b9387b2a2fdfa5d308f1261172f",
+    "bytes": 2936932,
+    "changedSlots": [
+      "/city2d-ambient-motion.js",
+      "/city2d.js"
+    ],
+    "unchanged": 181,
+    "exactInverse": true,
+    "citySHA": "d63ce990b4809875a7c3fef9ca608f37293476893b789efd9f51a24a9e978a0a",
+    "cityPackedSHA": "7c79deb6b6bb18cbc6fc39641442e9cbbb98204f494e5cd5d75c7a3e232c737b",
+    "ambientSHA": "d73495d0448beff014ced82601621e9e80f567137c4928c19cca864842b8b5b3",
+    "fourExactCaptionIntervals": [
+      [
+        285763,
+        285848,
+        "ea86987e5f750a08deb447f302970e60d94a66938291293024122f23d2726ec9",
+        "e04e23f8436bf176fe11b3a1d15c2bb10c82ddb72a2aef597bf8bd2b53c1b235"
+      ],
+      [
+        286423,
+        286539,
+        "1142a325b57e0dff912475f81bfbe3dad1ae92a5cdb6f7f67c363a43e59fabb7",
+        "7f92e8d3280d40c8fa4476822fba8523b0e37cf77f35fd06e504c9d3ba28134a"
+      ],
+      [
+        286612,
+        286822,
+        "cac337fc373cc91796e1af3c554c86c2252e9c79b631974a8c46496df83fbd71",
+        "435c2aa56795895c8bef6edb6c069e1c12fce07691d0bb107f770792d36353b9"
+      ],
+      [
+        286835,
+        286908,
+        "6b697d416dca0acfe2c3cc8c601fd1ade319e3a6aa28e251f61e44238c72f6ec",
+        "21f79bcc072abdab7a5edd83f74af847718eddd3636474a409709bcce7144261"
+      ]
+    ],
+    "bothTrafficOrdersAndCaptionOrderExact": true,
+    "captionSoloEntry": "14d7117e4d9c28c4a9f099a06901069a79e5691d3eff6be5e3e8c16df1ffe03d",
+    "captionSoloBytes": 2934272,
+    "roster": "8af88c524aa05f9af535ea9f454abcdcee39e3a5b92b2507959fac5196ce8dc1",
+    "frame": "41aab0f3546f8e6834bf9b104a7551d912cefad8c20ddd8e430fe6f483c7a2cd",
+    "framed": 36934586,
+    "changed": [
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2936932,
+        "sha": "cc50850529d3f17c02a330688256e9c10fa82b9387b2a2fdfa5d308f1261172f"
+      }
+    ],
+    "captionSoloFrame": "c1a1308ed6ed0795c95417fb1f4ceb59d27f9afec1436fe785635858bac84acf",
+    "captionSoloRoster": "57800668b424e845cef38db8c3c7b730499fa85210347add1854e2303e76d487",
+    "captionSoloFramed": 36931926
+  },
+  "nodeSourceSyntax": {
+    "actualOriginal": true,
+    "trafficCaption": true,
+    "wholeOuterAndBothLeavesEach": 6,
+    "executed": false,
+    "exactSHA": true
+  }
+}
