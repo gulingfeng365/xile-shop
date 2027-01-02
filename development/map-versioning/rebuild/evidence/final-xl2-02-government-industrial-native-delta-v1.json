@@ -1,0 +1,94 @@
+{
+  "scope": "exact final #2576 government vs all nine #2573 new industry candidates",
+  "government": {
+    "ref": "9f1e25a35d56b015b2bb32220173b130f62ee65e",
+    "path": "development/map-versioning/rebuild/review/evidence/last-xl2-02-municipal-all40-path-repair-v1/last-xl2-02-municipal-replacement.json.gzip.b64",
+    "rawSHA256": "02988694b3c0018d5fed8bd5e017e1008b77096deb2d637760f20bede1d2f053",
+    "decodedSHA256": "9e32e4f5b405f611f62844d32f1bf599dfaecb6ccffc2f17c627d073e94575b7",
+    "district": "YD-XL2-02-D01",
+    "q": [
+      5759,
+      15600,
+      1,
+      1
+    ],
+    "pathLengths": [
+      12,
+      12,
+      12,
+      12,
+      4
+    ]
+  },
+  "industry": {
+    "ref": "a849a75edaba0e5988041bd4e83050260fb89162",
+    "path": "development/map-versioning/rebuild/evidence/school-priority-industrial-current-overlay-v2.json",
+    "rawSHA256": "e361e32a9b428943f91d81a912b9aa270dfb5b564fe16e6d13eeb8381ce69c12",
+    "district": "YD-XL2-02-D01",
+    "qs": [
+      [
+        5801,
+        15600,
+        2,
+        2
+      ],
+      [
+        5803,
+        15597,
+        1,
+        2
+      ],
+      [
+        5761,
+        15599,
+        1,
+        2
+      ],
+      [
+        5744,
+        15591,
+        1,
+        2
+      ],
+      [
+        5744,
+        15593,
+        1,
+        2
+      ],
+      [
+        5761,
+        15593,
+        1,
+        2
+      ],
+      [
+        5765,
+        15593,
+        1,
+        2
+      ],
+      [
+        5743,
+        15575,
+        1,
+        2
+      ],
+      [
+        5761,
+        15597,
+        1,
+        2
+      ]
+    ]
+  },
+  "method": "actual original native CITY_NATIONAL=1 streetRect+sideSetback, clip(inner,segment,8), all five original/current native paths; positive direct q area",
+  "checks": 423,
+  "direct": 0,
+  "nativePathHits": 0,
+  "actualThreeDimensionalCollision": null,
+  "mayActivate": false,
+  "sourceOnly": true,
+  "sourceSHA256": "f22196c09e44c5e96229930690a1dbf7b29630bb3e9a7d8bfccd118323606d33",
+  "actualNativeReplayExitCode": 0
+}
