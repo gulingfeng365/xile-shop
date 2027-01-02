@@ -1,0 +1,82 @@
+{
+  "rawSHA256": "40d598489a0671e22ee26c29c54167d6e5618e407c4d7007c9881fe986c9de22",
+  "rawBytes": 112195,
+  "gzipSHA256": "663d85aeca4a6c57edd71e461b629e36e4aa8f9bc700f24658b2c11e4c4ea757",
+  "gzipBytes": 11919,
+  "summary": {
+    "header": {
+      "format": "xile-reviewed-native-indoor-profile-source-draft-v1",
+      "originalMapPin": {
+        "world": "YD",
+        "major": 1,
+        "minor": 0,
+        "frame": "XL-KM-SE-1",
+        "unitsPerMetre": 24,
+        "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+        "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+      },
+      "nativeSourcePins": {
+        "site/city2d-grid.js": "0e557c0ef0b01c1e2603ff207a95dbedd1dcca157d4fc905ba22f7a7f99e46bb",
+        "site/city2d-rebuild-services.js": "1d0afa7cbb589b5f42239b22c0826599acb5a6cd25c2552ce39024cb0765468d",
+        "site/city2d-rebuild-area.js": "3e6bc7934963e2cb68311acb6a39b29f92152516f73c2b894ce6bdf459632fed",
+        "development/map-versioning/rebuild/artifact.mjs": "0a297dbbaeefef7ae83933d12893bfb581869ab3e45f076e342727a442a116bf"
+      },
+      "lineage": {
+        "base": {
+          "pr": 2540,
+          "head": "5ff8bcf8353ced5cebd1a260d4e6ad08288d0b2b",
+          "sourceMerge": "d0384730a25a68ea9caf4d09a9e054f79b2e9a22",
+          "rawSHA": "47939643414beca3e76fda43a7a2ca5c11167f4dbf8f5432f11808f8b266abd0",
+          "lots": 2448,
+          "profiles": 3
+        },
+        "increment": {
+          "pr": 2550,
+          "head": "84f8e144cc23350c635d7a29042800bf83094379",
+          "sourceMerge": "56d0847052c7d1b48866628333f2b7bcb41d3a0b",
+          "rawSHA": "a083409a37454e8ca68bd115948d86e15243cf6f28ae67a7dfab9298cc1c58ad",
+          "lots": 9893,
+          "profiles": 34
+        }
+      },
+      "profileCount": 37,
+      "originalLotCount": 12341,
+      "existingFloorProfileBindingCount": 38,
+      "distinctExactFloorObjects": 8,
+      "unassignedRoomDoorProposals": 2572,
+      "unassignedFixtureMarkerProposals": 11551,
+      "sourceOnly": true,
+      "mayActivate": false,
+      "signedMapChanged": false,
+      "formalWriteAuthorized": false,
+      "originalNativeRuntimeOwnerUnchanged": true,
+      "requiresFinalExactChildFrameProof": true,
+      "requiresAuthoritativeNewRoomDoorAllocation": true,
+      "requiresOriginalNativeServiceFloorAndMapContractOwnerReview": true,
+      "actualOfficialAcceptance": null,
+      "heldStructurallyNewStoreys": [
+        2533
+      ]
+    },
+    "profileTypes": {
+      "supermarket": 2371,
+      "clinic": 9377,
+      "vocational-school": 315,
+      "finance-service": 83,
+      "produce-market-agricultural-service": 118,
+      "food-retail-production": 77
+    },
+    "floorObjects": [
+      "085c6feec1f52c1e0b57a47b801300773679f68846d4525abbc1c65e032cbf6e",
+      "11eb49fa78e488f57c07dde482f4bab7bb39fdf61194aa17ddebda76fc4bed51",
+      "208b61eb73d542549436f06a63b96edeb32509f2c95ca849fb2fba3f49db820d",
+      "24efbf0bdf3074341a24f5f2512f321d1cd1dd52177dee035157cd5a166ceece",
+      "37d0cfdfd1ab97e47579036d465bda8eec4a8228be48155cbf3aa99b81000f11",
+      "5ac35806de0eca92be417b83e46a4a87183d275b5dce43fbacc9ba582a405186",
+      "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+      "ba81765c1b49c4b661424e52eb15ce3881d81bca0527416bc930224492f04b59"
+    ],
+    "actualAccessorChecks": 38,
+    "wrongDetachedPackDenied": true
+  }
+}
