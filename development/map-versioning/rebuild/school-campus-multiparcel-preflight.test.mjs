@@ -1,15 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {routeMetres} from '../../../site/city2d-map-contract.js';
-import {loadFixedCampusReservations,auditPreviouslySelectedConnectors,loadSoftIndustryReservations,openSoftOwnerResolver,softFallbackPermitted,reviewSchoolMultiparcel} from './school-campus-multiparcel-preflight.mjs';
+import {loadFixedCampusReservations,auditPreviouslySelectedConnectors,loadSoftIndustryReservations,loadLatestSoftIndustryReservations,openSoftOwnerResolver,auditPreviouslySelectedSoftDelta,softFallbackPermitted,reviewSchoolMultiparcel} from './school-campus-multiparcel-preflight.mjs';
 
 const files={schoolFile:process.env.SCHOOL_LAND_V3,institutionFile:process.env.INSTITUTION_LAND_V3,jointFile:process.env.JOINT_AREA_V3};
 const hardInputs=[['extra','INSTITUTION_EXTRA_V1'],['station','STATION_SITE_V1'],['airport','AIRPORT_SITE_V1'],['annex','STATION_ANNEX_V1'],['annex6','STATION_ANNEX6_V1'],['annexFinal','STATION_ANNEX_FINAL_V1'],['retarget','INSTITUTION_RETARGET_V1']];
-const softInputs=[['factory','FACTORY_SOFT_V3'],['freight','FREIGHT_SOFT_V2'],['shared','SHARED_SOFT_V1'],['ownerManifest','SOFT_OWNER_MANIFEST_V1']];
+const softInputs=[['factory','FACTORY_SOFT_V3'],['freight','FREIGHT_SOFT_V2'],['shared','SHARED_SOFT_V1'],['ownerManifest','SOFT_OWNER_MANIFEST_V1'],['factoryCurrent','FACTORY_SOFT_CURRENT_V4'],['factoryLatest','FACTORY_SOFT_CURRENT_V5'],['legacy31','FACTORY_LEGACY31_V1'],['freightCurrent','FREIGHT_SOFT_CURRENT_V3'],['sharedCurrent','SHARED_SOFT_CURRENT_V2'],['school304Correction','INDUSTRY_SCHOOL304_V1'],['sharedRailCorrection','SHARED_RAIL_CORRECTION_V1']];
 function loadInputs(inputs){let missing=false;for(const [key,env] of inputs){const raw=process.env[env+'_RAW'];if(raw!==undefined){files[key+'Raw']=raw;delete process.env[env+'_RAW'];}else if(process.env[env])files[key+'File']=process.env[env];else missing=true;}return missing;}
 const hardMissing=Object.values(files).some(v=>!v)||loadInputs(hardInputs),softMissing=loadInputs(softInputs);
 const shardRaw=process.env.SOFT_OWNER_SHARDS_V1_RAW;delete process.env.SOFT_OWNER_SHARDS_V1_RAW;if(shardRaw)files.ownerShardsRaw=JSON.parse(shardRaw);
 const retainedRaw=process.env.SCHOOL_RETAINED_COMPONENTS_V6_RAW;delete process.env.SCHOOL_RETAINED_COMPONENTS_V6_RAW;
+const deltaRaw=process.env.SCHOOL_SOFT_DELTA_COMPONENTS_V71_RAW;delete process.env.SCHOOL_SOFT_DELTA_COMPONENTS_V71_RAW;
 
 test('bounded clean search cap is not permission to displace an unsigned industrial proposal',()=>{
  assert.equal(softFallbackPermitted({anyExhaustedEmpty:false,allCleanSearchExhausted:false,cleanCombinationSearchCapped:false}),false);
@@ -27,17 +28,35 @@ test('exact current hard prior owner receipts and 200 retained native connectors
 test('exact 8719 soft geometry records and actual factory/shared/freight owner identities are verified without inventing legal rights',{skip:softMissing?'requires exact industry and owner index inputs':false},()=>{
  const r=loadSoftIndustryReservations(files);assert.deepEqual(r.counts,{factory:7119,freight:63,shared:1537});
  for(const k of ['factory','freight','shared'])assert.throws(()=>loadSoftIndustryReservations({...files,[k+'Raw']:'{}'}),/wrong exact soft industry proof/);
- const resolver=openSoftOwnerResolver(files),get=(category,district,q)=>r.rows.find(x=>x.category===category&&x.district===district&&JSON.stringify(x.q)===JSON.stringify(q));
+ const resolver=openSoftOwnerResolver({...files,softReservations:r}),get=(category,district,q)=>r.rows.find(x=>x.category===category&&x.district===district&&JSON.stringify(x.q)===JSON.stringify(q));
  const factory=resolver.resolve(get('factory','YD-YJ-03-D01',[1571,5681,1,2])),freight=resolver.resolve(get('freight','YD-YJ-03-D01',[1525,5691,1,2])),shared=resolver.resolve(get('shared','YD-YJ-01-D01',[2519,4328,1,2]));
  assert.equal(factory.ownerIdentity,'xlb-yd-yj-03-main-0001-266');assert.equal(freight.ownerIdentity,'district-49-8');assert.deepEqual(shared.ownerIdentity,['xlb-yd-yj-01-main-0001-5nc']);assert.deepEqual(factory.originalOwnerQ,[1568,5675,3,2]);
  assert.ok([factory,freight,shared].every(x=>x.mayActivate===false&&x.actualLandRights===null));
- assert.throws(()=>openSoftOwnerResolver({...files,ownerManifestRaw:'{}'}),/wrong exact soft owner identity manifest/);
- assert.throws(()=>openSoftOwnerResolver({...files,ownerShardsRaw:{YJ:'{}'}}).resolve(get('factory','YD-YJ-03-D01',[1571,5681,1,2])),/wrong exact soft owner partition/);
+ assert.throws(()=>openSoftOwnerResolver({...files,ownerManifestRaw:'{}',softReservations:r}),/wrong exact soft owner identity manifest/);
+ assert.throws(()=>openSoftOwnerResolver({...files,ownerShardsRaw:{YJ:'{}'},softReservations:r}).resolve(get('factory','YD-YJ-03-D01',[1571,5681,1,2])),/wrong exact soft owner partition/);
 });
-test('actual additional YD-YJ-04-D01 district prefers a fully clean four-component school with original 850 design seats',{skip:hardMissing||softMissing?'requires all exact source candidate inputs':false},()=>{
- const r=reviewSchoolMultiparcel({...files,districtIds:['YD-YJ-04-D01']});
- assert.equal(r.observed,14);assert.equal(r.complete,1);assert.equal(r.cleanComplete,1);assert.equal(r.softConflictComplete,0);
- const row=r.districts[0].rows.find(x=>x.components);assert.equal(row.sourceId,'road-356887428');assert.equal(row.existingAcademicSeats,850);assert.equal(row.additionalAcademicSeats,0);
- assert.deepEqual(row.components.map(c=>[c.kind,c.q,c.candidateDoor,c.walk.originalForward.distanceM,c.walk.originalReverse.distanceM,c.walk.proposedConnectorDistanceM]),[["field",[1244,4280,3,2],[1046640,3083288],62.208333333333336,62.208333333333336,47.5],["gym",[1244,4284,3,2],[1046640,3085112],135.6302336799911,135.6302336799911,48.0892556509888],["wing",[1244,4272,3,2],[1046640,3077528],209.35460584350255,209.35460584350258,47.5],["court",[1249,4280,2,2],[1049772,3082760],119.20833333333333,119.20833333333333,25]]);
+test('latest 8769 exact soft proposal geometry is an actual overlay, not invented identities or title',{skip:softMissing?'requires exact current soft overlay and owner index proof inputs':false},()=>{
+ const r=loadLatestSoftIndustryReservations(files);assert.deepEqual(r.counts,{factory:7149,freight:63,shared:1557});assert.equal(r.added.length,55);assert.equal(r.removed.length,5);
+ const resolver=openSoftOwnerResolver({...files,softReservations:r}),get=(category,district,q)=>r.rows.find(x=>x.category===category&&x.district===district&&JSON.stringify(x.q)===JSON.stringify(q));
+ const factory=resolver.resolve(get('factory','YD-YJ-03-D01',[1574,5675,1,2])),freight=resolver.resolve(get('freight','YD-YJ-03-D01',[1531,5691,1,2])),shared=resolver.resolve(get('shared','YD-FY-01-D01',[12077,17684,1,2])),legacy=resolver.resolve(get('factory','YD-BC-02-D01',[15029,6767,1,2]));
+ assert.equal(get('factory','YD-YJ-03-D01',[1571,5681,1,2]),undefined);assert.equal(get('freight','YD-YJ-03-D01',[1525,5691,1,2]),undefined);
+ assert.equal(factory.ownerIdentity,'xlb-yd-yj-03-main-0001-266');assert.equal(freight.ownerIdentity,'district-49-8');assert.equal(legacy.ownerIdentity,'district-34-7');assert.deepEqual(shared.ownerIdentity,['xlb-yd-fy-01-main-0001-go5','xlb-yd-fy-01-main-0001-gp0']);
+ assert.ok([factory,freight,shared,legacy].every(x=>x.mayActivate===false&&x.actualLandRights===null));
+ for(const x of [{...factory,ownerIdentity:'fabricated'},{...freight,q:[1,1,1,1]},{...shared,proofSha256:'bad'}])assert.throws(()=>resolver.resolve(x),/soft owner input does not match exact receipt/);
+ assert.throws(()=>openSoftOwnerResolver({...files,softReservations:{rows:r.rows}}),/requires exact verified proposal source/);
+});
+test('actual YD-QL-02-D01 latest soft snapshot retargets only the conflicted original school and preserves valid native routes',{skip:hardMissing||softMissing?'requires all exact current source/owner inputs':false},()=>{
+ const r=reviewSchoolMultiparcel({...files,districtIds:['YD-QL-02-D01']});
+ assert.equal(r.observed,33);assert.equal(r.complete,13);assert.equal(r.cleanComplete,11);assert.equal(r.softConflictComplete,2);
+ assert.deepEqual(r.softReservationProof.counts,{factory:7149,freight:63,shared:1557});
+ const row=r.districts[0].rows.find(x=>x.sourceId==='xlb-yd-ql-02-main-0001-38');
+ assert.equal(row.existingAcademicSeats,850);assert.equal(row.additionalAcademicSeats,0);
+ assert.deepEqual(row.components.map(c=>[c.kind,c.q]),[['field',[3464,6547,2,3]],['gym',[3452,6542,3,2]],['wing',[3452,6544,3,2]],['court',[3459,6542,2,2]]]);
  assert.deepEqual(row.softReservationConflicts,[]);assert.equal(row.activationBlockedByCompetingUnsignedGeometry,false);assert.equal(row.mayActivate,false);assert.equal(row.actualPlacement,null);assert.equal(row.actualLandRights,null);
+ const fallbacks=r.districts[0].rows.filter(x=>x.activationBlockedByCompetingUnsignedGeometry);assert.equal(fallbacks.length,2);
+ for(const f of fallbacks){assert.equal(f.cleanAlternativesExhausted,true);assert.equal(f.mayActivate,false);assert.ok(f.softReservationConflicts.length>0&&f.softReservationConflicts.every(c=>c.ownerIdentity!==null&&c.actualLandRights===null));}
+});
+test('exact original route lengths of the affected retained 156 components remain clear of every added soft owner rectangle',{skip:hardMissing||softMissing||!deltaRaw?'requires exact current owner proofs and previous 156 affected-component evidence':false},()=>{
+ const r=auditPreviouslySelectedSoftDelta({...files,components:JSON.parse(deltaRaw)});
+ assert.equal(r.observed,156);assert.equal(r.reverified,156);assert.deepEqual(r.unverifiable,[]);assert.deepEqual(r.conflicts,[]);assert.equal(r.mayActivate,false);
 });
