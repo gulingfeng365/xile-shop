@@ -1,0 +1,280 @@
+{
+  "sourceOnly": true,
+  "officialAcceptance": false,
+  "actualParent": "R1263",
+  "module": "formal-household-economy.mjs",
+  "oldSHA": "a8661ac830fca47b806710d0b14f12779f106c72faa8248115b8e348ee55d244",
+  "newSHA": "5410933404936207d0fefb4dcfc93f44b9ffdf76c6ca02f3e7e3b42d37ad3035",
+  "oldBytes": 155068,
+  "newBytes": 158082,
+  "explain": [
+    {
+      "rows": 77,
+      "rows_read": 0,
+      "rows_written": 0
+    }
+  ],
+  "intervals": [
+    {
+      "at": 2023,
+      "end": 2067,
+      "old": " FROM head)\nSELECT\n CASE WHEN ?6 IS NOT NULL",
+      "replacement": " FROM head),\n-- A missing slot, partial identifier or unlisted dealer array is unknown.\n-- These observations are bounded by the same caps as the original match query.\nsourceSlots AS(\n SELECT coalesce(json_type(body,'$.caravan'),'missing') kind,\n  json_extract(body,'$.caravan.vehicleInstanceId') instance,json_extract(body,'$.caravan.plate') plate,\n  json_extract(body,'$.caravan.legacyPlateUnknown') legacy\n FROM (SELECT body FROM society_entities WHERE kind='people' LIMIT 257)\n UNION ALL\n SELECT coalesce(json_type(actor_json,'$.caravan'),'missing'),\n  json_extract(actor_json,'$.caravan.vehicleInstanceId'),json_extract(actor_json,'$.caravan.plate'),\n  json_extract(actor_json,'$.caravan.legacyPlateUnknown')\n FROM (SELECT actor_json FROM society_npc_economic_principals LIMIT 257)\n UNION ALL\n SELECT CASE WHEN c.type='object' THEN 'object' ELSE 'invalid-stock-item' END,\n  json_extract(CASE WHEN c.type='object' THEN c.value END,'$.vehicleInstanceId'),\n  json_extract(CASE WHEN c.type='object' THEN c.value END,'$.plate'),\n  json_extract(CASE WHEN c.type='object' THEN c.value END,'$.legacyPlateUnknown')\n FROM (SELECT c.type,c.value FROM head,json_each(head.body,'$.districts') d,json_each(d.value,'$.preowned') c\n  WHERE d.type='object' AND json_type(d.value,'$.preowned')='array' LIMIT 257) c\n),\nslotIdentifiers AS(\n SELECT kind,instance,plate,legacy,substr(plate,1,instr(plate,'·')-1) prefix,\n  substr(plate,instr(plate,'·')+1) serial FROM sourceSlots\n)\nSELECT\n CASE WHEN ?6 IS NOT NULL"
+    },
+    {
+      "at": 2808,
+      "end": 2873,
+      "old": " ELSE NULL END matches,\n EXISTS(SELECT 1 FROM society_pop_members",
+      "replacement": " ELSE NULL END matches,\n CASE WHEN ?6 IS NOT NULL AND ?7 IS NOT NULL AND b.people<=256 AND b.npc<=256 AND b.stock<=256 AND b.stockValid=1 THEN\n  CASE WHEN NOT EXISTS(SELECT 1 FROM json_each(head.body,'$.districts') d\n    WHERE d.type<>'object' OR coalesce(json_type(CASE WHEN d.type='object' THEN d.value END,'$.preowned'),'missing')<>'array')\n   AND NOT EXISTS(SELECT 1 FROM slotIdentifiers s WHERE coalesce(\n    s.kind='null' OR (s.kind='object' AND coalesce(s.legacy,0)=0\n     AND typeof(s.instance)='text' AND length(s.instance)=36 AND lower(s.instance)=s.instance\n     AND substr(s.instance,9,1)='-' AND substr(s.instance,14,1)='-' AND substr(s.instance,19,1)='-' AND substr(s.instance,24,1)='-'\n     AND substr(s.instance,15,1)='4' AND substr(s.instance,20,1) IN ('8','9','a','b')\n     AND length(replace(s.instance,'-',''))=32 AND replace(s.instance,'-','') NOT GLOB '*[^0-9a-f]*'\n     AND typeof(s.plate)='text' AND instr(s.plate,'·')>=2\n     AND (s.prefix IN ('杏','埠','泽') OR s.prefix NOT GLOB '*[^A-Z0-9-]*')\n     AND length(s.serial) BETWEEN 5 AND 16 AND s.serial NOT GLOB '*[^0-9]*'\n     AND CAST(s.serial AS INTEGER) BETWEEN 1 AND 9007199254740991\n     AND printf('%05d',CAST(s.serial AS INTEGER))=s.serial),0)=0)\n  THEN 1 ELSE 0 END\n ELSE NULL END sourceComplete,\n EXISTS(SELECT 1 FROM society_pop_members"
+    },
+    {
+      "at": 5272,
+      "end": 5462,
+      "old": "eligible?(found.matches===1?'unique-among-bounded-native-sources':found.matches===null?'source-coverage-unavailable':'duplicate-or-missing-title'):'not-private-passenger-model':'unverified';",
+      "replacement": "eligible?(found.matches===1?(found.sourceComplete===1?'unique-among-bounded-native-sources':'single-observed-match-incomplete-native-sources'):found.matches===null?'source-coverage-unavailable':'duplicate-or-missing-title'):'not-private-passenger-model':'unverified';"
+    },
+    {
+      "at": 27720,
+      "end": 27781,
+      "old": "'duplicate-or-missing-title':'本人车辆登记存在来源冲突或无法核实，暂不能作为完整车籍证明',",
+      "replacement": "'single-observed-match-incomplete-native-sources':'本人车辆登记仅见一处匹配；其他登记栏或车行库存来源不完整，唯一性仍待核验（不代表其他成员无车）',\n   'duplicate-or-missing-title':'本人车辆登记存在来源冲突或无法核实，暂不能作为完整车籍证明',"
+    },
+    {
+      "at": 27785,
+      "end": 27837,
+      "old": "'source-coverage-unavailable':'车辆来源超过当前核验范围，暂不认定唯一',",
+      "replacement": "'source-coverage-unavailable':'车辆来源超过当前核验范围或其结构无法核验，暂不认定唯一',"
+    }
+  ],
+  "currentReadOnlyCoverage": [
+    {
+      "results": [
+        {
+          "version": 8423,
+          "sourceComplete": 0,
+          "people": 111,
+          "npc": 1,
+          "stock": 0,
+          "stockValid": 1
+        }
+      ],
+      "rows_read": 480,
+      "rows_written": 0
+    }
+  ],
+  "realInitialReadOnlyRows": {
+    "people": 111,
+    "playerMissingCaravan": 110,
+    "playerObjectMissingIdentifiers": 1,
+    "npc": 1,
+    "npcMissingCaravan": 1,
+    "stockDistricts": 63,
+    "stockMissingPreowned": 63,
+    "rowsRead": 289,
+    "rowsWritten": 0
+  },
+  "sourceProvenance": {
+    "formalOwnSlot": 1461,
+    "sparseHousehold": 1253,
+    "modelOnly": 1538,
+    "materializer": 1541,
+    "verifyOnly": 1550
+  },
+  "scope": "same existing authenticated self GET/page/panel contract, original matches and limits, no title/vehicle/asset/parking/driver/household grant, no API/identity/path change",
+  "tests": {
+    "actualD1ReadonlyExplain": [
+      {
+        "rows": 77,
+        "rows_read": 0,
+        "rows_written": 0
+      }
+    ],
+    "pureSQLReadOnlyCTE": [
+      {
+        "name": "complete-known",
+        "expected": [
+          1,
+          1
+        ],
+        "actual": [
+          1,
+          1
+        ],
+        "rowsRead": 476,
+        "rowsWritten": 0
+      },
+      {
+        "name": "complete-unrelated-record",
+        "expected": [
+          1,
+          1
+        ],
+        "actual": [
+          1,
+          1
+        ],
+        "rowsRead": 474,
+        "rowsWritten": 0
+      },
+      {
+        "name": "missing-player",
+        "expected": [
+          1,
+          0
+        ],
+        "actual": [
+          1,
+          0
+        ],
+        "rowsRead": 405,
+        "rowsWritten": 0
+      },
+      {
+        "name": "missing-npc",
+        "expected": [
+          1,
+          0
+        ],
+        "actual": [
+          1,
+          0
+        ],
+        "rowsRead": 410,
+        "rowsWritten": 0
+      },
+      {
+        "name": "partial-player",
+        "expected": [
+          1,
+          0
+        ],
+        "actual": [
+          1,
+          0
+        ],
+        "rowsRead": 404,
+        "rowsWritten": 0
+      },
+      {
+        "name": "malformed-id",
+        "expected": [
+          1,
+          0
+        ],
+        "actual": [
+          1,
+          0
+        ],
+        "rowsRead": 403,
+        "rowsWritten": 0
+      },
+      {
+        "name": "malformed-plate",
+        "expected": [
+          1,
+          0
+        ],
+        "actual": [
+          1,
+          0
+        ],
+        "rowsRead": 403,
+        "rowsWritten": 0
+      },
+      {
+        "name": "missing-stock",
+        "expected": [
+          1,
+          0
+        ],
+        "actual": [
+          1,
+          0
+        ],
+        "rowsRead": 339,
+        "rowsWritten": 0
+      },
+      {
+        "name": "malformed-stock-item",
+        "expected": [
+          1,
+          0
+        ],
+        "actual": [
+          1,
+          0
+        ],
+        "rowsRead": 420,
+        "rowsWritten": 0
+      },
+      {
+        "name": "duplicate-id-partial",
+        "expected": [
+          2,
+          0
+        ],
+        "actual": [
+          2,
+          0
+        ],
+        "rowsRead": 404,
+        "rowsWritten": 0
+      },
+      {
+        "name": "duplicate-plate",
+        "expected": [
+          2,
+          1
+        ],
+        "actual": [
+          2,
+          1
+        ],
+        "rowsRead": 474,
+        "rowsWritten": 0
+      },
+      {
+        "name": "cap",
+        "expected": [
+          null,
+          null
+        ],
+        "actual": [
+          null,
+          null
+        ],
+        "rowsRead": 778,
+        "rowsWritten": 0
+      },
+      {
+        "name": "ineligible-no-identifier-skip-coverage",
+        "expected": [
+          null,
+          null
+        ],
+        "actual": [
+          null,
+          null
+        ],
+        "rowsRead": 11,
+        "rowsWritten": 0
+      }
+    ],
+    "pureProjectionV8": [
+      "complete",
+      "partial",
+      "legacy missing field",
+      "duplicate",
+      "no match",
+      "cap",
+      "changed",
+      "explicit empty unchanged",
+      "missing own slot unchanged"
+    ],
+    "originalWholeCandidateV8Syntax": "parse both complete actual source with export tokens stripped, not execution nor full native Node",
+    "wholeInverse": true,
+    "officialBrowser": false,
+    "NodeFullPending": "cloud computer offline"
+  },
+  "performance": "No source completeness scan when eligible own identifiers absent; actual readonly CTE no-identifier check returned null coverage, 11r0w. Each source capped 257 and query remains one original read."
+}
