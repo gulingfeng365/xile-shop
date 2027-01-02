@@ -8,7 +8,7 @@ const equal=(a,b)=>point(a)&&point(b)&&a[0]===b[0]&&a[1]===b[1];
 const exact=(x,keys)=>x&&Object.getPrototypeOf(x)===Object.prototype&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 const rect=r=>Array.isArray(r)&&r.length===4&&r.every(Number.isSafeInteger)&&r[2]>0&&r[3]>0;
 const unique=a=>new Set(a).size===a.length;
-const stop=reason=>Object.freeze({status:'blocked-draft',reason,sourceAuthenticated:false,maySign:false,mayDeploy:false,formalWrites:0});
+const stop=reason=>Object.freeze({status:'blocked-draft',reason,sourceAuthenticated:false,maySign:false,mayDeploy:false,officialSignal:false,stopRuleEnabled:false,phasePlan:null,poleLocations:null,formalWrites:0});
 const cardinal=['east','south','west','north'];
 const v=[[1,0],[0,1],[-1,0],[0,-1]];
 const segmentId=(a,b)=>'street/'+[a,b].sort().map(encodeURIComponent).join('/');
