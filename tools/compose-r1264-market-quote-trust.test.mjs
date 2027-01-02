@@ -16,7 +16,7 @@ const {industries,isMarketStock}=new Function(jobs.slice(ji,jj).replace(/^export
 assert.deepEqual(industries.map((_,i)=>i).filter(isMarketStock),[6,7,8,10]);
 const extract=s=>{
  const i=s.indexOf("export function cityShopOfferGroups("),j=s.indexOf("// The physical counter only opens",i);
- return new Function("towns","industries","isMarketStock",s.slice(i,j).replace(/^export /gm,"")+"\nreturn {cityShopOfferGroups,renderCityShopOffers,currentCityShopPurchase,cityShopComparisonKey:typeof cityShopComparisonKey==='function'?cityShopComparisonKey:null}")(["fixture city","other"],industries,isMarketStock)
+ return new Function("towns","industries","isMarketStock",s.slice(i,j).replace(/^export /gm,"")+"\nreturn {cityShopOfferGroups,renderCityShopOffers,currentCityShopPurchase,cityShopComparisonKey:typeof cityShopComparisonKey==='function'?cityShopComparisonKey:null,recentMarketQuoteRead:typeof recentMarketQuoteRead==='function'?recentMarketQuoteRead:null}")(["fixture city","other"],industries,isMarketStock)
 };
 const old=extract(raw),fresh=extract(candidate);
 const firms=[
@@ -59,7 +59,7 @@ function render(impl,comparison,quoteCurrent){
 }
 let verified=true;const compare={sector:6,lowestOnly:true},r=render(fresh,compare,()=>verified),legacy=render(old,{sector:6,lowestOnly:true},undefined);
 assert.deepEqual(r.shown(),[0,2]);assert.deepEqual(r.actions(),legacy.actions());assert.deepEqual(r.nav,legacy.nav);
-assert(r.cardBy(0).querySelector("p").textContent.includes("并列最低价"));assert.equal(r.lowest.disabled,false);
+assert(r.cardBy(0).querySelector("p").textContent.includes("并列最低价（最近一次核验）"));assert.equal(r.lowest.disabled,false);
 verified=false;r.refresh();
 assert.deepEqual(r.shown(),[0,1,2,3,4,11]);assert.equal(r.lowest.disabled,true);assert.equal(compare.lowestOnly,true);assert.equal(r.lowest.checked,true);
 assert(r.status.textContent.includes("待正式只读同步")&&r.status.textContent.includes("原筛选偏好保留"));
@@ -74,7 +74,7 @@ const originalNoCompare=render(old,null),currentNoCompare=render(fresh,null);
 assert.deepEqual(currentNoCompare.shown(),originalNoCompare.shown());assert.deepEqual(currentNoCompare.actions(),originalNoCompare.actions());
 const mk=candidate.indexOf("const marketQuoteCurrent=()=>"),end=candidate.indexOf("let marketComparisonRefresh=null;",mk);
 assert(mk>=0&&end>mk);
-const predicate=new Function("ticket","lastVerifiedOverview","sameMarket","cityShopViewCurrent","navFree","overviewRecovery","overviewAuthRejected",candidate.slice(mk,end)+"\nreturn marketQuoteCurrent()");
+const predicate=new Function("ticket","lastVerifiedOverview","sameMarket","cityShopViewCurrent","navFree","overviewRecovery","overviewAuthRejected","recentMarketQuoteRead","performance",candidate.slice(mk,end)+"\nreturn marketQuoteCurrent()");
 const ticket={snapshot:{preview:false,readOnly:true},scope:"fixture-scope",cid:"fixture-life",generation:2,scene:3,traffic:4,city:0};
 const source={schema:"official-firm-food-offer-v1",scope:ticket.scope,cid:ticket.cid,generation:ticket.generation,city:ticket.city,firm:0,door:"fixture-door",price:8};
 const stable=fresh.cityShopComparisonKey(ticket,source);
@@ -84,8 +84,9 @@ assert.notEqual(fresh.cityShopComparisonKey(ticket,null),stable);
 assert.notEqual(fresh.cityShopComparisonKey(ticket,{...source,door:"other-door"}),stable);
 assert.notEqual(fresh.cityShopComparisonKey({...ticket,cid:"other"},source),stable);
 assert.notEqual(fresh.cityShopComparisonKey({...ticket,city:1},source),stable);
-const accepted={snapshot:ticket.snapshot,scope:ticket.scope,cid:ticket.cid,generation:2,scene:3,traffic:4,city:0};
-assert.equal(predicate(ticket,accepted,()=>true,()=>true,()=>true,false,false),true);
+const accepted={snapshot:ticket.snapshot,scope:ticket.scope,cid:ticket.cid,generation:2,scene:3,traffic:4,city:0,at:100};
+const pred=(t,o,a,b,c,d,e,now=105)=>predicate(t,o,()=>a,()=>b,()=>c,d,e,fresh.recentMarketQuoteRead,{now:()=>now});
+assert.equal(pred(ticket,accepted,true,true,true,false,false),true);
 for(const [t,o,a,b,c,d,e] of [
  [ticket,null,true,true,true,false,false],[ticket,{...accepted,snapshot:{}},true,true,true,false,false],
  [ticket,{...accepted,scope:"other"},true,true,true,false,false],[ticket,{...accepted,cid:"other"},true,true,true,false,false],
@@ -93,6 +94,31 @@ for(const [t,o,a,b,c,d,e] of [
  [ticket,{...accepted,traffic:8},true,true,true,false,false],[ticket,{...accepted,city:1},true,true,true,false,false],
  [ticket,accepted,false,true,true,false,false],[ticket,accepted,true,false,true,false,false],[ticket,accepted,true,true,false,false,false],
  [ticket,accepted,true,true,true,true,false],[ticket,accepted,true,true,true,false,true]
-])assert.equal(predicate(t,o,()=>a,()=>b,()=>c,d,e),false);
+])assert.equal(pred(t,o,a,b,c,d,e),false);
+// The actual existing bakery overview used the 30s recent-basis bound.
+// A late focus-only tick downgrades a mounted old snapshot without a GET.
+for(const [at,now,ok] of [[100,100,true],[100,30100,true],[100,30101,false],[100,99,false],[100,NaN,false],[100,Infinity,false],[NaN,100,false],[-1,100,false],[undefined,100,false],[100,undefined,false]])assert.equal(fresh.recentMarketQuoteRead(at,now),ok);
+assert.equal(pred(ticket,accepted,true,true,true,false,false,30100),true);
+assert.equal(pred(ticket,accepted,true,true,true,false,false,30101),false);
+assert.equal(pred(ticket,accepted,true,true,true,false,false,99),false);
+assert.equal(pred(ticket,{...accepted,at:undefined},true,true,true,false,false),false);
+let tickNow=105,stamp=100;
+const held=render(fresh,{sector:6,lowestOnly:true},()=>fresh.recentMarketQuoteRead(stamp,tickNow));
+assert.deepEqual(held.shown(),[0,2]);
+const ti=candidate.indexOf("export function automaticSocietyRefresh("),tj=candidate.indexOf("const pendingCommandWarning=",ti);
+const tickFactory=new Function("shiftMs",candidate.slice(ti,tj).replace(/^export /gm,"")+"\nreturn createSocietyAutomaticRefreshTick")(14400000);
+let requests=0,presentations=0;
+const tick=tickFactory({readInputs:()=>({data:{me:{},paused:false},busy:false,officialNational:true,readOnly:false,hidden:false,dialogOpen:true,tab:5,focusInside:true}),sync:()=>{requests++},clearSyncAfterError:()=>{},refreshPresentation:()=>{presentations++;held.refresh()}});
+tickNow=30101;tick();assert.equal(requests,0);assert.equal(presentations,1);assert.deepEqual(held.shown(),[0,1,2,3,4,11]);assert.equal(held.lowest.disabled,true);assert.equal(held.lowest.checked,true);
+stamp=tickNow;tick();assert.equal(requests,0);assert.equal(presentations,2);assert.deepEqual(held.shown(),[0,2]);assert.equal(held.lowest.disabled,false);
+assert.equal((raw.match(/setInterval\(/g)||[]).length,(candidate.match(/setInterval\(/g)||[]).length);
+assert(candidate.includes("refreshPresentation:()=>marketComparisonTick?.()"));
+assert(candidate.includes("updateIndustryControls=null;marketComparisonTick=null;"));
+const oi=candidate.indexOf("export function renderRetailShopOrigin("),oj=candidate.indexOf("// Only read-only navigation to a catalogue school.",oi);
+const origin=new Function("currentRetailShopTarget",candidate.slice(oi,oj).replace(/^export /gm,"")+"\nreturn renderRetailShopOrigin")(()=>({name:"fixture",stock:3,price:8,open:true,sealed:0}));
+const originBody=new Node("body"),oe=(host,tag,text="")=>{const x=new Node(tag,text);host.children.push(x);return x};
+assert.equal(origin({}, {firm:0},{body:originBody,el:oe,button:(host,text)=>oe(host,"button",text),current:()=>true}),0);
+const originText=originBody.querySelector("p").textContent;
+assert(originText.includes("原读取报价 8")&&originText.includes("快照")&&originText.includes("最近一次核验")&&!originText.includes("现行报价")&&!originText.includes("当前报价"));
 assert.equal(candidate.split("()=>{if(reloadReady())void sync()}").length,raw.split("()=>{if(reloadReady())void sync()}").length);
-console.log("actual R1264 comparator + original purchase logic unchanged; legitimate ties, stale suppression/restored preference, original manual choice, 13 quote proof negatives and 6 comparison intent checks; full syntax/inverse");
+console.log("actual R1264 comparator + original purchase logic unchanged; legitimate ties, stale suppression/restored preference, original manual choice, 13 scope proof negatives + age/future/reset/expired cases, focused existing tick no GET, consistent origin and 6 intent checks; full syntax/inverse");
