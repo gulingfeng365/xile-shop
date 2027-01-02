@@ -20,6 +20,7 @@ const airportSourceHash='ba6161c514390abab3850f49a6947d6ac414872b5bccd18960cd5fd
 const check=(ok,m)=>{if(!ok)throw Error(m)},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const safe={sourceOnly:true,actualLandRights:null,actualOperatingCapacity:null,actualRoadAccess:null,actualFreightRailAccess:null,actualVehiclePath:null,actualNewParkingRights:null,formalWriteAuthorized:false,mayActivate:false};
 const cells=([i,j,nx,ny])=>{const out=[];for(let y=j;y<j+ny;y++)for(let x=i;x<i+nx;x++)out.push(y*across+x);return out;};
+function verifyNativeSourcePins(sourceRoot){ for(const [path,digest] of Object.entries(nativeSourcePins)){check(sha(readFileSync(join(sourceRoot,path)))===digest,'original native source mismatch '+path);} }
 const readExact=(path,h)=>{const b=readFileSync(path);check(sha(b)===h,'exact input mismatch '+path);return JSON.parse(b)};
 const readWorld=(root,name)=>{const b=readFileSync(join(root,'design/world',name));if(inputBlobs[name])check(createHash('sha1').update('blob '+b.length).update(Buffer.from([0])).update(b).digest('hex')===inputBlobs[name],'original land pin changed '+name);return JSON.parse(b);};
 function barrierGuard(shard){
@@ -125,6 +126,7 @@ function expansionCellRect([,u,v,parts]){
 }
 /** Exact designated construction-land proposal audit. No land allocation, industrial title, road, real operating rights or approval. */
 export async function inspectDesignatedIndustrialExpansion({sourceRoot,parentRoot,supplementRoot,schoolReport,jointReport,airportSourceText,strongRailSourceText,preflight,currentAffectedProjection}={}){
+ verifyNativeSourcePins(sourceRoot);
  check(national&&metre===24&&sha(JSON.stringify(preflight))===preflightSHA&&sha(JSON.stringify(currentAffectedProjection))===projectionSHA,'exact residual/soft reservation evidence required');
  check(preflight.reduce((n,v)=>n+v.remaining,0)===4855&&preflight.reduce((n,v)=>n+v.near.length,0)===453,'exact original residual candidate proximity scope required');
  const parent=readArtifact(parentRoot,currentPin),m=parent.manifest,inv=readExact(join(supplementRoot,'draft-inventory.json'),invSHA),school=readExact(schoolReport,schoolSHA),joint=readExact(jointReport,jointSHA);
@@ -192,6 +194,7 @@ export async function inspectDesignatedIndustrialExpansion({sourceRoot,parentRoo
 
 /** Exact current residual original identity source, proximity and previous planning budget audit. */
 export function inspectResidualExpansionProximity({sourceRoot,parentRoot,supplementRoot,residual}){
+ verifyNativeSourcePins(sourceRoot);
  check(sha(JSON.stringify(residual))==='f292d62c6f99995ecdb3523b623c72f120d71b7354e67c0c23f8e8ae17678586','exact original residual identity evidence required');
  const parent=readArtifact(parentRoot,currentPin),m=parent.manifest,inv=readExact(join(supplementRoot,'draft-inventory.json'),invSHA),regions=readWorld(sourceRoot,'regions.json'),landCells=readWorld(sourceRoot,'land-cells.json'),out=[];
  for(const d of residual.filter(v=>v.rows.length)){
