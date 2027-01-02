@@ -1,0 +1,243 @@
+{
+  "originalSHA256": "b6088703e897500a8cfb9b1ec36b56a2e21da5e63b40fd161eeb8038ed57fd9a",
+  "candidateSHA256": "799d62831e3f0d5852c3f20f16ad0528f6127e6b27d39938532bf7ad5b8f0690",
+  "inverseSHA256": "b6088703e897500a8cfb9b1ec36b56a2e21da5e63b40fd161eeb8038ed57fd9a",
+  "edits": [
+    {
+      "start": 1568536,
+      "end": 1568562,
+      "old": "\n pop_hits AS MATERIALIZED",
+      "replacement": "\n typed_rights AS MATERIALIZED(SELECT t.principal_key,t.epoch_id,t.epoch_at,t.ordinal,t.cid,t.generation,t.actor_revision,j.key kind,j.value v,j.type\n FROM society_npc_economic_principals t CROSS JOIN head CROSS JOIN json_each(json_object('birth',json_extract(t.actor_json,'$.birthHome'),'lease',json_extract(t.actor_json,'$.lease'),'title',json_extract(t.actor_json,'$.homeTitle'))) j WHERE json_valid(t.actor_json) AND j.type<>'null'),\n typed_safe_objects AS MATERIALIZED(SELECT * FROM typed_rights WHERE type='object'),\n typed_objects AS MATERIALIZED(SELECT t.*,EXISTS(SELECT 1 FROM h WHERE h.marketExact=1 AND json_type(t.v,'$.door')='text' AND json_extract(t.v,'$.door')=h.door AND json_type(t.v,'$.floor')='integer' AND json_extract(t.v,'$.floor') BETWEEN 1 AND 999 AND json_extract(t.v,'$.floor')=h.floor AND json_type(t.v,'$.unit')='integer' AND json_extract(t.v,'$.unit')=h.unit AND json_type(t.v,'$.home')='text' AND json_extract(t.v,'$.home')=h.home AND json_type(t.v,'$.room')='text' AND json_extract(t.v,'$.room')=CAST(h.floor AS TEXT)||'01' AND json_type(t.v,'$.city')='integer' AND json_extract(t.v,'$.city')=CAST(h.unit/30 AS INTEGER)) exactAddress FROM typed_safe_objects t),\n typed_unknown AS(SELECT count(*) unknownAddressRights FROM typed_rights t WHERE NOT EXISTS(SELECT 1 FROM typed_objects o WHERE o.principal_key=t.principal_key AND o.kind=t.kind AND o.exactAddress=1)),\n typed_hits AS MATERIALIZED(SELECT h.*,t.principal_key,t.epoch_id,t.epoch_at,t.ordinal,t.cid,t.generation,t.actor_revision,t.kind,t.v FROM h JOIN typed_objects t ON ((t.exactAddress=1 AND (json_extract(t.v,'$.home')=h.home OR h.whole=1 AND json_extract(t.v,'$.door')=h.door)) OR ((t.exactAddress=0 OR json_extract(t.v,'$.door')<>h.door) AND (json_extract(t.v,'$.door')=h.door OR json_extract(t.v,'$.unit')=h.unit OR json_extract(t.v,'$.home')=h.door OR substr(json_extract(t.v,'$.home'),1,length(h.door)+1) IN (h.door||'#',h.door||':'))))),\n typed AS(SELECT t.home,count(*) typedRights,\n sum(t.kind='lease' AND json_type(t.v,'$.until')='integer' AND json_extract(t.v,'$.until')>head.tick) typedActiveLeases,\n sum(t.kind='lease' AND NOT COALESCE(json_type(t.v,'$.until')='integer' AND json_extract(t.v,'$.until')>head.tick,0)) typedOtherLeases,\n sum(t.kind<>'lease') typedOtherRights,\n sum(t.kind='lease' AND json_type(t.v,'$.until')='integer' AND json_extract(t.v,'$.until')>head.tick AND t.marketExact=1 AND json_extract(t.v,'$.home')=t.home AND json_extract(t.v,'$.door')=t.door AND json_extract(t.v,'$.floor')=t.floor AND json_extract(t.v,'$.room')=CAST(t.floor AS TEXT)||'01' AND json_extract(t.v,'$.unit')=t.unit AND json_extract(t.v,'$.city')=CAST(t.unit/30 AS INTEGER) AND (t.epoch_id,t.epoch_at)=(head.epoch_id,head.epoch_at)\n AND EXISTS(SELECT 1 FROM society_pop_members m JOIN world63_c38_allocation_manifest c ON (c.epoch_id,c.epoch_at)=(m.epoch_id,m.epoch_at) JOIN world63_c38_alias_index alias ON alias.manifest_id=c.manifest_id AND (alias.formal_ordinal,alias.formal_cid,alias.generation)=(m.ordinal,m.cid,m.generation) JOIN society_npc_economic_authorizations a ON a.principal_key=t.principal_key AND a.kind='npc-rent' AND a.delta<0\n JOIN society_receipts r ON r.actor=a.principal_key AND r.request_id=a.request_id AND r.command='npc-rent' AND r.delta=a.delta AND r.version=a.world_version+1 AND r.world_ms=a.world_ms\n WHERE (m.epoch_id,m.epoch_at,m.ordinal,m.cid,m.generation)=(t.epoch_id,t.epoch_at,t.ordinal,t.cid,t.generation) AND m.source_kind='generated-npc' AND m.generation=1 AND m.world_version<=head.version AND a.world_version+1<=head.version AND a.actor_revision<t.actor_revision AND a.firm_key=CAST(CAST(t.unit/30 AS INTEGER)*12+9 AS TEXT) AND json_type(a.firm_old,'$.cash')='integer' AND json_type(a.firm_next,'$.cash')='integer' AND json_extract(a.firm_next,'$.cash')-json_extract(a.firm_old,'$.cash')=-a.delta\n AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations z WHERE z.manifest_id=c.manifest_id)\n AND (a.member_revision=m.revision AND a.member_hash=m.state_hash OR a.member_revision<m.revision AND EXISTS(SELECT 1 FROM society_pop_events e WHERE (e.epoch_id,e.epoch_at,e.ordinal,e.cid,e.generation,e.revision,e.next_state_hash)=(m.epoch_id,m.epoch_at,m.ordinal,m.cid,m.generation,a.member_revision,a.member_hash)))\n AND (json_extract(a.actor_next,'$.lease.home'),json_extract(a.actor_next,'$.lease.door'),json_extract(a.actor_next,'$.lease.floor'),json_extract(a.actor_next,'$.lease.room'),json_extract(a.actor_next,'$.lease.unit'),json_extract(a.actor_next,'$.lease.city'),json_extract(a.actor_next,'$.lease.until'))=(json_extract(t.v,'$.home'),json_extract(t.v,'$.door'),json_extract(t.v,'$.floor'),json_extract(t.v,'$.room'),json_extract(t.v,'$.unit'),json_extract(t.v,'$.city'),json_extract(t.v,'$.until')))) typedVerifiedActiveLeases FROM typed_hits t CROSS JOIN head GROUP BY t.home),\n pop_hits AS MATERIALIZED",
+      "originalSHA256": "6e59f56c093b000a6a531329f179c885ef5f4fcf938364bfc5404bf8c30366f3",
+      "replacementSHA256": "0c27eb570b13957b8b9ff2f77f032d9ef819284a69464f7b37eb1b12002cbffc"
+    },
+    {
+      "start": 1570160,
+      "end": 1570202,
+      "old": "\n COALESCE(p.popResidents,0) popResidents,",
+      "replacement": "\n COALESCE(t.typedRights,0) typedRights,COALESCE(t.typedActiveLeases,0) typedActiveLeases,COALESCE(t.typedOtherLeases,0) typedOtherLeases,COALESCE(t.typedOtherRights,0) typedOtherRights,COALESCE(t.typedVerifiedActiveLeases,0) typedVerifiedActiveLeases,u.unknownAddressRights typedUnknownAddressRights,\n COALESCE(p.popResidents,0) popResidents,",
+      "originalSHA256": "9641be5f850ef7491f016cc8896b484b36b60ac4ccc41b766ef80c0dd6d51e19",
+      "replacementSHA256": "fe997e15047609ff7163f9c5ce7e6881b397b95cbe7de93016cf40c6f6c2c250"
+    },
+    {
+      "start": 1570861,
+      "end": 1570942,
+      "old": "FROM h CROSS JOIN head LEFT JOIN native n USING(home) LEFT JOIN pop p USING(home)",
+      "replacement": "FROM h CROSS JOIN head CROSS JOIN typed_unknown u LEFT JOIN native n USING(home) LEFT JOIN typed t USING(home) LEFT JOIN pop p USING(home)",
+      "originalSHA256": "9cff26c287f5bb1f79702d8e1bdf000f61027ed56db65aae3f605285677f22b1",
+      "replacementSHA256": "28839222979c5871662ec48e75d4b4a49cec9cd6f42cff3201a87e83d408b038"
+    },
+    {
+      "start": 1571099,
+      "end": 1571123,
+      "old": "\"births\", \"popResidents\"",
+      "replacement": "\"births\", \"typedRights\", \"typedActiveLeases\", \"typedOtherLeases\", \"typedOtherRights\", \"typedVerifiedActiveLeases\", \"typedUnknownAddressRights\", \"popResidents\"",
+      "originalSHA256": "74a171e71b6b178121fa56ef708960e0768bcf3b336edf14277ef1e81df38d85",
+      "replacementSHA256": "9fc12bc78c12d8342ae6e22136946fc862d9c57932dcca7037ca468ce80f4690"
+    },
+    {
+      "start": 1571446,
+      "end": 1571559,
+      "old": "row3.nativeRights !== row3.titles + row3.activeLeases + row3.otherLeases + row3.births || row3.marketProviderOpen",
+      "replacement": "row3.nativeRights !== row3.titles + row3.activeLeases + row3.otherLeases + row3.births || row3.typedRights !== row3.typedActiveLeases + row3.typedOtherLeases + row3.typedOtherRights || row3.typedVerifiedActiveLeases > row3.typedActiveLeases || row3.marketProviderOpen",
+      "originalSHA256": "1b3a9487da077b8e23c8e7d28fbb3dd0f76ff797917c6447fdfdd62fd83ae977",
+      "replacementSHA256": "a044c56892f27c4ddfee57d5ecd16fbc3c035c1acf9ba65d7dea203bdca53666"
+    },
+    {
+      "start": 1571782,
+      "end": 1571828,
+      "old": "const protectedNative = row3.nativeRights > 0;",
+      "replacement": "const protectedNative = row3.nativeRights > 0, protectedTyped = row3.typedRights > 0 || row3.typedUnknownAddressRights > 0;",
+      "originalSHA256": "d49d061e63121cbf2c78b2f2bea09ee6aea6b73430b0af8fcb7d2245166cd835",
+      "replacementSHA256": "461c40348e6599403c452f044322ec10f2e48ba323ea9628aebdfcb800c1cb5b"
+    },
+    {
+      "start": 1571831,
+      "end": 1571875,
+      "old": "if (row3.titles > 1 || row3.activeLeases > 1",
+      "replacement": "if (row3.typedRights > 1 || row3.typedRights > 0 && (protectedNative || row3.publicAssignments || row3.popResidents) || row3.titles > 1 || row3.activeLeases > 1",
+      "originalSHA256": "d36df6f20ccf320e3814c6ed61a39e18c14d0ac1e0a024f9acf79fae1d2a99d5",
+      "replacementSHA256": "1520c3411b72646508bb1226425bab0fc495b39284adbafa2d6edf17b63a5eb4"
+    },
+    {
+      "start": 1572323,
+      "end": 1572364,
+      "old": "else if (row3.publicAssignments) tenure =",
+      "replacement": "else if (row3.typedVerifiedActiveLeases) tenure = \"preserve-existing-typed-npc-receipt-backed-lease-reference\";\n  else if (row3.typedActiveLeases) tenure = \"preserve-existing-typed-npc-active-lease-unverified\";\n  else if (row3.typedRights) tenure = \"preserve-unresolved-typed-npc-right-reference\";\n  else if (row3.publicAssignments) tenure =",
+      "originalSHA256": "0d7a77cded8e29e69c762e85cac955109e18aa71b570de12fec5919e962e2632",
+      "replacementSHA256": "701b568582e5527b12e5bb7c24822bae1516013165e00d5779916a88dc8ac5e1"
+    },
+    {
+      "start": 1572860,
+      "end": 1572908,
+      "old": "else if (home.nativeMarketListingExact) tenure =",
+      "replacement": "else if (row3.typedUnknownAddressRights) tenure = \"typed-npc-address-unresolved\";\n  else if (home.nativeMarketListingExact) tenure =",
+      "originalSHA256": "3524eb88b63d57e14f659fe617c3776feefa44a8077ad0a28e9ce78a4ba6162d",
+      "replacementSHA256": "a3e2788877682c6b3ea522a073f0e19a878b10507e2ef18353c744e7fd11318c"
+    },
+    {
+      "start": 1573008,
+      "end": 1573067,
+      "old": "const vacantRights = !protectedNative && !row3.popResidents",
+      "replacement": "const vacantRights = !protectedNative && !protectedTyped && !row3.popResidents",
+      "originalSHA256": "02b594d96c8b4a9822dd90b8e5182b5e87a834f99892da87f007535c8cfece28",
+      "replacementSHA256": "e7a290a20b9f057fbe2399b1300eaf3d082cbcc09641a4823a4d21ea24a03367"
+    },
+    {
+      "start": 1573377,
+      "end": 1573439,
+      "old": "existingNativeRights: row3.nativeRights, existingPopResidents:",
+      "replacement": "existingNativeRights: row3.nativeRights, existingTypedRights: row3.typedRights, existingTypedActiveLeaseReferences: row3.typedActiveLeases, existingTypedReceiptBackedLeaseReferences: row3.typedVerifiedActiveLeases, unresolvedTypedAddressReferences: row3.typedUnknownAddressRights, existingPopResidents:",
+      "originalSHA256": "075f6caf88b3c18d88bca6d1c83abead21b49c85ce385ce581d43980b906f042",
+      "replacementSHA256": "18eb7a8fae00cd2a3a0a81498f2cbc015c2ec415b9e89b1b2e17152a6f6cc6e9"
+    }
+  ],
+  "actualActiveVersion": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
+  "actualActivePercentage": 100,
+  "ownerModule": "world63-owner-rural-rights-runtime.mjs",
+  "originalSourceBlobs": {
+    "tenureShard": "afc764763b07e116a00e026d02d8fe5897011fb7",
+    "householdLink": "7fcb508e68c97c9a82cecbbdc28173f677f41f03"
+  },
+  "actualTypedAggregate": [
+    {
+      "rows": [
+        {
+          "worldVersion": 8422,
+          "typedPrincipals": 1,
+          "typedLeaseObjects": 0,
+          "activeLeaseObjects": 0,
+          "expiredOrUnknownLeaseObjects": 0,
+          "typedTitleObjects": 0,
+          "matchedOriginalRentReceipts": 0
+        }
+      ],
+      "read": 8,
+      "write": 0
+    }
+  ],
+  "actualAllEpochReferenceAggregate": [
+    {
+      "rows": [
+        {
+          "worldVersion": 8422,
+          "allTypedPrincipalRows": 1,
+          "nonNullTypedLeaseReferences": 0,
+          "nonNullTypedTitleReferences": 0,
+          "nonNullTypedBirthReferences": 0
+        }
+      ],
+      "read": 2,
+      "write": 0
+    }
+  ],
+  "actualOfficialExplain": {
+    "opcodes": 2214,
+    "rowsRead": 0,
+    "rowsWritten": 0
+  },
+  "fullPackedNodeSyntax": {
+    "status": 0,
+    "sha": "799d62831e3f0d5852c3f20f16ad0528f6127e6b27d39938532bf7ad5b8f0690"
+  },
+  "actualOfficialWrites": 0,
+  "installed": false,
+  "v2AddressFixtures": {
+    "kind": "official-D1-constant-CTE-no-persisted-data",
+    "cases": [
+      {
+        "name": "invalid-floor",
+        "expected": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "pass": true
+      },
+      {
+        "name": "contradictory",
+        "expected": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "pass": true
+      },
+      {
+        "name": "exact",
+        "expected": [
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "pass": true
+      },
+      {
+        "name": "syntactic-only",
+        "expected": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "pass": true
+      },
+      {
+        "name": "scalar",
+        "expected": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "pass": true
+      }
+    ],
+    "rowsWritten": 0
+  },
+  "v2ExistingRights": "global unlocatable or out-of-shard typed reference suppresses new candidates, not verified existing native/public rights; precise localized overlap protects both",
+  "v2ExactAddress": "requires full verified shard address, integer floor 1..999, canonical home/door/room/unit/city; contradictory or unknown reference blocks full implicated door/unit or all new candidate offers"
+}
