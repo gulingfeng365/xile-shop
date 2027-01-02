@@ -1,0 +1,284 @@
+{
+  "originalRoster": "6366e9d34854a1d8f5117d9c4b4c9c9de3d3fd91778de6d3a9986311ed230487",
+  "actualOriginalEntry": "50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724",
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "allOriginalSociety49SpansNonoverlap": true,
+  "originalSocietyCandidates": [
+    "4e1df98e71bee579ae05f1dc702c03f314e21f4a4b3c79f528df3cfb75dc4104",
+    "f0808f2d092b772b77aa4b4923a0a55215f75ee2f15b0c9149efbfebc3c53983",
+    "20b14050b620343da4d4b0b125dd16a1b0fc97bf72c5d76f8b7ba4eeed409b73",
+    "31a78899d5ec85774ade04a4c5ef9fbd2a21d7bb9e0e905ed7eb2247a594af43",
+    "3494eac482b7d97faacba465b6d77d60ad371bc65b35f61baf1e556d0c33e9a2",
+    "521ef9c978bb882235fdf388b083052a5cc247c65b386f1b7454a595893a633e",
+    "6a63be5095a62eebfa76b097a60fa683deba8e103f1b94a7a7cf2d3a781b6ff2"
+  ],
+  "economicSemanticSha": "02d0e7545645f26d7aba4fb2f97ad33194b3ac7a8acc6181383f0842e38b619f",
+  "variants": [
+    {
+      "id": "economyReadUi",
+      "sourceOnly": true,
+      "mayDeploy": false,
+      "authorizesWrite": false,
+      "officialGameplayAcceptance": false,
+      "economicReadUi": true,
+      "interactionReadUi": false,
+      "originalWorkerUnchanged": true,
+      "originalNativeMapRuntimeUnchanged": true,
+      "positionPhysicsAndFormalBusinessOwnersUnchanged": true,
+      "preservesUserChoice": true,
+      "formalWageQuote": null,
+      "actualCommercialRentalAuthority": null,
+      "tag": "r1260-narrow-ui-6e3fafb7c1f80dde",
+      "edges": [
+        {
+          "parent": "city",
+          "child": "society",
+          "count": 1
+        }
+      ],
+      "packedSHA": "90466f4eaac463e52e9b1887e61a504f8a2c920fd6dd2cbbbaed4987c66ea1d9",
+      "packedLeafChanges": [
+        {
+          "name": "city2d-society.js",
+          "oldRaw": "67df89e572712783615a4f8da73b6fb8f3dfc113524ec881fdfaa1046eb03a01",
+          "newRaw": "02d0e7545645f26d7aba4fb2f97ad33194b3ac7a8acc6181383f0842e38b619f"
+        },
+        {
+          "name": "city2d.js",
+          "oldRaw": "acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156",
+          "newRaw": "4230b0fe11e71fcf41257706ca41e46bca236771a7bbe4a56345da514600d989"
+        }
+      ],
+      "completePackedInverse": true,
+      "changed": [
+        {
+          "name": "pop-formal-income-runtime.mjs",
+          "bytes": 377090,
+          "sha": "15554792b576aa5178029ab3e5913d3d3c18d3711a4365ac1328c68dc4323cc4"
+        },
+        {
+          "name": "pop-formal-workforce-capacity-runtime.mjs",
+          "bytes": 33610,
+          "sha": "b34eeb8410c666cf057b19bbb26d00a358e6048d556a8aed47cb25b8160aeb16"
+        },
+        {
+          "name": "world63-map296-entry.mjs",
+          "bytes": 2915492,
+          "sha": "90466f4eaac463e52e9b1887e61a504f8a2c920fd6dd2cbbbaed4987c66ea1d9"
+        }
+      ],
+      "candidateRosterDigest": "0f0b63de435cf43f52f9923a80fd5b6cc2f9ff28d13ebf53c5b71ac30b91defc"
+    },
+    {
+      "id": "interactionReadUi",
+      "sourceOnly": true,
+      "mayDeploy": false,
+      "authorizesWrite": false,
+      "officialGameplayAcceptance": false,
+      "economicReadUi": false,
+      "interactionReadUi": true,
+      "originalWorkerUnchanged": true,
+      "originalNativeMapRuntimeUnchanged": true,
+      "positionPhysicsAndFormalBusinessOwnersUnchanged": true,
+      "preservesUserChoice": true,
+      "formalWageQuote": null,
+      "actualCommercialRentalAuthority": null,
+      "tag": "r1260-narrow-ui-6ef2ddf78a8f0253",
+      "edges": [
+        {
+          "parent": "world",
+          "child": "exterior",
+          "count": 1
+        },
+        {
+          "parent": "session",
+          "child": "world",
+          "count": 1
+        },
+        {
+          "parent": "game",
+          "child": "session",
+          "count": 1
+        },
+        {
+          "parent": "city",
+          "child": "game",
+          "count": 2
+        },
+        {
+          "parent": "city",
+          "child": "pocket",
+          "count": 1
+        },
+        {
+          "parent": "city",
+          "child": "hud",
+          "count": 1
+        }
+      ],
+      "packedSHA": "d9bd11e8bc10ec0616ebcaa66a80bf97749370094afa92b26ac2087fc07b5976",
+      "packedLeafChanges": [
+        {
+          "name": "city2d-pocket.js",
+          "oldRaw": "2dc8a772b4a3439221d3ba8d2c6426e276629bb3528bc812f5c3514ad3c28f48",
+          "newRaw": "6a262d27795589ee68f32e8a8bd531bee32db2400e1d6aac975502fd91aff6b7"
+        },
+        {
+          "name": "city2d-map-hud.js",
+          "oldRaw": "f30d235859f0933686d814f462879ebc997235d6ee93205f3cc8bb749e85c344",
+          "newRaw": "60d8487672ca88feac60cddbfb64dde029dc2b91a97754335e1fde49941f2cd8"
+        },
+        {
+          "name": "city2d.js",
+          "oldRaw": "acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156",
+          "newRaw": "d7daae48c0a8e5b0789e92206abc4dec479bb79aef87c2b6b60cdc0e1b611033"
+        },
+        {
+          "name": "city2d-rebuild-world.js",
+          "oldRaw": "e3009e67880fe19766909094cb04dfb016e687c2330bc6db5b886797411d849b",
+          "newRaw": "ffbe4434c95f1b3180b22dcb10735b6a9614b11d0673edc8aa28be550a1219f9"
+        },
+        {
+          "name": "city2d-rebuild-session.js",
+          "oldRaw": "999851e743676f2434096668991f8e04d6ad48eaacc75ff15594625b64e4dd2a",
+          "newRaw": "5d71fc42f8e10eb7f2ba242646fe0a4399e07d62f54adfef495c24a837f1f3a5"
+        },
+        {
+          "name": "city2d-rebuild-game.js",
+          "oldRaw": "8d21bc55d8717b7514c4202f2e4bfbaf771ae2ee0ac0a5bc25fe0021f6f5b6c7",
+          "newRaw": "8ac87cf15be923b04e2a9e87b93de777bc19d35a9c45e0afdaa9220ec13c13e5"
+        },
+        {
+          "name": "city2d-rebuild-exterior.js",
+          "oldRaw": "1744049743d0e2d67c4400dafa95fa7015a95b682740eef63ec41e94f5826dcf",
+          "newRaw": "968b2056316d8ed76b7e41698e43a25bb6f250698e56f336db942bb1c453a071"
+        }
+      ],
+      "completePackedInverse": true,
+      "changed": [
+        {
+          "name": "world63-map296-entry.mjs",
+          "bytes": 2910236,
+          "sha": "d9bd11e8bc10ec0616ebcaa66a80bf97749370094afa92b26ac2087fc07b5976"
+        }
+      ],
+      "candidateRosterDigest": "6434c8a56073ccc40075ef784e2c2d9c0911ad616c678949dc44cabc298754f8"
+    },
+    {
+      "id": "combinedNarrowUi",
+      "sourceOnly": true,
+      "mayDeploy": false,
+      "authorizesWrite": false,
+      "officialGameplayAcceptance": false,
+      "economicReadUi": true,
+      "interactionReadUi": true,
+      "originalWorkerUnchanged": true,
+      "originalNativeMapRuntimeUnchanged": true,
+      "positionPhysicsAndFormalBusinessOwnersUnchanged": true,
+      "preservesUserChoice": true,
+      "formalWageQuote": null,
+      "actualCommercialRentalAuthority": null,
+      "tag": "r1260-narrow-ui-bce2c92b893e6c4d",
+      "edges": [
+        {
+          "parent": "world",
+          "child": "exterior",
+          "count": 1
+        },
+        {
+          "parent": "session",
+          "child": "world",
+          "count": 1
+        },
+        {
+          "parent": "game",
+          "child": "session",
+          "count": 1
+        },
+        {
+          "parent": "city",
+          "child": "game",
+          "count": 2
+        },
+        {
+          "parent": "city",
+          "child": "society",
+          "count": 1
+        },
+        {
+          "parent": "city",
+          "child": "pocket",
+          "count": 1
+        },
+        {
+          "parent": "city",
+          "child": "hud",
+          "count": 1
+        }
+      ],
+      "packedSHA": "d609b2cbd724917506def75fe1f3428d4c2d05107ddc536153245553fe6fce61",
+      "packedLeafChanges": [
+        {
+          "name": "city2d-pocket.js",
+          "oldRaw": "2dc8a772b4a3439221d3ba8d2c6426e276629bb3528bc812f5c3514ad3c28f48",
+          "newRaw": "6a262d27795589ee68f32e8a8bd531bee32db2400e1d6aac975502fd91aff6b7"
+        },
+        {
+          "name": "city2d-society.js",
+          "oldRaw": "67df89e572712783615a4f8da73b6fb8f3dfc113524ec881fdfaa1046eb03a01",
+          "newRaw": "02d0e7545645f26d7aba4fb2f97ad33194b3ac7a8acc6181383f0842e38b619f"
+        },
+        {
+          "name": "city2d-map-hud.js",
+          "oldRaw": "f30d235859f0933686d814f462879ebc997235d6ee93205f3cc8bb749e85c344",
+          "newRaw": "60d8487672ca88feac60cddbfb64dde029dc2b91a97754335e1fde49941f2cd8"
+        },
+        {
+          "name": "city2d.js",
+          "oldRaw": "acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156",
+          "newRaw": "058649222e7a00d2ad180c4861e9445b90d3c3504259de20a065f7636f6aee36"
+        },
+        {
+          "name": "city2d-rebuild-world.js",
+          "oldRaw": "e3009e67880fe19766909094cb04dfb016e687c2330bc6db5b886797411d849b",
+          "newRaw": "3dd9c3b642055e0d0b775abe1d349b3a2e0d797e2ffccca217ca26f4d2dee152"
+        },
+        {
+          "name": "city2d-rebuild-session.js",
+          "oldRaw": "999851e743676f2434096668991f8e04d6ad48eaacc75ff15594625b64e4dd2a",
+          "newRaw": "c30683a86aabfb28be4b1f946bdfbd47b47c31a5f97a1846873568c73385da99"
+        },
+        {
+          "name": "city2d-rebuild-game.js",
+          "oldRaw": "8d21bc55d8717b7514c4202f2e4bfbaf771ae2ee0ac0a5bc25fe0021f6f5b6c7",
+          "newRaw": "a7634b8c466a56f20c9c6061f3bbdbf78e685ec4d6b8d542cd737fae71438e68"
+        },
+        {
+          "name": "city2d-rebuild-exterior.js",
+          "oldRaw": "1744049743d0e2d67c4400dafa95fa7015a95b682740eef63ec41e94f5826dcf",
+          "newRaw": "968b2056316d8ed76b7e41698e43a25bb6f250698e56f336db942bb1c453a071"
+        }
+      ],
+      "completePackedInverse": true,
+      "changed": [
+        {
+          "name": "pop-formal-income-runtime.mjs",
+          "bytes": 377090,
+          "sha": "15554792b576aa5178029ab3e5913d3d3c18d3711a4365ac1328c68dc4323cc4"
+        },
+        {
+          "name": "pop-formal-workforce-capacity-runtime.mjs",
+          "bytes": 33610,
+          "sha": "b34eeb8410c666cf057b19bbb26d00a358e6048d556a8aed47cb25b8160aeb16"
+        },
+        {
+          "name": "world63-map296-entry.mjs",
+          "bytes": 2916216,
+          "sha": "d609b2cbd724917506def75fe1f3428d4c2d05107ddc536153245553fe6fce61"
+        }
+      ],
+      "candidateRosterDigest": "cc3458857af8bc8bf4a9eed7f2e058a51647f4f81e77e81bfe2f9d4a3ba081b6"
+    }
+  ]
+}
