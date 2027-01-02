@@ -8,12 +8,14 @@
     {
       "district": "YD-BC-01-D03",
       "blob": "51de7859dc0e19306c59360fe67eb801d60f31b9",
-      "sha": "60ae4ba9bb4e9501b384884746095b4e790cfa7813d1ff2aa6d8ddb75bcbaae2"
+      "sha": "60ae4ba9bb4e9501b384884746095b4e790cfa7813d1ff2aa6d8ddb75bcbaae2",
+      "bytes": 279755
     },
     {
       "district": "YD-XL-XLC-YX",
       "blob": "cbc9c02ff8d2277e121fac2c047f41e82fa23de3",
-      "shaPrefix": "6e7cbde"
+      "sha": "6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7",
+      "bytes": 1431961
     }
   ],
   "nativeSourcePins": {
@@ -2648,5 +2650,6 @@
   "sourceOnly": true,
   "noDatabaseWrites": true,
   "scope": "public physical geometry only; no occupancy/title/vacancy/tenancy/household rights; original legacy nonnational catalogue unchanged",
-  "testBoundary": "actual signed archive block rows, actual original native readBlock and housingSlots, source helper exercised with deterministic in-memory read callback; no game runtime, no real user or account data"
+  "testBoundary": "actual signed archive block rows, actual original native readBlock and housingSlots, source helper exercised with deterministic in-memory read callback; no game runtime, no real user or account data",
+  "archiveManifestBlob": "41296f0510a4b977eaa49516deee011c320e8ab1"
 }
