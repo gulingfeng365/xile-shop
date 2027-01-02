@@ -1,0 +1,11 @@
+// Original designated construction geography only; no actual construction or game execution.
+import {readFileSync} from 'node:fs';import {resolve,join,dirname} from 'node:path';import {pathToFileURL} from 'node:url';import {createHash} from 'node:crypto';import {gunzipSync} from 'node:zlib';
+const [sourceRoot,parentRoot,supplementRoot,schoolReport,jointReport,airportSource,strongRailSource,residualManifest,protectedProjection,mode='search']=process.argv.slice(2);
+if(process.env.CITY_NATIONAL!=='1'||!protectedProjection||!['search','proximity'].includes(mode))throw Error('exact original/source/report paths required');
+const sha=x=>createHash('sha256').update(x).digest('hex'),raw=readFileSync(residualManifest),manifest=JSON.parse(raw);if(sha(raw)!=='9024e379ee2c7cb25da95659b3a216f92c3a7587eb6c6ac3584ef435e98b6ab8')throw Error('exact residual archive manifest differs');
+const all=[];for(const v of manifest.partitions){const b=readFileSync(join(dirname(residualManifest),v.state+'.json'));if(sha(b)!==v.rawSHA)throw Error('exact residual partition differs');const p=JSON.parse(b),data=gunzipSync(Buffer.concat(p.gzipMembers.map(s=>Buffer.from(s,'base64'))));if(sha(data)!==v.decodedSHA)throw Error('decoded residual partition differs');all.push(...JSON.parse(data));}
+const src=readFileSync(new URL('../development/map-versioning/rebuild/industrial-designated-expansion-preflight.mjs',import.meta.url),'utf8'),base=pathToFileURL(join(resolve(sourceRoot),'development/map-versioning/rebuild/x.mjs')).href;
+const {inspectResidualExpansionProximity,inspectDesignatedIndustrialExpansion}=await import('data:text/javascript;base64,'+Buffer.from(src.replace(/from '(\.\.?\/[^']+)'/g,(_,p)=>'from '+JSON.stringify(new URL(p,base).href))).toString('base64'));
+const args={sourceRoot,parentRoot,supplementRoot,schoolReport,jointReport,airportSourceText:readFileSync(airportSource,'utf8'),strongRailSourceText:readFileSync(strongRailSource,'utf8')};
+const preflight=inspectResidualExpansionProximity({...args,residual:all});
+if(mode==='proximity')console.log(JSON.stringify(preflight));else console.log(JSON.stringify(await inspectDesignatedIndustrialExpansion({...args,preflight,currentAffectedProjection:JSON.parse(readFileSync(protectedProjection))})));
