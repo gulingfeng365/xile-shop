@@ -18,13 +18,14 @@ await run('current body expired car',ctx,{...person,caravan:{...person.caravan,r
 await run('valid already existing instance remains original title',ctx,{...person,caravan:{...person.caravan,vehicleInstanceId:'existing-original'}},now,true);
 const asyncFn=Object.getPrototypeOf(async function(){}).constructor,outer=workerEdit.after.slice(0,workerEdit.after.indexOf(workerEdit.before));
 const checkOuter=asyncFn('e','u2','n','h','t','u','_xileVehicleWater','__xlMapPark','l','_xlRegisteredParkingCAS','d0','parkingFence',outer+';return parkingFence;');
-async function worker(label,cmd,car,wet,provider,decision,want,overrides={}){let calls=0,queries=0,attached=false,rejected=false;try{const result=await checkOuter({formal:true},'formal',{type:cmd,plate:car.plate,...overrides.command},{people:{user:{...person,caravan:car,...overrides.person}}},'user',now,{wetVehicle:()=>wet},{nativeOccupiedTransferFence:async()=>{calls++;return provider}},()=>{queries++;return{first:async()=>decision}},{combine:(a,b)=>{attached=true;return b}},Error,null);assert.equal(!!result,attached)}catch(err){rejected=true;assert.match(err.message,/实际驾驶或占用/)}
+async function worker(label,cmd,car,wet,provider,decision,want,overrides={}){let calls=0,queries=0,attached=false,rejected=false;try{const result=await checkOuter({formal:true},'formal',{type:cmd,plate:car.plate,...overrides.command},{people:{user:{...person,caravan:car,...overrides.person}}},'user',now,{wetVehicle:()=>wet},{nativeOccupiedTransferFence:async()=>{calls++;return provider}},()=>{queries++;return{first:async()=>{if(decision instanceof Error)throw decision;return decision}}},{combine:(a,b)=>{attached=true;return b}},Error,null);assert.equal(!!result,attached)}catch(err){rejected=true;assert.match(err.message,/实际驾驶或占用/)}
  assert.deepEqual([calls,queries,attached,rejected],want,label);cases.push({label,want});}
 await worker('real paired actual occupied legacy return rejects', 'returnCar',person.caravan,false,f,{noActiveNativeDriver:0},[1,1,false,true]);
 const ownCar={...person.caravan,rentedUntil:undefined,insuredUntil:200};
 await worker('clear original own legacy sale retains dynamic commit fence','sellCar',ownCar,false,f,{noActiveNativeDriver:1},[1,1,true,false]);
 await worker('missing original proof keeps old flow','returnCar',person.caravan,false,null,null,[1,0,false,false]);
-await worker('unavailable read keeps original old scope','returnCar',person.caravan,false,f,null,[1,1,false,false]);
+await worker('known actual owner fence retained even if precheck result unknown','returnCar',person.caravan,false,f,null,[1,1,true,false]);
+await worker('known actual owner fence retained on precheck error','returnCar',person.caravan,false,f,new Error('transport'),[1,1,true,false]);
 await worker('already normally formal parked unchanged','returnCar',{...person.caravan,vehicleParking:{status:'parked'}},false,f,{noActiveNativeDriver:0},[0,0,false,false]);
 await worker('expired rental original return preserved','returnCar',{...person.caravan,rentedUntil:99},false,f,{noActiveNativeDriver:0},[0,0,false,false]);
 await worker('damaged original recovery preserved','returnCar',{...person.caravan,condition:0},false,f,{noActiveNativeDriver:0},[0,0,false,false]);

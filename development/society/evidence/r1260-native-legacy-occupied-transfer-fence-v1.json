@@ -3,13 +3,13 @@
   "actualSource": "active official original Worker/module content GET, original main module exact root source",
   "worker": {
     "source": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
-    "candidate": "84c41453bc576357b936ab59320f5302e9a74b416f2ac5f22e87eaf8f577062c",
+    "candidate": "a5f88a01f505f6002dadb666bc5c94d8f4b3dce8e6d0395a3d33b968c4ef96d4",
     "sourceLen": 5813319,
-    "candidateLen": 5814395,
+    "candidateLen": 5814344,
     "start": 2378614,
     "end": 2378721,
     "beforeSHA": "d75378887937e7e73dcacbb159bc49a3394aa882faea5c1afda430bab4ea25f6",
-    "afterSHA": "c5403e0553cdbb91aba5361832587b427eef5b7583582d54ddec276b46d9cf3b",
+    "afterSHA": "5a98d99ba3d7618efc2a19b6fb0473cf7239ed4c1bb0c19937703f023bf95424",
     "inverse": true,
     "wholeSyntax": 0
   },
@@ -54,26 +54,26 @@
     {
       "path": "r1260-wage-driving-pickup-all-worker.mjs",
       "prior": "d231737771e62c284fcfd1280a6cdf23adcf1029117a5286ea137b6925d5294f",
-      "candidate": "c1d22f70ce862538391719df3ce8a0db6248634f02394a8ef4ede8dc07ff6c18",
+      "candidate": "710f0f12e6acd344fbdacf3c04d373e7a5dd6040d4dcb8ea1a94dba466065744",
       "at": 2382222,
-      "len": 5817659,
+      "len": 5817608,
       "syntax": 0,
       "exactInverse": true
     },
     {
       "path": "r1260-wage-driving-expiry-read-worker.mjs",
       "prior": "0cb8430c7dadd831845eda3975d6434c268284da6e4eb18d4a547ee5ee93cb7b",
-      "candidate": "d2a11aa5ffaf52906bae84887d7ac7921e9eb5192ac6941f89270216dbd318b7",
+      "candidate": "98fe460daf03074c7ee2ec9b284a241060f2cbd1d047c37b9e53d5c67a3f4dc4",
       "at": 2380109,
-      "len": 5815546,
+      "len": 5815495,
       "syntax": 0,
       "exactInverse": true
     }
   ],
-  "composerSHA256": "02c9ec6c7c68faa2efa3131635630c1979daded8b944b62f4700b01ae5d124b6",
-  "testSHA256": "196c28a30d8dbcfb0dadfb17ea0a94cd59d828e603130299fe9837ecc8e07da6",
+  "composerSHA256": "689d3886737727537c1a8869c8c08a04e9bb2e8e9893d025952d8585f071e3df",
+  "testSHA256": "d01e5a94b781fa93216b563027c8b0dba1b83b424e2ab0b671b7bb77a28f0794",
   "pureSourceTests": {
-    "count": 32,
+    "count": 33,
     "cases": [
       {
         "label": "existing active legacy title, real current map with original seq zero",
@@ -179,11 +179,20 @@
         ]
       },
       {
-        "label": "unavailable read keeps original old scope",
+        "label": "known actual owner fence retained even if precheck result unknown",
         "want": [
           1,
           1,
-          false,
+          true,
+          false
+        ]
+      },
+      {
+        "label": "known actual owner fence retained on precheck error",
+        "want": [
+          1,
+          1,
+          true,
           false
         ]
       },
@@ -276,5 +285,6 @@
   "officialQA": false,
   "actualTransaction": false,
   "actualFormalWrite": false,
-  "mayDeploy": false
+  "mayDeploy": false,
+  "reviewV2": "Genuine private owner fence retains original atomic receipt guard even if read-only advisory precheck errors/returns no row/unknown; only explicit occupied rejects early. No real owner fence absent remains original path."
 }

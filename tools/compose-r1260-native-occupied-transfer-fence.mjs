@@ -4,13 +4,13 @@ const sha=x=>createHash('sha256').update(x).digest('hex'),check=(v,m)=>{if(!v)th
 export const pins=Object.freeze({
   "worker": {
     "source": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
-    "candidate": "84c41453bc576357b936ab59320f5302e9a74b416f2ac5f22e87eaf8f577062c",
+    "candidate": "a5f88a01f505f6002dadb666bc5c94d8f4b3dce8e6d0395a3d33b968c4ef96d4",
     "sourceLen": 5813319,
-    "candidateLen": 5814395,
+    "candidateLen": 5814344,
     "start": 2378614,
     "end": 2378721,
     "beforeSHA": "d75378887937e7e73dcacbb159bc49a3394aa882faea5c1afda430bab4ea25f6",
-    "afterSHA": "c5403e0553cdbb91aba5361832587b427eef5b7583582d54ddec276b46d9cf3b",
+    "afterSHA": "5a98d99ba3d7618efc2a19b6fb0473cf7239ed4c1bb0c19937703f023bf95424",
     "inverse": true,
     "wholeSyntax": 0
   },
@@ -31,7 +31,7 @@ export const workerEdit=Object.freeze({
   "start": 2378614,
   "end": 2378721,
   "before": "if([\"returnCar\",\"serviceCar\"].includes(n.type)&&h.people[t]?.caravan?.waterIncident?.depotRecoveredAt!=null",
-  "after": "if(e[u2]===!0&&[\"returnCar\",\"sellCar\"].includes(n.type)){\n const originalNativePerson=h.people[t],originalNativeCar=originalNativePerson?.caravan;\n if(originalNativeCar&&n.plate===originalNativeCar.plate&&!originalNativePerson.ride&&(n.type==='returnCar'?!!originalNativeCar.rentedUntil:!originalNativeCar.rentedUntil)&&originalNativeCar.vehicleParking==null&&originalNativeCar.condition>0&&!_xileVehicleWater.wetVehicle(originalNativeCar)&&(originalNativeCar.rentedUntil??originalNativeCar.insuredUntil)>u){\n  const nativeOwnerFence=await __xlMapPark.nativeOccupiedTransferFence(e,t,originalNativePerson,u);\n  if(nativeOwnerFence){\n   let currentNativeTransfer=null;\n   try{currentNativeTransfer=await l(\"SELECT CASE WHEN \"+nativeOwnerFence.sql+\" THEN 1 ELSE 0 END AS noActiveNativeDriver\",...nativeOwnerFence.bind).first()}catch{}\n   if(currentNativeTransfer?.noActiveNativeDriver===0)throw new d0(\"本人仍在实际驾驶或占用此原登记车辆，请正常下车后再办理还车或转让\");\n   if(currentNativeTransfer?.noActiveNativeDriver===1)parkingFence=_xlRegisteredParkingCAS.combine(parkingFence,nativeOwnerFence);\n  }\n }\n}if([\"returnCar\",\"serviceCar\"].includes(n.type)&&h.people[t]?.caravan?.waterIncident?.depotRecoveredAt!=null"
+  "after": "if(e[u2]===!0&&[\"returnCar\",\"sellCar\"].includes(n.type)){\n const originalNativePerson=h.people[t],originalNativeCar=originalNativePerson?.caravan;\n if(originalNativeCar&&n.plate===originalNativeCar.plate&&!originalNativePerson.ride&&(n.type==='returnCar'?!!originalNativeCar.rentedUntil:!originalNativeCar.rentedUntil)&&originalNativeCar.vehicleParking==null&&originalNativeCar.condition>0&&!_xileVehicleWater.wetVehicle(originalNativeCar)&&(originalNativeCar.rentedUntil??originalNativeCar.insuredUntil)>u){\n  const nativeOwnerFence=await __xlMapPark.nativeOccupiedTransferFence(e,t,originalNativePerson,u);\n  if(nativeOwnerFence){\n   let currentNativeTransfer=null;\n   try{currentNativeTransfer=await l(\"SELECT CASE WHEN \"+nativeOwnerFence.sql+\" THEN 1 ELSE 0 END AS noActiveNativeDriver\",...nativeOwnerFence.bind).first()}catch{}\n   if(currentNativeTransfer?.noActiveNativeDriver===0)throw new d0(\"本人仍在实际驾驶或占用此原登记车辆，请正常下车后再办理还车或转让\");\n   parkingFence=_xlRegisteredParkingCAS.combine(parkingFence,nativeOwnerFence);\n  }\n }\n}if([\"returnCar\",\"serviceCar\"].includes(n.type)&&h.people[t]?.caravan?.waterIncident?.depotRecoveredAt!=null"
 });
 export const ownerEdit=Object.freeze({
   "start": 8648,
