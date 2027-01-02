@@ -111,7 +111,12 @@ const initialPresenceGuard=ownerGuard.replace('p.revision=?2',
  `p.revision=json_extract(?2,'$.revision') AND EXISTS(SELECT 1 FROM society_presence a
  WHERE a.actor=?1 AND a.room='street' AND coalesce(a.vehicle,0)=0
  AND a.x=json_extract(?2,'$.point[0]') AND a.y=json_extract(?2,'$.point[1]')
- AND a.seen=json_extract(?2,'$.seen'))`);
+ AND a.seen=json_extract(?2,'$.seen'))`)+
+ // The original newer formal head can arrive between the first read and
+ // the old presence CAS. Do not commit its older coordinate. The same
+ // first-GET owner retry will re-read the current genuine formal head.
+ ` AND NOT EXISTS(SELECT 1 ${initialMotionSource} AND typeof(h.x)='integer'
+ AND typeof(h.y)='integer' AND h.x>=0 AND h.y>=0 AND typeof(h.real_ms)='integer')`;
 const initialMotionGuard=ownerGuard.replace('p.revision=?2',
  `p.revision=json_extract(?2,'$.revision') AND json_type(?2,'$.formalMotion')='text'
  AND EXISTS(SELECT 1 ${initialMotionSource}
