@@ -1,0 +1,33 @@
+// Source-only exact 28-block original restoration physical area adjustment.
+// The other 268 source rows are reused byte-semantically. Not a release manifest.
+import {createHash} from 'node:crypto';
+import {isDeepStrictEqual as same} from 'node:util';
+import {deriveDistrictPhysicalMeasurement} from './institution-final-map-geometry-summary-delta.mjs';
+const sha=x=>createHash('sha256').update(x).digest('hex'),ck=(x,m)=>{if(!x)throw Error(m)},raw=(b,h,m)=>{ck(sha(b)===h,'exact pin mismatch '+m);return JSON.parse(b)};
+const OLD='1a7ec1562be6d7b275ecb7215ec27e4d95a5d401f656593ea65777c373a827d6',NEW='94fe40a91ad693e5f3e2c3f1eb464f0468817021b0d811097e7b25b7ad6542d4',PROOF='152b44706e57b8f0c292624df1edad7e828926b8f05e995cc958314916b892d7',OLDGEOM='048913948ec4ae858fcc2a9d5a7d670f80fc4c1b6299566214790bd0beb2e6f3',NEWOWNER='820ef3faa7452d97f94be23bb119296fa78f1c27230a9aa6ebb73f18b36381e9';
+const sectionKeys=['blocks','landM2','extraBlocks','extraLandM2','extraBuildings'];
+const blank=(m)=>({housing:Object.fromEntries(Object.keys(m.housing).map(k=>[k,0])),service:Object.fromEntries(Object.keys(m.service).map(k=>[k,0])),blocks:0,landM2:0,extraBlocks:0,extraLandM2:0,extraBuildings:0,byType:{}});
+const add=(dst,src)=>{for(const k of sectionKeys)dst[k]+=src[k];for(const s of ['housing','service'])for(const k of Object.keys(dst[s]))dst[s][k]+=src[s][k];for(const [t,x] of Object.entries(src.byType)){const y=dst.byType[t]??=Object.fromEntries(Object.keys(x).map(k=>[k,0]));for(const k of Object.keys(x))y[k]+=x[k];}};
+export function replaceMunicipalPhysicalMeasurement({previousInventoryBytes,nextInventoryBytes,restorationProofBytes,previousGeometryBytes,newOwnerLedgerBytes,signedManifestBytes,signedDirectoryBytes,readOriginal,readPreviousCandidate,readPreviousReview,readNewCandidate,readNewReview}){
+ const prior=raw(previousInventoryBytes,OLD,'old inventory'),next=raw(nextInventoryBytes,NEW,'new inventory'),proof=raw(restorationProofBytes,PROOF,'restoration proof'),geom=raw(previousGeometryBytes,OLDGEOM,'previous physical geometry'),owner=raw(newOwnerLedgerBytes,NEWOWNER,'current public owner ledger'),m=raw(signedManifestBytes,prior.parentPin.manifestDigest,'original signed manifest'),dir=raw(signedDirectoryBytes,m.directory.digest,'original signed directory');
+ ck(prior.rows.length===296&&next.rows.length===296&&geom.rows.length===296&&dir.length===296&&proof.rows.length===28&&next.priorOverlaySHA===OLD&&geom.inventorySHA===OLD&&owner.finalInventorySHA===NEW&&same(prior.parentPin,next.parentPin)&&same(proof.parentPin,prior.parentPin)&&same(geom.originalMapPin,prior.parentPin)&&geom.originalDirectorySHA===m.directory.digest,'wrong source pin or scope');
+ ck([prior,next,proof,geom,owner].every(x=>x.sourceOnly===true&&x.signedMap===false&&x.mayActivate===false)&&owner.formalWriteAuthorized===false&&geom.actualPropertyOrParkingRights===null&&geom.actualPrivatePositionMigration===null&&proof.actualWorksiteMigrationApproval===null,'unexpected authority');
+ const targets=new Map(proof.rows.map(p=>[p.district,p]));ck(targets.size===28,'duplicate target district');let changed=0,unchanged=0,oldBlocks=0,newBlocks=0,oldLots=0,newLots=0,byteDelta=0;
+ const rows=[],global=blank(geom.delta);
+ for(let i=0;i<296;i++){const row=geom.rows[i],a=prior.rows[i],b=next.rows[i],p=targets.get(a.district),ref=m.districts[i],d=dir.find(v=>v.id===a.district);ck(row.district===a.district&&a.district===b.district&&a.district===ref.id&&d&&a.originalDigest===ref.digest&&b.originalDigest===ref.digest&&row.originalDigest===ref.digest&&row.candidateDigest===a.unsignedCandidateDigest&&row.nativeReviewDigest===a.reviewDigest,'prior physical district pin mismatch');
+  let replacement=row;
+  if(p){ck(p.originalDigest===a.originalDigest&&p.previousCandidateDigest===a.unsignedCandidateDigest&&p.previousReviewDigest===a.reviewDigest&&p.candidateDigest===b.unsignedCandidateDigest&&p.reviewDigest===b.reviewDigest,'proof pin mismatch '+a.district);
+    const ob=readOriginal(a.district),pc=readPreviousCandidate(a.district,a.unsignedCandidateDigest),pr=readPreviousReview(a.district,a.reviewDigest),nc=readNewCandidate(b.district,b.unsignedCandidateDigest),nr=readNewReview(b.district,b.reviewDigest);
+    ck(pc.length===p.previousCandidateBytes&&nc.length===p.candidateBytes&&nr.length===p.reviewRawBytes,'proof byte delta mismatch');
+    const invoke=(q,c,r)=>deriveDistrictPhysicalMeasurement({ref,dir:d,q,originalBytes:ob,candidateBytes:c,nativeReviewBytes:r,parentPin:prior.parentPin});
+    const reconstructed=invoke(a,pc,pr);ck(same(row,reconstructed),'old physical row did not reproduce '+a.district);replacement=invoke(b,nc,nr);
+    oldBlocks+=row.changedBlocks;newBlocks+=replacement.changedBlocks;oldLots+=row.changedRegionLots;newLots+=replacement.changedRegionLots;byteDelta+=nc.length-pc.length;changed++;
+  }else {ck(same(a,b),'unrelated district changed');unchanged++;}
+  rows.push(replacement);add(global,replacement.delta);
+ }
+ ck(changed===28&&unchanged===268&&oldBlocks-newBlocks===28&&oldLots-newLots===112&&geom.actualCandidateBytes+byteDelta===next.verifiedCurrentBytes&&geom.actualOriginalBytes===next.verifiedOriginalBytes,'unexpected physical delta scope');
+ const actualRemovedGross=geom.delta.service.grossM2-global.service.grossM2,actualRemovedUsable=geom.delta.service.usableM2-global.service.usableM2;
+ ck(Math.abs(actualRemovedGross-proof.counts.grossM2ExpansionRemoved)<1e-5&&Math.abs(actualRemovedUsable-proof.counts.usableM2ExpansionRemoved)<1e-5,'actual lost planned area disagrees with source proof');
+ ck(global.housing.numberedBays+global.service.numberedBays===owner.counts.newUnassignedParkingGeometry&&global.housing.buildings===0&&global.service.buildings===0&&global.housing.designHomes===0&&global.housing.designResidents===0&&global.service.designBedPlaces===0&&global.service.designWorkstations===0,'new owner and physical geometry mismatch');
+ return {...geom,scope:'unsigned-source-physical-measurement-municipal28-delta-not-release-manifest',inventorySHA:NEW,ownerImpactLedgerSHA:NEWOWNER,previousPhysicalGeometrySHA:OLDGEOM,restorationProofSHA:PROOF,actualCandidateBytes:next.verifiedCurrentBytes,unchangedRawDistricts:next.rows.filter(x=>x.originalDigest===x.unsignedCandidateDigest).length,changedAllocationBlocks:geom.changedAllocationBlocks-oldBlocks+newBlocks,affectedOriginalLots:geom.affectedOriginalLots-oldLots+newLots,delta:global,rows,successor:{affectedDistricts:changed,otherPhysicalDistrictRowsIdentical:unchanged,originalMunicipalWorksitesRestored:28,additionalOriginalHospitalBlocksRestored:28,oldHospitalPlannedGrossAreaRemovedM2:actualRemovedGross,oldHospitalPlannedUsableAreaRemovedM2:actualRemovedUsable,actualAddedOperatingCapacity:null}};
+}
