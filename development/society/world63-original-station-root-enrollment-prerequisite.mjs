@@ -50,6 +50,7 @@ const canonical=v=>JSON.stringify(Array.isArray(v)?v.map(x=>x&&typeof x==='objec
 const unhex=v=>typeof v==='string'&&/^(?:[a-f0-9]{2})+$/.test(v)?Uint8Array.from(v.match(/../g),b=>parseInt(b,16)):null;
 const hex=v=>Array.from(new Uint8Array(v),x=>x.toString(16).padStart(2,'0')).join('');
 const enc=v=>new TextEncoder().encode(v);
+const rootGenesisMessageBytes=d=>enc(canonical(['formal-official-map-root-genesis-proof-v1',d.rootKeyId,d]));
 const sha=async v=>hex(await crypto.subtle.digest('SHA-256',v));
 const valid=(d,realMs,worldMs)=>{
  if(!d||F.some(k=>!primitive(d[k]))||!N(realMs)||!N(worldMs))return false;
@@ -72,6 +73,17 @@ async function verifyPublicProof(publicKeyBytes,signatureBytes,message){
  if(!(publicKeyBytes instanceof Uint8Array)||publicKeyBytes.length!==32||!(signatureBytes instanceof Uint8Array)||signatureBytes.length!==64||!(message instanceof Uint8Array))return false;
  try{const key=await crypto.subtle.importKey('raw',publicKeyBytes,'Ed25519',false,['verify']);return await crypto.subtle.verify('Ed25519',key,signatureBytes,message)}catch{return false}
 }
+// Public-only preview for the exact B1 domain/message shared by the verifier.
+// A caller cannot ask for arbitrary messages. This is not an approval, proof,
+// signing capability, actual provider, native challenge or enrollment.
+export async function previewNonAuthorizingRootEnrollmentMessage(descriptor,independentScopeReview,realMs,worldMs){
+ try{
+  const p=previewNonAuthorizingRootEnrollmentScope(descriptor,independentScopeReview,realMs,worldMs);
+  if(!p)return null;
+  const d=p.descriptor,message=rootGenesisMessageBytes(d);
+  return Object.freeze({descriptor:d,descriptorSha256:await sha(enc(canonical(d))),signingMessageHex:hex(message),signingMessageSha256:await sha(message),previewOnly:true,authorizes:false,actualIndependentApprovalVerified:false,installs:false});
+ }catch{return null}
+}
 // Public proof-of-possession over exact reviewed descriptor. No private key,
 // no signature generation, no root row write. Even a valid proof is never
 // the independent trusted original station authorization of that root.
@@ -82,7 +94,7 @@ export async function reviewNonAuthorizingRootEnrollmentProof(input,realMs,world
   const p=previewNonAuthorizingRootEnrollmentScope(q.descriptor,q.independentScopeReview,realMs,worldMs);
   if(!p)return null;const d=p.descriptor,pk=unhex(q.publicKeyHex),sig=unhex(q.proofHex);
   const fingerprint=await sha(pk);if(fingerprint!==d.rootKeyHash)return null;
-  const message=enc(canonical(['formal-official-map-root-genesis-proof-v1',d.rootKeyId,d]));
+  const message=rootGenesisMessageBytes(d);
   if(!await verifyPublicProof(pk,sig,message))return null;
   return Object.freeze({descriptorHash:await sha(enc(canonical(d))),publicKeyHash:fingerprint,proofHash:await sha(sig),proofOfPossessionValid:true,reviewOnlyAtRealMs:realMs,reviewOnlyAtWorldMs:worldMs,mustRecheckAtNativeCommit:true,actualIndependentApprovalVerified:false,authorizes:false,installs:false});
  }catch{return null}
