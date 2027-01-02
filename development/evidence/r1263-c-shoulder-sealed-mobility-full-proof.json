@@ -1,0 +1,55 @@
+{
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "originalRoster": "db7a96fab6c53d1f5af8e9b3bd9b5913ecac8d0fbda40cbd89716934363ea158",
+  "actualOriginalSourcePins": true,
+  "candidate": {
+    "frame": "0e3bf2cac9b110211cf99b22fd3bf9c534e049f27fecf5d55a47f93885571f58",
+    "roster": "5043902371d2197affbda9925de0697d02f722fc96c3636a22f74e30310e5b05",
+    "framed": 36915758,
+    "changed": [
+      {
+        "name": "pop-formal-workforce-capacity-runtime.mjs",
+        "bytes": 33712,
+        "sha": "fc021247064a102b1d702dbc4cc2bd14b6b0ec0080a0ac9fe6ca4c53e8fefe16"
+      },
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2918560,
+        "sha": "7d9db0cec75fc75ef687b79c9b9b5f58128faf9040eb207a0b76f49d91d93d1d"
+      },
+      {
+        "name": "world63-statistics-runtime.mjs",
+        "bytes": 553416,
+        "sha": "d6854186e65705b3eedc62870f7b8d23ca5580ac1b673c853f94a2367e61fff8"
+      }
+    ]
+  },
+  "unchanged": 69,
+  "bothOrderStats": true,
+  "stageInverse": true,
+  "allMaterialPins": true,
+  "originalFramePreviouslyVerified": "0843209e075692f6a96fe5f8f8e969cea3edea4022af8ca88448997867d180b8",
+  "requiredMainModule": "world63-map296-entry.mjs",
+  "actualNode": {
+    "threeOriginalModuleStages": true,
+    "threeExactMaterialPins": true,
+    "bothStatisticOrders": true,
+    "negativeRejected": 6,
+    "sourceAndAllThreeCandidateSyntaxExit": 0,
+    "fullWrapperLocal": false
+  },
+  "hostedStatic": {
+    "actualImmutableOriginalRoster": true,
+    "exactCurrentMetadata": true,
+    "reviewedStageAndFullCandidate": true,
+    "firstParallelFullWrapperAttempt": "worker memory limit; not a successful test",
+    "sequentialExactStageAndFrame": "passed"
+  },
+  "parents": [
+    2765,
+    2791
+  ],
+  "productionWrites": 0
+}
