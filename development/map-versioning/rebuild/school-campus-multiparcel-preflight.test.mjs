@@ -12,6 +12,7 @@ const hardMissing=Object.values(files).some(v=>!v)||loadInputs(hardInputs),softM
 const planningInputs={};let planningMissing=false;
  for(const [key,env] of [['fireLock','FIRE_PROVISIONAL_V1'],['fireRefit','FIRE_NATIVE_REFIT_V1'],['fireSummaryV3','FIRE_SUMMARY_V3'],['fireFullV3','FIRE_NATIVE_V3'],['designatedFactory','INDUSTRIAL_DESIGNATED_V1']]){
  const raw=process.env[env+'_RAW'];if(raw!==undefined){planningInputs[key+'Raw']=raw;delete process.env[env+'_RAW'];}else if(process.env[env])planningInputs[key+'File']=process.env[env];else planningMissing=true;}
+ const priorityRetentionRaw=process.env.SCHOOL_PRIORITY_RETAINED_RAW;delete process.env.SCHOOL_PRIORITY_RETAINED_RAW;
  const shardRaw=process.env.SOFT_OWNER_SHARDS_V1_RAW;delete process.env.SOFT_OWNER_SHARDS_V1_RAW;if(shardRaw)files.ownerShardsRaw=JSON.parse(shardRaw);
 const retainedRaw=process.env.SCHOOL_RETAINED_COMPONENTS_V6_RAW;delete process.env.SCHOOL_RETAINED_COMPONENTS_V6_RAW;
 const deltaRaw=process.env.SCHOOL_SOFT_DELTA_COMPONENTS_V71_RAW;delete process.env.SCHOOL_SOFT_DELTA_COMPONENTS_V71_RAW;
@@ -105,4 +106,17 @@ test('actual V7.3 protects 118 conservative fire holds and 3 actual original fac
  assert.ok(detail.every(e=>e.sourceId&&e.existingAcademicSeats===850&&e.additionalAcademicSeats===0&&e.mayActivate===false&&e.actualLandRights===null));
  assert.equal(r.districts[0].rows.length,8);assert.equal(r.mayActivate,false);assert.equal(r.actualLandRights,null);
  assert.throws(()=>reviewSchoolMultiparcelV73({...files,planningDeltaInputs:{...planningInputs,fireSummaryV3Raw:'{}'},districtIds:['YD-SY-04-D01']}),/wrong exact planning reservation proof fireSummaryV3/);
+});
+
+test('whole-campus fully occupied no-priority cohort still queries smaller components on native source, not a blanket exclusion',{skip:hardMissing||softMissing||planningMissing?'requires exact current planning inputs':false},()=>{
+ const r=reviewSchoolMultiparcelV73({...files,planningDeltaInputs:planningInputs,targetCohort:'whole-campus-fully-occupied-no-priority',districtIds:['YD-BC-01-D02'],compactOutput:true});
+ assert.equal(r.observed,1);assert.equal(r.complete,0);assert.equal(r.districts[0].rows[0].sourceId,'xlb-yd-bc-01-town-0009-1');assert.equal(r.districts[0].rows[0].existingAcademicSeats,850);assert.equal(r.mayActivate,false);
+ assert.throws(()=>reviewSchoolMultiparcelV73({...files,planningDeltaInputs:planningInputs,targetCohort:'whole-campus-fully-occupied-no-priority',districtIds:['YD-SY-01-D03']}),/mixed district needs verified prior priority reservations/);
+});
+test('mixed fully occupied cohort preserves exact original four priority components then searches new blocked school',{skip:hardMissing||softMissing||planningMissing||!priorityRetentionRaw?'requires exact current planning and pinned prior retention receipt':false},()=>{
+ const progress=[];
+ const r=reviewSchoolMultiparcelV73({...files,planningDeltaInputs:planningInputs,targetCohort:'whole-campus-fully-occupied-after-priority',priorityRetentionRaw,districtIds:['YD-SY-01-D03'],compactOutput:true,progress:p=>progress.push(p)});
+ assert.equal(r.observed,1);assert.equal(r.complete,0);assert.equal(r.districts[0].priorityRetained,1);assert.equal(r.districts[0].priorityRetainedComponents,4);assert.equal(progress[0].priorityRetainedComponents,4);
+ assert.equal(r.districts[0].rows[0].sourceId,'xlb-yd-sy-01-town-0015-1');assert.equal(r.mayActivate,false);
+ assert.throws(()=>reviewSchoolMultiparcelV73({...files,planningDeltaInputs:planningInputs,targetCohort:'whole-campus-fully-occupied-after-priority',priorityRetentionRaw:'{}',districtIds:['YD-SY-01-D03']}),/wrong exact prior priority retention receipt/);
 });
