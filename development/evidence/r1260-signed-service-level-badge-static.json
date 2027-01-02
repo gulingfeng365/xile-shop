@@ -1,0 +1,377 @@
+{
+  "originalEntrySha": "50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724",
+  "originalExteriorSha": "1744049743d0e2d67c4400dafa95fa7015a95b682740eef63ec41e94f5826dcf",
+  "patchedExteriorSha": "968b2056316d8ed76b7e41698e43a25bb6f250698e56f336db942bb1c453a071",
+  "originalWorldSha": "e3009e67880fe19766909094cb04dfb016e687c2330bc6db5b886797411d849b",
+  "patchedWorldCacheSha": "e9f98c28de15c1262482c9482cb1423426bc2d385ea086d4683f7180f8bfbb30",
+  "spanSha": "bf0f5519c24243ad1a26ac7c77670cd23df9fa49ea3efbdc7e66230a0ba4aa17",
+  "cacheChanges": [
+    {
+      "before": "'./city2d-rebuild-exterior.js?v=w63owner3-nation296-mixed-walkway-seam-approach-v1'",
+      "after": "'./city2d-rebuild-exterior.js?v=w63owner3-nation296-mixed-walkway-seam-approach-v1-signed-service-level-badge-v1'"
+    }
+  ],
+  "cases": [
+    {
+      "key": "original-one-storey-shop",
+      "spec": {
+        "kind": "service",
+        "type": "shop",
+        "use": "retail",
+        "label": "沿街店铺",
+        "levels": 1
+      },
+      "w": 320,
+      "h": 356,
+      "add": false,
+      "oldCalls": 4,
+      "newCalls": 4,
+      "increment": [],
+      "originalReceipt": {
+        "specDigest": "771bb7a189402c5f084c202694ca562a4937ed62fbac7a6538e2627d678e3f0f",
+        "kind": "service",
+        "type": "shop",
+        "use": "retail",
+        "levels": 1,
+        "programLevels": 1,
+        "buildings": 19114,
+        "example": {
+          "id": "xlb-yd-bc-01-hamlet-0002-5k",
+          "rect": [
+            14271396,
+            5495700.5,
+            320,
+            356
+          ],
+          "point": [
+            14271372,
+            5495878.5
+          ],
+          "facing": "W"
+        },
+        "heightM": 3.8,
+        "heightBasis": "original-signed-profile-design-ruler",
+        "solidWidth": 320,
+        "solidDepth": 356,
+        "solidHeight": 91.19999999999999,
+        "projectedHeight": 71.5556850571637,
+        "error": 1.4210854715202004e-14
+      }
+    },
+    {
+      "key": "original-30-storey-shop",
+      "spec": {
+        "kind": "service",
+        "type": "shop",
+        "use": "retail",
+        "label": "沿街店铺",
+        "levels": 30
+      },
+      "w": 356,
+      "h": 320,
+      "add": true,
+      "oldCalls": 4,
+      "newCalls": 7,
+      "increment": [
+        [
+          "rect",
+          "shade",
+          148,
+          187,
+          66,
+          24,
+          5
+        ],
+        [
+          "rect",
+          "color",
+          145,
+          184,
+          66,
+          24,
+          5
+        ],
+        [
+          "label",
+          "30层",
+          178,
+          196,
+          14,
+          58
+        ]
+      ],
+      "originalReceipt": {
+        "specDigest": "d3322842e366a1fcf5be8f369fe86cb5927980c9e60294af8b4c2b1d58e0a4e5",
+        "kind": "service",
+        "type": "shop",
+        "use": "retail",
+        "levels": 30,
+        "programLevels": 1,
+        "buildings": 13,
+        "example": {
+          "id": "road-623727376",
+          "rect": [
+            14102586.5,
+            5378336,
+            356,
+            320
+          ],
+          "point": [
+            14102764.5,
+            5378312
+          ],
+          "facing": "N"
+        },
+        "heightM": 103.85000000000001,
+        "heightBasis": "original-signed-profile-design-ruler",
+        "solidWidth": 356,
+        "solidDepth": 320,
+        "solidHeight": 2492.4,
+        "projectedHeight": 1955.5415508385397,
+        "error": 4.547473508864641e-13
+      }
+    },
+    {
+      "key": "original-33-storey-shop",
+      "spec": {
+        "kind": "service",
+        "type": "shop",
+        "use": "retail",
+        "label": "沿街店铺",
+        "levels": 33
+      },
+      "w": 356,
+      "h": 320,
+      "add": true,
+      "oldCalls": 4,
+      "newCalls": 7,
+      "increment": [
+        [
+          "rect",
+          "shade",
+          148,
+          187,
+          66,
+          24,
+          5
+        ],
+        [
+          "rect",
+          "color",
+          145,
+          184,
+          66,
+          24,
+          5
+        ],
+        [
+          "label",
+          "33层",
+          178,
+          196,
+          14,
+          58
+        ]
+      ],
+      "originalReceipt": {
+        "specDigest": "05a3234e41113c30547aa5f4e5c307330b6ab288e9987f3f89c53b158b9860f9",
+        "kind": "service",
+        "type": "shop",
+        "use": "retail",
+        "levels": 33,
+        "programLevels": 1,
+        "buildings": 2,
+        "example": {
+          "id": "road-333507492",
+          "rect": [
+            7760581.5,
+            2866256,
+            356,
+            320
+          ],
+          "point": [
+            7760759.5,
+            2866232
+          ],
+          "facing": "N"
+        },
+        "heightM": 114.2,
+        "heightBasis": "original-signed-profile-design-ruler",
+        "solidWidth": 356,
+        "solidDepth": 320,
+        "solidHeight": 2740.8,
+        "projectedHeight": 2150.4366404021303,
+        "error": 0
+      }
+    },
+    {
+      "key": "original-2-storey-office",
+      "spec": {
+        "kind": "service",
+        "type": "office",
+        "use": "office",
+        "label": "办公楼",
+        "levels": 2
+      },
+      "w": 892,
+      "h": 416,
+      "add": true,
+      "oldCalls": 4,
+      "newCalls": 7,
+      "increment": [
+        [
+          "rect",
+          "shade",
+          416,
+          235,
+          66,
+          24,
+          5
+        ],
+        [
+          "rect",
+          "color",
+          413,
+          232,
+          66,
+          24,
+          5
+        ],
+        [
+          "label",
+          "2层",
+          446,
+          244,
+          14,
+          58
+        ]
+      ],
+      "originalReceipt": {
+        "specDigest": "04771ac481f7ffbe9f52b2e3235440c1a3de3c22983ce52d4a4a346752aa35fc",
+        "kind": "service",
+        "type": "office",
+        "use": "office",
+        "levels": 2,
+        "programLevels": 2,
+        "buildings": 36156,
+        "example": {
+          "id": "xlb-yd-bc-01-main-0001-op",
+          "rect": [
+            14108456.5,
+            5368848,
+            892,
+            416
+          ],
+          "point": [
+            14108902.5,
+            5369288
+          ],
+          "facing": "S"
+        },
+        "heightM": 7.25,
+        "heightBasis": "original-signed-profile-design-ruler",
+        "solidWidth": 892,
+        "solidDepth": 416,
+        "solidHeight": 174,
+        "projectedHeight": 136.5207149116939,
+        "error": 0
+      }
+    },
+    {
+      "key": "original-housing-tower",
+      "spec": {
+        "kind": "housing",
+        "type": "tower",
+        "use": "residential",
+        "levels": 32
+      },
+      "w": 464,
+      "h": 424,
+      "add": false,
+      "oldCalls": 3,
+      "newCalls": 3,
+      "increment": [],
+      "originalReceipt": {
+        "specDigest": "89c7aa026c4155734108e6b6d43124068b8d095f188e2a44fc0efb3acf23f505",
+        "kind": "housing",
+        "type": "tower",
+        "use": "residential",
+        "levels": 32,
+        "programLevels": null,
+        "buildings": 2,
+        "example": {
+          "id": "road-381179069",
+          "rect": [
+            10856736.5,
+            3317696,
+            464,
+            424
+          ],
+          "point": [
+            10856968.5,
+            3317672
+          ],
+          "facing": "N"
+        },
+        "heightM": 97.6,
+        "heightBasis": "original-generic-design-storey",
+        "solidWidth": 464,
+        "solidDepth": 424,
+        "solidHeight": 2342.3999999999996,
+        "projectedHeight": 1837.8512793629409,
+        "error": 0
+      }
+    },
+    {
+      "key": "synthetic-narrow-space-guard",
+      "spec": {
+        "kind": "service",
+        "type": "shop",
+        "use": "retail",
+        "label": "沿街店铺",
+        "levels": 3
+      },
+      "w": 90,
+      "h": 111,
+      "add": false,
+      "oldCalls": 4,
+      "newCalls": 4,
+      "increment": []
+    },
+    {
+      "key": "synthetic-unknown-levels-guard",
+      "spec": {
+        "kind": "service",
+        "type": "shop",
+        "use": "retail",
+        "label": "沿街店铺"
+      },
+      "w": 356,
+      "h": 320,
+      "add": false,
+      "oldCalls": 4,
+      "newCalls": 4,
+      "increment": []
+    },
+    {
+      "key": "synthetic-invalid-level-count-guard",
+      "spec": {
+        "kind": "service",
+        "type": "shop",
+        "use": "retail",
+        "label": "沿街店铺",
+        "levels": 100
+      },
+      "w": 356,
+      "h": 320,
+      "add": false,
+      "oldCalls": 4,
+      "newCalls": 4,
+      "increment": []
+    }
+  ],
+  "actualMapChanged": false,
+  "actualPositionChanged": false,
+  "actualNetworkChanged": false,
+  "actualOfficialAcceptance": false
+}
