@@ -18,7 +18,7 @@ import{createHash}from'node:crypto';const h=s=>createHash('sha256').update(s).di
   {
     "module": "/city2d-society.js",
     "originalSHA256": "67df89e572712783615a4f8da73b6fb8f3dfc113524ec881fdfaa1046eb03a01",
-    "candidateSHA256": "12af174508587d382d5b672d36ccf5316ae27ac108e7ded420fc9870bc7cbcec",
+    "candidateSHA256": "f0808f2d092b772b77aa4b4923a0a55215f75ee2f15b0c9149efbfebc3c53983",
     "inverseSHA256": "67df89e572712783615a4f8da73b6fb8f3dfc113524ec881fdfaa1046eb03a01",
     "syntax": 0,
     "edits": [
@@ -40,11 +40,11 @@ import{createHash}from'node:crypto';const h=s=>createHash('sha256').update(s).di
       },
       {
         "old": "payload.reference?.median!==528||payload.reference?.monthShifts!==44||payload.coverage?.population",
-        "replacement": "payload.reference?.median!==528||payload.reference?.monthShifts!==44||payload.reference?.incomeBasis!=='modeled-disposable-household-per-game-month'||payload.snapshotTimeBasis!=='historical-initial-model'||payload.referenceStatus!==undefined&&(payload.referenceStatus?.basis!=='legacy-c38-initial-equivalized-disposable-household'||payload.referenceStatus?.historicalOnly!==true||payload.referenceStatus?.currentWagePolicyApplicable!==false||payload.referenceStatus?.currentRentBudgetApplicable!==false||payload.referenceStatus?.currentP0PlnHouseholdBudget!==null||payload.referenceStatus?.currentAffordability!==null)||payload.coverage?.population",
+        "replacement": "payload.reference?.median!==528||payload.reference?.monthShifts!==44||payload.reference?.incomeBasis!=='modeled-disposable-household-per-game-month'||payload.snapshotTimeBasis!=='historical-initial-model'||Object.hasOwn(payload,'referenceStatus')&&(!payload.referenceStatus||typeof payload.referenceStatus!=='object'||Array.isArray(payload.referenceStatus)||!['basis','historicalOnly','currentWagePolicyApplicable','currentRentBudgetApplicable','currentP0PlnHouseholdBudget','currentEffectiveHouseholdIncome','currentAffordability','currentRentQuote','currentTransportBudget','currentConsumptionBudget'].every(key=>Object.hasOwn(payload.referenceStatus,key))||payload.referenceStatus.basis!=='legacy-c38-initial-equivalized-disposable-household'||payload.referenceStatus.historicalOnly!==true||payload.referenceStatus.currentWagePolicyApplicable!==false||payload.referenceStatus.currentRentBudgetApplicable!==false||payload.referenceStatus.currentP0PlnHouseholdBudget!==null||payload.referenceStatus.currentEffectiveHouseholdIncome!==null||payload.referenceStatus.currentAffordability!==null||payload.referenceStatus.currentRentQuote!==null||payload.referenceStatus.currentTransportBudget!==null||payload.referenceStatus.currentConsumptionBudget!==null)||payload.coverage?.population",
         "start": 90642,
         "end": 90740,
         "originalSHA256": "cd536e8fc7c0696e32a6d54c09661f16a8914300979c699120388c27a3b328ad",
-        "replacementSHA256": "ec56049e6a6168cace77b2301448791b466b28fc455037961910005ce6d3e96c"
+        "replacementSHA256": "5e6055f7c5b535ffae42f9c3ddcabaedb7cc5b6ff03da1fe4e71efbcf1369bfa"
       },
       {
         "old": "租住承受力：六档收入与家庭规模（模型）",
@@ -120,11 +120,11 @@ import{createHash}from'node:crypto';const h=s=>createHash('sha256').update(s).di
       },
       {
         "old": "v?.model!==true||v?.writes!==0||v?.coverage?.formalIncome!==null||!a||a.groups?.length!==6||!Number.isFinite(k?.gini)",
-        "replacement": "v?.model!==true||v?.initialSnapshot!==true||v?.snapshotTimeBasis!=='historical-initial-model'||v?.reference?.median!==528||v?.reference?.incomeBasis!=='modeled-disposable-household-per-game-month'||v.referenceStatus!==undefined&&(v.referenceStatus?.basis!=='legacy-c38-initial-equivalized-disposable-household'||v.referenceStatus?.historicalOnly!==true||v.referenceStatus?.currentWagePolicyApplicable!==false||v.referenceStatus?.currentRentBudgetApplicable!==false||v.referenceStatus?.currentP0PlnHouseholdBudget!==null||v.referenceStatus?.currentAffordability!==null)||k?.median!==528||v?.writes!==0||v?.coverage?.formalIncome!==null||!a||a.groups?.length!==6||!Number.isFinite(k?.gini)",
+        "replacement": "v?.model!==true||v?.initialSnapshot!==true||v?.snapshotTimeBasis!=='historical-initial-model'||v?.reference?.median!==528||v?.reference?.incomeBasis!=='modeled-disposable-household-per-game-month'||Object.hasOwn(v,'referenceStatus')&&(!v.referenceStatus||typeof v.referenceStatus!=='object'||Array.isArray(v.referenceStatus)||!['basis','historicalOnly','currentWagePolicyApplicable','currentRentBudgetApplicable','currentP0PlnHouseholdBudget','currentEffectiveHouseholdIncome','currentAffordability','currentRentQuote','currentTransportBudget','currentConsumptionBudget'].every(key=>Object.hasOwn(v.referenceStatus,key))||v.referenceStatus.basis!=='legacy-c38-initial-equivalized-disposable-household'||v.referenceStatus.historicalOnly!==true||v.referenceStatus.currentWagePolicyApplicable!==false||v.referenceStatus.currentRentBudgetApplicable!==false||v.referenceStatus.currentP0PlnHouseholdBudget!==null||v.referenceStatus.currentEffectiveHouseholdIncome!==null||v.referenceStatus.currentAffordability!==null||v.referenceStatus.currentRentQuote!==null||v.referenceStatus.currentTransportBudget!==null||v.referenceStatus.currentConsumptionBudget!==null)||k?.median!==528||v?.writes!==0||v?.coverage?.formalIncome!==null||!a||a.groups?.length!==6||!Number.isFinite(k?.gini)",
         "start": 96748,
         "end": 96865,
         "originalSHA256": "e5b118359fe8ec3f6288fa758e09cebbc91e2758f927fb51a574b118636b623d",
-        "replacementSHA256": "dee8a15f557aac4981d3184d8e062f29ac89fb3a4959a2b8012796ea306928b8"
+        "replacementSHA256": "f3043ceb1eac80e2ed19621f247f2595c0e223c4d41fed700e24ac5d4f6819c3"
       },
       {
         "old": "已核实初始收入模型 · 非真实收入流水",
@@ -159,7 +159,7 @@ import{createHash}from'node:crypto';const h=s=>createHash('sha256').update(s).di
         "replacementSHA256": "1cea191eee5008ba320b2deb1938b437401de32ff67a13278eacb1e15af55265"
       }
     ],
-    "pureChecks": 15,
+    "pureChecks": 70,
     "actualHistoricScenarioPreserved": true
   }
 ]);export function stageR1260HistoricalIncomeArchive(module,raw){const p=r1260HistoricalIncomeArchivePlans.find(x=>x.module===module);if(!p||typeof raw!=='string'||h(raw)!==p.originalSHA256)throw Error('exact original required');let candidate=raw;for(const e of [...p.edits].reverse()){if(raw.slice(e.start,e.end)!==e.old||h(e.old)!==e.originalSHA256||h(e.replacement)!==e.replacementSHA256)throw Error('original span mismatch');candidate=candidate.slice(0,e.start)+e.replacement+candidate.slice(e.end)}let inv=candidate;for(const e of p.edits){if(inv.slice(e.start,e.start+e.replacement.length)!==e.replacement)throw Error('inverse');inv=inv.slice(0,e.start)+e.old+inv.slice(e.start+e.replacement.length)}if(inv!==raw||h(candidate)!==p.candidateSHA256||h(inv)!==p.inverseSHA256)throw Error('candidate/inverse mismatch');return {candidate,...p}}
