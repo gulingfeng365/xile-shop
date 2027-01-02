@@ -23,6 +23,13 @@ export function installOriginalSignedMapGeometryOwner(db,assets,{ownerToken,read
  const prior=providers.get(db);if(prior?.assets===assets&&prior.ownerToken===ownerToken)return true;
  providers.set(db,Object.freeze({assets,ownerToken,readActive,readBundle,readView,readAsset,verifyBundleOwner}));return true;
 }
+// The native gM ownerToken/readActive are synchronous release-pin readers.
+// Check binding/provider identity both before and after their final reads.
+function sameGeometryBinding(env,proof){
+ if(!proof||proof.env!==env)return false;
+ const {db,o,active}=proof,bound=()=>env.XILE_DB===db&&env.XL_MAP_296_ASSETS===o.assets&&providers.get(db)===o;
+ try{return bound()&&o.ownerToken()===active.releaseDigest&&eq(active,snap(o.readActive()))&&bound()}catch{return false}
+}
 export async function readOriginalSignedMapGeometry(env,a){
  if(a!==originalFormalMapAuthority)return null;
  try{
@@ -38,9 +45,10 @@ export async function readOriginalSignedMapGeometry(env,a){
  const view=await o.readView();
  if(!view||!eq(view.pin,p)||typeof view.ref!=='function'||bundle.districtIds.some(id=>view.ref(id)?.digest!==refs.get('districts/'+id+'.json')?.digest))return null;
  for(const file of ['manifest.json','directory.json']){const b=await o.readAsset(file),f=refs.get(file);if(!(b instanceof ArrayBuffer)&&!(b instanceof Uint8Array)||b.byteLength!==f.bytes||await hashBytes(b)!==f.digest)return null}
- if(env.XILE_DB!==db||env.XL_MAP_296_ASSETS!==o.assets||providers.get(db)!==o||!eq(active,snap(await o.readActive()))||view!==await o.readView())return null;
+ const finalView=await o.readView(),proof={db,env,o,view,active};
+ if(view!==finalView||!sameGeometryBinding(env,proof))return null;
  const out=Object.freeze({source:'original-current-native-map-geometry-v1',mapRevision:p.revision,manifestHash:p.manifestDigest,bundleHash:active.bundleDigest,releaseId:active.releaseDigest,directoryHash:bundle.directoryDigest,pin:p,verifiedGeometry:true,verifiedShardReferences:296,shardsVerifiedOnRead:true,authorizesWrite:false});
- proofs.set(out,{db,env,o,view});return out;
+ proofs.set(out,Object.freeze(proof));return out;
  }catch{return null}
 }
 const epochSQL="SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1";
@@ -60,11 +68,11 @@ const approvalKeys=['operation','requestId','stationUid','formalDatabaseHash','e
 const validNative=(p,env)=>p?.source==='original-approved-map-authority-native-owner-v2'&&p.verified===true&&p.verifiedFormalDatabase===true&&p.explicitMapAuthorityActivationApproved===true&&p.nativeWorldHeadPreservationVerified===true&&p.baseWorkerHash===BASE_WORKER&&p.baseEntryHash===BASE_MAP_ENTRY&&p.baseRuntimeHash===BASE_MAP_RUNTIME&&p.formalBindingName==='XILE_DB'&&H(p.formalDatabaseHash)&&K(p.stationUid)&&p.stationUid===env.XILE_OWNER_UID&&K(p.keyId)&&H(p.publicKey)&&p.entryModuleHash===BASE_MAP_ENTRY&&p.runtimeModuleHash===STAGED_MAP_RUNTIME&&p.workerModuleHash===BASE_WORKER&&K(p.deploymentId)&&K(p.signingApprovalId)&&H(p.signingApprovalHash)&&K(p.originalStationRootKeyId)&&H(p.originalStationRootPublicKey)&&p.originalSigningGrantStatus?.source==='original-native-map-signing-grant-status-v1'&&p.originalSigningGrantStatus.grantId===p.signingApprovalId&&p.originalSigningGrantStatus.grantHash===p.signingApprovalHash&&p.originalSigningGrantStatus.verifiedNotRevoked===true&&H(p.originalSigningGrantStatus.originalRevocationHeadHash);
 const typedHeadKeys=['source','epochId','epochAt',...mapHeadFields,'receiptActor','receiptId','receiptHash','effectiveVersion','effectiveWorldMs','expiresRealMs','expiresWorldMs'];
 const signingGrantFields=['source','grantId','stationUid','formalDatabaseHash','mapKeyId','mapPublicKey','rootKeyId','epochId','epochAt',...mapKeys,'entryModuleHash','runtimeModuleHash','workerModuleHash','deploymentId','operations','effectiveVersion','effectiveWorldMs','expiresRealMs','expiresWorldMs','originalStationScopeApprovalId','originalStationScopeApprovalHash'];
-async function verifySignature(p,sig,keyId,ap,grant=ap?.signingGrant,historical=false){
+async function verifySignature(p,sig,keyId,ap,grant=ap?.signingGrant,historical=false,realNow=Date.now){
  if(!exact(p,approvalKeys)||!exact(grant,['scope','rootKeyId','signature'])||grant.rootKeyId!==ap.originalStationRootKeyId||unhex(grant.signature)?.length!==64||unhex(sig)?.length!==64)return false;
  const g=grant.scope,approvalHash=await hash(grant);
  if(!exact(g,signingGrantFields)||g.source!=='original-station-map-signing-scope-v1'||g.rootKeyId!==grant.rootKeyId||g.grantId!==p.stationSigningGrantId||approvalHash!==p.stationSigningGrantHash||!same(g,p,['stationUid','formalDatabaseHash','epochId','epochAt',...mapKeys,'entryModuleHash','runtimeModuleHash','workerModuleHash','deploymentId'])||g.mapKeyId!==keyId||!H(g.mapPublicKey)||!K(g.originalStationScopeApprovalId)||!H(g.originalStationScopeApprovalHash)||!Array.isArray(g.operations)||!g.operations.length||g.operations.length>2||new Set(g.operations).size!==g.operations.length||!g.operations.every(x=>['approve','revoke'].includes(x))||!g.operations.includes(p.operation)||!N(p.worldVersion,1)||!N(p.worldMs,p.epochAt)||!N(p.expiresRealMs,1)||!N(p.expiresWorldMs,p.worldMs+1)||!K(p.mapRevision)||!K(p.releaseId)||!H(p.manifestHash)||!H(p.bundleHash)||!H(p.directoryHash)||!N(g.effectiveVersion,1)||p.worldVersion<g.effectiveVersion||!N(g.effectiveWorldMs,g.epochAt)||p.worldMs<g.effectiveWorldMs||!N(g.expiresRealMs,1)||p.expiresRealMs>g.expiresRealMs||!N(g.expiresWorldMs,p.worldMs+1)||p.expiresWorldMs>g.expiresWorldMs)return false;
- if(!historical&&(g.grantId!==ap.signingApprovalId||approvalHash!==ap.signingApprovalHash||keyId!==ap.keyId||g.mapPublicKey!==ap.publicKey||Date.now()>=g.expiresRealMs))return false;
+ if(!historical){const observed=realNow();if(!N(observed)||g.grantId!==ap.signingApprovalId||approvalHash!==ap.signingApprovalHash||keyId!==ap.keyId||g.mapPublicKey!==ap.publicKey||observed>=g.expiresRealMs)return false}
  const root=await crypto.subtle.importKey('raw',unhex(ap.originalStationRootPublicKey),'Ed25519',false,['verify']);if(!await crypto.subtle.verify('Ed25519',root,unhex(grant.signature),enc(json(['formal-official-map-signing-scope-v1',grant.rootKeyId,g]))))return false;
  const k=await crypto.subtle.importKey('raw',unhex(g.mapPublicKey),'Ed25519',false,['verify']);return crypto.subtle.verify('Ed25519',k,unhex(sig),enc(json(['formal-official-map-station-authorization-v2',keyId,p])));
 }
@@ -83,12 +91,15 @@ export async function readOriginalFormalMapAuthority(env,verifyOriginalNativeMap
  if(a!==originalFormalMapAuthority||typeof verifyOriginalNativeMapSource!=='function')return null;
  try{
  const db=env?.XILE_DB;if(!db?.prepare)return null;
+ let lastReal=Date.now(),clockFailed=!N(lastReal);const realNow=()=>{const v=Date.now();if(clockFailed||!N(v,lastReal)){clockFailed=true;return null}lastReal=v;return v};
  const ap=snap(await verifyOriginalNativeMapSource(env,db)),h=snap(await dbget(db,originalMapAuthorityHeadSQL)),geo=await readOriginalSignedMapGeometry(env,a);
  if(!validNative(ap,env)||!h||!geo)return null;
- const prior=await priorMap(db,h,ap),p=prior?.head;
- if(!prior||prior.absent||!same(p,geo,mapHeadFields)||prior.body.directoryHash!==geo.directoryHash||prior.body.stationApproval.directoryHash!==geo.directoryHash||!N(p.expiresRealMs,Date.now()+1)||!N(p.expiresWorldMs,h.worldMs+1)||!same(prior.body.stationApproval,ap,['formalDatabaseHash','stationUid','entryModuleHash','runtimeModuleHash','workerModuleHash','deploymentId'])||!await verifySignature(prior.body.stationApproval,prior.body.stationSignature,prior.body.stationKeyId,ap,prior.body.stationSigningGrant))return null;
+ const prior=await priorMap(db,h,ap),p=prior?.head,checkedAt=realNow();
+ if(!prior||prior.absent||!N(checkedAt)||!same(p,geo,mapHeadFields)||prior.body.directoryHash!==geo.directoryHash||prior.body.stationApproval.directoryHash!==geo.directoryHash||!N(p.expiresRealMs,checkedAt+1)||!N(p.expiresWorldMs,h.worldMs+1)||!same(prior.body.stationApproval,ap,['formalDatabaseHash','stationUid','entryModuleHash','runtimeModuleHash','workerModuleHash','deploymentId'])||!await verifySignature(prior.body.stationApproval,prior.body.stationSignature,prior.body.stationKeyId,ap,prior.body.stationSigningGrant,false,realNow))return null;
  const latest=await readOriginalSignedMapGeometry(env,a);
  if(env.XILE_DB!==db||!latest||!eq(latest,geo)||proofs.get(latest)?.o!==proofs.get(geo)?.o||!eq(h,await dbget(db,originalMapAuthorityHeadSQL))||!eq(prior,await priorMap(db,h,ap))||!eq(ap,snap(await verifyOriginalNativeMapSource(env,db))))return null;
+ const finished=realNow();
+ if(!N(finished)||finished>=p.expiresRealMs||!sameGeometryBinding(env,proofs.get(geo))||!sameGeometryBinding(env,proofs.get(latest))||!validNative(ap,env))return null;
  return snap({source:'original-current-formal-signed-map-authority-v2',originalMapHeadVerified:true,originalMapHeadPath:['formalSignedMapAuthorityV2'],originalMapReceiptId:p.receiptId,originalMapReceiptPayloadHash:p.receiptHash,originalMapReceiptActor:p.receiptActor,epochId:p.epochId,epochAt:p.epochAt,worldVersion:h.worldVersion,worldMs:h.worldMs,...Object.fromEntries(mapKeys.map(k=>[k,k==='directoryHash'?geo.directoryHash:p[k]])),expiresRealMs:p.expiresRealMs,expiresWorldMs:p.expiresWorldMs,authorizesPay:false,authorizesHire:false});
  }catch{return null}
 }
