@@ -34,6 +34,35 @@ check(x=>x.snapshot.me.caravan={...x.title},null);check(x=>x.title.rentedUntil=0
 check(x=>x.title.waterIncident={stage:'stalled'},null);check(x=>x.title.waterIncident={recoveryDeparturePending:true},null);
 check(null,null,{parking:{status:'parked',pose:{x:2,y:3,angle:0}}});check(null,null,{parking:{status:'driving'}});
 check(null,null,{parking:{status:'stopped'}});check(null,null,{parking:{status:'unknown'}});
+// Execute only the exact mounted original/candidate display fragment, not UI
+// runtime or a game environment. This guards the original rental/owned if/else.
+function fragmentRows(fragment,{rental=true,owner=true,readOnly=false,parking=null,paid=false,absent=false}={}){
+ const x=inputs({parking,absent}),car=x.title;car.invoice={total:999};car.insuredUntil=999999;if(paid)car.paid=888;
+ const render=Function('x','label',`
+  const rows=[],car=x.title,data=x.snapshot,intro={},dialog={open:true},tab=9,
+   world63OwnerPlay=x.owner,world63ReadOnly=x.readOnly,rental=x.rental,insurance=false,
+   navigator={onLine:true},lastVerifiedOverview=x.previous,visualReturnScope=x.context.scope,sceneWakeEpoch=x.context.scene,
+   trafficFocusEpoch=x.context.traffic,city=x.context.city,mapScopeReadState='confirmed',sessionRejected=false,overviewRecovery=false,
+   overviewAuthRejected=false,busy=false,pending=null,commandQueue=[],visualReturnPending=false,sceneWakePending=false,sceneAsleep=false,
+   document={hidden:false},performance={now:()=>x.context.now},roleGeneration=()=>x.context.generation,
+   overviewCrew=()=>x.context.crew,readPublicClock=()=>({worldMs:x.context.worldMs}),rentalTimeText=()=> 'ORIGINAL RENTAL DURATION',
+   yuan=x=>String(x),activeRentalPickupNotice=label;
+  let rentalPickupStatusTick=null;
+  const el=(parent,tag,text)=>{const row={textContent:text,hidden:false,isConnected:true,setAttribute(){}};rows.push(row);return row};
+  ${fragment}
+  return rows.filter(r=>!r.hidden).map(r=>r.textContent);
+ `);
+ x.owner=owner;x.readOnly=readOnly;x.rental=rental;x.context.owner=owner;x.context.readOnly=readOnly;
+ x.snapshot.now=200;return render(x,label)
+}
+for(const opt of [{parking:{status:'parked'}},{owner:false},{readOnly:true},{rental:false},{rental:false,paid:true}]){
+ const before=fragmentRows(activeSpans[3][0],opt),after=fragmentRows(activeSpans[3][1],opt);
+ assert.deepEqual(after,before);testCount++;
+}
+const beforeOwn=fragmentRows(activeSpans[3][0],{}),afterOwn=fragmentRows(activeSpans[3][1],{});
+assert.deepEqual(beforeOwn,['ORIGINAL RENTAL DURATION']);assert.equal(afterOwn.length,2);assert.equal(afterOwn[0],beforeOwn[0]);assert.match(afterOwn[1],verified);testCount++;
+const absentRows=fragmentRows(activeSpans[3][1],{absent:true});assert.equal(absentRows.length,2);assert.match(absentRows[1],missing);testCount++;
+
 for(const a of [active,joint]){
  const p=spawnSync(process.execPath,['--input-type=module','--check'],{input:a});assert.equal(p.status,0,p.stderr.toString());
  assert.ok(a.includes("button(intro,world63OwnerPlay?'导航去提车':'驾驶营运车',()=>{dialog.close();dispatchCar(car.model)},expired||insurance);"));
