@@ -1,0 +1,3605 @@
+{
+  "scope": "original-produce-market-118-same-plate-office-support-room",
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "pins": {
+    "site/city2d-grid.js": "0e557c0ef0b01c1e2603ff207a95dbedd1dcca157d4fc905ba22f7a7f99e46bb",
+    "site/city2d-rebuild-services.js": "1d0afa7cbb589b5f42239b22c0826599acb5a6cd25c2552ce39024cb0765468d",
+    "site/city2d-rebuild-area.js": "3e6bc7934963e2cb68311acb6a39b29f92152516f73c2b894ce6bdf459632fed",
+    "site/city2d-rebuild-physics.js": "da549375f6f5f247389088101fd3bd26faebe20db6011f3e09f197b320482744",
+    "development/map-versioning/rebuild/services.mjs": "28e462c5083ba250aec043a458f8f233e0bed12d48d3bc45da8324cd3af825d1",
+    "development/map-versioning/xl-map-02-d-specialized-programmes.mjs": "c69eca66d2ba0544a4f04db08f58cb00c5f25f91b37f364d0f32074ea03dca25",
+    "development/map-versioning/rebuild/artifact.mjs": "0a297dbbaeefef7ae83933d12893bfb581869ab3e45f076e342727a442a116bf"
+  },
+  "priorNationalReportSHA256": "ef299fefe5d40994fc9ea67df87077ee9f4ba779bd56b0402a3035cc0ca59e5d",
+  "sourceBuildings": 118,
+  "originalDesignStalls": 2832,
+  "addedFormalWorkstations": 0,
+  "candidates": [
+    {
+      "sourceProfileSHA": "52bfde99171fd6e736320557ff4bc6a0b8343c1867a6bba1214aede7c80ed7e1",
+      "originalBuildingCount": 14,
+      "candidate": {
+        "originalSpec": {
+          "kind": "service",
+          "type": "produce-market-agricultural-service",
+          "label": "农产品市场",
+          "use": "retail",
+          "frontage": 700,
+          "depth": 524,
+          "levels": 3,
+          "programLevels": 1,
+          "capacity": {
+            "unit": "stalls",
+            "amount": 24,
+            "label": "摊位"
+          },
+          "grossM2": 1910.4166666666665,
+          "usableM2": 1312.5,
+          "freeM2": 1613.625,
+          "walkableM2": 1184.6041666666665,
+          "beds": null,
+          "workstations": 14,
+          "operatingCapacity": null
+        },
+        "originalFloorSHA": "870ae0805cbdb83a954260b60313aac1e557547eefe296e0026e37bcb4fcefec",
+        "candidateFloorSHA": "5ac35806de0eca92be417b83e46a4a87183d275b5dce43fbacc9ba582a405186",
+        "candidateFloor": {
+          "entry": [
+            350,
+            500
+          ],
+          "core": [
+            350,
+            198
+          ],
+          "walls": [
+            [
+              0,
+              0,
+              700,
+              6
+            ],
+            [
+              0,
+              6,
+              6,
+              512
+            ],
+            [
+              694,
+              6,
+              6,
+              512
+            ],
+            [
+              0,
+              518,
+              326,
+              6
+            ],
+            [
+              374,
+              518,
+              326,
+              6
+            ],
+            [
+              298,
+              6,
+              4,
+              220
+            ],
+            [
+              6,
+              222,
+              128,
+              4
+            ],
+            [
+              170,
+              222,
+              74,
+              4
+            ],
+            [
+              280,
+              222,
+              18,
+              4
+            ],
+            [
+              222,
+              6,
+              4,
+              216
+            ],
+            [
+              398,
+              6,
+              4,
+              220
+            ],
+            [
+              402,
+              222,
+              54,
+              4
+            ],
+            [
+              546,
+              6,
+              4,
+              216
+            ],
+            [
+              492,
+              222,
+              112,
+              4
+            ],
+            [
+              640,
+              222,
+              54,
+              4
+            ],
+            [
+              298,
+              298,
+              4,
+              220
+            ],
+            [
+              6,
+              298,
+              128,
+              4
+            ],
+            [
+              170,
+              298,
+              128,
+              4
+            ],
+            [
+              398,
+              298,
+              4,
+              220
+            ],
+            [
+              402,
+              298,
+              128,
+              4
+            ],
+            [
+              566,
+              298,
+              128,
+              4
+            ]
+          ],
+          "fixtures": [
+            {
+              "kind": "stairs",
+              "rect": [
+                304,
+                6,
+                48,
+                168
+              ]
+            },
+            {
+              "kind": "lift",
+              "rect": [
+                356,
+                6,
+                40,
+                46
+              ]
+            },
+            {
+              "kind": "shelf",
+              "room": "1-0-0",
+              "rect": [
+                28,
+                26,
+                20,
+                160
+              ]
+            },
+            {
+              "kind": "shelf",
+              "room": "1-0-0",
+              "rect": [
+                118,
+                26,
+                20,
+                160
+              ]
+            },
+            {
+              "kind": "shelf",
+              "room": "1-0-0",
+              "rect": [
+                93,
+                26,
+                20,
+                160
+              ]
+            },
+            {
+              "kind": "shelf",
+              "room": "1-0-0",
+              "rect": [
+                191,
+                26,
+                20,
+                160
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-1-0",
+              "rect": [
+                418,
+                98,
+                23,
+                17
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-1-0",
+              "rect": [
+                507,
+                98,
+                23,
+                17
+              ]
+            },
+            {
+              "kind": "washbasin",
+              "room": "1-1-1",
+              "rect": [
+                567,
+                99,
+                22,
+                15
+              ]
+            },
+            {
+              "kind": "washbasin",
+              "room": "1-1-1",
+              "rect": [
+                655,
+                99,
+                22,
+                15
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                22,
+                337,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                250,
+                337,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                87,
+                337,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                185,
+                337,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                22,
+                404,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                250,
+                404,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                87,
+                404,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                185,
+                404,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                22,
+                471,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                250,
+                471,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                87,
+                471,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                185,
+                471,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                418,
+                337,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                646,
+                337,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                483,
+                337,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                581,
+                337,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                418,
+                404,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                646,
+                404,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                483,
+                404,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                581,
+                404,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                418,
+                471,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                646,
+                471,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                483,
+                471,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                581,
+                471,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "workstation",
+              "room": "unassigned-market-office",
+              "rect": [
+                236,
+                20,
+                35,
+                19
+              ]
+            }
+          ],
+          "rooms": [
+            {
+              "id": "1-0-0",
+              "kind": "stock",
+              "label": "备货间",
+              "rect": [
+                6,
+                6,
+                216,
+                216
+              ],
+              "door": [
+                152,
+                224
+              ],
+              "point": [
+                152,
+                114
+              ]
+            },
+            {
+              "id": "1-1-0",
+              "kind": "weighing",
+              "label": "计量区",
+              "rect": [
+                402,
+                6,
+                144,
+                216
+              ],
+              "door": [
+                474,
+                224
+              ],
+              "point": [
+                474,
+                114
+              ]
+            },
+            {
+              "id": "1-1-1",
+              "kind": "wash",
+              "label": "清洗间",
+              "rect": [
+                550,
+                6,
+                144,
+                216
+              ],
+              "door": [
+                622,
+                224
+              ],
+              "point": [
+                622,
+                114
+              ]
+            },
+            {
+              "id": "1-2-0",
+              "kind": "produce",
+              "label": "农贸摊区",
+              "rect": [
+                6,
+                302,
+                292,
+                216
+              ],
+              "door": [
+                152,
+                300
+              ],
+              "point": [
+                152,
+                410
+              ],
+              "capacity": 12
+            },
+            {
+              "id": "1-3-0",
+              "kind": "produce",
+              "label": "农贸摊区",
+              "rect": [
+                402,
+                302,
+                292,
+                216
+              ],
+              "door": [
+                548,
+                300
+              ],
+              "point": [
+                548,
+                410
+              ],
+              "capacity": 12
+            },
+            {
+              "id": "unassigned-market-office",
+              "kind": "office",
+              "label": "农业服务办公室拟议",
+              "rect": [
+                226,
+                6,
+                72,
+                216
+              ],
+              "door": [
+                262,
+                224
+              ],
+              "point": [
+                262,
+                114
+              ]
+            }
+          ],
+          "corridor": [
+            350,
+            262
+          ]
+        },
+        "oldRoomIds": [
+          "1-0-0",
+          "1-1-0",
+          "1-1-1",
+          "1-2-0",
+          "1-3-0"
+        ],
+        "newFormalRoomIds": null,
+        "newFormalDoorIds": null,
+        "officeUnassignedKey": "unassigned-market-office",
+        "newDoorDrawing": [
+          262,
+          224
+        ],
+        "existingStockDoor": [
+          152,
+          224
+        ],
+        "existingStockAreaM2": 109.5,
+        "candidateStockAreaM2": 81,
+        "candidateOfficeM2": 27,
+        "originalDReferenceM2": {
+          "stock": 55,
+          "office": 25,
+          "basis": "game-planning-examples-not-legal-standards"
+        },
+        "roomPaths": [
+          {
+            "room": "1-0-0",
+            "points": [
+              [
+                350,
+                500
+              ],
+              [
+                350,
+                262
+              ],
+              [
+                152,
+                262
+              ],
+              [
+                152,
+                114
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "1-1-0",
+            "points": [
+              [
+                350,
+                500
+              ],
+              [
+                350,
+                262
+              ],
+              [
+                474,
+                262
+              ],
+              [
+                474,
+                114
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "1-1-1",
+            "points": [
+              [
+                350,
+                500
+              ],
+              [
+                350,
+                262
+              ],
+              [
+                622,
+                262
+              ],
+              [
+                622,
+                114
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "1-2-0",
+            "points": [
+              [
+                350,
+                500
+              ],
+              [
+                350,
+                262
+              ],
+              [
+                152,
+                262
+              ],
+              [
+                152,
+                410
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "1-3-0",
+            "points": [
+              [
+                350,
+                500
+              ],
+              [
+                350,
+                262
+              ],
+              [
+                548,
+                262
+              ],
+              [
+                548,
+                410
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "unassigned-market-office",
+            "points": [
+              [
+                350,
+                500
+              ],
+              [
+                350,
+                262
+              ],
+              [
+                262,
+                262
+              ],
+              [
+                262,
+                114
+              ]
+            ],
+            "oldClear": null,
+            "candidateClear": true,
+            "actualTraversal": null
+          }
+        ],
+        "originalCorePath": [
+          [
+            350,
+            500
+          ],
+          [
+            350,
+            262
+          ],
+          [
+            350,
+            198
+          ]
+        ],
+        "shelves": [
+          {
+            "index": 2,
+            "oldRect": [
+              28,
+              26,
+              20,
+              160
+            ],
+            "candidateRect": [
+              28,
+              26,
+              20,
+              160
+            ],
+            "previousApproaches": [
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  19,
+                  202
+                ],
+                [
+                  19,
+                  106
+                ]
+              ],
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  57,
+                  202
+                ],
+                [
+                  57,
+                  106
+                ]
+              ]
+            ],
+            "candidateApproaches": [
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  19,
+                  202
+                ],
+                [
+                  19,
+                  106
+                ]
+              ],
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  57,
+                  202
+                ],
+                [
+                  57,
+                  106
+                ]
+              ]
+            ],
+            "actualAssetMoved": false
+          },
+          {
+            "index": 3,
+            "oldRect": [
+              256,
+              26,
+              20,
+              160
+            ],
+            "candidateRect": [
+              118,
+              26,
+              20,
+              160
+            ],
+            "previousApproaches": [
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  247,
+                  202
+                ],
+                [
+                  247,
+                  106
+                ]
+              ],
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  285,
+                  202
+                ],
+                [
+                  285,
+                  106
+                ]
+              ]
+            ],
+            "candidateApproaches": [
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  147,
+                  202
+                ],
+                [
+                  147,
+                  106
+                ]
+              ]
+            ],
+            "actualAssetMoved": false
+          },
+          {
+            "index": 4,
+            "oldRect": [
+              93,
+              26,
+              20,
+              160
+            ],
+            "candidateRect": [
+              93,
+              26,
+              20,
+              160
+            ],
+            "previousApproaches": [
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  84,
+                  202
+                ],
+                [
+                  84,
+                  106
+                ]
+              ],
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  122,
+                  202
+                ],
+                [
+                  122,
+                  106
+                ]
+              ]
+            ],
+            "candidateApproaches": [
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  84,
+                  202
+                ],
+                [
+                  84,
+                  106
+                ]
+              ]
+            ],
+            "actualAssetMoved": false
+          },
+          {
+            "index": 5,
+            "oldRect": [
+              191,
+              26,
+              20,
+              160
+            ],
+            "candidateRect": [
+              191,
+              26,
+              20,
+              160
+            ],
+            "previousApproaches": [
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  182,
+                  202
+                ],
+                [
+                  182,
+                  106
+                ]
+              ],
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  220,
+                  202
+                ],
+                [
+                  220,
+                  106
+                ]
+              ]
+            ],
+            "candidateApproaches": [
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  182,
+                  202
+                ],
+                [
+                  182,
+                  106
+                ]
+              ]
+            ],
+            "actualAssetMoved": false
+          }
+        ],
+        "newOfficeMarker": {
+          "kind": "workstation",
+          "room": "unassigned-market-office",
+          "rect": [
+            236,
+            20,
+            35,
+            19
+          ]
+        },
+        "officePath": [
+          [
+            262,
+            114
+          ],
+          [
+            262,
+            50
+          ]
+        ],
+        "measuredBefore": {
+          "grossM2": 636.8055555555555,
+          "usableM2": 436.5,
+          "freeM2": 519.6631944444445,
+          "walkableM2": 351.10069444444446
+        },
+        "measuredAfter": {
+          "grossM2": 636.8055555555555,
+          "usableM2": 435,
+          "freeM2": 517.2586805555555,
+          "walkableM2": 347.1614583333333
+        },
+        "oldDesignStalls": 24,
+        "newDesignStalls": 24,
+        "addedFormalWorkstations": 0,
+        "actualUpperFloorsChanged": false,
+        "sourceOnly": true,
+        "signedMapChanged": false,
+        "mayActivate": false,
+        "authorizesWrite": false,
+        "actualLandRights": null,
+        "actualConstructionApproval": null,
+        "actualEnterprise": null,
+        "actualInventory": null,
+        "actualOfficeRole": null,
+        "actualEmployment": null,
+        "actualMarketOperations": null
+      }
+    },
+    {
+      "sourceProfileSHA": "867320a9c7ace84e34eb6d69922ed1a564ffd8450c7cdf76420efbf4bab445c9",
+      "originalBuildingCount": 103,
+      "candidate": {
+        "originalSpec": {
+          "kind": "service",
+          "type": "produce-market-agricultural-service",
+          "label": "农产品市场",
+          "use": "retail",
+          "frontage": 700,
+          "depth": 524,
+          "levels": 2,
+          "programLevels": 1,
+          "capacity": {
+            "unit": "stalls",
+            "amount": 24,
+            "label": "摊位"
+          },
+          "grossM2": 1273.611111111111,
+          "usableM2": 874.5,
+          "freeM2": 1066.6440972222222,
+          "walkableM2": 767.8524305555555,
+          "beds": null,
+          "workstations": 7,
+          "operatingCapacity": null
+        },
+        "originalFloorSHA": "870ae0805cbdb83a954260b60313aac1e557547eefe296e0026e37bcb4fcefec",
+        "candidateFloorSHA": "5ac35806de0eca92be417b83e46a4a87183d275b5dce43fbacc9ba582a405186",
+        "candidateFloor": {
+          "entry": [
+            350,
+            500
+          ],
+          "core": [
+            350,
+            198
+          ],
+          "walls": [
+            [
+              0,
+              0,
+              700,
+              6
+            ],
+            [
+              0,
+              6,
+              6,
+              512
+            ],
+            [
+              694,
+              6,
+              6,
+              512
+            ],
+            [
+              0,
+              518,
+              326,
+              6
+            ],
+            [
+              374,
+              518,
+              326,
+              6
+            ],
+            [
+              298,
+              6,
+              4,
+              220
+            ],
+            [
+              6,
+              222,
+              128,
+              4
+            ],
+            [
+              170,
+              222,
+              74,
+              4
+            ],
+            [
+              280,
+              222,
+              18,
+              4
+            ],
+            [
+              222,
+              6,
+              4,
+              216
+            ],
+            [
+              398,
+              6,
+              4,
+              220
+            ],
+            [
+              402,
+              222,
+              54,
+              4
+            ],
+            [
+              546,
+              6,
+              4,
+              216
+            ],
+            [
+              492,
+              222,
+              112,
+              4
+            ],
+            [
+              640,
+              222,
+              54,
+              4
+            ],
+            [
+              298,
+              298,
+              4,
+              220
+            ],
+            [
+              6,
+              298,
+              128,
+              4
+            ],
+            [
+              170,
+              298,
+              128,
+              4
+            ],
+            [
+              398,
+              298,
+              4,
+              220
+            ],
+            [
+              402,
+              298,
+              128,
+              4
+            ],
+            [
+              566,
+              298,
+              128,
+              4
+            ]
+          ],
+          "fixtures": [
+            {
+              "kind": "stairs",
+              "rect": [
+                304,
+                6,
+                48,
+                168
+              ]
+            },
+            {
+              "kind": "lift",
+              "rect": [
+                356,
+                6,
+                40,
+                46
+              ]
+            },
+            {
+              "kind": "shelf",
+              "room": "1-0-0",
+              "rect": [
+                28,
+                26,
+                20,
+                160
+              ]
+            },
+            {
+              "kind": "shelf",
+              "room": "1-0-0",
+              "rect": [
+                118,
+                26,
+                20,
+                160
+              ]
+            },
+            {
+              "kind": "shelf",
+              "room": "1-0-0",
+              "rect": [
+                93,
+                26,
+                20,
+                160
+              ]
+            },
+            {
+              "kind": "shelf",
+              "room": "1-0-0",
+              "rect": [
+                191,
+                26,
+                20,
+                160
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-1-0",
+              "rect": [
+                418,
+                98,
+                23,
+                17
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-1-0",
+              "rect": [
+                507,
+                98,
+                23,
+                17
+              ]
+            },
+            {
+              "kind": "washbasin",
+              "room": "1-1-1",
+              "rect": [
+                567,
+                99,
+                22,
+                15
+              ]
+            },
+            {
+              "kind": "washbasin",
+              "room": "1-1-1",
+              "rect": [
+                655,
+                99,
+                22,
+                15
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                22,
+                337,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                250,
+                337,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                87,
+                337,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                185,
+                337,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                22,
+                404,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                250,
+                404,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                87,
+                404,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                185,
+                404,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                22,
+                471,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                250,
+                471,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                87,
+                471,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                185,
+                471,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                418,
+                337,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                646,
+                337,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                483,
+                337,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                581,
+                337,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                418,
+                404,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                646,
+                404,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                483,
+                404,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                581,
+                404,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                418,
+                471,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                646,
+                471,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                483,
+                471,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                581,
+                471,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "workstation",
+              "room": "unassigned-market-office",
+              "rect": [
+                236,
+                20,
+                35,
+                19
+              ]
+            }
+          ],
+          "rooms": [
+            {
+              "id": "1-0-0",
+              "kind": "stock",
+              "label": "备货间",
+              "rect": [
+                6,
+                6,
+                216,
+                216
+              ],
+              "door": [
+                152,
+                224
+              ],
+              "point": [
+                152,
+                114
+              ]
+            },
+            {
+              "id": "1-1-0",
+              "kind": "weighing",
+              "label": "计量区",
+              "rect": [
+                402,
+                6,
+                144,
+                216
+              ],
+              "door": [
+                474,
+                224
+              ],
+              "point": [
+                474,
+                114
+              ]
+            },
+            {
+              "id": "1-1-1",
+              "kind": "wash",
+              "label": "清洗间",
+              "rect": [
+                550,
+                6,
+                144,
+                216
+              ],
+              "door": [
+                622,
+                224
+              ],
+              "point": [
+                622,
+                114
+              ]
+            },
+            {
+              "id": "1-2-0",
+              "kind": "produce",
+              "label": "农贸摊区",
+              "rect": [
+                6,
+                302,
+                292,
+                216
+              ],
+              "door": [
+                152,
+                300
+              ],
+              "point": [
+                152,
+                410
+              ],
+              "capacity": 12
+            },
+            {
+              "id": "1-3-0",
+              "kind": "produce",
+              "label": "农贸摊区",
+              "rect": [
+                402,
+                302,
+                292,
+                216
+              ],
+              "door": [
+                548,
+                300
+              ],
+              "point": [
+                548,
+                410
+              ],
+              "capacity": 12
+            },
+            {
+              "id": "unassigned-market-office",
+              "kind": "office",
+              "label": "农业服务办公室拟议",
+              "rect": [
+                226,
+                6,
+                72,
+                216
+              ],
+              "door": [
+                262,
+                224
+              ],
+              "point": [
+                262,
+                114
+              ]
+            }
+          ],
+          "corridor": [
+            350,
+            262
+          ]
+        },
+        "oldRoomIds": [
+          "1-0-0",
+          "1-1-0",
+          "1-1-1",
+          "1-2-0",
+          "1-3-0"
+        ],
+        "newFormalRoomIds": null,
+        "newFormalDoorIds": null,
+        "officeUnassignedKey": "unassigned-market-office",
+        "newDoorDrawing": [
+          262,
+          224
+        ],
+        "existingStockDoor": [
+          152,
+          224
+        ],
+        "existingStockAreaM2": 109.5,
+        "candidateStockAreaM2": 81,
+        "candidateOfficeM2": 27,
+        "originalDReferenceM2": {
+          "stock": 55,
+          "office": 25,
+          "basis": "game-planning-examples-not-legal-standards"
+        },
+        "roomPaths": [
+          {
+            "room": "1-0-0",
+            "points": [
+              [
+                350,
+                500
+              ],
+              [
+                350,
+                262
+              ],
+              [
+                152,
+                262
+              ],
+              [
+                152,
+                114
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "1-1-0",
+            "points": [
+              [
+                350,
+                500
+              ],
+              [
+                350,
+                262
+              ],
+              [
+                474,
+                262
+              ],
+              [
+                474,
+                114
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "1-1-1",
+            "points": [
+              [
+                350,
+                500
+              ],
+              [
+                350,
+                262
+              ],
+              [
+                622,
+                262
+              ],
+              [
+                622,
+                114
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "1-2-0",
+            "points": [
+              [
+                350,
+                500
+              ],
+              [
+                350,
+                262
+              ],
+              [
+                152,
+                262
+              ],
+              [
+                152,
+                410
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "1-3-0",
+            "points": [
+              [
+                350,
+                500
+              ],
+              [
+                350,
+                262
+              ],
+              [
+                548,
+                262
+              ],
+              [
+                548,
+                410
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "unassigned-market-office",
+            "points": [
+              [
+                350,
+                500
+              ],
+              [
+                350,
+                262
+              ],
+              [
+                262,
+                262
+              ],
+              [
+                262,
+                114
+              ]
+            ],
+            "oldClear": null,
+            "candidateClear": true,
+            "actualTraversal": null
+          }
+        ],
+        "originalCorePath": [
+          [
+            350,
+            500
+          ],
+          [
+            350,
+            262
+          ],
+          [
+            350,
+            198
+          ]
+        ],
+        "shelves": [
+          {
+            "index": 2,
+            "oldRect": [
+              28,
+              26,
+              20,
+              160
+            ],
+            "candidateRect": [
+              28,
+              26,
+              20,
+              160
+            ],
+            "previousApproaches": [
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  19,
+                  202
+                ],
+                [
+                  19,
+                  106
+                ]
+              ],
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  57,
+                  202
+                ],
+                [
+                  57,
+                  106
+                ]
+              ]
+            ],
+            "candidateApproaches": [
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  19,
+                  202
+                ],
+                [
+                  19,
+                  106
+                ]
+              ],
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  57,
+                  202
+                ],
+                [
+                  57,
+                  106
+                ]
+              ]
+            ],
+            "actualAssetMoved": false
+          },
+          {
+            "index": 3,
+            "oldRect": [
+              256,
+              26,
+              20,
+              160
+            ],
+            "candidateRect": [
+              118,
+              26,
+              20,
+              160
+            ],
+            "previousApproaches": [
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  247,
+                  202
+                ],
+                [
+                  247,
+                  106
+                ]
+              ],
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  285,
+                  202
+                ],
+                [
+                  285,
+                  106
+                ]
+              ]
+            ],
+            "candidateApproaches": [
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  147,
+                  202
+                ],
+                [
+                  147,
+                  106
+                ]
+              ]
+            ],
+            "actualAssetMoved": false
+          },
+          {
+            "index": 4,
+            "oldRect": [
+              93,
+              26,
+              20,
+              160
+            ],
+            "candidateRect": [
+              93,
+              26,
+              20,
+              160
+            ],
+            "previousApproaches": [
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  84,
+                  202
+                ],
+                [
+                  84,
+                  106
+                ]
+              ],
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  122,
+                  202
+                ],
+                [
+                  122,
+                  106
+                ]
+              ]
+            ],
+            "candidateApproaches": [
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  84,
+                  202
+                ],
+                [
+                  84,
+                  106
+                ]
+              ]
+            ],
+            "actualAssetMoved": false
+          },
+          {
+            "index": 5,
+            "oldRect": [
+              191,
+              26,
+              20,
+              160
+            ],
+            "candidateRect": [
+              191,
+              26,
+              20,
+              160
+            ],
+            "previousApproaches": [
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  182,
+                  202
+                ],
+                [
+                  182,
+                  106
+                ]
+              ],
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  220,
+                  202
+                ],
+                [
+                  220,
+                  106
+                ]
+              ]
+            ],
+            "candidateApproaches": [
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  182,
+                  202
+                ],
+                [
+                  182,
+                  106
+                ]
+              ]
+            ],
+            "actualAssetMoved": false
+          }
+        ],
+        "newOfficeMarker": {
+          "kind": "workstation",
+          "room": "unassigned-market-office",
+          "rect": [
+            236,
+            20,
+            35,
+            19
+          ]
+        },
+        "officePath": [
+          [
+            262,
+            114
+          ],
+          [
+            262,
+            50
+          ]
+        ],
+        "measuredBefore": {
+          "grossM2": 636.8055555555555,
+          "usableM2": 436.5,
+          "freeM2": 519.6631944444445,
+          "walkableM2": 351.10069444444446
+        },
+        "measuredAfter": {
+          "grossM2": 636.8055555555555,
+          "usableM2": 435,
+          "freeM2": 517.2586805555555,
+          "walkableM2": 347.1614583333333
+        },
+        "oldDesignStalls": 24,
+        "newDesignStalls": 24,
+        "addedFormalWorkstations": 0,
+        "actualUpperFloorsChanged": false,
+        "sourceOnly": true,
+        "signedMapChanged": false,
+        "mayActivate": false,
+        "authorizesWrite": false,
+        "actualLandRights": null,
+        "actualConstructionApproval": null,
+        "actualEnterprise": null,
+        "actualInventory": null,
+        "actualOfficeRole": null,
+        "actualEmployment": null,
+        "actualMarketOperations": null
+      }
+    },
+    {
+      "sourceProfileSHA": "c5148499030a29ac4a2f6250c57d6894b88747bb7760903bfbb223e7b60804d6",
+      "originalBuildingCount": 1,
+      "candidate": {
+        "originalSpec": {
+          "kind": "service",
+          "type": "produce-market-agricultural-service",
+          "label": "农产品市场",
+          "use": "retail",
+          "frontage": 700,
+          "depth": 524,
+          "levels": 16,
+          "programLevels": 1,
+          "capacity": {
+            "unit": "stalls",
+            "amount": 24,
+            "label": "摊位"
+          },
+          "grossM2": 10188.888888888887,
+          "usableM2": 7006.5,
+          "freeM2": 8724.376736111108,
+          "walkableM2": 6602.376736111113,
+          "beds": null,
+          "workstations": 105,
+          "operatingCapacity": null
+        },
+        "originalFloorSHA": "870ae0805cbdb83a954260b60313aac1e557547eefe296e0026e37bcb4fcefec",
+        "candidateFloorSHA": "5ac35806de0eca92be417b83e46a4a87183d275b5dce43fbacc9ba582a405186",
+        "candidateFloor": {
+          "entry": [
+            350,
+            500
+          ],
+          "core": [
+            350,
+            198
+          ],
+          "walls": [
+            [
+              0,
+              0,
+              700,
+              6
+            ],
+            [
+              0,
+              6,
+              6,
+              512
+            ],
+            [
+              694,
+              6,
+              6,
+              512
+            ],
+            [
+              0,
+              518,
+              326,
+              6
+            ],
+            [
+              374,
+              518,
+              326,
+              6
+            ],
+            [
+              298,
+              6,
+              4,
+              220
+            ],
+            [
+              6,
+              222,
+              128,
+              4
+            ],
+            [
+              170,
+              222,
+              74,
+              4
+            ],
+            [
+              280,
+              222,
+              18,
+              4
+            ],
+            [
+              222,
+              6,
+              4,
+              216
+            ],
+            [
+              398,
+              6,
+              4,
+              220
+            ],
+            [
+              402,
+              222,
+              54,
+              4
+            ],
+            [
+              546,
+              6,
+              4,
+              216
+            ],
+            [
+              492,
+              222,
+              112,
+              4
+            ],
+            [
+              640,
+              222,
+              54,
+              4
+            ],
+            [
+              298,
+              298,
+              4,
+              220
+            ],
+            [
+              6,
+              298,
+              128,
+              4
+            ],
+            [
+              170,
+              298,
+              128,
+              4
+            ],
+            [
+              398,
+              298,
+              4,
+              220
+            ],
+            [
+              402,
+              298,
+              128,
+              4
+            ],
+            [
+              566,
+              298,
+              128,
+              4
+            ]
+          ],
+          "fixtures": [
+            {
+              "kind": "stairs",
+              "rect": [
+                304,
+                6,
+                48,
+                168
+              ]
+            },
+            {
+              "kind": "lift",
+              "rect": [
+                356,
+                6,
+                40,
+                46
+              ]
+            },
+            {
+              "kind": "shelf",
+              "room": "1-0-0",
+              "rect": [
+                28,
+                26,
+                20,
+                160
+              ]
+            },
+            {
+              "kind": "shelf",
+              "room": "1-0-0",
+              "rect": [
+                118,
+                26,
+                20,
+                160
+              ]
+            },
+            {
+              "kind": "shelf",
+              "room": "1-0-0",
+              "rect": [
+                93,
+                26,
+                20,
+                160
+              ]
+            },
+            {
+              "kind": "shelf",
+              "room": "1-0-0",
+              "rect": [
+                191,
+                26,
+                20,
+                160
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-1-0",
+              "rect": [
+                418,
+                98,
+                23,
+                17
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-1-0",
+              "rect": [
+                507,
+                98,
+                23,
+                17
+              ]
+            },
+            {
+              "kind": "washbasin",
+              "room": "1-1-1",
+              "rect": [
+                567,
+                99,
+                22,
+                15
+              ]
+            },
+            {
+              "kind": "washbasin",
+              "room": "1-1-1",
+              "rect": [
+                655,
+                99,
+                22,
+                15
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                22,
+                337,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                250,
+                337,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                87,
+                337,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                185,
+                337,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                22,
+                404,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                250,
+                404,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                87,
+                404,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                185,
+                404,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                22,
+                471,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                250,
+                471,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                87,
+                471,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-2-0",
+              "rect": [
+                185,
+                471,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                418,
+                337,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                646,
+                337,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                483,
+                337,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                581,
+                337,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                418,
+                404,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                646,
+                404,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                483,
+                404,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                581,
+                404,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                418,
+                471,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                646,
+                471,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                483,
+                471,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "stall",
+              "room": "1-3-0",
+              "rect": [
+                581,
+                471,
+                32,
+                27
+              ]
+            },
+            {
+              "kind": "workstation",
+              "room": "unassigned-market-office",
+              "rect": [
+                236,
+                20,
+                35,
+                19
+              ]
+            }
+          ],
+          "rooms": [
+            {
+              "id": "1-0-0",
+              "kind": "stock",
+              "label": "备货间",
+              "rect": [
+                6,
+                6,
+                216,
+                216
+              ],
+              "door": [
+                152,
+                224
+              ],
+              "point": [
+                152,
+                114
+              ]
+            },
+            {
+              "id": "1-1-0",
+              "kind": "weighing",
+              "label": "计量区",
+              "rect": [
+                402,
+                6,
+                144,
+                216
+              ],
+              "door": [
+                474,
+                224
+              ],
+              "point": [
+                474,
+                114
+              ]
+            },
+            {
+              "id": "1-1-1",
+              "kind": "wash",
+              "label": "清洗间",
+              "rect": [
+                550,
+                6,
+                144,
+                216
+              ],
+              "door": [
+                622,
+                224
+              ],
+              "point": [
+                622,
+                114
+              ]
+            },
+            {
+              "id": "1-2-0",
+              "kind": "produce",
+              "label": "农贸摊区",
+              "rect": [
+                6,
+                302,
+                292,
+                216
+              ],
+              "door": [
+                152,
+                300
+              ],
+              "point": [
+                152,
+                410
+              ],
+              "capacity": 12
+            },
+            {
+              "id": "1-3-0",
+              "kind": "produce",
+              "label": "农贸摊区",
+              "rect": [
+                402,
+                302,
+                292,
+                216
+              ],
+              "door": [
+                548,
+                300
+              ],
+              "point": [
+                548,
+                410
+              ],
+              "capacity": 12
+            },
+            {
+              "id": "unassigned-market-office",
+              "kind": "office",
+              "label": "农业服务办公室拟议",
+              "rect": [
+                226,
+                6,
+                72,
+                216
+              ],
+              "door": [
+                262,
+                224
+              ],
+              "point": [
+                262,
+                114
+              ]
+            }
+          ],
+          "corridor": [
+            350,
+            262
+          ]
+        },
+        "oldRoomIds": [
+          "1-0-0",
+          "1-1-0",
+          "1-1-1",
+          "1-2-0",
+          "1-3-0"
+        ],
+        "newFormalRoomIds": null,
+        "newFormalDoorIds": null,
+        "officeUnassignedKey": "unassigned-market-office",
+        "newDoorDrawing": [
+          262,
+          224
+        ],
+        "existingStockDoor": [
+          152,
+          224
+        ],
+        "existingStockAreaM2": 109.5,
+        "candidateStockAreaM2": 81,
+        "candidateOfficeM2": 27,
+        "originalDReferenceM2": {
+          "stock": 55,
+          "office": 25,
+          "basis": "game-planning-examples-not-legal-standards"
+        },
+        "roomPaths": [
+          {
+            "room": "1-0-0",
+            "points": [
+              [
+                350,
+                500
+              ],
+              [
+                350,
+                262
+              ],
+              [
+                152,
+                262
+              ],
+              [
+                152,
+                114
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "1-1-0",
+            "points": [
+              [
+                350,
+                500
+              ],
+              [
+                350,
+                262
+              ],
+              [
+                474,
+                262
+              ],
+              [
+                474,
+                114
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "1-1-1",
+            "points": [
+              [
+                350,
+                500
+              ],
+              [
+                350,
+                262
+              ],
+              [
+                622,
+                262
+              ],
+              [
+                622,
+                114
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "1-2-0",
+            "points": [
+              [
+                350,
+                500
+              ],
+              [
+                350,
+                262
+              ],
+              [
+                152,
+                262
+              ],
+              [
+                152,
+                410
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "1-3-0",
+            "points": [
+              [
+                350,
+                500
+              ],
+              [
+                350,
+                262
+              ],
+              [
+                548,
+                262
+              ],
+              [
+                548,
+                410
+              ]
+            ],
+            "oldClear": true,
+            "candidateClear": true,
+            "actualTraversal": null
+          },
+          {
+            "room": "unassigned-market-office",
+            "points": [
+              [
+                350,
+                500
+              ],
+              [
+                350,
+                262
+              ],
+              [
+                262,
+                262
+              ],
+              [
+                262,
+                114
+              ]
+            ],
+            "oldClear": null,
+            "candidateClear": true,
+            "actualTraversal": null
+          }
+        ],
+        "originalCorePath": [
+          [
+            350,
+            500
+          ],
+          [
+            350,
+            262
+          ],
+          [
+            350,
+            198
+          ]
+        ],
+        "shelves": [
+          {
+            "index": 2,
+            "oldRect": [
+              28,
+              26,
+              20,
+              160
+            ],
+            "candidateRect": [
+              28,
+              26,
+              20,
+              160
+            ],
+            "previousApproaches": [
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  19,
+                  202
+                ],
+                [
+                  19,
+                  106
+                ]
+              ],
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  57,
+                  202
+                ],
+                [
+                  57,
+                  106
+                ]
+              ]
+            ],
+            "candidateApproaches": [
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  19,
+                  202
+                ],
+                [
+                  19,
+                  106
+                ]
+              ],
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  57,
+                  202
+                ],
+                [
+                  57,
+                  106
+                ]
+              ]
+            ],
+            "actualAssetMoved": false
+          },
+          {
+            "index": 3,
+            "oldRect": [
+              256,
+              26,
+              20,
+              160
+            ],
+            "candidateRect": [
+              118,
+              26,
+              20,
+              160
+            ],
+            "previousApproaches": [
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  247,
+                  202
+                ],
+                [
+                  247,
+                  106
+                ]
+              ],
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  285,
+                  202
+                ],
+                [
+                  285,
+                  106
+                ]
+              ]
+            ],
+            "candidateApproaches": [
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  147,
+                  202
+                ],
+                [
+                  147,
+                  106
+                ]
+              ]
+            ],
+            "actualAssetMoved": false
+          },
+          {
+            "index": 4,
+            "oldRect": [
+              93,
+              26,
+              20,
+              160
+            ],
+            "candidateRect": [
+              93,
+              26,
+              20,
+              160
+            ],
+            "previousApproaches": [
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  84,
+                  202
+                ],
+                [
+                  84,
+                  106
+                ]
+              ],
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  122,
+                  202
+                ],
+                [
+                  122,
+                  106
+                ]
+              ]
+            ],
+            "candidateApproaches": [
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  84,
+                  202
+                ],
+                [
+                  84,
+                  106
+                ]
+              ]
+            ],
+            "actualAssetMoved": false
+          },
+          {
+            "index": 5,
+            "oldRect": [
+              191,
+              26,
+              20,
+              160
+            ],
+            "candidateRect": [
+              191,
+              26,
+              20,
+              160
+            ],
+            "previousApproaches": [
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  182,
+                  202
+                ],
+                [
+                  182,
+                  106
+                ]
+              ],
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  220,
+                  202
+                ],
+                [
+                  220,
+                  106
+                ]
+              ]
+            ],
+            "candidateApproaches": [
+              [
+                [
+                  152,
+                  114
+                ],
+                [
+                  152,
+                  202
+                ],
+                [
+                  182,
+                  202
+                ],
+                [
+                  182,
+                  106
+                ]
+              ]
+            ],
+            "actualAssetMoved": false
+          }
+        ],
+        "newOfficeMarker": {
+          "kind": "workstation",
+          "room": "unassigned-market-office",
+          "rect": [
+            236,
+            20,
+            35,
+            19
+          ]
+        },
+        "officePath": [
+          [
+            262,
+            114
+          ],
+          [
+            262,
+            50
+          ]
+        ],
+        "measuredBefore": {
+          "grossM2": 636.8055555555555,
+          "usableM2": 436.5,
+          "freeM2": 519.6631944444445,
+          "walkableM2": 351.10069444444446
+        },
+        "measuredAfter": {
+          "grossM2": 636.8055555555555,
+          "usableM2": 435,
+          "freeM2": 517.2586805555555,
+          "walkableM2": 347.1614583333333
+        },
+        "oldDesignStalls": 24,
+        "newDesignStalls": 24,
+        "addedFormalWorkstations": 0,
+        "actualUpperFloorsChanged": false,
+        "sourceOnly": true,
+        "signedMapChanged": false,
+        "mayActivate": false,
+        "authorizesWrite": false,
+        "actualLandRights": null,
+        "actualConstructionApproval": null,
+        "actualEnterprise": null,
+        "actualInventory": null,
+        "actualOfficeRole": null,
+        "actualEmployment": null,
+        "actualMarketOperations": null
+      }
+    }
+  ],
+  "sourceOnly": true,
+  "signedMapChanged": false,
+  "mayActivate": false,
+  "authorizesWrite": false,
+  "actualLandRights": null,
+  "actualConstructionApproval": null,
+  "actualEnterprise": null,
+  "actualInventory": null,
+  "actualOfficeRole": null,
+  "actualEmployment": null,
+  "actualMarketOperations": null
+}
