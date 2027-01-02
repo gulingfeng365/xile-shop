@@ -1,8 +1,11 @@
 // Source-only pure actual model appearance / original attachRoster / click guard contracts.
 import{readFileSync}from'node:fs';
+import{createHash}from'node:crypto';
 import{spawnSync}from'node:child_process';
 import{prepareR1263NativeAppearance,originalNativeAppearanceSlot}from'./compose-r1263-native-roster-appearance.mjs';
 const ckTest=(x,m)=>{if(!x)throw Error(m)},[path]=process.argv.slice(2);if(!path)throw Error('usage: node tools/compose-r1263-native-roster-appearance.test.mjs ACTUAL_R1263_ENTRY');
+const H=x=>createHash('sha256').update(x).digest('hex');
+function cache(raw,path,count){const out=[],prefix="'./"+path+"?v=";let at=0;while((at=raw.indexOf(prefix,at))>=0){const start=at+prefix.length,end=raw.indexOf("'",start),old=raw.slice(start,end);ckTest(/^[A-Za-z0-9.=&-]+$/.test(old),'exact cache token');const replacement=old.includes('&retry=1')?old.replace('&retry=1','-'+'native-roster-appearance-v1'+'&retry=1'):old+'-'+'native-roster-appearance-v1';out.push({start,end,old,replacement});at=end+1}ckTest(out.length===count,'exact cache count '+path);return out}
 const owner=readFileSync(path,'utf8'),p=await prepareR1263NativeAppearance(owner);
 for(const [name,raw] of Object.entries({...p.leaves,'world63-map296-entry.mjs':p.entry})){const m=spawnSync(process.execPath,['--input-type=module','--check'],{input:raw,encoding:'utf8'});ckTest(m.status===0,name+' '+m.stderr)}
 const oldGame=p.originalLeaves['city2d-rebuild-game.js'],oldWalk=p.originalLeaves['city2d-rebuild-walkers.js'],oldCity=p.originalLeaves['city2d.js'],newGame=p.leaves['city2d-rebuild-game.js'],newWalk=p.leaves['city2d-rebuild-walkers.js'],newCity=p.leaves['city2d.js'];
