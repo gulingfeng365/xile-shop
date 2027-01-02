@@ -1,0 +1,552 @@
+{
+  "composition": {
+    "sourceOnly": true,
+    "mayDeploy": false,
+    "officialAcceptance": false,
+    "signedGeometryChanged": false,
+    "routeAuthorityChanged": false,
+    "collisionChanged": false,
+    "originalEyeUnchanged": true,
+    "tag": "r1263-wet-mask-3a50ac2f5f7a",
+    "originalEntry": "966e99f1a78de84164177093fc330a9c35dd4b3dfe7743fa3710810f727e8a6d",
+    "candidateEntry": "0844e6b843b994ad1e5696e15c144faaff042ec95bab91e22e6fd15ec283717e",
+    "candidateBytes": 2918616,
+    "compatibility": [
+      {
+        "name": "city2d-rebuild-exterior.js",
+        "oldWideSHA": "f6460e3b231ab53caabfbae8dd5290cdc6ebd11c91377b6f251e3b2d8d99ca52",
+        "combinedSemanticSHA": "43596a8847b5df4b6ad6a22ef34f48a3f3a77e3f0fdd38b199397047812299d0",
+        "olderSpans": 6,
+        "newSpans": 4,
+        "disjoint": true,
+        "exactInverse": true
+      },
+      {
+        "name": "city2d-rebuild-world.js",
+        "oldWideSHA": "3950d6a9738a7467bd381bca53fb134309b8fd4335946d36f175d85a5d17cbd4",
+        "combinedSemanticSHA": "441974565c140fa952bec97f3529b1bb411f5f4adf08f4191d9bbc43d34e28dd",
+        "olderSpans": 1,
+        "newSpans": 1,
+        "disjoint": true,
+        "exactInverse": true
+      }
+    ],
+    "spans": {
+      "city2d-rebuild-exterior.js": [
+        {
+          "start": 22063,
+          "end": 22136,
+          "old": "    for(const lot of lots) {\n      for(const [i,r] of lot.bays.entries())",
+          "replacement": "    // The approximate channel artwork must not hide the measured wet\n    // road/footway margin. Actual lot and station overlays remain in place.\n    paintVerifiedBridgeWet(c,bounds,visible,local,bridgeWet);\n    for(const lot of lots) {\n      for(const [i,r] of lot.bays.entries())"
+        },
+        {
+          "start": 20414,
+          "end": 20450,
+          "old": "walkwayTransitions=[],flat=false}) {",
+          "replacement": "walkwayTransitions=[],bridgeWet=null,flat=false}) {"
+        },
+        {
+          "start": 4915,
+          "end": 5021,
+          "old": "    for(const [extra,color] of [[17,'#87a66f'],[10,'#b7b98b'],[4,'#c9d3ae'],[0,'#589ba9'],[-6,'#68b3ba']])",
+          "replacement": "    for(const [extra,color] of (waterOnly?[[0,'#589ba9'],[-6,'#68b3ba']]:[[17,'#87a66f'],[10,'#b7b98b'],[4,'#c9d3ae'],[0,'#589ba9'],[-6,'#68b3ba']]))"
+        },
+        {
+          "start": 4357,
+          "end": 4401,
+          "old": "function channels(c,bounds,segments,local) {",
+          "replacement": "// Reuse the signed, deck-subtracted wet rectangles already consumed by\n// collision and the eye view. This is only the top-down surface material.\nfunction paintVerifiedBridgeWet(c,bounds,segments,local,bridgeWet) {\n  if(!Array.isArray(bridgeWet)||!bridgeWet.length||bridgeWet.some(r=>!Array.isArray(r)||r.length!==4||!r.every(Number.isFinite)||r[2]<=0||r[3]<=0))return;\n  c.save();\n  try {\n    c.beginPath();\n    for(const r of bridgeWet)c.rect(...local(r));\n    c.fillStyle='#589ba9';c.fill();\n    // Preserve global ripple phase and original deck/shore shape. The\n    // decorative bank colours remain underneath; only wet pixels repaint.\n    c.clip();channels(c,bounds,segments,local,true);\n  } finally {c.restore()}\n}\n\n\nfunction channels(c,bounds,segments,local,waterOnly=false) {"
+        }
+      ],
+      "city2d-rebuild-world.js": [
+        {
+          "start": 10576,
+          "end": 10684,
+          "old": "drawRebuildExterior(c,{bounds,blocks,segments:streetsAt.segments,walkwayTransitions:getTransitions(),flat});",
+          "replacement": "drawRebuildExterior(c,{bounds,blocks,segments:streetsAt.segments,walkwayTransitions:getTransitions(),bridgeWet,flat});"
+        }
+      ]
+    },
+    "assets": [
+      {
+        "name": "city2d.js",
+        "start": 1967550,
+        "end": 2382394,
+        "originalSHA": "02dd2e8a3ebf209637fd3c46b90d58193a3c058d77b45a9bf2f1ecd92c8d7e72",
+        "candidateSHA": "0392aef481f7196809846d909f3417afa7d2f6c15ab51b056d6b3e0d12de2425",
+        "packedSHA": "de2596d20c069152cb31e0da212bfd2f8d1f8a37f7dff84a7c8e852a708b2fa9"
+      },
+      {
+        "name": "city2d-rebuild-world.js",
+        "start": 1426381,
+        "end": 1435533,
+        "originalSHA": "a1418bcc44ccd575f85cdc9bdcec63d2e456a771991d62b18727c9c16f701e45",
+        "candidateSHA": "877edd300560eff7d19e53c742adfc80edeb1b2c424b55648d4a360eddbb2947",
+        "packedSHA": "b46e936cc0d70f3d41b0c3591996896b4b84043020f917930365b1eed85bd146"
+      },
+      {
+        "name": "city2d-rebuild-session.js",
+        "start": 1325109,
+        "end": 1384701,
+        "originalSHA": "bff302cd8f89a4ef4b836cc032238f8249aaa6045c5f631d126a93b554aaee9b",
+        "candidateSHA": "ad48a41f4c1c5033ecf526bbe0b5b8ee847896842177a82cc07dccceb759b65c",
+        "packedSHA": "077a14042c922e9bd75035ef7a991cd85cb5b1a8df77c36215ce6c853d62fb7b"
+      },
+      {
+        "name": "city2d-rebuild-game.js",
+        "start": 1017363,
+        "end": 1044175,
+        "originalSHA": "83cbdab21d525d946aaac36b752a3dd55779897c3cde37277b28381f4a901f3b",
+        "candidateSHA": "96a5a9b60f965d36ead9192852b4a5bd4aa505ae57389555e88e9b9b3f287c46",
+        "packedSHA": "56aa7c1465dc77494abab6ead5e8937fdd99f244587434c1f8a24c6055207f21"
+      },
+      {
+        "name": "city2d-rebuild-exterior.js",
+        "start": 997390,
+        "end": 1009118,
+        "originalSHA": "968b2056316d8ed76b7e41698e43a25bb6f250698e56f336db942bb1c453a071",
+        "candidateSHA": "3a50ac2f5f7a52e554b47b452f5709a47a02817c01a1cc62c23d19a40592be15",
+        "packedSHA": "40a1c2c85bf947a0d865d895e05462f57aef02d684785ff38fbb50fef789e7d3"
+      }
+    ],
+    "inverse": true,
+    "original": {
+      "roster": "db7a96fab6c53d1f5af8e9b3bd9b5913ecac8d0fbda40cbd89716934363ea158",
+      "frame": "0843209e075692f6a96fe5f8f8e969cea3edea4022af8ca88448997867d180b8",
+      "framed": 36913936
+    },
+    "candidate": {
+      "roster": "8c39ab53d0c625c91056fd401ef6588a68b5a0fe18a70bd41dc364f5b5814c91",
+      "frame": "acf6aef2bb38051e6c3521e5a476f3e87681160c8daa57da2fac2edf6589cf5a",
+      "framed": 36914596,
+      "changed": [
+        {
+          "name": "world63-map296-entry.mjs",
+          "bytes": 2918616,
+          "sha": "0844e6b843b994ad1e5696e15c144faaff042ec95bab91e22e6fd15ec283717e"
+        }
+      ]
+    },
+    "unchanged": 71
+  },
+  "compositionRawSHA": "232a85c60d63225309e246f3a8db33f961bf8a629afc5b91237d95d3867b033e",
+  "geometry": {
+    "district": "YD-BC-01-D03",
+    "archive": "3f8337f05e92cbd448813c92dc3ef54f8463a970",
+    "originalGitBlob": "51de7859dc0e19306c59360fe67eb801d60f31b9",
+    "nativeHelperSHA": "632a71fc9da6cd9e5309a1bb15d1f10564707ce8ec0cd18a48c3c628337bc796",
+    "originalVerifiedDeckOrdinal": 2,
+    "rawSHA": "60ae4ba9bb4e9501b384884746095b4e790cfa7813d1ff2aa6d8ddb75bcbaae2",
+    "bridge": {
+      "edge": [
+        16494,
+        6319,
+        0
+      ],
+      "water": "寒水河4支流",
+      "channel": [
+        [
+          13660348.992000002,
+          4891307.688
+        ],
+        [
+          14086084.992,
+          4147307.688
+        ]
+      ]
+    },
+    "rows": [
+      {
+        "i": 16494,
+        "j": 6319,
+        "bounds": [
+          13854960,
+          4549680,
+          840,
+          720
+        ],
+        "wet": [
+          [
+            13855775.001513325,
+            4549680,
+            24.998486675322056,
+            12
+          ],
+          [
+            13855768.134803647,
+            4549692,
+            31.86519635282457,
+            12
+          ],
+          [
+            13855761.26809397,
+            4549704,
+            38.73190603032708,
+            12
+          ],
+          [
+            13855754.401384292,
+            4549716,
+            45.598615707829595,
+            12
+          ],
+          [
+            13855747.534674615,
+            4549728,
+            52.46532538533211,
+            12
+          ],
+          [
+            13855740.667964937,
+            4549740,
+            59.33203506283462,
+            12
+          ],
+          [
+            13855733.80125526,
+            4549752,
+            66.19874474033713,
+            12
+          ],
+          [
+            13855726.934545582,
+            4549764,
+            73.06545441783965,
+            12
+          ],
+          [
+            13855720.067835905,
+            4549776,
+            79.93216409534216,
+            12
+          ],
+          [
+            13855713.201126227,
+            4549788,
+            86.79887377284467,
+            12
+          ],
+          [
+            13855706.33441655,
+            4549800,
+            93.66558345034719,
+            12
+          ],
+          [
+            13855699.467706872,
+            4549812,
+            100.5322931278497,
+            12
+          ],
+          [
+            13855692.600997195,
+            4549824,
+            107.39900280535221,
+            12
+          ],
+          [
+            13855685.734287517,
+            4549836,
+            114.26571248285472,
+            12
+          ],
+          [
+            13855678.86757784,
+            4549848,
+            117.4728076774627,
+            12
+          ],
+          [
+            13855672.000868162,
+            4549860,
+            117.4728076774627,
+            12
+          ],
+          [
+            13855665.134158485,
+            4549872,
+            117.4728076774627,
+            12
+          ],
+          [
+            13855658.267448807,
+            4549884,
+            117.4728076774627,
+            12
+          ],
+          [
+            13855651.40073913,
+            4549896,
+            117.4728076774627,
+            12
+          ],
+          [
+            13855644.534029454,
+            4549908,
+            117.4728076774627,
+            12
+          ],
+          [
+            13855637.667319776,
+            4549920,
+            117.4728076774627,
+            12
+          ],
+          [
+            13855630.800610099,
+            4549932,
+            117.4728076774627,
+            8
+          ],
+          [
+            13855424.799319776,
+            4550300,
+            117.4728076774627,
+            4
+          ],
+          [
+            13855417.932610098,
+            4550304,
+            117.4728076774627,
+            12
+          ],
+          [
+            13855411.06590042,
+            4550316,
+            117.4728076774627,
+            12
+          ],
+          [
+            13855404.199190743,
+            4550328,
+            117.4728076774627,
+            12
+          ],
+          [
+            13855397.332481066,
+            4550340,
+            117.4728076774627,
+            12
+          ],
+          [
+            13855390.465771388,
+            4550352,
+            117.4728076774627,
+            12
+          ],
+          [
+            13855383.59906171,
+            4550364,
+            117.4728076774627,
+            12
+          ],
+          [
+            13855376.732352033,
+            4550376,
+            117.4728076774627,
+            12
+          ],
+          [
+            13855369.865642356,
+            4550388,
+            117.4728076774627,
+            12
+          ]
+        ],
+        "decks": [
+          [
+            13855200,
+            4549220,
+            360,
+            1080
+          ],
+          [
+            13854360,
+            4549940,
+            1200,
+            360
+          ],
+          [
+            13855200,
+            4549940,
+            1200,
+            360
+          ]
+        ],
+        "farOldBlueMissing": 51,
+        "maxDistance": 53.82346518937365,
+        "sample": {
+          "p": [
+            13855775.101513324,
+            4549680.1
+          ],
+          "distance": 53.82346518805639
+        },
+        "wetSHA": "39c7c0edc50ab57e8b173162b0c9c78174c12b872ac4d095b7ae3efa562de3e6",
+        "maskExact": true,
+        "clipBeforeWaterTexture": true,
+        "deckOverlapSamples": 0,
+        "deckSamples": [
+          [
+            13855380,
+            4549760
+          ],
+          [
+            13854960,
+            4550120
+          ],
+          [
+            13855800,
+            4550120
+          ]
+        ],
+        "drySamples": [
+          [
+            13854962,
+            4549682
+          ],
+          [
+            13855798,
+            4550398
+          ]
+        ],
+        "negativeSamplesClear": true
+      },
+      {
+        "i": 16495,
+        "j": 6319,
+        "bounds": [
+          13855800,
+          4549680,
+          840,
+          720
+        ],
+        "wet": [
+          [
+            13855800,
+            4549680,
+            92.47432100214064,
+            12
+          ],
+          [
+            13855800,
+            4549692,
+            85.60761132463813,
+            12
+          ],
+          [
+            13855800,
+            4549704,
+            78.74090164713562,
+            12
+          ],
+          [
+            13855800,
+            4549716,
+            71.8741919696331,
+            12
+          ],
+          [
+            13855800,
+            4549728,
+            65.00748229213059,
+            12
+          ],
+          [
+            13855800,
+            4549740,
+            58.14077261462808,
+            12
+          ],
+          [
+            13855800,
+            4549752,
+            51.274062937125564,
+            12
+          ],
+          [
+            13855800,
+            4549764,
+            44.40735325962305,
+            12
+          ],
+          [
+            13855800,
+            4549776,
+            37.54064358212054,
+            12
+          ],
+          [
+            13855800,
+            4549788,
+            30.673933904618025,
+            12
+          ],
+          [
+            13855800,
+            4549800,
+            23.807224227115512,
+            12
+          ],
+          [
+            13855800,
+            4549812,
+            16.940514549613,
+            12
+          ],
+          [
+            13855800,
+            4549824,
+            10.073804872110486,
+            12
+          ],
+          [
+            13855800,
+            4549836,
+            3.207095194607973,
+            12
+          ]
+        ],
+        "decks": [
+          [
+            13855200,
+            4549940,
+            1200,
+            360
+          ]
+        ],
+        "farOldBlueMissing": 15,
+        "maxDistance": 53.82346518894643,
+        "sample": {
+          "p": [
+            13855892.374321003,
+            4549691.9
+          ],
+          "distance": 53.82346518894643
+        },
+        "wetSHA": "11c20c74c51bf1c658dd42882eceb1fb904927cc4d9e4407055bb07dd300923f",
+        "maskExact": true,
+        "clipBeforeWaterTexture": true,
+        "deckOverlapSamples": 0,
+        "deckSamples": [
+          [
+            13855800,
+            4550120
+          ]
+        ],
+        "drySamples": [
+          [
+            13856638,
+            4550398
+          ]
+        ],
+        "negativeSamplesClear": true
+      }
+    ],
+    "invalidNoPaint": true
+  },
+  "hostedActualFrameReplays": 2,
+  "hostedTamperedParentsRejected": 2,
+  "officialAcceptance": false,
+  "localCliExecuted": false
+}
