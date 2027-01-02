@@ -1,0 +1,505 @@
+{
+  "scope": "independent exact original 21 road and 8 gate source restoration verification following #2500",
+  "sourceHead": "5c2c1b1b5de87a58f94ce7cbc73fe6965ea53c0e",
+  "parentManifest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+  "nativeCompilerGit": "0aa2aa5ea4ee1c5f0192d77ca75ccc0f35b245c4",
+  "nativeCompilerRawSHA": "ad92604b6fdb16271898825c60f05bab29a3dea7bc1ba27ae2370ad80716c490",
+  "result": {
+    "digest": "20eccd0b2f01a198dcfb8d881d755b035f0108991d2acb1d55b8ec32da20a83a",
+    "scope": "exact original 21 old-road and eight existing gates after #2500 owner restoration",
+    "packageSHA": "961a5117ded7f27f4bae977d8ed479aaef87cf318d331d37fb91085c893de2b7",
+    "rows": [
+      {
+        "district": "YD-CG-01-D01",
+        "priorSha": "55572cfd3163179abc60692763b1b8ece5407f78b35eb3148c0fa45b291c185d",
+        "finalSha": "4d40263b2b27d4863232f6a425ab1de2d6279544979602650a91bcd039d2026c",
+        "reviewSha": "00f0214be743a7cac04ac9ec8c0d7354ea0f2791d2774c86ca0f32ad83d7c8e3",
+        "latestRouteDigest": "c770a8da8aa23f8cd668ab7e6b99ae5c7906b7f7cac2b62efdf9aaa7e94a4c04",
+        "latestRouteCounts": {
+          "selectedRouteReceipts": 678,
+          "verifiedNarrowReceipts": 628,
+          "unverified": 50,
+          "changedParking": 720,
+          "prospectiveAmendments": 0,
+          "splitBlocks": 0,
+          "splitParts": 0
+        },
+        "narrowRoadBefore": {
+          "missing": 47,
+          "blocked": 15
+        },
+        "narrowRoadAfter": {
+          "missing": 32,
+          "blocked": 0
+        },
+        "roads": [
+          {
+            "id": "street/junction-64885836/junction-64906665",
+            "edge": [
+              14330,
+              3114,
+              1
+            ],
+            "oldGeometryVerified": true,
+            "priorActualPass": false,
+            "finalActualPass": true,
+            "finalExactLaneGeometry": true,
+            "finalExactSidewalkGeometry": true,
+            "finalOldTurnsRetained": true,
+            "finalSourceReceipt": "2b4fc42454bf426bc1d1c6f5400b620a6bda280485d8e84523605c918ca3a197",
+            "actualFormalRoad": null
+          },
+          {
+            "id": "street/junction-64906665/junction-64927494",
+            "edge": [
+              14330,
+              3115,
+              1
+            ],
+            "oldGeometryVerified": true,
+            "priorActualPass": false,
+            "finalActualPass": true,
+            "finalExactLaneGeometry": true,
+            "finalExactSidewalkGeometry": true,
+            "finalOldTurnsRetained": true,
+            "finalSourceReceipt": "d26b692acf3f8c36b7689264e8d18899c1b4c4711c93207825176fe592c78d1a",
+            "actualFormalRoad": null
+          },
+          {
+            "id": "street/junction-64927494/junction-64948323",
+            "edge": [
+              14330,
+              3116,
+              1
+            ],
+            "oldGeometryVerified": true,
+            "priorActualPass": false,
+            "finalActualPass": true,
+            "finalExactLaneGeometry": true,
+            "finalExactSidewalkGeometry": true,
+            "finalOldTurnsRetained": true,
+            "finalSourceReceipt": "1eab745f74df4c926bf95f5cbb94a2d9d9dbb1bee4e77c5e80a2b599b8083e69",
+            "actualFormalRoad": null
+          },
+          {
+            "id": "street/junction-65823103/junction-65843932",
+            "edge": [
+              14292,
+              3159,
+              1
+            ],
+            "oldGeometryVerified": true,
+            "priorActualPass": false,
+            "finalActualPass": true,
+            "finalExactLaneGeometry": true,
+            "finalExactSidewalkGeometry": true,
+            "finalOldTurnsRetained": true,
+            "finalSourceReceipt": "2124c41d54700b135a605d0ae712b7697c9ebe02d55a90ddf78656a229b987c0",
+            "actualFormalRoad": null
+          },
+          {
+            "id": "street/junction-65843932/junction-65864761",
+            "edge": [
+              14292,
+              3160,
+              1
+            ],
+            "oldGeometryVerified": true,
+            "priorActualPass": false,
+            "finalActualPass": true,
+            "finalExactLaneGeometry": true,
+            "finalExactSidewalkGeometry": true,
+            "finalOldTurnsRetained": true,
+            "finalSourceReceipt": "4010edce26da9c16434fa4267928ac276bd8c872c185b3655d750b0db434feee",
+            "actualFormalRoad": null
+          },
+          {
+            "id": "street/junction-65864761/junction-65885590",
+            "edge": [
+              14292,
+              3161,
+              1
+            ],
+            "oldGeometryVerified": true,
+            "priorActualPass": false,
+            "finalActualPass": true,
+            "finalExactLaneGeometry": true,
+            "finalExactSidewalkGeometry": true,
+            "finalOldTurnsRetained": true,
+            "finalSourceReceipt": "bf6e3dfd75af805ed2e13b4225425fa58f859e01138728b0d000ab3dc3c5bb4c",
+            "actualFormalRoad": null
+          },
+          {
+            "id": "street/junction-65948077/junction-65968906",
+            "edge": [
+              14292,
+              3165,
+              1
+            ],
+            "oldGeometryVerified": true,
+            "priorActualPass": false,
+            "finalActualPass": true,
+            "finalExactLaneGeometry": true,
+            "finalExactSidewalkGeometry": true,
+            "finalOldTurnsRetained": true,
+            "finalSourceReceipt": "6164deab1a8cfd27974961a95ce9713d083d5378bc86c535add31c1a37d9d708",
+            "actualFormalRoad": null
+          },
+          {
+            "id": "street/junction-65968906/junction-65989735",
+            "edge": [
+              14292,
+              3166,
+              1
+            ],
+            "oldGeometryVerified": true,
+            "priorActualPass": false,
+            "finalActualPass": true,
+            "finalExactLaneGeometry": true,
+            "finalExactSidewalkGeometry": true,
+            "finalOldTurnsRetained": true,
+            "finalSourceReceipt": "29701d309967181b844edf3fdca70d28f548390142baa196c6c2e866b0650654",
+            "actualFormalRoad": null
+          },
+          {
+            "id": "street/junction-65989735/junction-66010564",
+            "edge": [
+              14292,
+              3167,
+              1
+            ],
+            "oldGeometryVerified": true,
+            "priorActualPass": false,
+            "finalActualPass": true,
+            "finalExactLaneGeometry": true,
+            "finalExactSidewalkGeometry": true,
+            "finalOldTurnsRetained": true,
+            "finalSourceReceipt": "a564c0eb7c2a752da359ac5474b66cd173a6ab3aec1e4eae9ea7f4e6dc9a7c0e",
+            "actualFormalRoad": null
+          },
+          {
+            "id": "street/junction-66010564/junction-66031393",
+            "edge": [
+              14292,
+              3168,
+              1
+            ],
+            "oldGeometryVerified": true,
+            "priorActualPass": false,
+            "finalActualPass": true,
+            "finalExactLaneGeometry": true,
+            "finalExactSidewalkGeometry": true,
+            "finalOldTurnsRetained": true,
+            "finalSourceReceipt": "155c7bd4f8b6d76c544b6cd5bc60a33091f46ffc10c07c5df9776a7e43c19f8b",
+            "actualFormalRoad": null
+          },
+          {
+            "id": "street/junction-66031393/junction-66052222",
+            "edge": [
+              14292,
+              3169,
+              1
+            ],
+            "oldGeometryVerified": true,
+            "priorActualPass": false,
+            "finalActualPass": true,
+            "finalExactLaneGeometry": true,
+            "finalExactSidewalkGeometry": true,
+            "finalOldTurnsRetained": true,
+            "finalSourceReceipt": "446c8e822d53c0f8b03cd57e4aa24abbf7477ffa43495bc6b56b9ec27f51d604",
+            "actualFormalRoad": null
+          },
+          {
+            "id": "street/junction-66052222/junction-66073051",
+            "edge": [
+              14292,
+              3170,
+              1
+            ],
+            "oldGeometryVerified": true,
+            "priorActualPass": false,
+            "finalActualPass": true,
+            "finalExactLaneGeometry": true,
+            "finalExactSidewalkGeometry": true,
+            "finalOldTurnsRetained": true,
+            "finalSourceReceipt": "6b7947e8bc57984930900fbaa55c956d446030bbeb8dad91e37fd625ef27da6b",
+            "actualFormalRoad": null
+          },
+          {
+            "id": "street/junction-66510512/junction-66531341",
+            "edge": [
+              14344,
+              3192,
+              1
+            ],
+            "oldGeometryVerified": true,
+            "priorActualPass": false,
+            "finalActualPass": true,
+            "finalExactLaneGeometry": true,
+            "finalExactSidewalkGeometry": true,
+            "finalOldTurnsRetained": true,
+            "finalSourceReceipt": "df994b7e5ae52a0025f3cfe1a58959f0dece51f0bb82ddabd9ab48ff48b73f78",
+            "actualFormalRoad": null
+          },
+          {
+            "id": "street/junction-66531341/junction-66552170",
+            "edge": [
+              14344,
+              3193,
+              1
+            ],
+            "oldGeometryVerified": true,
+            "priorActualPass": false,
+            "finalActualPass": true,
+            "finalExactLaneGeometry": true,
+            "finalExactSidewalkGeometry": true,
+            "finalOldTurnsRetained": true,
+            "finalSourceReceipt": "bc9995b24e5eadfbdf271292bd1d437ca7ca087c1687aa5e846a81a854a5eabf",
+            "actualFormalRoad": null
+          },
+          {
+            "id": "street/junction-66552170/junction-66572999",
+            "edge": [
+              14344,
+              3194,
+              1
+            ],
+            "oldGeometryVerified": true,
+            "priorActualPass": false,
+            "finalActualPass": true,
+            "finalExactLaneGeometry": true,
+            "finalExactSidewalkGeometry": true,
+            "finalOldTurnsRetained": true,
+            "finalSourceReceipt": "683395d612f6ae09451d72bad3dbb65e79bd8eff57d879c56c7e4d4c43013d14",
+            "actualFormalRoad": null
+          }
+        ],
+        "gates": [
+          {
+            "id": "xlu-yd-cg-01-main-0001-l2-s5",
+            "line": "xlu-yd-cg-01-main-0001-l2",
+            "old": true,
+            "prior": true,
+            "final": true
+          }
+        ],
+        "underground": {
+          "yards": 15,
+          "yardGeometryClear": 15,
+          "yardGateStaticClear": 14,
+          "yardGeometryNewlyBlocked": 0,
+          "yardAccessNewlyBlocked": 0,
+          "yardProtectedOwnerRequired": 1,
+          "lines": 3,
+          "lineCoverClear": 2,
+          "lineCoverNewlyBlocked": 0,
+          "lineNewlyGateBlocked": 0,
+          "passages": 0,
+          "passageStaticTwoWayClear": 0,
+          "passageNewlyBlocked": 0
+        },
+        "undergroundDigest": "e02482efa95f43f95aaf0a8c630143d88c9c94a885a7253d773a78e5cf882df3",
+        "sourceOnly": true,
+        "mayActivate": false,
+        "actualMovement": null
+      },
+      {
+        "district": "YD-XL-XLC-YX",
+        "priorSha": "696800e7e99dfa94740cc483439be6ab2a91c1a947822234656aca9a674d587a",
+        "finalSha": "5e22f683bd537993a8179c43ef684f97e744e4b931cb191970378e58241e56aa",
+        "reviewSha": "cb4e8265203cf8fe6ba15aec907e7bd2dae617acfaa9d0d37b9b2b576337fc51",
+        "latestRouteDigest": "2568c0ed20114261a225a7882ac52bd3762d44557d894fc1194202b5e10f582e",
+        "latestRouteCounts": {
+          "selectedRouteReceipts": 1667,
+          "verifiedNarrowReceipts": 1550,
+          "unverified": 117,
+          "changedParking": 1400,
+          "prospectiveAmendments": 0,
+          "splitBlocks": 0,
+          "splitParts": 0
+        },
+        "narrowRoadBefore": {
+          "missing": 50,
+          "blocked": 6
+        },
+        "narrowRoadAfter": {
+          "missing": 44,
+          "blocked": 0
+        },
+        "roads": [
+          {
+            "id": "street/junction-240823448/junction-240844277",
+            "edge": [
+              9379,
+              11561,
+              1
+            ],
+            "oldGeometryVerified": true,
+            "priorActualPass": false,
+            "finalActualPass": true,
+            "finalExactLaneGeometry": true,
+            "finalExactSidewalkGeometry": true,
+            "finalOldTurnsRetained": true,
+            "finalSourceReceipt": "b32fa5bbcf60495457f18f28d5bebd7a9a079d738eda7129b6321cb45d196542",
+            "actualFormalRoad": null
+          },
+          {
+            "id": "street/junction-240844277/junction-240865106",
+            "edge": [
+              9379,
+              11562,
+              1
+            ],
+            "oldGeometryVerified": true,
+            "priorActualPass": false,
+            "finalActualPass": true,
+            "finalExactLaneGeometry": true,
+            "finalExactSidewalkGeometry": true,
+            "finalOldTurnsRetained": true,
+            "finalSourceReceipt": "114675b7cca08a97d51429cf756b9086a98c56e3ad2ee6bb3cbb7c303ee1f5eb",
+            "actualFormalRoad": null
+          },
+          {
+            "id": "street/junction-240865106/junction-240885935",
+            "edge": [
+              9379,
+              11563,
+              1
+            ],
+            "oldGeometryVerified": true,
+            "priorActualPass": false,
+            "finalActualPass": true,
+            "finalExactLaneGeometry": true,
+            "finalExactSidewalkGeometry": true,
+            "finalOldTurnsRetained": true,
+            "finalSourceReceipt": "22788369e38aa8f31e68a808c003994b06574de4d72b871ec8615e9d1bbedc46",
+            "actualFormalRoad": null
+          },
+          {
+            "id": "street/junction-242323176/junction-242344005",
+            "edge": [
+              9419,
+              11633,
+              1
+            ],
+            "oldGeometryVerified": true,
+            "priorActualPass": false,
+            "finalActualPass": true,
+            "finalExactLaneGeometry": true,
+            "finalExactSidewalkGeometry": true,
+            "finalOldTurnsRetained": true,
+            "finalSourceReceipt": "0792dd7e43052fc539a5f9613af89fdb72de4bdd67c8056f90b43957dc8ed890",
+            "actualFormalRoad": null
+          },
+          {
+            "id": "street/junction-242344005/junction-242364834",
+            "edge": [
+              9419,
+              11634,
+              1
+            ],
+            "oldGeometryVerified": true,
+            "priorActualPass": false,
+            "finalActualPass": true,
+            "finalExactLaneGeometry": true,
+            "finalExactSidewalkGeometry": true,
+            "finalOldTurnsRetained": true,
+            "finalSourceReceipt": "386310bd15ad2f87de9daba57a3dee578c29a93309b91d236ada7d62f982fc5d",
+            "actualFormalRoad": null
+          },
+          {
+            "id": "street/junction-242364834/junction-242385663",
+            "edge": [
+              9419,
+              11635,
+              1
+            ],
+            "oldGeometryVerified": true,
+            "priorActualPass": false,
+            "finalActualPass": true,
+            "finalExactLaneGeometry": true,
+            "finalExactSidewalkGeometry": true,
+            "finalOldTurnsRetained": true,
+            "finalSourceReceipt": "4d1f0d26e331c82ed92b517bf5792d82c747da48e88358ac186e0f84dddc05fd",
+            "actualFormalRoad": null
+          }
+        ],
+        "gates": [
+          {
+            "id": "xlu-yd-xl-xlc-main-0001-l2-s7",
+            "line": "xlu-yd-xl-xlc-main-0001-l2",
+            "old": true,
+            "prior": true,
+            "final": true
+          },
+          {
+            "id": "xlu-yd-xl-xlc-main-0001-l6-s7",
+            "line": "xlu-yd-xl-xlc-main-0001-l6",
+            "old": true,
+            "prior": true,
+            "final": true
+          },
+          {
+            "id": "xlu-yd-xl-xlc-main-0001-l3-s8",
+            "line": "xlu-yd-xl-xlc-main-0001-l3",
+            "old": true,
+            "prior": true,
+            "final": true
+          },
+          {
+            "id": "xlu-yd-xl-xlc-main-0001-l6-s9",
+            "line": "xlu-yd-xl-xlc-main-0001-l6",
+            "old": true,
+            "prior": true,
+            "final": true
+          },
+          {
+            "id": "xlu-yd-xl-xlc-main-0001-l3-s9",
+            "line": "xlu-yd-xl-xlc-main-0001-l3",
+            "old": true,
+            "prior": true,
+            "final": true
+          },
+          {
+            "id": "xlu-yd-xl-xlc-main-0001-l6-s5",
+            "line": "xlu-yd-xl-xlc-main-0001-l6",
+            "old": true,
+            "prior": true,
+            "final": true
+          },
+          {
+            "id": "xlu-yd-xl-xlc-main-0001-l3-s5",
+            "line": "xlu-yd-xl-xlc-main-0001-l3",
+            "old": true,
+            "prior": true,
+            "final": true
+          }
+        ],
+        "underground": {
+          "yards": 25,
+          "yardGeometryClear": 25,
+          "yardGateStaticClear": 24,
+          "yardGeometryNewlyBlocked": 0,
+          "yardAccessNewlyBlocked": 0,
+          "yardProtectedOwnerRequired": 1,
+          "lines": 4,
+          "lineCoverClear": 3,
+          "lineCoverNewlyBlocked": 0,
+          "lineNewlyGateBlocked": 0,
+          "passages": 0,
+          "passageStaticTwoWayClear": 0,
+          "passageNewlyBlocked": 0
+        },
+        "undergroundDigest": "22444d2e0f6a423db617215530921996ad15e100fb5f0f101da2f3aadc7a1cf5",
+        "sourceOnly": true,
+        "mayActivate": false,
+        "actualMovement": null
+      }
+    ],
+    "sourceOnly": true,
+    "mayActivate": false,
+    "actualMovement": null
+  },
+  "mayActivate": false,
+  "actualMovement": null
+}
