@@ -114,7 +114,94 @@
     "market": "9c8ca8bc1e6538f5646c5851eb97edcf4afdbf61"
   },
   "staticNode": {
-    "societyCombinedSyntax": 0,
-    "wholeActualCandidateEntryAndCity": "pending actual current full raw local syntax"
+    "method": "node --input-type=module --check (whole exact raw input)",
+    "wholeOriginalAndBothCandidates": 14,
+    "exactHostedFrozenMatches": true,
+    "checks": [
+      {
+        "name": "original",
+        "sha": "dfa339fb54e5470c8299847f7c9c83d8f8979fd8208315a1a3db263e686d71aa",
+        "bytes": 2933872,
+        "status": 0
+      },
+      {
+        "name": "original/city2d-society.js",
+        "sha": "a478fdc7781b2e2b40e92b65a1efd3a7f6bb3be3a2f85fc3ac5802fe367df6d7",
+        "bytes": 413081,
+        "status": 0
+      },
+      {
+        "name": "original/city2d.js",
+        "sha": "2238264fb4dcf09b27de2778c92b4022edaa3f172628b0ace668364ac77ba35b",
+        "bytes": 971027,
+        "status": 0
+      },
+      {
+        "name": "both",
+        "sha": "b40cc9adfcd0d9fb970df907fdcbcdb2ae895354370e1823a01a8315de866630",
+        "bytes": 2937744,
+        "status": 0
+      },
+      {
+        "name": "both/city2d-society.js",
+        "sha": "8be5677395b29613f89832b6ca3a87b372b7454ce6a0a20c934042ff2a8be390",
+        "bytes": 423677,
+        "status": 0
+      },
+      {
+        "name": "both/city2d.js",
+        "sha": "84505f915a43ff0c9169477596963a44e97721a4c941bfa3c7496514d872fd87",
+        "bytes": 971064,
+        "status": 0
+      },
+      {
+        "name": "optional",
+        "sha": "a17d6d0c3d10eaf48f0d0b0ed53211a398cab2badd1aa5b95e37c811eb864e0d",
+        "bytes": 2938808,
+        "status": 0
+      },
+      {
+        "name": "optional/city2d-rebuild-exterior.js",
+        "sha": "43596a8847b5df4b6ad6a22ef34f48a3f3a77e3f0fdd38b199397047812299d0",
+        "bytes": 25379,
+        "status": 0
+      },
+      {
+        "name": "optional/city2d-rebuild-game.js",
+        "sha": "cf164eaa718b8cf3ad5094ef42c20966269daf878175b8b004d70343903cd175",
+        "bytes": 64465,
+        "status": 0
+      },
+      {
+        "name": "optional/city2d-rebuild-session.js",
+        "sha": "fcfb4fac45677af7b22d85ed9f39944a533ab156db20631c1a957b20646ff1a8",
+        "bytes": 166200,
+        "status": 0
+      },
+      {
+        "name": "optional/city2d-rebuild-world.js",
+        "sha": "9d00f93f85f89e9b72173f82e1ea99378b84e21c97e8cd085b7271629da75bff",
+        "bytes": 18405,
+        "status": 0
+      },
+      {
+        "name": "optional/city2d-enterprise.js",
+        "sha": "7bcadaad06db71f8aff5eaed4200b42eda224bd10e912394d2c76b3d3b9b6801",
+        "bytes": 22415,
+        "status": 0
+      },
+      {
+        "name": "optional/city2d-society.js",
+        "sha": "8be5677395b29613f89832b6ca3a87b372b7454ce6a0a20c934042ff2a8be390",
+        "bytes": 423677,
+        "status": 0
+      },
+      {
+        "name": "optional/city2d.js",
+        "sha": "fe02092eaa1741f15ac7d952defd8bd260a29ba3c850c2f81d2e8ef694405eef",
+        "bytes": 972152,
+        "status": 0
+      }
+    ]
   }
 }
