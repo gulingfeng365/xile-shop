@@ -1,0 +1,132 @@
+{
+  "format": "xl-original-native-rail-cover-candidate-delta-review-v1",
+  "sourceOnly": true,
+  "mayActivate": false,
+  "actualRailAuthority": null,
+  "actualLiveService": null,
+  "inventorySHA": "94fe40a91ad693e5f3e2c3f1eb464f0468817021b0d811097e7b25b7ad6542d4",
+  "sourceCommit": "0aa2aa5ea4ee1c5f0192d77ca75ccc0f35b245c4",
+  "parentPin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "counts": {
+    "districts": 293,
+    "lines": 5439,
+    "changed": 6,
+    "oldDeficit": 191,
+    "newDeficit": 190,
+    "newOrWorse": 0,
+    "throughNewOrWorse": 0
+  },
+  "perKind": {
+    "through": {
+      "lines": 951,
+      "oldDeficit": 0,
+      "newDeficit": 0,
+      "newOrWorse": 0
+    },
+    "local": {
+      "lines": 918,
+      "oldDeficit": 156,
+      "newDeficit": 156,
+      "newOrWorse": 0
+    },
+    "legacyOther": {
+      "lines": 3570,
+      "oldDeficit": 35,
+      "newDeficit": 34,
+      "newOrWorse": 0
+    }
+  },
+  "unchangedDistricts": [
+    "YD-BC-04-D01",
+    "YD-JH-05-D01",
+    "YD-XL-05-D04"
+  ],
+  "rowsSHA": "ec83a8f3633d7c73710ab8fd0845acb7f3565c1b7b88551f90621ccd384e2242",
+  "newOrWorse": [],
+  "changed": [
+    {
+      "district": "YD-HT-02-D04",
+      "id": "xlr-local-xlb-yd-ht-02-town-0022-mi",
+      "kind": "local",
+      "depthM": 18,
+      "oldCoverM": 12,
+      "candidateCoverM": 10.2,
+      "trackSHA": "70f9bb00524f8d17652f4f7eebd3d8036fc1b276f3ae8eccc1d0e0e4ad2e289f",
+      "oldDeficit": false,
+      "newDeficit": false,
+      "newOrWorse": false
+    },
+    {
+      "district": "YD-JH-02-D02",
+      "id": "xlr-yd-jh-02-village-0028",
+      "kind": "legacyOther",
+      "depthM": 18,
+      "oldCoverM": 19.2,
+      "candidateCoverM": 12.6,
+      "trackSHA": "e0904f7f58a4380373feff3bcc77250f6b94e561643ca2d0133bc11edb537158",
+      "oldDeficit": true,
+      "newDeficit": false,
+      "newOrWorse": false
+    },
+    {
+      "district": "YD-QL-01-D05",
+      "id": "xlr-local-xlb-yd-ql-01-satellite-0001-2q5",
+      "kind": "local",
+      "depthM": 18,
+      "oldCoverM": 12.6,
+      "candidateCoverM": 14.399999999999999,
+      "trackSHA": "44ecefded5fa7a5b5d1738c541f2efd85c1741f58d4f58ce690954e228582aef",
+      "oldDeficit": false,
+      "newDeficit": false,
+      "newOrWorse": false
+    },
+    {
+      "district": "YD-SY-05-D04",
+      "id": "xlr-yd-sy-05-village-0084",
+      "kind": "legacyOther",
+      "depthM": 18,
+      "oldCoverM": 10.8,
+      "candidateCoverM": 9.6,
+      "trackSHA": "f5615968a00e84e21995d9c6bd23228193ace35d5c3ee9d2aae946b62cd71042",
+      "oldDeficit": false,
+      "newDeficit": false,
+      "newOrWorse": false
+    },
+    {
+      "district": "YD-XL2-01-D01",
+      "id": "xlu-yd-xl2-01-main-0001-l2",
+      "kind": "legacyOther",
+      "depthM": 30,
+      "oldCoverM": 0,
+      "candidateCoverM": 13.8,
+      "trackSHA": "5b7a6552541895f9ba60e73067cba69cbd536245c3322f018445b72ca4b5db5d",
+      "oldDeficit": false,
+      "newDeficit": false,
+      "newOrWorse": false
+    },
+    {
+      "district": "YD-XL2-01-D01",
+      "id": "xlu-yd-xl2-01-main-0001-l4",
+      "kind": "legacyOther",
+      "depthM": 42,
+      "oldCoverM": 0,
+      "candidateCoverM": 23.4,
+      "trackSHA": "245c371645632a302c884407eb938c3cca4f9e8d4c4a6f202de0ad4ca5a0147e",
+      "oldDeficit": false,
+      "newDeficit": false,
+      "newOrWorse": false
+    }
+  ],
+  "rawSHA": "f1a24ed86553d997bd0b411cb9162698d98c9c99dd10d441c85246476696f8ce",
+  "gzipSHA": "7e0c95694ba44e0a4bb131c1d9c146f3d35cd50765b6b1ebb7459ff73b88b618",
+  "rawBytes": 1415992,
+  "base64Length": 361900
+}
