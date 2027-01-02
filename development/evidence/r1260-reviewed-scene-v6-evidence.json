@@ -1,0 +1,517 @@
+{
+  "sourceOnly": true,
+  "authorizesWrite": false,
+  "originalRoster": "6366e9d34854a1d8f5117d9c4b4c9c9de3d3fd91778de6d3a9986311ed230487",
+  "actualEntry": "50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724",
+  "actualRailAir": "b3abb11063ccbf98849c26ae8c49f8934e1973951c657ae424a95615cf4c9fe8",
+  "sourceV5": "246c15607b7a7a3944c0fa78015c3d056f42fbedc357dab6a096c221c7dc94c9",
+  "variants": [
+    {
+      "id": "currentIndependentV6",
+      "prs": [
+        2592,
+        2610,
+        2542,
+        2552,
+        2616,
+        2635,
+        2642,
+        2636,
+        2639,
+        2645,
+        2590,
+        2594,
+        2603,
+        2611,
+        2615,
+        2623,
+        2630,
+        2638,
+        2643,
+        2646,
+        2649,
+        2653,
+        2654,
+        2659,
+        2660,
+        2657,
+        2663,
+        2665,
+        2669,
+        2668
+      ],
+      "sourceOnly": true,
+      "mayDeploy": false,
+      "officialGameplayAcceptance": false,
+      "originalColdUnknownOwnerReceiptMissing": true,
+      "registeredDrivingMovingTailMissing": true,
+      "ordinaryEvidenceOnly": false,
+      "sourceBaseV5": "246c15607b7a7a3944c0fa78015c3d056f42fbedc357dab6a096c221c7dc94c9",
+      "semantic": "7bbe1d9a57a7cd7cc9da64c8171b43d6589edfdbf9f1aa3ef5484f52585c991e",
+      "tag": "r1260-v6-7bbe1d9a57a7cd7c",
+      "edges": [
+        {
+          "parent": "threshold",
+          "child": "floor",
+          "count": 1
+        },
+        {
+          "parent": "visitors",
+          "child": "threshold",
+          "count": 1
+        },
+        {
+          "parent": "interior3d",
+          "child": "threshold",
+          "count": 1
+        },
+        {
+          "parent": "floor",
+          "child": "interior3d",
+          "count": 1
+        },
+        {
+          "parent": "activity",
+          "child": "floor",
+          "count": 1
+        },
+        {
+          "parent": "session",
+          "child": "floor",
+          "count": 1
+        },
+        {
+          "parent": "game",
+          "child": "access",
+          "count": 1
+        },
+        {
+          "parent": "game",
+          "child": "session",
+          "count": 1
+        },
+        {
+          "parent": "game",
+          "child": "visitors",
+          "count": 1
+        },
+        {
+          "parent": "city",
+          "child": "game",
+          "count": 2
+        },
+        {
+          "parent": "city",
+          "child": "society",
+          "count": 1
+        },
+        {
+          "parent": "city",
+          "child": "enterprise",
+          "count": 1
+        },
+        {
+          "parent": "session",
+          "child": "metroHelper",
+          "count": 1
+        },
+        {
+          "parent": "city",
+          "child": "ambient",
+          "count": 2
+        },
+        {
+          "parent": "session",
+          "child": "world",
+          "count": 1
+        },
+        {
+          "parent": "city",
+          "child": "steering",
+          "count": 1
+        },
+        {
+          "parent": "city",
+          "child": "online",
+          "count": 1
+        },
+        {
+          "parent": "game",
+          "child": "population",
+          "count": 1
+        },
+        {
+          "parent": "access",
+          "child": "population",
+          "count": 1
+        }
+      ],
+      "packedSHA": "2b37b0aa57ec6a771e633444257321711b7609c7b4a7fd8ce99bf737acb6091a",
+      "packedLeafChanges": [
+        {
+          "name": "city2d-online.js",
+          "oldRaw": "c824c7fcd3946997b5424687713b3acb1aee2dab9e010d27f8018ebc3cb0cabd",
+          "newRaw": "369cbe8e12e502f54dfb02d07faf592ec6ebe90ef2dc5be5b394f342397d1b9d"
+        },
+        {
+          "name": "city2d-steering.js",
+          "oldRaw": "853c9e93d1f3e6e9956e9eab344ffdf0d20b706092ca991f4e9313770cbcaa16",
+          "newRaw": "e9f48095e390959441b42b20c3aef7ee9bb64c4a3900e9dc5609e99c4ec1fc0b"
+        },
+        {
+          "name": "city2d-enterprise.js",
+          "oldRaw": "d388acfe67a63339fea411f6593b678bad19a1dd357ca87a30a74876324402fb",
+          "newRaw": "b5e3035ec10c1b94ac40614aef2c4c322514bae02101c7ce8188d34820dd4cae"
+        },
+        {
+          "name": "city2d-sealed-shop-threshold.js",
+          "oldRaw": "ef83d7fbb33a8a5883a72430c7ab290869c8f630ae05a0be740de9c9b1e792fb",
+          "newRaw": "8af2bb8aef874f000e70cfa16cc44d67992cb2795124a66362406cf2a12f0bcf"
+        },
+        {
+          "name": "city2d-retail-model-visitors.js",
+          "oldRaw": "6df8994518a9a5af3682f6a24f3c03739b1883fcd455424652ed0a17ec624b0f",
+          "newRaw": "6c62105bd14a15a26694809afbd595d7195cfd16c578a62af271893b2ee8a3e8"
+        },
+        {
+          "name": "city2d.js",
+          "oldRaw": "5424a74b853bb0be0dd8c396f66af00a155cb94d7f82f2070e2802b5aaa2f384",
+          "newRaw": "274d89e33dfa1f155187cc6689c553cb7599d40b9fbecf16ba8d865b9746cc1d"
+        },
+        {
+          "name": "city2d-rebuild-world.js",
+          "oldRaw": "e3009e67880fe19766909094cb04dfb016e687c2330bc6db5b886797411d849b",
+          "newRaw": "8ced6fbca6a3040720e5da1752492a678a2b0e52d7f6436b6200daa0fce6edbd"
+        },
+        {
+          "name": "city2d-rebuild-session.js",
+          "oldRaw": "6f6941810dd00ea6bf5fd6f6faaa0a6c3b536ac0d0661b4ba0b022a5a5da94e6",
+          "newRaw": "b6661934a2a90c9b790e116cba1c3ee9c2911f89ed58a49a095437874ac9bebf"
+        },
+        {
+          "name": "city2d-rebuild-population.js",
+          "oldRaw": "6a11b972e8f1abfe8e6f8b469e867be3b3d0c0a856f347dc1b3608c195963628",
+          "newRaw": "94b56ef6a1d4e2f23f8959cbdc3edddb02a89ce8ce7d78fd0ef7f71eb9720f39"
+        },
+        {
+          "name": "city2d-rebuild-interior3d.js",
+          "oldRaw": "896c0f4daa3549ac1179d0df276f9f80cc260ed45ae3694efe3f1faadbcfbf96",
+          "newRaw": "1b6616580987be35d002b1cbc33f66fc8b5476dd4804f809acd92ab2adba5487"
+        },
+        {
+          "name": "city2d-rebuild-game.js",
+          "oldRaw": "27b48d21f97b4b8efafb74176f0582301b6053185c37ab9675411a5719f9f1de",
+          "newRaw": "7529d0efcfc949a65027c9be43bd34934a3fb1dd297d3a252a90db4a93bbd667"
+        },
+        {
+          "name": "city2d-rebuild-floor.js",
+          "oldRaw": "050cf30d0d768f4f23c68962824dd4b1189c798763e05bbcb8e11476a2e4dc3e",
+          "newRaw": "40306d9a91c2dc0b83268cc634748f686ef5e1ba320dd41dfb42e04a444bac3f"
+        },
+        {
+          "name": "city2d-rebuild-activity.js",
+          "oldRaw": "0fe796b1212b38979af89bc48bdeb96876748b1cf582d8ba015154ab37840e57",
+          "newRaw": "fd3ac3b3226e85d76e6b06533f7c363192c12bc6bb4623668eaf9a7452647511"
+        },
+        {
+          "name": "city2d-rebuild-access.js",
+          "oldRaw": "f2f683aa4942f55a4cd7d43b669cbd27dbc5d1fc4a52528905cd7db095399e89",
+          "newRaw": "13ccc6c1934dedf1779e5cfca6ce7fcfc8bb3ae7fc1320972cb80b931200060d"
+        }
+      ],
+      "completePackedInverse": true,
+      "changed": [
+        {
+          "name": "formal-household-economy.mjs",
+          "bytes": 156601,
+          "sha": "988802e34f4222d720eb730d52956c5ea751bf83c5719f456aac86d6eccdbb96"
+        },
+        {
+          "name": "pop-retail-pilot-runtime.mjs",
+          "bytes": 1345502,
+          "sha": "a4f366baa77dd3b6a41bb86a3ff389b3ee7a44e29720bcfcc6f7f879244f4460"
+        },
+        {
+          "name": "pop-service-pilot-runtime.mjs",
+          "bytes": 1361096,
+          "sha": "f50b50f5c33b95d7af1f2c1befb1ed8c1faa847d8d123b9842219725a08aa1ed"
+        },
+        {
+          "name": "vehicle-parking-runtime.mjs",
+          "bytes": 990938,
+          "sha": "25e2763ab8d68c100d9c7769d7fc61f0d00ad0f5bd904bf8c3782ab6922e7a5b"
+        },
+        {
+          "name": "worker.js",
+          "bytes": 5826339,
+          "sha": "a53daeb4d32d4f8373fb1c3e33d7f5dea072f6df99fde543932b73c1b76c6757"
+        },
+        {
+          "name": "world63-map296-entry.mjs",
+          "bytes": 2939584,
+          "sha": "2b37b0aa57ec6a771e633444257321711b7609c7b4a7fd8ce99bf737acb6091a"
+        },
+        {
+          "name": "world63-reviewed-park-handoff.mjs",
+          "bytes": 35286,
+          "sha": "2f4239e978649cd2da78f91fba126624d878125ca2032806fbb7fbb455d2ca8a"
+        }
+      ],
+      "candidateRosterDigest": "c486c773e771adb53c34e3e8f8dae31b895bb51eee4840ab4025ee63c435252c"
+    },
+    {
+      "id": "ordinaryEvidenceV6",
+      "prs": [
+        2592,
+        2610,
+        2542,
+        2552,
+        2616,
+        2635,
+        2642,
+        2636,
+        2639,
+        2645,
+        2590,
+        2594,
+        2603,
+        2611,
+        2615,
+        2623,
+        2630,
+        2638,
+        2643,
+        2646,
+        2649,
+        2653,
+        2654,
+        2659,
+        2660,
+        2657,
+        2663,
+        2665,
+        2669,
+        2668,
+        2664
+      ],
+      "sourceOnly": true,
+      "mayDeploy": false,
+      "officialGameplayAcceptance": false,
+      "originalColdUnknownOwnerReceiptMissing": true,
+      "registeredDrivingMovingTailMissing": true,
+      "ordinaryEvidenceOnly": true,
+      "sourceBaseV5": "246c15607b7a7a3944c0fa78015c3d056f42fbedc357dab6a096c221c7dc94c9",
+      "semantic": "d613b00d0ec62a60198512ec918f3e04d69808b67714613bc1805a601a2629ec",
+      "tag": "r1260-v6-d613b00d0ec62a60",
+      "edges": [
+        {
+          "parent": "threshold",
+          "child": "floor",
+          "count": 1
+        },
+        {
+          "parent": "visitors",
+          "child": "threshold",
+          "count": 1
+        },
+        {
+          "parent": "interior3d",
+          "child": "threshold",
+          "count": 1
+        },
+        {
+          "parent": "floor",
+          "child": "interior3d",
+          "count": 1
+        },
+        {
+          "parent": "activity",
+          "child": "floor",
+          "count": 1
+        },
+        {
+          "parent": "session",
+          "child": "floor",
+          "count": 1
+        },
+        {
+          "parent": "game",
+          "child": "access",
+          "count": 1
+        },
+        {
+          "parent": "game",
+          "child": "session",
+          "count": 1
+        },
+        {
+          "parent": "game",
+          "child": "visitors",
+          "count": 1
+        },
+        {
+          "parent": "city",
+          "child": "game",
+          "count": 2
+        },
+        {
+          "parent": "city",
+          "child": "society",
+          "count": 1
+        },
+        {
+          "parent": "city",
+          "child": "enterprise",
+          "count": 1
+        },
+        {
+          "parent": "session",
+          "child": "metroHelper",
+          "count": 1
+        },
+        {
+          "parent": "city",
+          "child": "ambient",
+          "count": 2
+        },
+        {
+          "parent": "session",
+          "child": "world",
+          "count": 1
+        },
+        {
+          "parent": "city",
+          "child": "steering",
+          "count": 1
+        },
+        {
+          "parent": "city",
+          "child": "online",
+          "count": 1
+        },
+        {
+          "parent": "game",
+          "child": "population",
+          "count": 1
+        },
+        {
+          "parent": "access",
+          "child": "population",
+          "count": 1
+        }
+      ],
+      "packedSHA": "412874a66582a2ae3ef62f48fa6f7ffcf86f0a39a85f1b57307b5aa148c4644f",
+      "packedLeafChanges": [
+        {
+          "name": "city2d-online.js",
+          "oldRaw": "c824c7fcd3946997b5424687713b3acb1aee2dab9e010d27f8018ebc3cb0cabd",
+          "newRaw": "369cbe8e12e502f54dfb02d07faf592ec6ebe90ef2dc5be5b394f342397d1b9d"
+        },
+        {
+          "name": "city2d-steering.js",
+          "oldRaw": "853c9e93d1f3e6e9956e9eab344ffdf0d20b706092ca991f4e9313770cbcaa16",
+          "newRaw": "e9f48095e390959441b42b20c3aef7ee9bb64c4a3900e9dc5609e99c4ec1fc0b"
+        },
+        {
+          "name": "city2d-enterprise.js",
+          "oldRaw": "d388acfe67a63339fea411f6593b678bad19a1dd357ca87a30a74876324402fb",
+          "newRaw": "b5e3035ec10c1b94ac40614aef2c4c322514bae02101c7ce8188d34820dd4cae"
+        },
+        {
+          "name": "city2d-sealed-shop-threshold.js",
+          "oldRaw": "ef83d7fbb33a8a5883a72430c7ab290869c8f630ae05a0be740de9c9b1e792fb",
+          "newRaw": "3600b74cffa2d6e3ad0994aed1f4694aa2bef845b5b5fa0698ad957350354ac4"
+        },
+        {
+          "name": "city2d-retail-model-visitors.js",
+          "oldRaw": "6df8994518a9a5af3682f6a24f3c03739b1883fcd455424652ed0a17ec624b0f",
+          "newRaw": "1061cc2843b6872cdd23d6297ea3dcaa09f83af9f93095f3a90682b7d26427c1"
+        },
+        {
+          "name": "city2d.js",
+          "oldRaw": "5424a74b853bb0be0dd8c396f66af00a155cb94d7f82f2070e2802b5aaa2f384",
+          "newRaw": "091c72a308285020d33b58270427c87b473711deaaf4430800cebfbe00f291c8"
+        },
+        {
+          "name": "city2d-rebuild-world.js",
+          "oldRaw": "e3009e67880fe19766909094cb04dfb016e687c2330bc6db5b886797411d849b",
+          "newRaw": "8ced6fbca6a3040720e5da1752492a678a2b0e52d7f6436b6200daa0fce6edbd"
+        },
+        {
+          "name": "city2d-rebuild-session.js",
+          "oldRaw": "6f6941810dd00ea6bf5fd6f6faaa0a6c3b536ac0d0661b4ba0b022a5a5da94e6",
+          "newRaw": "c0743ed38abedb2ef7c4da80c42f78d26f48576260e860c58ec405939ae96231"
+        },
+        {
+          "name": "city2d-rebuild-population.js",
+          "oldRaw": "6a11b972e8f1abfe8e6f8b469e867be3b3d0c0a856f347dc1b3608c195963628",
+          "newRaw": "94b56ef6a1d4e2f23f8959cbdc3edddb02a89ce8ce7d78fd0ef7f71eb9720f39"
+        },
+        {
+          "name": "city2d-rebuild-interior3d.js",
+          "oldRaw": "896c0f4daa3549ac1179d0df276f9f80cc260ed45ae3694efe3f1faadbcfbf96",
+          "newRaw": "c86cb4c7a15933d7a8af9bdfbc1cb8fe946a2c3e4934e24f38f7d6d6eb24a347"
+        },
+        {
+          "name": "city2d-rebuild-game.js",
+          "oldRaw": "27b48d21f97b4b8efafb74176f0582301b6053185c37ab9675411a5719f9f1de",
+          "newRaw": "854af9aa89654dbe08a94036afce3e55e1b061c32ab0eff96e7e59cc1cc6c5a6"
+        },
+        {
+          "name": "city2d-rebuild-floor.js",
+          "oldRaw": "050cf30d0d768f4f23c68962824dd4b1189c798763e05bbcb8e11476a2e4dc3e",
+          "newRaw": "43e93f5c2d54e727d6a9d61b40eb720a9985d28d222ea9c64275be221345ceb8"
+        },
+        {
+          "name": "city2d-rebuild-activity.js",
+          "oldRaw": "0fe796b1212b38979af89bc48bdeb96876748b1cf582d8ba015154ab37840e57",
+          "newRaw": "2c6be3aee56d0e46f898b42134e176fdee29310daace7d6b9dc34ea58b725dd3"
+        },
+        {
+          "name": "city2d-rebuild-access.js",
+          "oldRaw": "f2f683aa4942f55a4cd7d43b669cbd27dbc5d1fc4a52528905cd7db095399e89",
+          "newRaw": "b14fb148eb41b3ce28cd6442c434603725bc079ba8c049b789ddf9931e217dd0"
+        }
+      ],
+      "completePackedInverse": true,
+      "changed": [
+        {
+          "name": "formal-household-economy.mjs",
+          "bytes": 156601,
+          "sha": "988802e34f4222d720eb730d52956c5ea751bf83c5719f456aac86d6eccdbb96"
+        },
+        {
+          "name": "pop-retail-pilot-runtime.mjs",
+          "bytes": 1345502,
+          "sha": "a4f366baa77dd3b6a41bb86a3ff389b3ee7a44e29720bcfcc6f7f879244f4460"
+        },
+        {
+          "name": "pop-service-pilot-runtime.mjs",
+          "bytes": 1361096,
+          "sha": "f50b50f5c33b95d7af1f2c1befb1ed8c1faa847d8d123b9842219725a08aa1ed"
+        },
+        {
+          "name": "vehicle-parking-runtime.mjs",
+          "bytes": 990938,
+          "sha": "25e2763ab8d68c100d9c7769d7fc61f0d00ad0f5bd904bf8c3782ab6922e7a5b"
+        },
+        {
+          "name": "worker.js",
+          "bytes": 5826339,
+          "sha": "a53daeb4d32d4f8373fb1c3e33d7f5dea072f6df99fde543932b73c1b76c6757"
+        },
+        {
+          "name": "world63-map296-entry.mjs",
+          "bytes": 2942852,
+          "sha": "412874a66582a2ae3ef62f48fa6f7ffcf86f0a39a85f1b57307b5aa148c4644f"
+        },
+        {
+          "name": "world63-reviewed-park-handoff.mjs",
+          "bytes": 35286,
+          "sha": "2f4239e978649cd2da78f91fba126624d878125ca2032806fbb7fbb455d2ca8a"
+        }
+      ],
+      "candidateRosterDigest": "dd434853f804ae993883c2319556ac1f697b616afc6929c75e15086b29f650a9"
+    }
+  ]
+}
