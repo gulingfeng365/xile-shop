@@ -1,0 +1,54 @@
+// Append-only, source-only supplement to original national V3 index; never a route/rights registry.
+import {inspectCanonicalNationalRouteEvidenceV3 as inspectV3} from './canonical-original-route-evidence-index-v3.mjs';
+const enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true}),rs=x=>JSON.stringify(x)+'\n',same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),ck=(x,m)=>{if(!x)throw Error(m)},sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',typeof b==='string'?enc.encode(b):b)),v=>v.toString(16).padStart(2,'0')).join('');
+export const sourcePins=Object.freeze({baseV3:'0d92b386cd934b4b1f0f3272ca215e4eae75ae63d32d5e5aa314a3abf1d46ca6',original:'12e08c4fbf62999cca5a1f014004e632a398f8cb075012fe3e4aa93e3e993717',current:'5981db790ac25c5a4e10de6d1ecb596ea6ac4a3018549da4f9c2b0c776b18a6c',first:'735e6b71f679fb20c0c02cdb8cb875d0d2b3a47274ec4b1532f456059b2b8b17',second:'5021df3f866dc06759e3d4a2df1a054d5aa6bc1ad290811bb601ef5e6a5570eb',expanded:'6191927f371c489578aa3ea97152f9943e57ebcd2f0d53e2a8ff5caff8d0a3bb'});
+const exact=async(b,p)=>{ck(b instanceof Uint8Array&&await sha(b)===sourcePins[p],'exact pinned source '+p);return JSON.parse(dec.decode(b))};
+const key=r=>JSON.stringify([r.district,'footways','bridges',r.ordinal,r.originalRecordSHA]),isStrict=r=>['native-corner-local-crossing-evidence','apron-local-crossing-only-not-corner-route'].includes(r.localClassification);
+const noAuth=r=>{ck(r.sourceOnly===true&&r.mayActivate===false,'source only');for(const k of ['actualTravel','actualSurfaceAuthority','generalRouteClearance','formalRouteAuthority','fullSweptClearance','actualOfficialTravel','fullPublisherRouteLedger'])if(Object.hasOwn(r,k))ck(r[k]===null,'no authority '+k);if(Object.hasOwn(r,'signedMap'))ck(r.signedMap===false,'no signed map');if(Object.hasOwn(r,'authorizesWrite'))ck(r.authorizesWrite===false,'no write')};
+const pair=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite),dist=p=>p.reduce((n,b,i)=>n+(i?Math.hypot(b[0]-p[i-1][0],b[1]-p[i-1][1]):0),0)/24;
+function verifyPath(p,s){ck(p&&pair(p.left?.p)&&pair(p.right?.p)&&p.left.key!==p.right.key&&[-1,1].includes(p.leftBank)&&p.rightBank===-p.leftBank&&p.bridgeId===s.roadId&&p.leftGraphEdges.length>0&&p.rightGraphEdges.length>0&&!p.leftGraphEdges.includes(p.bridgeId)&&!p.rightGraphEdges.includes(p.bridgeId),'exact independent bank endpoints and arms');for(const [k,from,to,firstCorner,lastCorner] of [['forward',p.left.p,p.right.p,s.a.p,s.b.p],['reverse',p.right.p,p.left.p,s.b.p,s.a.p]]){const pts=p[k];ck(Array.isArray(pts)&&pts.length>=4&&pts.every(pair)&&same(pts[0],from)&&same(pts.at(-1),to)&&Number.isFinite(p[k+'M'])&&Math.abs(dist(pts)-p[k+'M'])<1e-8,'exact path endpoint and physical distance');const i=pts.findIndex(x=>same(x,firstCorner)),j=pts.findIndex(x=>same(x,lastCorner));ck(i>0&&j>i&&j<pts.length-1,'both native bridge corners ordered between independent banks')}}
+function dict(rows,k){const m=new Map(rows.map(r=>[k(r),r]));ck(m.size===rows.length,'unique source locator/scope');return m}
+export async function appendCanonicalBridgeBankEvidenceV4(input){
+ const [base,original,current,first,second,expanded]=await Promise.all(Object.keys(sourcePins).map(k=>exact(input[k],k)));
+ for(const p of [base,original,current,first,second,expanded])noAuth(p);
+ ck(base.format==='canonical-original-national-route-evidence-index-v3'&&base.originalLocators===6043&&base.originalDistricts===296&&base.topologyVetoDistricts===263&&base.subproof.bridgeOriginalLocal===127&&base.subproof.bridgeCurrentLocal===127&&Object.values(base.statuses).reduce((a,b)=>a+b,0)===6043,'exact original V3 no rewrite');
+ ck(rs(base)===dec.decode(input.baseV3),'exact V3 roundtrip');
+ for(const p of [first,second,expanded])ck(p.originalProofSHA===sourcePins.original&&p.currentProofSHA===sourcePins.current,'same original/current source proof');
+ ck(same(first.searchBound,{maxHops:4,maxArmM:180,maxNodes:128})&&same(second.searchBound,first.searchBound)&&same(expanded.searchBound,{maxHops:12,maxArmM:600,maxNodes:512}),'exact bounded native graph budgets');
+ const od=dict(original.districts,r=>r.district),cd=dict(current.districts,r=>r.district),originals=dict(original.rows,key),currents=dict(current.rows,key),initial=dict([...first.rows,...second.rows],key),retry=dict(expanded.rows,key);
+ ck(originals.size===127&&currents.size===92&&initial.size===64&&retry.size===39&&expanded.previousPositive===25&&expanded.totalStrictLocalScope===64&&expanded.excludedLocalOverlapOrNear===63&&expanded.topologyVetoUnchanged===263,'exact subcohorts');
+ const sourceByRow=new Map();
+ for(const [p,name] of [[first,'first'],[second,'second'],[expanded,'expanded']]){
+  const d=dict(p.districts,r=>r.district);for(const [id,q] of d){const o=od.get(id);ck(o&&q.originalSHA===o.originalSHA&&q.baseSHA===o.baseSHA&&q.compactSHA===o.compactSHA&&q.maskSHA===o.draftMaskSHA&&q.bridgeScope===p.rows.filter(r=>r.district===id).length,'same original/base/compact/mask scope');if(o.draftMaskSHA&&name!=='first')ck(typeof q.actualRecomputedMaskPolicySHA==='string'&&q.actualRecomputedMaskPolicySHA.length===64,'actual mask policy source');}
+  for(const r of p.rows){const o=originals.get(key(r)),q=d.get(r.district);ck(o&&q&&isStrict(o)&&same(r.edge,o.edge)&&r.water===o.water&&r.classification===o.localClassification,'same original strict bridge locator');noAuth(r);
+   const sides=o.tracks.filter(t=>o.localClassification==='native-corner-local-crossing-evidence'?t.cornerToCorner.localCrossingEvidence:t.wholeApron.localCrossingEvidence).map(t=>t.side);
+   ck(same(sides,r.sides.map(s=>s.side))&&r.verifiedBothLayers===r.sides.some(s=>s.sameOriginalBankEndpoints),'same eligible side set');
+   for(const s of r.sides){ck(same(s.originalSummary.a,s.currentSummary.a)&&same(s.originalSummary.b,s.currentSummary.b)&&s.originalSummary.roadId===s.currentSummary.roadId,'same original native crossing corners');
+    if(s.sameOriginalBankEndpoints){ck(s.reason===null&&s.proof&&s.originalSummary.actualPositivePairs>0&&s.currentSummary.actualPositivePairs>0,'positive original/current graph pair');for(const [k,t] of [['original',s.originalSummary],['current',s.currentSummary]])verifyPath(s.proof[k],t);const a=s.proof.original,b=s.proof.current;ck(same(a.left,b.left)&&same(a.right,b.right)&&a.leftBank===b.leftBank&&a.rightBank===b.rightBank,'same independently verified beyond-bank endpoints');}
+    else ck(s.proof===null&&typeof s.reason==='string','bounded negative only');
+    if(name==='expanded'){ck(!s.sameOriginalBankEndpoints&&['left','right'].some(k=>['originalSummary','currentSummary'].every(l=>s[l][k]?.firstDepartures?.length===0&&s[l][k]?.visited===1))&&['left','right'].every(k=>['originalSummary','currentSummary'].every(l=>s[l][k]?.capped===false)),'expanded bounded negative, no independent first departure on same end');}
+   }
+   if(name!=='expanded')sourceByRow.set(key(r),{row:r,source:name,scope:q});else ck(initial.get(key(r))?.verifiedBothLayers===false,'exact prior negative, never replace positive');
+  }
+ }
+ const rows=[];let positives=0,negatives=0,excluded=0,positiveSides=0,negativeSides=0;
+ for(const [id,o] of originals){const q=od.get(o.district),c=currents.get(id),d=cd.get(o.district);ck(q,'original district scope');
+  if(o.actualCurrentCandidateDeckSweep===null){ck(c&&d&&c.actualCurrentCompactSHA===q.compactSHA&&d.originalSHA===q.originalSHA&&d.baseSHA===q.baseSHA&&d.compactSHA===q.compactSHA&&d.maskSHA===q.draftMaskSHA&&c.currentLocalTrackSHA===await sha(rs(o.tracks))&&c.originalLocalTrackSHA===c.currentLocalTrackSHA&&c.exactLocalGeometryEqual===true,'original/current exact local geometry');}
+  else ck(!c&&o.actualCurrentCandidateDeckSweep.exactLocalGeometryEqual===true&&q.actualCurrentCandidateLayer?.compactSHA===q.compactSHA&&q.actualCurrentCandidateLayer?.baseSHA===q.baseSHA&&q.actualCurrentCandidateLayer?.maskSHA===q.draftMaskSHA,'original same current layer');
+  const b=sourceByRow.get(id),x=retry.get(id);let status='local-only-not-proven-crossing',source=null,latest=null,verifiedSides=[];
+  if(isStrict(o)){ck(b,'strict original locator must have native bank result');source={proof:b.source,rowSHA:await sha(rs(b.row)),scopeSHA:await sha(rs(b.scope))};if(b.row.verifiedBothLayers){ck(!x,'no retry of prior positive');status='same-original-independent-bank-path-both-layers-local-only';positives++;verifiedSides=b.row.sides.filter(s=>s.sameOriginalBankEndpoints).map(s=>s.side);positiveSides+=verifiedSides.length;}
+   else{ck(x,'remaining strict prior negative must have expanded graph evidence');status='expanded-bounded-bank-connection-not-proven';negatives++;negativeSides+=x.sides.length;latest={proof:'expanded',rowSHA:await sha(rs(x)),scopeSHA:await sha(rs(expanded.districts.find(d=>d.district===o.district)))};}
+  }else{ck(!b&&!x,'near/overlap must never be promoted');excluded++;}
+  rows.push({district:o.district,locator:['footways','bridges',o.ordinal,o.originalRecordSHA],originalSHA:q.originalSHA,baseSHA:q.baseSHA,compactSHA:q.compactSHA,maskSHA:q.draftMaskSHA,originalClass:o.localClassification,status,source,latest,verifiedSides,formalRouteAuthority:null,fullSweptClearance:null,actualTravel:null});
+ }
+ ck(positives===25&&negatives===39&&excluded===63&&positiveSides===26&&negativeSides===44,'exact total 25/39/63, never merge sides as routes');
+ // V3 is preserved whole, with all 6043 original locators' state/status digests and 263 topology-veto scope unchanged.
+ rows.sort((a,b)=>JSON.stringify([a.district,a.locator]).localeCompare(JSON.stringify([b.district,b.locator]),'en'));
+ const counts={originalLocalBridgeLocators:127,strictLocal:64,independentBankPathBothLayersLocalOnly:positives,expandedBoundedNotProven:negatives,nearOrOverlapNotProven:excluded,verifiedSides:positiveSides,expandedNegativeSides:negativeSides,topologyVetoUnchanged:263,prospectiveUnsignedAnchorsIncluded:0};
+ return{format:'canonical-original-national-route-evidence-index-v4-bank-supplement',sourceOnly:true,mayActivate:false,signedMap:false,authorizesWrite:false,originalLocators:base.originalLocators,originalDistricts:base.originalDistricts,topologyVetoDistricts:base.topologyVetoDistricts,baseV3:base,baseV3ProofSHA:sourcePins.baseV3,sourcePins,counts,bridgeSupplementSHA:await sha(rs(rows)),rows,formalRouteAuthority:null,fullPublisherRouteLedger:null,fullSweptClearance:null,actualOfficialTravel:null};
+}
+export async function inspectCanonicalNationalRouteEvidenceV4({manifests,globals,readStateGzip,supplement,bankSupplement}){
+ const baseV3=enc.encode(rs(await inspectV3({manifests,globals,readStateGzip,supplement})));
+ return appendCanonicalBridgeBankEvidenceV4({...bankSupplement,baseV3,original:supplement.bridgesRaw,current:supplement.bridgeCurrentRaw});
+}
+export async function recoverCanonicalV3(result){const raw=enc.encode(rs(result.baseV3));ck(await sha(raw)===sourcePins.baseV3,'exact original V3 inverse');return raw}
