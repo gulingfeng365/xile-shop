@@ -1,0 +1,47 @@
+{
+  "status": "source-only-dormant",
+  "base": "0554519d1a7b6c097a0b91187d02e2f73836c148",
+  "originalOfficial": {
+    "mainVersion": "R1260",
+    "formalInitializedPartitionPresent": true,
+    "referenceReaderPresent": false,
+    "referenceServiceBindingPresent": false,
+    "modelOwner": "xile-national-life-owner-v17",
+    "originalSourceMatches": true,
+    "typedReferenceDirectoryBindingPresent": false,
+    "typedReferenceScopePresent": false,
+    "typedReferencePublicKeyPresent": false
+  },
+  "originalDenseProof": {
+    "catalogueRoot": "a3bdaddd5a666f73c5cdba4efb56d01e1c54ac7963c0fdddf28e76d4882221e5",
+    "directoryRoot": "1e7314e2640b030d66273add824b19541a5b29eb2ebb3566058824a954d2df96",
+    "coordinates": 25000000,
+    "oldIsolatedEvidenceNotAcceptance": true
+  },
+  "pureChecks": {
+    "oldRevokedAccepted": true,
+    "newRevokedDenied": true,
+    "newExpiresDuringDigestDenied": true,
+    "scopeGate4Denied": true,
+    "oldTailAcceptedAfterRevoke": true,
+    "newTailDeniedAfterRevoke": true,
+    "syntax": 3,
+    "v1ModelActiveRollbackAccepted": true,
+    "v2ModelRollbackDeniedSticky": true,
+    "v1CrossGrantRollbackAccepted": true,
+    "v2CrossGrantDeniedSticky": true,
+    "v2SelectionIssueFloorDenied": true,
+    "equalOrIncreasingTimeAllowed": true
+  },
+  "candidateSHAs": [
+    "9025155b8515d8c24e52d3a63625719ed4bef76131b845989b2593cf38a432be",
+    "cd26fcaac7df99d062b07fa7bd1e4a6bf45eb0c14b3d760868c134d3efc3884b",
+    "82e80ff197aa8bfe8bcb8cef0672a2dd64a77131f1187e5afcf2929c1d8559a1"
+  ],
+  "officialWrites": 0,
+  "activationAuthorized": false,
+  "actualFormalResidentAdmission": 0,
+  "actualFormalResidentAdmissionMeaning": "this source change creates none; not national population count",
+  "queueRestarted": false,
+  "v1Head": "33da7f3f5b456ac57b0251402a99ad06d6969063"
+}

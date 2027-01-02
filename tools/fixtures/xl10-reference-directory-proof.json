@@ -1,0 +1,68 @@
+{
+  "contract": "private-anonymous-reference-directory-source-evidence-v1",
+  "originalSource": "79767f5394c1d64939ad17af81202a39cef624ec",
+  "sourceCheckout": "076b0855bb51bbc92a960623f588808ffc6de6f0",
+  "originalInputPackageSHA": "a224d108dee4244e38e1272fd48989aed55fb89805598d1286e87efc641aac15",
+  "originalCatalogueRoot": "a3bdaddd5a666f73c5cdba4efb56d01e1c54ac7963c0fdddf28e76d4882221e5",
+  "structural": {
+    "districts": 296,
+    "canonical600kChecked": 600000,
+    "canonicalMoved": 599991,
+    "canonicalReferenceDirectoryRoot": "ce84256943c0c2888e7941acec7b20e7fa2788e60801ad5a3287e6850d8142d5",
+    "canonicalPlanHash": "22ae144a7df885e5c9d53ae2e2c02e0ff50f5b62c5894d3868c2087df0e1d837",
+    "fullModelCoordinates": 25000000,
+    "fullModelMoved": 24999717,
+    "fullProofRoot": "1b80b3eb3f27cc28ec56e7f2bfedcda778066c53733091eb6919dc90e48668a0",
+    "denseDirectoryRoot": "1e7314e2640b030d66273add824b19541a5b29eb2ebb3566058824a954d2df96",
+    "manifestBytes": 107609,
+    "denseBytes": 100000000,
+    "chunkBytes": 16384,
+    "chunks": 6255,
+    "actualDensePartitionCoordinates": 151552,
+    "rangeReads": 592,
+    "rangeBytes": 9696860,
+    "tamperDenied": 296,
+    "localElapsedMs": 4903
+  },
+  "workerd": {
+    "actualLocalR2": true,
+    "actualOriginalDistrict": "YD-BC-01-D01",
+    "coordinates": 512,
+    "rangeCount": 2,
+    "tamperedReadDenied": true,
+    "productionWrites": 0
+  },
+  "formal": {
+    "actualNativeSQLiteOriginalPartitionOwner": true,
+    "actualRecoveredOriginalDenseRange": true,
+    "syntheticC38Scope": true,
+    "syntheticSealedReceiptBoundary": true,
+    "signedModelScope": true,
+    "eligible": 511,
+    "canonicalOverlayExcluded": true,
+    "overlayRaceDenied": true,
+    "revocationDenied": true,
+    "tamperDenied": true,
+    "privateSelectionSingleUse": true,
+    "serviceReads": 4,
+    "formalWritesByBridge": 0,
+    "nativeTestsPassed": 1,
+    "nativeElapsedMs": 5406
+  },
+  "notClaimed": [
+    "actual official admitted population coverage",
+    "actual NPC movement/attendance/pay",
+    "official 25M completed model day",
+    "production private reference directory upload/binding",
+    "actual sealed RPC integration (pending official seal or existing authorized sealed fixture)"
+  ],
+  "sourceSHA": {
+    "r867ReferenceBuild": "16c0b37e1ba8e29ebde88c1843f759d9b6a3c422ebc5dd36aa75e8e28cb83312",
+    "r867ReferenceRead": "3ae778097ef00f241580e04b016d92adcd894583a987d95651e76f41e106df56",
+    "r867ReferenceGrant": "ad2c826822f962d8053cd6c2c0ba6de04a70cb408ae247eb6390df81b333b713",
+    "r867ReferenceModelOwner": "0f8b9c919c426afa23a491c7e2084cd747ca5d89731b8ec1d6da430ff7a7d5ac",
+    "r867ReferenceFormalOwner": "61fc71856787a799414ab00bbffa5df6481dac731dd9a9984fec0668c25d8663",
+    "r867WorkerdFixtureCommitted": "aff0ee0bc1b63d6fd7eb73c7f8d9037b37b6328b23e1ef66a70c78e1c232a4fb",
+    "r867FormalFixtureCommitted": "5b21edac2d5a672d20ec0e53a4bf742fcf2279519237ade07668f6c528cc83c5"
+  }
+}
