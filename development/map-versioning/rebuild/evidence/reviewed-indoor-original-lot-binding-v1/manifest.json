@@ -1,0 +1,354 @@
+{
+  "format": "xile-static-source-proof-gzip-parts-v1",
+  "sourceOnly": true,
+  "mayActivate": false,
+  "sourceFile": "development/map-versioning/rebuild/reviewed-indoor-original-lot-binding.mjs",
+  "sourceSHA": "ed0d10eb627a2aa8553e0f7161aeb8d1ff4b64b864e2275ddd91caedb1740d09",
+  "rawSHA256": "47939643414beca3e76fda43a7a2ca5c11167f4dbf8f5432f11808f8b266abd0",
+  "rawBytes": 1945379,
+  "gzipSHA256": "798a54a4911cbc3a9b2240376816750038eec708af258938dc00d6fd3978c8b1",
+  "gzipBytes": 489938,
+  "base64Bytes": 653252,
+  "parts": [
+    {
+      "path": "part-00.gzip.b64",
+      "offset": 0,
+      "decodedBytes": 30000,
+      "decodedSHA256": "0888132a8276767100a74d457d4d9dbc8c0704982a53f8801e4f162bce33a2f0",
+      "base64SHA256": "6b931a8d4c968c2ae78add72daa832ef0b3a21eab3b5ec1d93c8b0148001bdb1"
+    },
+    {
+      "path": "part-01.gzip.b64",
+      "offset": 30000,
+      "decodedBytes": 30000,
+      "decodedSHA256": "6271bd02bdb58c6c45127ea58761fe74cb880958ad61ce39ebed4753a02aaf5f",
+      "base64SHA256": "e656536830ff1ff841b789e7887173cadc2859c8bedc8791a2afacfd56bdc57f"
+    },
+    {
+      "path": "part-02.gzip.b64",
+      "offset": 60000,
+      "decodedBytes": 30000,
+      "decodedSHA256": "dc2e9b44af0564365abc9c211637c4d0faf239bfcd36cf6a1f2b3c341a7ca411",
+      "base64SHA256": "a5f8dd03ed6e9be8c4d57f12ec6ece17c68d9cc5624a4997783602f004da2598"
+    },
+    {
+      "path": "part-03.gzip.b64",
+      "offset": 90000,
+      "decodedBytes": 30000,
+      "decodedSHA256": "a3c62ea8e956e46f627c444c8b4359c821409abee86dd267f1444ead10e981b3",
+      "base64SHA256": "5a4e32431dda7f6998cce1dfd32aae2a7b08842750fdf31175a6343a14e3f979"
+    },
+    {
+      "path": "part-04.gzip.b64",
+      "offset": 120000,
+      "decodedBytes": 30000,
+      "decodedSHA256": "60fb2a2abb3ecdc49859482a7c35d28e5c3a25039e101e351ddbb91061140dcf",
+      "base64SHA256": "9b008428439c339ce372efc0b4247b840de1a715127151dae9546458c26dfc37"
+    },
+    {
+      "path": "part-05.gzip.b64",
+      "offset": 150000,
+      "decodedBytes": 30000,
+      "decodedSHA256": "34ebb7add00d58469257fde7d9a57bcaf47d2c4e1f65be4c95a10ee5e80016ed",
+      "base64SHA256": "80ee8666b734da4f51dc42d88191d4a26e43071b32a3547b2927d4d5dae5235b"
+    },
+    {
+      "path": "part-06.gzip.b64",
+      "offset": 180000,
+      "decodedBytes": 30000,
+      "decodedSHA256": "69ad7fea4c7f9c0979cf161df91e4760832f2e77eabad47f0b3b1e59209c7a26",
+      "base64SHA256": "512f889f326bbc449d61fd743dd9ced6696fb37e225c114571f26d2a01dbb356"
+    },
+    {
+      "path": "part-07.gzip.b64",
+      "offset": 210000,
+      "decodedBytes": 30000,
+      "decodedSHA256": "d1499c275187c50be5a947275c5e1049fa4b9c3b9180c51a366994bd83c4300c",
+      "base64SHA256": "e4b370af4fca6c54731731f9a8aebc6bdb87769279f59e0defe502bc47152701"
+    },
+    {
+      "path": "part-08.gzip.b64",
+      "offset": 240000,
+      "decodedBytes": 30000,
+      "decodedSHA256": "b6e1bb8ca4887e4ecd4ddf4f286f6c5fbd874f6612f3066606506c7407f38a77",
+      "base64SHA256": "cb42cf10f87b58ccf0e1e07921b4608b60595ebef2a98cf73a6ce807a61a837c"
+    },
+    {
+      "path": "part-09.gzip.b64",
+      "offset": 270000,
+      "decodedBytes": 30000,
+      "decodedSHA256": "821c5efbcd794fb0068c952d49d4095a4a1f47b18662f27b4174548aedbbb555",
+      "base64SHA256": "23aef5c1e61026a467bdce8d96445a6b1efac557bd6c3820dbf769a133e05dbb"
+    },
+    {
+      "path": "part-10.gzip.b64",
+      "offset": 300000,
+      "decodedBytes": 30000,
+      "decodedSHA256": "bb86c79be6e99e04d35645c02b78747950d6f91713842a5e9b14ca30ee2df59e",
+      "base64SHA256": "631c245d79ab4e3b766236b65db5e3d6b7bd86ae64de03a8fc6908f325399a27"
+    },
+    {
+      "path": "part-11.gzip.b64",
+      "offset": 330000,
+      "decodedBytes": 30000,
+      "decodedSHA256": "820257125595def0ef7035e81bdcd3c2fb5490fa72455ac6b04fcf893fc40060",
+      "base64SHA256": "214a91d612887d424ef48b55da271c326c1cdceb562f3f4738396f9bb4a4f21c"
+    },
+    {
+      "path": "part-12.gzip.b64",
+      "offset": 360000,
+      "decodedBytes": 30000,
+      "decodedSHA256": "12a1c61cb4c713913cdcb7ce83852723ae64177bf3ca89c1a83bb8bb75b67a16",
+      "base64SHA256": "245ea69a838b5d67fecff00190e8e8167a1b6e3126f208043083ded46ac735ed"
+    },
+    {
+      "path": "part-13.gzip.b64",
+      "offset": 390000,
+      "decodedBytes": 30000,
+      "decodedSHA256": "b7c334491fad0f12ad012cab5c6acac173dd3a2101e8db9a5ae8cd7818feba5e",
+      "base64SHA256": "b2b89e8ac23c79889157d75c6a005d5e73934e2dac7f6657afbe1def663c8619"
+    },
+    {
+      "path": "part-14.gzip.b64",
+      "offset": 420000,
+      "decodedBytes": 30000,
+      "decodedSHA256": "bc252ed0916540a0d43aa1bb0f908daed8317a9803fc9662d756fc87b45dd43b",
+      "base64SHA256": "7982c9e6731f228c9491895c99a2f8afa365719ccb05d7614639058beb5267bc"
+    },
+    {
+      "path": "part-15.gzip.b64",
+      "offset": 450000,
+      "decodedBytes": 30000,
+      "decodedSHA256": "f05c3e94a237f61fd6ed1c33b2cbd833c105ee8bd8d55fa97ffc00898d8efb80",
+      "base64SHA256": "458eefbea659e7c9a01afafa3c7414550beec926398105c6a9bc5caf2d4467d1"
+    },
+    {
+      "path": "part-16.gzip.b64",
+      "offset": 480000,
+      "decodedBytes": 9938,
+      "decodedSHA256": "b785a4a764186066d517b40e5736f6598c0e17e8d597edfbd9fe7aa2eb18aedd",
+      "base64SHA256": "64c390858160cfd11d0517d874db0bef3dd5941fa86e1bbb85085a5d061320de"
+    }
+  ],
+  "summary": {
+    "scope": "independently-reviewed-source-inner-candidate-original-lot-binding-only",
+    "pin": {
+      "world": "YD",
+      "major": 1,
+      "minor": 0,
+      "frame": "XL-KM-SE-1",
+      "unitsPerMetre": 24,
+      "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+      "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+    },
+    "sourcePins": {
+      "site/city2d-grid.js": "0e557c0ef0b01c1e2603ff207a95dbedd1dcca157d4fc905ba22f7a7f99e46bb",
+      "site/city2d-rebuild-district.js": "006267b3f879071579fecc55171f2b9b16a64b5b0a07ef5149b7cc95f4c8a942",
+      "site/city2d-rebuild-block.js": "8dff50fb2c198b468118f01e7bc55abb241b9e2f51af06f3f70037d5a0559c98",
+      "site/city2d-rebuild-services.js": "1d0afa7cbb589b5f42239b22c0826599acb5a6cd25c2552ce39024cb0765468d",
+      "site/city2d-rebuild-area.js": "3e6bc7934963e2cb68311acb6a39b29f92152516f73c2b894ce6bdf459632fed",
+      "site/city2d-rebuild-physics.js": "da549375f6f5f247389088101fd3bd26faebe20db6011f3e09f197b320482744",
+      "development/map-versioning/rebuild/artifact.mjs": "0a297dbbaeefef7ae83933d12893bfb581869ab3e45f076e342727a442a116bf"
+    },
+    "approved": {
+      "supermarket": {
+        "pr": 2521,
+        "head": "8a3dbd925f987b38537aef8ee97e5e57642740cf",
+        "sourceMerge": "4e978bf3f406aaed3e07357506f46e1ddc19dd33",
+        "path": "development/map-versioning/rebuild/evidence/supermarket-receiving-reserve-candidate-v1.json",
+        "rawSHA": "16365d5fb53e2ff0b6bbf850c1a0bcc2144cc8212fb09e402937cc98b54274d5",
+        "count": 2371,
+        "type": "supermarket"
+      },
+      "bakery": {
+        "pr": 2524,
+        "head": "fc493928da8c64179cb4e515da7d006cdc54076e",
+        "sourceMerge": "9de8574619e6e8c1eee2b1fda4f608a34c30cbf3",
+        "path": "development/map-versioning/rebuild/evidence/bakery-same-plate-native-candidate-v1.json",
+        "rawSHA": "fa12d0e7e09e55aba27f76ba8c3cf261a2dd2eaef8cc4f939fc08991d205625a",
+        "count": 77,
+        "type": "food-retail-production"
+      }
+    },
+    "pending": [
+      {
+        "pr": 2531,
+        "type": "vocational-school",
+        "head": "6c7b25ea98749df96d84135958ea28bb20d955ac",
+        "reportedSourceCount": 315,
+        "status": "not-bound-by-this-reviewed-source-adapter",
+        "formalActivation": false
+      },
+      {
+        "pr": 2536,
+        "type": "clinic",
+        "head": "913ab8f540a290c50b99526e82ca8ef0eec24864",
+        "reportedSourceCount": 9377,
+        "status": "not-bound-by-this-reviewed-source-adapter",
+        "formalActivation": false
+      },
+      {
+        "pr": 2537,
+        "type": "produce-market-agricultural-service",
+        "head": "0fcaddeb2cc7ee69b40b8511f67a694b8ad40ab2",
+        "reportedSourceCount": 118,
+        "status": "not-bound-by-this-reviewed-source-adapter",
+        "formalActivation": false
+      },
+      {
+        "pr": 2539,
+        "type": "finance-service",
+        "head": "2d42f1810806ca44e9750cb8c6ece188723173a7",
+        "reportedSourceCount": 83,
+        "status": "not-bound-by-this-reviewed-source-adapter",
+        "formalActivation": false
+      },
+      {
+        "pr": 2533,
+        "type": "higher-education-support-envelope",
+        "head": "69c5f8cb60aa2d93c8902c4506a11f331c77ed8a",
+        "reportedSourceCount": 707,
+        "reason": "not-same-original-storey-structure",
+        "status": "not-bound-by-this-reviewed-source-adapter",
+        "formalActivation": false
+      }
+    ],
+    "negative": {
+      "pr": 2528,
+      "head": "941157d1769e6e5ab7369300be33e1eb6f465ee4",
+      "sourceMerge": "f6a274050a3fe254adb4f215dfbe0c7289112ca0",
+      "rawSHA": "97c581223c8e99ab4fabb02530d61be73737e81dc64194b67cd532cc39fe5e0d",
+      "scope": "bounded-three-residual-fire-negative-evidence",
+      "candidateSitesAdded": 0,
+      "notInput": true
+    },
+    "originalLotCount": 2448,
+    "aggregate": {
+      "grossM2": {
+        "original": 1606385.3055555555,
+        "candidate": 1606385.3055555555
+      },
+      "usableM2": {
+        "original": 1098886,
+        "candidate": 1093287.8055555555
+      },
+      "freeM2": {
+        "original": 1335978.4930555555,
+        "candidate": 1330973.048611111
+      },
+      "walkableM2": {
+        "original": 916215.6423611111,
+        "candidate": 904838.9635416666
+      }
+    },
+    "profiles": [
+      {
+        "profileSHA": "05237a4d644e3eb58cb9a44a1176cb5171c426fb1d5f78e29fec7a851e511db7",
+        "sourceType": "supermarket",
+        "count": 2371,
+        "originalFloorSHA": "6b76d6dc0670d81d9a6604c85979d32f55a18280240567898fcf8ffb70a10fa0",
+        "candidateFloorSHA": "ba81765c1b49c4b661424e52eb15ce3881d81bca0527416bc930224492f04b59",
+        "originalMetrics": {
+          "grossM2": 657.8055555555555,
+          "usableM2": 452,
+          "freeM2": 547.3368055555555,
+          "walkableM2": 375.50347222222223
+        },
+        "candidateMetrics": {
+          "grossM2": 657.8055555555555,
+          "usableM2": 449.6388888888889,
+          "freeM2": 545.2256944444445,
+          "walkableM2": 370.79513888888886
+        },
+        "oldRooms": [
+          "1-0-0",
+          "1-0-1",
+          "1-1-0",
+          "1-2-0",
+          "1-3-0"
+        ],
+        "newRoomKeys": [
+          {
+            "key": "unassigned-supermarket-receiving-local-candidate",
+            "rect": [
+              450,
+              6,
+              340,
+              72
+            ],
+            "door": [
+              620,
+              80
+            ],
+            "point": [
+              620,
+              42
+            ],
+            "formalId": null
+          }
+        ],
+        "verifiedPaths": 13
+      },
+      {
+        "profileSHA": "d6c92053396544cfc033a8aa9d172bbd41d2b06ecf6ba3216b6432be5327e6c3",
+        "sourceType": "food-retail-production",
+        "count": 72,
+        "originalFloorSHA": "75e8e84b9a38139cb38f0c6150ce79970db98b57591ce5582cbda72a485e5e4a",
+        "candidateFloorSHA": "24efbf0bdf3074341a24f5f2512f321d1cd1dd52177dee035157cd5a166ceece",
+        "originalMetrics": {
+          "grossM2": 587.7777777777778,
+          "usableM2": 342,
+          "freeM2": 480.94270833333337,
+          "walkableM2": 325.703125
+        },
+        "candidateMetrics": {
+          "grossM2": 587.7777777777778,
+          "usableM2": 342,
+          "freeM2": 480.94270833333337,
+          "walkableM2": 322.9340277777778
+        },
+        "oldRooms": [
+          "1-0-0",
+          "1-1-0",
+          "1-1-1",
+          "1-2-0",
+          "1-3-0",
+          "1-3-1"
+        ],
+        "newRoomKeys": [],
+        "verifiedPaths": 14
+      },
+      {
+        "profileSHA": "fbf07622b6574a80d3c5e122980fd4c98e1d8695169285e086ff6cf680c61dda",
+        "sourceType": "food-retail-production",
+        "count": 5,
+        "originalFloorSHA": "75e8e84b9a38139cb38f0c6150ce79970db98b57591ce5582cbda72a485e5e4a",
+        "candidateFloorSHA": "24efbf0bdf3074341a24f5f2512f321d1cd1dd52177dee035157cd5a166ceece",
+        "originalMetrics": {
+          "grossM2": 881.6666666666667,
+          "usableM2": 514,
+          "freeM2": 723.0104166666667,
+          "walkableM2": 489.25694444444446
+        },
+        "candidateMetrics": {
+          "grossM2": 881.6666666666667,
+          "usableM2": 514,
+          "freeM2": 723.0104166666667,
+          "walkableM2": 486.4878472222223
+        },
+        "oldRooms": [
+          "1-0-0",
+          "1-1-0",
+          "1-1-1",
+          "1-2-0",
+          "1-3-0",
+          "1-3-1"
+        ],
+        "newRoomKeys": [],
+        "verifiedPaths": 14
+      }
+    ],
+    "districts": 296,
+    "nonempty": 225
+  }
+}
