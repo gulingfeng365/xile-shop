@@ -1,0 +1,191 @@
+{
+  "format": "xl-reviewed-original-map-authority-read-source-v1",
+  "sourceOnly": true,
+  "mayActivate": false,
+  "base": "77a35f123a6796fbd821adf66ed2f2f09d178b2c",
+  "actualOfficialWorkerVersion": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
+  "sourceSHA256": [
+    {
+      "path": "development/map-versioning/rebuild/official/reviewed-map-authority-read.mjs",
+      "sha256": "8b030067f1f657ff516c4241826f9db18d86c688b8e573a4faad49d41310477a",
+      "syntax": true
+    },
+    {
+      "path": "development/map-versioning/rebuild/official/entry.mjs",
+      "sha256": "689be325a09d4987907d3310d08ea4365ed43c887a8013a263bdf2046a67ca44",
+      "syntax": true
+    },
+    {
+      "path": "site/city2d-reviewed-map-gate.js",
+      "sha256": "4847c3b60ce77523d54dd5aa6cf0819650ea6a90c00511f6e77b994640d2793a",
+      "syntax": true
+    }
+  ],
+  "sourceUploads": [
+    {
+      "path": "development/map-versioning/rebuild/official/reviewed-map-authority-read.mjs",
+      "commit_sha": "b88d367daeae66ae3ccba7ffe21dc9168a57a4c6"
+    },
+    {
+      "path": "development/map-versioning/rebuild/official/entry.mjs",
+      "commit_sha": "c2650cbedf35e6b72b869a683ab30ec301b904b1",
+      "content_sha": "fe588393f88fac7a8dbeb9b4615dd65c819729df"
+    },
+    {
+      "path": "site/city2d-reviewed-map-gate.js",
+      "commit_sha": "377cb03c92e8c23c6044ce005647f422bd506c5a",
+      "content_sha": "188a661bb1c7d2dfea915193cff249de5a950963"
+    }
+  ],
+  "singleReadQuerySHA256": "41ca36618da2925a0867d1adaa0c56373056840a7fcf9209fcf36b33432b154c",
+  "actualOfficialD1ReadOnly": [
+    {
+      "kind": "explain",
+      "success": true,
+      "rowsWritten": 0,
+      "rowsRead": 0,
+      "results": [
+        {
+          "id": 3,
+          "parent": 0,
+          "notused": 0,
+          "detail": "MATERIALIZE e"
+        },
+        {
+          "id": 10,
+          "parent": 3,
+          "notused": 0,
+          "detail": "MULTI-INDEX OR"
+        },
+        {
+          "id": 11,
+          "parent": 10,
+          "notused": 0,
+          "detail": "INDEX 1"
+        },
+        {
+          "id": 24,
+          "parent": 11,
+          "notused": 47,
+          "detail": "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)"
+        },
+        {
+          "id": 28,
+          "parent": 10,
+          "notused": 0,
+          "detail": "INDEX 2"
+        },
+        {
+          "id": 41,
+          "parent": 28,
+          "notused": 47,
+          "detail": "SEARCH society_receipts USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)"
+        },
+        {
+          "id": 64,
+          "parent": 3,
+          "notused": 0,
+          "detail": "USE TEMP B-TREE FOR ORDER BY"
+        },
+        {
+          "id": 75,
+          "parent": 0,
+          "notused": 45,
+          "detail": "SEARCH society_world USING INTEGER PRIMARY KEY (rowid=?)"
+        },
+        {
+          "id": 213,
+          "parent": 0,
+          "notused": 0,
+          "detail": "CORRELATED SCALAR SUBQUERY 4"
+        },
+        {
+          "id": 218,
+          "parent": 213,
+          "notused": 0,
+          "detail": "SCAN json_each VIRTUAL TABLE INDEX 1:"
+        },
+        {
+          "id": 239,
+          "parent": 0,
+          "notused": 16,
+          "detail": "SCAN e"
+        },
+        {
+          "id": 263,
+          "parent": 0,
+          "notused": 47,
+          "detail": "SEARCH r USING INDEX sqlite_autoindex_society_receipts_1 (actor=? AND request_id=?)"
+        },
+        {
+          "id": 311,
+          "parent": 0,
+          "notused": 0,
+          "detail": "CORRELATED SCALAR SUBQUERY 5"
+        },
+        {
+          "id": 319,
+          "parent": 311,
+          "notused": 0,
+          "detail": "SCAN json_each VIRTUAL TABLE INDEX 1:"
+        },
+        {
+          "id": 329,
+          "parent": 311,
+          "notused": 0,
+          "detail": "USE TEMP B-TREE FOR GROUP BY"
+        },
+        {
+          "id": 389,
+          "parent": 0,
+          "notused": 0,
+          "detail": "CORRELATED SCALAR SUBQUERY 3"
+        },
+        {
+          "id": 395,
+          "parent": 389,
+          "notused": 62,
+          "detail": "SEARCH revoked USING INDEX sqlite_autoindex_society_receipts_1 (actor=?)"
+        }
+      ]
+    },
+    {
+      "kind": "actual absent owner read",
+      "success": true,
+      "rowsWritten": 0,
+      "rowsRead": 1,
+      "results": []
+    }
+  ],
+  "actualNoActorScope": {
+    "invalidScopes": 6,
+    "dbCalls": 0,
+    "formalAuthorityActivated": false
+  },
+  "actualDefaultGate": {
+    "fixedFalse": true,
+    "manifestNull": true,
+    "forgedWitnessRejected": true,
+    "forgedFingerprintRejected": true,
+    "forgedServerLeaseRejected": true,
+    "browserLeaseNull": true
+  },
+  "currentFormalAuthorityActor": null,
+  "currentOriginalTypedMapReceipt": null,
+  "currentActualConfirmedQueue32SameDBFence": null,
+  "unresolved": [
+    "The original sole external #32 owner must actually supply the exact confirmed scope/actor/map release ID/receipt hash, with current activation; no real record presently exists.",
+    "The current original compose readRelease is a literal per deployment, not an independent active-head verification.",
+    "A real same-DB confirmed activation fence and safe old-position/active-trip continuity remains required before the fixed false gate may be changed."
+  ],
+  "ordinaryOriginalSaveChanged": false,
+  "sourceOnlyNoGame": true,
+  "supersedesSourceHead": "659fe1d17ecd52f76b4620a0d06b88aef16033af",
+  "rebaseAudit": {
+    "previousParentEntryBlobUnchanged": true,
+    "previousParentGateBlobUnchanged": true,
+    "all3SourceBytesUnchanged": true,
+    "unchangedActualD1SQLAndChecksRetained": true,
+    "actorAndJourneyRevisionUntouched": true
+  }
+}
