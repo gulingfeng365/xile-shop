@@ -13,6 +13,13 @@
 ## V2 明确原建筑拒绝的额外边界
 原 POST 的真实明确 negative 若同原 seq/motionMs/district/scene/door/level/point 严格匹配，不得假等成功 seq+1。原本机物理视图及正式当前可见 unit 集合完全一致时，直接保原位，按原 rejected 反馈返回，避免不必要的地图恢复。若当前授权需核对或原窗口确实暂时不可读，保同一明确 negative 候选，后续只读当前正式 owner 的**同原旧头**（必须无在途/停车、同一原life及pin），仅恢复其真实旧状态；不得重POST。原头变化、身份或权限异常不认旧拒绝为新权利。新增静态拒绝同旧头 / 新seq / 在途三种分支。
  
+## V3 原场景所有者与外部故障竞态
+在唯一原POST之前 capture 真实原 saved reference/scene/physical point/原房 lot/floor/当前授权和 priorFault。每个原 GET / signed map await 后既核 same original scene/current/exact pin、也要求同原故障；初次catch不从 later scene 重新抓 before、不覆盖 foreign fault。仅在同一原候选及自身 fault 仍成立时设置自动恢复记录；退出自己的候选只删除 own marker，不清 foreign fault。
+ 
+同步 restore 复用 #2643 V4 exact d4cb8c18… 的公共私有 seam：`restore(reply,stillCurrent=()=>true,commitMetro=null)`，在源最后原current检查及 ground/floor赋值后，同一同步段 `if(commitMetro)return commitMetro();` 才释放自己的 marker/fault 并通知场景。普通原restore caller默认null逐字语义不变。此 building 的 callback 不调用 Metro 新业务；接口名与 #2643 保持原样。若 original locationPending/foreign fault 已出现，不清；旧 async ACK/场景/前景不能重做场景更新。添加原/恢复前后foreign fault、原location notice、同步完成后新fault等6静态race。实际官网历史原候选无部署。
+ 
+JSON 中 `anchorPairs` 仅16个 building-specific spans（原5 + V3 11），需要当前 #2643 V4 的明确共享 seam（2 anchors）；若原R1260 standalone 才按 `standaloneAnchorPairs` 合共18处。根合成现有#2643时只用building-specific，不重复替换/改共享函数命名；最终cache按合成SHA统一重算。
+ 
 ## 可复核结果
-R1260 原 session leaf `999851e743676f2434096668991f8e04d6ad48eaacc75ff15594625b64e4dd2a` → 独立候选 `3ec645b5152b794dfead9694012589cc58e84af82b40b63aa4ab956e6f989d62`，5个唯一 exact anchor、全叶逆回、实际 Node 语法通过。源 Git exact 完整 Node 语法亦通过（142866B sha5bc5fbec…）。静态源码 seam/异步 mock 测试13/13（地图读取异常、冷门不丢、晚原door查询与新life、晚原receipt与新场景、错life、目标签图异常、superseded、真实digest拒绝、晚恢复与新pin、同一候选重复GET成功、室内实际floor/point守卫），没有运行游戏。 
-独立 cache链仅 query suffix：game 1处 session import / city2d原 normal+retry 2处 game import，候选 game `3425949fa0aac3558defeca1e19e07adf0ae228d2d0e6de1d357b2a8996faade` / city2d `aee16714b039ecb0462afbca48a5b001c7d040607a170c2a5f6da44595216c9b`，actual Node 源检查及逆回均通过。根统一合并共享叶时按最终语义哈希更新缓存，不使用重复独立源或覆盖其他候选。此 PR 只改 semantic session Git source，独立 cache chain 与真实 packed spans 在 JSON 供发布持有人组合。未构建完整 Worker entry、未部署、未官网接受；实际地图权威与数据保持不变。
+R1260 原 session leaf `999851e743676f2434096668991f8e04d6ad48eaacc75ff15594625b64e4dd2a` → 独立候选 `46ae79f9fb58ce7808d865993d260363c72d183eba65e48d938245f4f74ae0eb`，18个唯一 exact anchor（含共享2）、全叶逆回、实际 Node 语法通过。源 Git exact 完整 Node 语法亦通过（145583B sha8643e181…）。静态源码 seam/异步 mock 测试19/19（地图读取异常、冷门不丢、晚原door查询与新life、晚原receipt与新场景、错life、目标签图异常、superseded、真实digest拒绝、晚恢复与新pin、同一候选重复GET成功、室内实际floor/point守卫），没有运行游戏。 
+独立 cache链仅 query suffix：game 1处 session import / city2d原 normal+retry 2处 game import，候选 game `7cae47944a3dc309b70df6752dab774e1ee78d920626e0c5350710fa5c4ba716` / city2d `9c62d13d33acb73653938fd8a2bbd8b385265f52f95ef00690125281be154671`，actual Node 源检查及逆回均通过。根统一合并共享叶时按最终语义哈希更新缓存，不使用重复独立源或覆盖其他候选。此 PR 只改 semantic session Git source，独立 cache chain 与真实 packed spans 在 JSON 供发布持有人组合。未构建完整 Worker entry、未部署、未官网接受；实际地图权威与数据保持不变。
