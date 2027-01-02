@@ -1,0 +1,12 @@
+import fs from 'node:fs';import zlib from 'node:zlib';import crypto from 'node:crypto';import assert from 'node:assert/strict';import {spawnSync} from 'node:child_process';
+import {stageR1263BrakePointerEntry,expectedR1263BrakePointerFull,prepareR1263BrakePointerFull,requiredBrakeObservation} from './compose-r1263-ordinary-brake-pointer-full.mjs';
+const entry=fs.readFileSync(process.argv[2],'utf8'),x=expectedR1263BrakePointerFull,sha=x=>crypto.createHash('sha256').update(x).digest('hex'),staged=await stageR1263BrakePointerEntry(entry);
+const list=s=>new Map([...s.matchAll(/"([^"]+\.js)":"(H4sI[A-Za-z0-9+/=]+)"/g)].map(m=>[m[1],m[2]]));
+const a=list(entry),b=list(staged.entry);assert.equal(a.size,b.size);assert.deepEqual([...a.keys()],[...b.keys()]);const changed=[...a].filter(([k,v])=>b.get(k)!==v).map(([k])=>k);assert.deepEqual(changed,['/city2d.js']);
+assert.equal(sha(staged.entry),x.candidate.changed[0].sha);assert.equal(sha(staged.city),x.leaf.new);assert.equal(zlib.gunzipSync(Buffer.from(b.get('/city2d.js'),'base64')).toString(),staged.city);
+const oldCity=zlib.gunzipSync(Buffer.from(a.get('/city2d.js'),'base64')).toString(),steering=zlib.gunzipSync(Buffer.from(a.get('/city2d-steering.js'),'base64')).toString();
+for(const v of [entry,staged.entry,oldCity,staged.city,steering])assert.equal(spawnSync(process.execPath,['--input-type=module','--check'],{input:v}).status,0);
+await assert.rejects(()=>stageR1263BrakePointerEntry(entry+'\n'));await assert.rejects(()=>stageR1263BrakePointerEntry(staged.entry));
+await assert.rejects(()=>prepareR1263BrakePointerFull({originalModules:new Map(),observed:requiredBrakeObservation}));
+let fake=new Map(Array.from({length:72},(_,i)=>['fake'+i,'']));await assert.rejects(()=>prepareR1263BrakePointerFull({originalModules:fake,observed:requiredBrakeObservation}));await assert.rejects(()=>prepareR1263BrakePointerFull({originalModules:fake,observed:{...requiredBrakeObservation,bindingCount:90}}));
+console.log(JSON.stringify({sourceOnly:true,mayDeploy:false,officialAcceptance:false,packedJsEntries:a.size,changed,actualCompleteSyntax:5,negative:5,candidateEntry:sha(staged.entry),candidateCity:sha(staged.city),completeInverse:true}));
