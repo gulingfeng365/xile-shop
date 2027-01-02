@@ -634,6 +634,9 @@ function verifyRetainedPriorityOption({saved,lot,c,kind,shape,ground,occupied,fi
 export function reviewSchoolMultiparcel({mapRoot=join(root,'development/map-versioning/rebuild/rail-map'),
  schoolFile,institutionFile,jointFile,extraFile,extraRaw,stationFile,stationRaw,airportFile,airportRaw,annexFile,annexRaw,annex6File,annex6Raw,annexFinalFile,annexFinalRaw,retargetFile,retargetRaw,factoryFile,factoryRaw,freightFile,freightRaw,sharedFile,sharedRaw,factoryCurrentFile,factoryCurrentRaw,factoryLatestFile,factoryLatestRaw,legacy31File,legacy31Raw,freightCurrentFile,freightCurrentRaw,sharedCurrentFile,sharedCurrentRaw,school304CorrectionFile,school304CorrectionRaw,sharedRailCorrectionFile,sharedRailCorrectionRaw,railOverlayFile,railOverlayRaw,ownerManifestFile,ownerManifestRaw,ownerShardsRaw,districtIds,planningDeltaInputs,compactOutput=false,targetCohort='priority',priorityRetentionRaw,priorityRetentionFile,searchRadiusCells=12,maxOptions=8,progress=()=>{},progressRow=()=>{},progressRowDetail=()=>{},progressDistrict=()=>{}}={}){
  check(['priority','whole-campus-fully-occupied-no-priority','whole-campus-fully-occupied-after-priority'].includes(targetCohort)&&(targetCohort==='priority'||Array.isArray(districtIds)),'invalid source-only school target cohort');
+ // Main-city new municipal/justice source owners are still finalizing their
+ // exact unsigned protection union. Do not silently search across their q.
+ if(targetCohort==='whole-campus-fully-occupied-after-priority')check(districtIds.every(id=>!id.endsWith('-D01')&&id!=='YD-XL-XLC-YX'),'mixed main district requires exact current municipal/justice planning reservation proof');
  check(national&&m===24&&Number.isSafeInteger(searchRadiusCells)&&searchRadiusCells>0&&searchRadiusCells<=12&&
    Number.isSafeInteger(maxOptions)&&maxOptions>=2&&maxOptions<=16,'invalid static candidate scope');
  verifySourceModules();
