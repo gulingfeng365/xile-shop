@@ -79,7 +79,8 @@
         "table": "users",
         "sql": "CREATE TABLE users (\n  id TEXT PRIMARY KEY,\n  username TEXT NOT NULL COLLATE NOCASE UNIQUE,\n  password_salt TEXT NOT NULL,\n  password_hash TEXT NOT NULL,\n  balance INTEGER NOT NULL DEFAULT 0 CHECK (balance >= 0),\n  created_at TEXT NOT NULL\n)"
       }
-    ]
+    ],
+    "scope": "Limited original dependency table/index records only; excludes all 26 relevant triggers. Not whole-database equality."
   },
   "structuralPragma": {
     "foreignKeys": {
@@ -186,11 +187,12 @@
       "world63_official_release_gate_v1": 0,
       "world63_original_station_map_grant_events_v1": 0
     },
-    "unchangedOldSchemaRows": 11,
     "foreignKeyCheckEmpty": true,
-    "rollbackRestoredExactOriginalSchema": true,
-    "transactionRollbackExactOriginalSchema": true,
-    "duplicateStageARejectedWithoutChanges": true
+    "duplicateStageARejectedWithoutChanges": true,
+    "scope": "Limited original 11 table/index records, no original triggers; 8 authored + 1 intrinsic candidate metadata. Not full schema equality.",
+    "unchangedSubsetSchemaRows": 11,
+    "rollbackRestoredExactSubsetSchema": true,
+    "transactionRollbackExactSubsetSchema": true
   },
   "actualSchemaChanges": 0,
   "actualDataReads": 0,
@@ -199,5 +201,49 @@
   "actualProvider": false,
   "actualRootRegistration": false,
   "actualRelease": false,
-  "approvalRequired": true
+  "approvalRequired": true,
+  "actualCurrentFullSchemaStructuralReadback": {
+    "source": "Official D1 sqlite_master structural metadata only",
+    "canonical": "ORDER BY type,name; JSON.stringify [{type,name,table,sql}] UTF-8; table is alias of tbl_name",
+    "total": 1071,
+    "types": {
+      "index": 396,
+      "table": 198,
+      "trigger": 466,
+      "view": 11
+    },
+    "sha256": "de15554e2e7593c79f56d54f9f608bc4dc6978ab299fffb9e192ea6a6e18ad9e",
+    "originalFourTableRelatedCount": 37,
+    "originalFourTableRelatedTypes": {
+      "index": 7,
+      "table": 4,
+      "trigger": 26
+    },
+    "originalFourTableRelatedSha256": "a2d86d833e31a3c870de44aaae750155a6c2a666a20321156d683665b9094eec",
+    "candidateMatches": 0,
+    "changes": 0,
+    "rawFullSqlNotStored": true,
+    "formalDataRowsRead": 0
+  },
+  "additionalActualStaticRelevantSchemaOnly": {
+    "sqliteVersion": "3.55.0",
+    "scope": "All 37 actual table/index/trigger records of four required original tables, no other 1034 old objects compiled",
+    "sameReadbackSha256": "a2d86d833e31a3c870de44aaae750155a6c2a666a20321156d683665b9094eec",
+    "originalRecords": 37,
+    "originalTriggers": 26,
+    "oldRelevantSchemaUnchanged": true,
+    "addedAuthoredObjects": 8,
+    "addedIntrinsicIndex": 1,
+    "bothEmpty": true,
+    "foreignKeyCheckEmpty": true,
+    "emptyRollbackExactRelevantSchema": true,
+    "transactionRollbackExactRelevantSchema": true,
+    "actualOldSchemaWrite": false,
+    "rawOriginalTriggerSqlNotStored": true
+  },
+  "formalExecutionRequiredFullComparison": {
+    "before": "Requery full sqlite_master canonical all rows immediately before authorized operation, pin exact hash and inventory; candidate authored+intrinsic names absent, full backup and no unrelated change.",
+    "after": "Requery full sqlite_master canonical all rows; exclude exactly approved eight authored and one intrinsic index from post-inventory; canonical remaining list must be byte-identical to pre-inventory (same hash AND exact record identities/counts). No other added, removed or changed objects. Both new tables empty. If mismatch stop; do not claim acceptance. Repeat after approved empty rollback and compare full original pre-inventory, not only subset.",
+    "readOnlyPreflightOnly": true
+  }
 }
