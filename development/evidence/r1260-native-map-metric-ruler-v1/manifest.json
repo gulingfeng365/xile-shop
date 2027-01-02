@@ -1,0 +1,224 @@
+{
+  "schema": "r1260-native-building-dimensions-and-floor-ruler-source-v1",
+  "base": "ccf2c8d0334d1bcf6a72f45e4d20e757610e6ed5",
+  "actualRuntimePackedSource": "R1260 modern entry",
+  "actualRuntimePackedSha256": "50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724",
+  "candidateExactBaselinePackedSha256": "7f583019ce0958f5ba02f5d18711676c3e9ce33419a65bd287010ea931b55a57",
+  "candidateExactBaselinePackedBytes": 2910540,
+  "candidateUnversionedAccessSha256": "f2f683aa4942f55a4cd7d43b669cbd27dbc5d1fc4a52528905cd7db095399e89",
+  "candidateUnversionedFloorSha256": "9b5e3f552c7bb69b30ffd11fcc22563086dccd2d7ee91b50c3c6b0347f855c69",
+  "slotPlan": [
+    {
+      "key": "access",
+      "start": 733473,
+      "end": 744321,
+      "originalSha": "4f6f585222c196c15c99e254ab12ee265f4fef9631e79d911d1c9e35ae7d6e51",
+      "leafSha": "f2f683aa4942f55a4cd7d43b669cbd27dbc5d1fc4a52528905cd7db095399e89",
+      "encodedSha": "d3c1181ec54f401c975701b3358dfa01d801bffd3f4a49146d6f6582ce0fc24d",
+      "cacheChanges": [],
+      "encodedLen": 11172
+    },
+    {
+      "key": "floor",
+      "start": 1010786,
+      "end": 1016854,
+      "originalSha": "6a3038d443a23b8660dd067b402f240888331bf64f31a5d89540169be64e737a",
+      "leafSha": "ba9f1de8ce7dfab51dcf55586f173e404654b0a7b7584dae18dddc6aa8680596",
+      "encodedSha": "6ea10247a5f50f58a8ea3b0470ef67aad9d59a0d9bd5478fd6309c0ddc101294",
+      "cacheChanges": [
+        {
+          "count": 1
+        }
+      ],
+      "encodedLen": 6924
+    },
+    {
+      "key": "threshold",
+      "start": 2526697,
+      "end": 2532765,
+      "originalSha": "2790d942518c597fdf0049fc97a9b72c309cf9b3cf330a9ad6d906ed31188b0a",
+      "leafSha": "ca9a39ddbe9a183766eed9c496d4813caefbe04bad54a016e5e458edbb0dbf56",
+      "encodedSha": "7e3d9079b6b5fa87f7fd6882dff8e522593a3991445a341c85449bc1a9a912b8",
+      "cacheChanges": [
+        {
+          "count": 1
+        }
+      ],
+      "encodedLen": 6080
+    },
+    {
+      "key": "visitors",
+      "start": 2520343,
+      "end": 2526659,
+      "originalSha": "85f0566a50a2a7b66ae8ed4fd9efda97efa43f99954fa3ad410bca21aa2b2469",
+      "leafSha": "a7d7b1e9c404086b4884f1f96ae9bdaa86dc2b408c7f9d76841ddb3c430295d1",
+      "encodedSha": "bbacb8864287e515f574a746457ce363d89838edf095b1277e202ef05f669bdf",
+      "cacheChanges": [
+        {
+          "count": 1
+        }
+      ],
+      "encodedLen": 6328
+    },
+    {
+      "key": "interior3d",
+      "start": 1103248,
+      "end": 1116632,
+      "originalSha": "f8bf62eb9cffbbf3d0b37108b19c15518358bda76c56addb90f9bd35940b76b7",
+      "leafSha": "d6c989486000f8a8a177ff1058448a3c2ffd31f808d715f96b7b615f58d48917",
+      "encodedSha": "741bd001ac737c38b9c385f360e94cd2b89ed69ca56547df17732f96b2adc431",
+      "cacheChanges": [
+        {
+          "count": 1
+        }
+      ],
+      "encodedLen": 13400
+    },
+    {
+      "key": "activity",
+      "start": 744354,
+      "end": 751250,
+      "originalSha": "037888db5317f28d154501378f3509d89a6fa33084f02c2a1cf5b9133ab159a6",
+      "leafSha": "b54140fb3920137b0d76ad1f3cd128bcb47f15acf4968c84349c99b4bda4b974",
+      "encodedSha": "7698a977a00b60e8a41c00e470e790d5e611118a669fbe62b9e1d879939e7da5",
+      "cacheChanges": [
+        {
+          "count": 1
+        }
+      ],
+      "encodedLen": 6908
+    },
+    {
+      "key": "session",
+      "start": 1324413,
+      "end": 1383937,
+      "originalSha": "48b856a99cde5ae482aeaec22f7e2b8c46afee2a38e1354a9652e326102bfd99",
+      "leafSha": "d6f04d74b60d26bca7bcd8f0646a17e42758c29b3adf83caa060b221178eec50",
+      "encodedSha": "6cc4d9ffec22b38f6ebeeb861e8c18947c62514f19a62da7baef2339a91b1b6a",
+      "cacheChanges": [
+        {
+          "count": 1
+        }
+      ],
+      "encodedLen": 59360
+    },
+    {
+      "key": "game",
+      "start": 1016883,
+      "end": 1043619,
+      "originalSha": "0ccf4bb772f014366c76dab4f4fd38eea1976095b2cab1a39ba7a94feba754f3",
+      "leafSha": "34038834bd8cb53a3c892599146872ad813e039b061054d2607636433d454355",
+      "encodedSha": "b2a9d6758af6172d5082a1ca73b590d4ee02285af3cf755f620adb71f02b8378",
+      "cacheChanges": [
+        {
+          "count": 1
+        },
+        {
+          "count": 1
+        },
+        {
+          "count": 1
+        }
+      ],
+      "encodedLen": 26704
+    },
+    {
+      "key": "city",
+      "start": 1966754,
+      "end": 2381490,
+      "originalSha": "45cdd215f60f6628bbf1c645e568252b16613513d1a8473b8a0e64e07584cb82",
+      "leafSha": "35964af2ed9f779ed51466a604cb4912237d6963303b0995197b08f30f89b009",
+      "encodedSha": "c8848bddee90b65cda17efb7c53b54ee58bc6666a356a094486e74ebf8f76b33",
+      "cacheChanges": [
+        {
+          "count": 1
+        },
+        {
+          "count": 1
+        }
+      ],
+      "encodedLen": 414360
+    }
+  ],
+  "checks": {
+    "exactInverse": true,
+    "originalPublicDoorGuard": true,
+    "originalDoorResolver": true,
+    "originalVisitOwner": true,
+    "originalCompactStreetCard": true,
+    "signedFootprintDimensions": true,
+    "actualProjectionScale": true,
+    "originalFirstPersonUnchanged": true,
+    "noDOMHitTarget": true,
+    "cacheExactInverse": true,
+    "packedExactInverse": true,
+    "gzipRoundtrip": true
+  },
+  "originalSignedGeometry": {
+    "shards": 296,
+    "actualBuildings": 4936772,
+    "exactProfiles": 676,
+    "actualNativeLotRepresentatives": 676,
+    "groups": {
+      "housing": {
+        "buildings": 4811184,
+        "profiles": 432,
+        "slots": 14287935,
+        "maxAreaError": 0,
+        "maxUnitError": 5.684341886080802e-14
+      },
+      "service": {
+        "buildings": 125588,
+        "profiles": 244,
+        "slots": 0,
+        "maxAreaError": 0,
+        "maxUnitError": 0
+      }
+    },
+    "actualAreaMismatch": 0,
+    "actualMapPlacementChanged": false,
+    "actualOwnershipChanged": false
+  },
+  "source": {
+    "path": "tools/compose-r1260-map-metric-ruler.mjs",
+    "blob": "d9c3a75920aa7904c24765c8b0f5bbcda64ff6b4",
+    "commit": "8e7a7e11af76dcabfd0ef82faee436e2ac377d35"
+  },
+  "test": {
+    "path": "tools/r1260-map-metric-ruler.test.mjs",
+    "blob": "066a16804e8ac8a6edfe51b321fbfd79be70f64e",
+    "commit": "68ced05e3e5ab9018dd90ccd5580a4356d2fb873"
+  },
+  "staticTests": {
+    "passed": 3,
+    "total": 3,
+    "actualOriginalSignedSource": true,
+    "syntaxLeaves": 9,
+    "scaleGeometryCases": 24,
+    "gameRuntimeUsed": false,
+    "actualOfficialAcceptance": false
+  },
+  "rawSha256": "af89e33203e223ab0a901b7a33f2113477290b03ad0244e1cba3fd2c34f53a66",
+  "rawBytes": 594050,
+  "gzipSha256": "632fe43cace915e4d69202c76b2e2fef4bc8f80c4625a17d5c15e141e264099d",
+  "gzipBytes": 88489,
+  "encoding": "Concatenate exact ordered parts, base64 decode once, gunzip once, parse JSON",
+  "parts": [
+    {
+      "path": "development/evidence/r1260-native-map-metric-ruler-v1/part-000.b64",
+      "blob": "44f342b56e62b119bd6c4691cb41287a9b0f0f8d",
+      "commit": "ba78e6c13eaf6eb533b31234fd699163c1987018"
+    },
+    {
+      "path": "development/evidence/r1260-native-map-metric-ruler-v1/part-001.b64",
+      "blob": "70037ba97b52bafea360d499be4dda0f1818c486",
+      "commit": "d877837e45e5b1d30c9e61a72ac20c0779430c0a"
+    },
+    {
+      "path": "development/evidence/r1260-native-map-metric-ruler-v1/part-002.b64",
+      "blob": "cee7197ed122772a0a6e5df166dd80d0b5a28032",
+      "commit": "078a49f6a51e20edd85e6979419acc3ce58cc0e5"
+    }
+  ],
+  "constraints": "Only explicit native Finder detail has signed building body dimensions; compact street card unchanged. Only 2D drawVisit emits bounded noninteractive left-middle canvas ruler calculated from exact actual projection scale ×24, not devicePixelRatio. Original zoom, position, manual movement, first person, traffic, source geometry, rights, private and formal area data are unchanged. No official-site acceptance, map signing, or deployment."
+}
