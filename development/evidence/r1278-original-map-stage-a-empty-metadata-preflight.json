@@ -1,0 +1,203 @@
+{
+  "sourceOnly": true,
+  "officialVersion": "6ab81eb0-7c09-4f53-b95e-13a2e9c6b491",
+  "officialBindingProof": {
+    "version": "6ab81eb0-7c09-4f53-b95e-13a2e9c6b491",
+    "moduleCount": 72,
+    "bindingCount": 91,
+    "formalDbBindingExists": true,
+    "formalDbBindingType": "d1",
+    "exactExpectedDatabase": true
+  },
+  "originalSelectedSchema": {
+    "source": "official D1 sqlite_master structural metadata only; no rows from users, sessions, world or receipts",
+    "sha256": "5b234c3368227c0f4fa261bf44a898aeb1200eaa9922f73ad1a9b86782b94c61",
+    "rows": [
+      {
+        "type": "index",
+        "name": "sessions_user_id",
+        "table": "sessions",
+        "sql": "CREATE INDEX sessions_user_id ON sessions(user_id)"
+      },
+      {
+        "type": "index",
+        "name": "society_bank_history",
+        "table": "society_receipts",
+        "sql": "CREATE INDEX society_bank_history ON society_receipts(actor,version DESC) WHERE delta!=0"
+      },
+      {
+        "type": "index",
+        "name": "sqlite_autoindex_sessions_1",
+        "table": "sessions",
+        "sql": null
+      },
+      {
+        "type": "index",
+        "name": "sqlite_autoindex_society_receipts_1",
+        "table": "society_receipts",
+        "sql": null
+      },
+      {
+        "type": "index",
+        "name": "sqlite_autoindex_users_1",
+        "table": "users",
+        "sql": null
+      },
+      {
+        "type": "index",
+        "name": "sqlite_autoindex_users_2",
+        "table": "users",
+        "sql": null
+      },
+      {
+        "type": "index",
+        "name": "world63_family_monthly_receipts_v1",
+        "table": "society_receipts",
+        "sql": "CREATE INDEX world63_family_monthly_receipts_v1 ON society_receipts(actor,world_ms,version) WHERE delta<>0"
+      },
+      {
+        "type": "table",
+        "name": "sessions",
+        "table": "sessions",
+        "sql": "CREATE TABLE sessions (\n  token_hash TEXT PRIMARY KEY,\n  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n  expires_at TEXT NOT NULL,\n  created_at TEXT NOT NULL\n)"
+      },
+      {
+        "type": "table",
+        "name": "society_receipts",
+        "table": "society_receipts",
+        "sql": "CREATE TABLE society_receipts(\n actor TEXT NOT NULL, request_id TEXT NOT NULL, command TEXT NOT NULL,\n delta INTEGER NOT NULL, version INTEGER NOT NULL, world_ms INTEGER NOT NULL,\n PRIMARY KEY(actor,request_id)\n)"
+      },
+      {
+        "type": "table",
+        "name": "society_world",
+        "table": "society_world",
+        "sql": "CREATE TABLE society_world(\n singleton INTEGER PRIMARY KEY CHECK(singleton=1),\n version INTEGER NOT NULL, body TEXT NOT NULL\n)"
+      },
+      {
+        "type": "table",
+        "name": "users",
+        "table": "users",
+        "sql": "CREATE TABLE users (\n  id TEXT PRIMARY KEY,\n  username TEXT NOT NULL COLLATE NOCASE UNIQUE,\n  password_salt TEXT NOT NULL,\n  password_hash TEXT NOT NULL,\n  balance INTEGER NOT NULL DEFAULT 0 CHECK (balance >= 0),\n  created_at TEXT NOT NULL\n)"
+      }
+    ]
+  },
+  "structuralPragma": {
+    "foreignKeys": {
+      "changes": 0,
+      "rows": [
+        {
+          "foreign_keys": 1
+        }
+      ]
+    },
+    "recursiveTriggers": {
+      "changes": 0,
+      "rows": [
+        {
+          "recursive_triggers": 0
+        }
+      ]
+    },
+    "sessionForeignKey": {
+      "changes": 0,
+      "rows": [
+        {
+          "id": 0,
+          "seq": 0,
+          "table": "users",
+          "from": "user_id",
+          "to": "id",
+          "on_update": "NO ACTION",
+          "on_delete": "CASCADE",
+          "match": "NONE"
+        }
+      ]
+    },
+    "receiptIndexes": {
+      "changes": 0,
+      "rows": [
+        {
+          "seq": 0,
+          "name": "world63_family_monthly_receipts_v1",
+          "unique": 0,
+          "origin": "c",
+          "partial": 1
+        },
+        {
+          "seq": 1,
+          "name": "society_bank_history",
+          "unique": 0,
+          "origin": "c",
+          "partial": 1
+        },
+        {
+          "seq": 2,
+          "name": "sqlite_autoindex_society_receipts_1",
+          "unique": 1,
+          "origin": "pk",
+          "partial": 0
+        }
+      ]
+    },
+    "worldIndexes": {
+      "changes": 0,
+      "rows": []
+    }
+  },
+  "sourcePins": {
+    "gate": {
+      "pr": 2434,
+      "ref": "ef2bb912fcb14c05a2330ddb22901572ee55c852",
+      "path": "development/evidence/world63-official-release-gate-review-only.sql",
+      "blob": "d68ff68cf6aae61f14305ccd2d9955d7312df5fc",
+      "sha256": "bb045c922ee81b1e60b2a2e5aa1efd38c9b89df23896d3a316e6cf4fd1b70845"
+    },
+    "grant": {
+      "pr": 2795,
+      "ref": "5ac126711856f24887dba812d909be0ccb276215",
+      "path": "development/society/world63-original-station-map-grant-durable-prerequisite.mjs",
+      "blob": "ee3758124b70132b0636c301e74219028e88c974",
+      "sha256": "e87ebd5fed19dde97706de4de2799ac4a0a4d0dbb66ece67443bcf383333f2cb",
+      "statementSha256": [
+        "2f46a1f1ba1f2fb83e0dc47fc263246c88c2030b82915c0f0eba45e6b5e763fb",
+        "e4bb53a1f7302cd351121a18b60b6c21a164c8e23297d1f28733e451e9875ec1",
+        "decb7a1912881c3354c94add8b27b9e7962b1dbcc1a913a30836a8577a5946ab",
+        "f2064379359e835f641d6888b177305df59cc29732ba948788ad64be969b11df"
+      ]
+    },
+    "combinedReviewBytesSha256": "edd7f8b4b588dddc2b2ee672ac0d49110e9f0a0aab0eae3d3f656962f30f64d5"
+  },
+  "staticSchemaOnly": {
+    "sqliteVersion": "3.55.0",
+    "authoredObjects": [
+      "world63_official_release_gate_v1",
+      "world63_original_station_map_grant_events_v1",
+      "world63_official_release_gate_insert_once_v1",
+      "world63_official_release_gate_no_delete_v1",
+      "world63_official_release_gate_transition_v1",
+      "world63_original_station_map_grant_events_v1_chain",
+      "world63_original_station_map_grant_events_v1_immutable_delete",
+      "world63_original_station_map_grant_events_v1_immutable_update"
+    ],
+    "implicitIndexes": [
+      "sqlite_autoindex_world63_original_station_map_grant_events_v1_1"
+    ],
+    "emptyRows": {
+      "world63_official_release_gate_v1": 0,
+      "world63_original_station_map_grant_events_v1": 0
+    },
+    "unchangedOldSchemaRows": 11,
+    "foreignKeyCheckEmpty": true,
+    "rollbackRestoredExactOriginalSchema": true,
+    "transactionRollbackExactOriginalSchema": true,
+    "duplicateStageARejectedWithoutChanges": true
+  },
+  "actualSchemaChanges": 0,
+  "actualDataReads": 0,
+  "actualDDL": false,
+  "actualSeed": false,
+  "actualProvider": false,
+  "actualRootRegistration": false,
+  "actualRelease": false,
+  "approvalRequired": true
+}
