@@ -51,6 +51,7 @@ function verifyPlan({old,plan,shape,wallOpening,native,sp}){
 }
 
 const draftSchema='explicit-measured-owner-review-draft-v1';
+export const reviewedFutureTypedDraftBodySHA256='58d78e0f36a51c7b98f5a2305838ccc429c104c168fb3759eafdfcb1c35de320';
 const draftAuthority=()=>({actualMapSigning:null,actualBuildingRegistration:null,actualRoomRights:null,actualOperations:null,actualPublisherCAS:null,formalWriteAuthorized:false,mayActivate:false,sourceOnly:true});
 function futureTypedDraft(caseCache,draftRows){
  const cases=[...caseCache.entries()].map(([originalSpecDigest,c])=>{
@@ -64,10 +65,10 @@ function futureTypedDraft(caseCache,draftRows){
  const rows=draftRows.map(x=>{const c=byCase.get(x.originalSpecDigest);assert.ok(c);assert.equal(c.levels.length,x.world.length);const record={...x,caseSHA256:c.recordSHA256,physicalFootprintM2:c.physicalFootprintM2,physicalGrossM2:c.physicalGrossM2,...draftAuthority()};return {...record,recordSHA256:sha(JSON.stringify(record))};});
  assert.equal(new Set(rows.map(r=>r.id)).size,68);
  const body={schema:draftSchema,sourcePin:expectedSchoolSourcePin,actualEntryPin,caseCount:cases.length,originalBuildingCount:rows.length,worldFloorCount:rows.reduce((n,r)=>n+r.world.length,0),cases,rows,...draftAuthority()};
- return {body,bodySHA256:sha(JSON.stringify(body)),...draftAuthority()};
+ const bodySHA256=sha(JSON.stringify(body));assert.equal(bodySHA256,reviewedFutureTypedDraftBodySHA256,'reviewed fixed draft body');return {body,bodySHA256,...draftAuthority()};
 }
 export function verifyFutureTypedReviewDraft(draft,expectedBodySHA256){
- assert.equal(typeof expectedBodySHA256,'string');assert.match(expectedBodySHA256,/^[0-9a-f]{64}$/);
+ assert.equal(expectedBodySHA256,reviewedFutureTypedDraftBodySHA256,'pinned reviewed body only');assert.deepEqual(Object.keys(draft).sort(),['body','bodySHA256',...Object.keys(draftAuthority())].sort(),'unexpected draft wrapper field');
  assert.equal(draft?.bodySHA256,expectedBodySHA256);assert.equal(sha(JSON.stringify(draft.body)),expectedBodySHA256,'typed draft body mismatch');
  const auth=draftAuthority();for(const [key,value] of Object.entries(auth)){assert.equal(draft[key],value);assert.equal(draft.body[key],value);}
  const b=draft.body;assert.equal(b.schema,draftSchema);assert.deepEqual(b.sourcePin,expectedSchoolSourcePin);assert.equal(b.actualEntryPin,actualEntryPin);
