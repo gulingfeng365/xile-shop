@@ -1,0 +1,1135 @@
+{
+  "scope": "school-connected-multiparcel-candidate-source-v1",
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "priorProofDigests": {
+    "school": "bdff4923a9834629a2082cf6b00be4ccff8e206ff56baa6fd630227026021b75",
+    "institution": "9ce4db5282026fce427c63f9ea045f9377c4b21479226d102d31b9ed8289bc97",
+    "joint": "b83ccc17674e84569350aa2127875e5e1f8db0faa0ea613dcf0a7e0e885bb035"
+  },
+  "sourceGeometryRef": "97e0a46f544e01a3cdbb9106f3299f390490be00",
+  "sourceBarrierRef": "3f8337f05e92cbd448813c92dc3ef54f8463a970",
+  "preservedFixedReservations": {
+    "school": 1822,
+    "institution": 464,
+    "total": 2286,
+    "jointOverrides": 111,
+    "blocked": 3392,
+    "priority": 2720
+  },
+  "observed": 1,
+  "complete": 1,
+  "geometryBlocked": 0,
+  "district": "YD-BC-04-D02",
+  "adminDigest": "d9e2c96d091ca51e756fb7a6bdca0a2f8e8bd9b666ebe360341ce278a40e73c4",
+  "sourceDigest": "17d3ba71f2b7680214c385278268b39ec15e087355643c9bbc722ce32694f4a2",
+  "sourceId": "xlb-yd-bc-04-town-0005-1",
+  "source": {
+    "buildingId": "xlb-yd-bc-04-town-0005-1",
+    "district": "YD-BC-04-D02",
+    "settlementId": "YD-BC-04/town/0005",
+    "name": "初霜区车站镇2综合学校 1号",
+    "type": "school",
+    "schoolStage": null,
+    "originalSchoolSourceStage": null,
+    "point": [
+      15222874.5,
+      8311592
+    ],
+    "threshold": [
+      15222874.5,
+      8311616
+    ],
+    "facing": "N",
+    "footprint": [
+      15222232.5,
+      8311616,
+      1284,
+      464
+    ],
+    "levels": 4,
+    "programLevels": 4,
+    "pupilSeats": 850,
+    "workstations": 14
+  },
+  "existingAcademicSeats": 850,
+  "componentSearch": {
+    "wing": {
+      "searched": 704,
+      "occupied": 618,
+      "landRejected": 56,
+      "protectedRejected": 0,
+      "layoutRejected": 0,
+      "walkRejected": 22,
+      "routeProved": 8
+    },
+    "gym": {
+      "searched": 704,
+      "occupied": 618,
+      "landRejected": 56,
+      "protectedRejected": 0,
+      "layoutRejected": 0,
+      "walkRejected": 22,
+      "routeProved": 8
+    },
+    "field": {
+      "searched": 704,
+      "occupied": 618,
+      "landRejected": 56,
+      "protectedRejected": 0,
+      "layoutRejected": 0,
+      "walkRejected": 22,
+      "routeProved": 8
+    },
+    "court": {
+      "searched": 515,
+      "occupied": 440,
+      "landRejected": 64,
+      "protectedRejected": 0,
+      "layoutRejected": 0,
+      "walkRejected": 3,
+      "routeProved": 8
+    }
+  },
+  "components": [
+    {
+      "kind": "court",
+      "q": [
+        18122,
+        11537,
+        2,
+        2
+      ],
+      "proposalId": "candidate-school/xlb-yd-bc-04-town-0005-1/court",
+      "bounds": [
+        15222900,
+        8307080,
+        1680,
+        1440
+      ],
+      "candidateFootprint": [
+        15223356,
+        8307728,
+        768,
+        576
+      ],
+      "candidateDoor": [
+        15223740,
+        8308328
+      ],
+      "candidateThreshold": [
+        15223740,
+        8308304
+      ],
+      "proposedFacing": "S",
+      "walk": {
+        "actualExistingCorner": [
+          15224414,
+          8308354
+        ],
+        "originalForward": {
+          "points": [
+            [
+              15222874.5,
+              8311592
+            ],
+            [
+              15222874.5,
+              8311556
+            ],
+            [
+              15223056,
+              8311556
+            ],
+            [
+              15223584,
+              8311556
+            ],
+            [
+              15223584,
+              8311244
+            ],
+            [
+              15223584,
+              8310836
+            ],
+            [
+              15223584,
+              8310524
+            ],
+            [
+              15223584,
+              8310116
+            ],
+            [
+              15223584,
+              8309804
+            ],
+            [
+              15223896,
+              8309804
+            ],
+            [
+              15223896,
+              8309396
+            ],
+            [
+              15223896,
+              8309084
+            ],
+            [
+              15223896,
+              8308676
+            ],
+            [
+              15223896,
+              8308364
+            ],
+            [
+              15224414,
+              8308364
+            ],
+            [
+              15224414,
+              8308354
+            ]
+          ],
+          "distanceM": 199.0625,
+          "streets": [
+            "street/junction-240457268/junction-240457269",
+            "street/junction-240457269/junction-240457270",
+            "street/junction-240436441/junction-240457270",
+            "street/junction-240415612/junction-240436441",
+            "street/junction-240415611/junction-240415612",
+            "street/junction-240394783/junction-240415612",
+            "street/junction-240394783/junction-240394784",
+            "street/junction-240373954/junction-240394783",
+            "street/junction-240373954/junction-240373955"
+          ]
+        },
+        "originalReverse": {
+          "points": [
+            [
+              15224414,
+              8308354
+            ],
+            [
+              15224414,
+              8308364
+            ],
+            [
+              15223896,
+              8308364
+            ],
+            [
+              15223896,
+              8308676
+            ],
+            [
+              15223896,
+              8309084
+            ],
+            [
+              15223896,
+              8309396
+            ],
+            [
+              15223896,
+              8309804
+            ],
+            [
+              15223896,
+              8310116
+            ],
+            [
+              15223584,
+              8310116
+            ],
+            [
+              15223584,
+              8310524
+            ],
+            [
+              15223584,
+              8310836
+            ],
+            [
+              15223584,
+              8311244
+            ],
+            [
+              15223584,
+              8311556
+            ],
+            [
+              15223056,
+              8311556
+            ],
+            [
+              15222874.5,
+              8311556
+            ],
+            [
+              15222874.5,
+              8311592
+            ]
+          ],
+          "distanceM": 199.0625,
+          "streets": [
+            "street/junction-240373954/junction-240373955",
+            "street/junction-240373954/junction-240394783",
+            "street/junction-240394783/junction-240394784",
+            "street/junction-240394783/junction-240415612",
+            "street/junction-240415612/junction-240415613",
+            "street/junction-240415612/junction-240436441",
+            "street/junction-240436441/junction-240457270",
+            "street/junction-240457269/junction-240457270",
+            "street/junction-240457268/junction-240457269"
+          ]
+        },
+        "proposedSameSideConnector": [
+          [
+            15224414,
+            8308354
+          ],
+          [
+            15224424,
+            8308364
+          ],
+          [
+            15223740,
+            8308364
+          ],
+          [
+            15223740,
+            8308328
+          ]
+        ],
+        "proposedConnectorDistanceM": 30.58925565098879,
+        "actualNewDoorAccess": null,
+        "actualPublicRoadConnection": null
+      },
+      "geometrySource": "native-school-outdoor-measured-v1",
+      "geometrySha256": "b9d1385f22f625fc50beb1741186e663cd994b49ba34f3434dcd0bdc3a9350c1",
+      "metrics": null,
+      "designDiningSeats": null,
+      "designTrainingPlaces": null,
+      "playingSurface": {
+        "localRect": [
+          48,
+          48,
+          672,
+          480
+        ],
+        "worldProposal": [
+          15223404,
+          8307776,
+          672,
+          480
+        ],
+        "areaM2": 560
+      },
+      "academicSeatsAdded": 0
+    },
+    {
+      "kind": "field",
+      "q": [
+        18115,
+        11543,
+        2,
+        3
+      ],
+      "proposalId": "candidate-school/xlb-yd-bc-04-town-0005-1/field",
+      "bounds": [
+        15217020,
+        8311400,
+        1680,
+        2160
+      ],
+      "candidateFootprint": [
+        15217668,
+        8311760,
+        816,
+        1440
+      ],
+      "candidateDoor": [
+        15218508,
+        8312480
+      ],
+      "candidateThreshold": [
+        15218484,
+        8312480
+      ],
+      "proposedFacing": "E",
+      "walk": {
+        "actualExistingCorner": [
+          15218544,
+          8313404
+        ],
+        "originalForward": {
+          "points": [
+            [
+              15222874.5,
+              8311592
+            ],
+            [
+              15222874.5,
+              8311556
+            ],
+            [
+              15222744,
+              8311556
+            ],
+            [
+              15222216,
+              8311556
+            ],
+            [
+              15221904,
+              8311556
+            ],
+            [
+              15221376,
+              8311556
+            ],
+            [
+              15221064,
+              8311556
+            ],
+            [
+              15221064,
+              8311964
+            ],
+            [
+              15221064,
+              8312276
+            ],
+            [
+              15221064,
+              8312684
+            ],
+            [
+              15221064,
+              8312996
+            ],
+            [
+              15220536,
+              8312996
+            ],
+            [
+              15220224,
+              8312996
+            ],
+            [
+              15219696,
+              8312996
+            ],
+            [
+              15219384,
+              8312996
+            ],
+            [
+              15218856,
+              8312996
+            ],
+            [
+              15218544,
+              8312996
+            ],
+            [
+              15218544,
+              8313404
+            ]
+          ],
+          "distanceM": 258.9375,
+          "streets": [
+            "street/junction-240457268/junction-240457269",
+            "street/junction-240457267/junction-240457268",
+            "street/junction-240457267/junction-240478096",
+            "street/junction-240478096/junction-240498925",
+            "street/junction-240498924/junction-240498925",
+            "street/junction-240498923/junction-240498924",
+            "street/junction-240498922/junction-240498923",
+            "street/junction-240498922/junction-240519751"
+          ]
+        },
+        "originalReverse": {
+          "points": [
+            [
+              15218544,
+              8313404
+            ],
+            [
+              15218544,
+              8312996
+            ],
+            [
+              15218856,
+              8312996
+            ],
+            [
+              15219384,
+              8312996
+            ],
+            [
+              15219696,
+              8312996
+            ],
+            [
+              15220224,
+              8312996
+            ],
+            [
+              15220536,
+              8312996
+            ],
+            [
+              15221064,
+              8312996
+            ],
+            [
+              15221376,
+              8312996
+            ],
+            [
+              15221376,
+              8312684
+            ],
+            [
+              15221376,
+              8312276
+            ],
+            [
+              15221376,
+              8311964
+            ],
+            [
+              15221376,
+              8311556
+            ],
+            [
+              15221904,
+              8311556
+            ],
+            [
+              15222216,
+              8311556
+            ],
+            [
+              15222744,
+              8311556
+            ],
+            [
+              15222874.5,
+              8311556
+            ],
+            [
+              15222874.5,
+              8311592
+            ]
+          ],
+          "distanceM": 258.9375,
+          "streets": [
+            "street/junction-240498922/junction-240519751",
+            "street/junction-240498922/junction-240498923",
+            "street/junction-240498923/junction-240498924",
+            "street/junction-240498924/junction-240498925",
+            "street/junction-240498925/junction-240519754",
+            "street/junction-240498925/junction-240498926",
+            "street/junction-240478096/junction-240498925",
+            "street/junction-240457267/junction-240478096",
+            "street/junction-240457267/junction-240457268",
+            "street/junction-240457268/junction-240457269"
+          ]
+        },
+        "proposedSameSideConnector": [
+          [
+            15218544,
+            8313404
+          ],
+          [
+            15218544,
+            8313404
+          ],
+          [
+            15218544,
+            8312480
+          ],
+          [
+            15218508,
+            8312480
+          ]
+        ],
+        "proposedConnectorDistanceM": 40,
+        "actualNewDoorAccess": null,
+        "actualPublicRoadConnection": null
+      },
+      "geometrySource": "native-school-outdoor-measured-v1",
+      "geometrySha256": "e39671e793f140719e7d0e799558fbe89f8ca845dbf3054dcec3d4f892eccbfe",
+      "metrics": null,
+      "designDiningSeats": null,
+      "designTrainingPlaces": null,
+      "playingSurface": {
+        "localRect": [
+          96,
+          96,
+          1248,
+          624
+        ],
+        "worldProposal": [
+          15217764,
+          8311856,
+          624,
+          1248
+        ],
+        "areaM2": 1352
+      },
+      "academicSeatsAdded": 0
+    },
+    {
+      "kind": "gym",
+      "q": [
+        18115,
+        11546,
+        2,
+        3
+      ],
+      "proposalId": "candidate-school/xlb-yd-bc-04-town-0005-1/gym",
+      "bounds": [
+        15217020,
+        8313560,
+        1680,
+        2160
+      ],
+      "candidateFootprint": [
+        15217816,
+        8314002,
+        668,
+        1276
+      ],
+      "candidateDoor": [
+        15218508,
+        8314640
+      ],
+      "candidateThreshold": [
+        15218484,
+        8314640
+      ],
+      "proposedFacing": "E",
+      "walk": {
+        "actualExistingCorner": [
+          15218544,
+          8315564
+        ],
+        "originalForward": {
+          "points": [
+            [
+              15222874.5,
+              8311592
+            ],
+            [
+              15222874.5,
+              8311556
+            ],
+            [
+              15222744,
+              8311556
+            ],
+            [
+              15222216,
+              8311556
+            ],
+            [
+              15221904,
+              8311556
+            ],
+            [
+              15221376,
+              8311556
+            ],
+            [
+              15221376,
+              8311964
+            ],
+            [
+              15221376,
+              8312276
+            ],
+            [
+              15221376,
+              8312684
+            ],
+            [
+              15221376,
+              8312996
+            ],
+            [
+              15221064,
+              8312996
+            ],
+            [
+              15221064,
+              8313404
+            ],
+            [
+              15221064,
+              8313716
+            ],
+            [
+              15221064,
+              8314124
+            ],
+            [
+              15221064,
+              8314436
+            ],
+            [
+              15220536,
+              8314436
+            ],
+            [
+              15220224,
+              8314436
+            ],
+            [
+              15219696,
+              8314436
+            ],
+            [
+              15219384,
+              8314436
+            ],
+            [
+              15218856,
+              8314436
+            ],
+            [
+              15218856,
+              8314844
+            ],
+            [
+              15218856,
+              8315156
+            ],
+            [
+              15218856,
+              8315564
+            ],
+            [
+              15218544,
+              8315564
+            ]
+          ],
+          "distanceM": 348.9375,
+          "streets": [
+            "street/junction-240457268/junction-240457269",
+            "street/junction-240457267/junction-240457268",
+            "street/junction-240457267/junction-240478096",
+            "street/junction-240478096/junction-240498925",
+            "street/junction-240498925/junction-240498926",
+            "street/junction-240498925/junction-240519754",
+            "street/junction-240519754/junction-240540583",
+            "street/junction-240540582/junction-240540583",
+            "street/junction-240540581/junction-240540582",
+            "street/junction-240540580/junction-240540581",
+            "street/junction-240540580/junction-240561409",
+            "street/junction-240561409/junction-240582238"
+          ]
+        },
+        "originalReverse": {
+          "points": [
+            [
+              15218544,
+              8315564
+            ],
+            [
+              15218856,
+              8315564
+            ],
+            [
+              15218856,
+              8315156
+            ],
+            [
+              15218856,
+              8314844
+            ],
+            [
+              15218856,
+              8314436
+            ],
+            [
+              15218856,
+              8314124
+            ],
+            [
+              15219384,
+              8314124
+            ],
+            [
+              15219696,
+              8314124
+            ],
+            [
+              15220224,
+              8314124
+            ],
+            [
+              15220536,
+              8314124
+            ],
+            [
+              15221064,
+              8314124
+            ],
+            [
+              15221376,
+              8314124
+            ],
+            [
+              15221376,
+              8313716
+            ],
+            [
+              15221376,
+              8313404
+            ],
+            [
+              15221376,
+              8312996
+            ],
+            [
+              15221376,
+              8312684
+            ],
+            [
+              15221376,
+              8312276
+            ],
+            [
+              15221376,
+              8311964
+            ],
+            [
+              15221376,
+              8311556
+            ],
+            [
+              15221904,
+              8311556
+            ],
+            [
+              15222216,
+              8311556
+            ],
+            [
+              15222744,
+              8311556
+            ],
+            [
+              15222874.5,
+              8311556
+            ],
+            [
+              15222874.5,
+              8311592
+            ]
+          ],
+          "distanceM": 348.9375,
+          "streets": [
+            "street/junction-240561409/junction-240582238",
+            "street/junction-240540580/junction-240561409",
+            "street/junction-240540580/junction-240540581",
+            "street/junction-240540581/junction-240540582",
+            "street/junction-240540582/junction-240540583",
+            "street/junction-240519754/junction-240540583",
+            "street/junction-240498925/junction-240519754",
+            "street/junction-240498925/junction-240498926",
+            "street/junction-240478096/junction-240498925",
+            "street/junction-240457267/junction-240478096",
+            "street/junction-240457267/junction-240457268",
+            "street/junction-240457268/junction-240457269"
+          ]
+        },
+        "proposedSameSideConnector": [
+          [
+            15218544,
+            8315564
+          ],
+          [
+            15218544,
+            8315564
+          ],
+          [
+            15218544,
+            8314640
+          ],
+          [
+            15218508,
+            8314640
+          ]
+        ],
+        "proposedConnectorDistanceM": 40,
+        "actualNewDoorAccess": null,
+        "actualPublicRoadConnection": null
+      },
+      "geometrySource": "native-sports-service-floor",
+      "geometrySha256": "a2f4d7b0b7565cc44bda7f2bb9c14a97c699f186a10c3a4e258f1f48b102c1d1",
+      "metrics": {
+        "grossM2": 1479.8055555555557,
+        "usableM2": 1156,
+        "freeM2": 1224.40625,
+        "walkableM2": 921.1145833333334
+      },
+      "designDiningSeats": null,
+      "designTrainingPlaces": 40,
+      "playingSurface": null,
+      "academicSeatsAdded": 0
+    },
+    {
+      "kind": "wing",
+      "q": [
+        18120,
+        11536,
+        2,
+        3
+      ],
+      "proposalId": "candidate-school/xlb-yd-bc-04-town-0005-1/wing",
+      "bounds": [
+        15221220,
+        8306360,
+        1680,
+        2160
+      ],
+      "candidateFootprint": [
+        15221436,
+        8306804,
+        744,
+        1272
+      ],
+      "candidateDoor": [
+        15221412,
+        8307440
+      ],
+      "candidateThreshold": [
+        15221436,
+        8307440
+      ],
+      "proposedFacing": "W",
+      "walk": {
+        "actualExistingCorner": [
+          15221376,
+          8308364
+        ],
+        "originalForward": {
+          "points": [
+            [
+              15222874.5,
+              8311592
+            ],
+            [
+              15222874.5,
+              8311556
+            ],
+            [
+              15222744,
+              8311556
+            ],
+            [
+              15222216,
+              8311556
+            ],
+            [
+              15221904,
+              8311556
+            ],
+            [
+              15221376,
+              8311556
+            ],
+            [
+              15221376,
+              8311244
+            ],
+            [
+              15221376,
+              8310836
+            ],
+            [
+              15221376,
+              8310524
+            ],
+            [
+              15221376,
+              8310116
+            ],
+            [
+              15221376,
+              8309804
+            ],
+            [
+              15221376,
+              8309396
+            ],
+            [
+              15221376,
+              8309084
+            ],
+            [
+              15221376,
+              8308676
+            ],
+            [
+              15221376,
+              8308364
+            ]
+          ],
+          "distanceM": 196.9375,
+          "streets": [
+            "street/junction-240457268/junction-240457269",
+            "street/junction-240457267/junction-240457268",
+            "street/junction-240436438/junction-240457267",
+            "street/junction-240415609/junction-240436438",
+            "street/junction-240415609/junction-240415610",
+            "street/junction-240394780/junction-240415609",
+            "street/junction-240373951/junction-240394780",
+            "street/junction-240373951/junction-240373952",
+            "street/junction-240353122/junction-240373951"
+          ]
+        },
+        "originalReverse": {
+          "points": [
+            [
+              15221376,
+              8308364
+            ],
+            [
+              15221376,
+              8308676
+            ],
+            [
+              15221376,
+              8309084
+            ],
+            [
+              15221376,
+              8309396
+            ],
+            [
+              15221376,
+              8309804
+            ],
+            [
+              15221376,
+              8310116
+            ],
+            [
+              15221376,
+              8310524
+            ],
+            [
+              15221376,
+              8310836
+            ],
+            [
+              15221376,
+              8311244
+            ],
+            [
+              15221376,
+              8311556
+            ],
+            [
+              15221904,
+              8311556
+            ],
+            [
+              15222216,
+              8311556
+            ],
+            [
+              15222744,
+              8311556
+            ],
+            [
+              15222874.5,
+              8311556
+            ],
+            [
+              15222874.5,
+              8311592
+            ]
+          ],
+          "distanceM": 196.9375,
+          "streets": [
+            "street/junction-240353122/junction-240373951",
+            "street/junction-240373951/junction-240373952",
+            "street/junction-240373951/junction-240394780",
+            "street/junction-240394780/junction-240415609",
+            "street/junction-240415609/junction-240415610",
+            "street/junction-240415609/junction-240436438",
+            "street/junction-240436438/junction-240457267",
+            "street/junction-240457267/junction-240457268",
+            "street/junction-240457268/junction-240457269"
+          ]
+        },
+        "proposedSameSideConnector": [
+          [
+            15221376,
+            8308364
+          ],
+          [
+            15221376,
+            8308364
+          ],
+          [
+            15221376,
+            8307440
+          ],
+          [
+            15221412,
+            8307440
+          ]
+        ],
+        "proposedConnectorDistanceM": 40,
+        "actualNewDoorAccess": null,
+        "actualPublicRoadConnection": null
+      },
+      "geometrySource": "native-school-support-measured-v1",
+      "geometrySha256": "c47dd87fcb99f3f2eeb5d0a5cf81949431b61bf6b3675f6dd6f3f75c963e83e2",
+      "metrics": {
+        "grossM2": 3286,
+        "usableM2": 2922.347222222222,
+        "freeM2": 2587.3368055555557,
+        "walkableM2": 1842.9305555555557
+      },
+      "designDiningSeats": 284,
+      "designTrainingPlaces": null,
+      "playingSurface": null,
+      "academicSeatsAdded": 0
+    }
+  ],
+  "actualPlacedCount": 0,
+  "actualLandRights": null,
+  "actualPublicRoadConnection": null,
+  "formalWriteAuthorized": false,
+  "mayActivate": false,
+  "sourceCommit": "b404aadf054163a701de4b69a0441c2b9569ebc1",
+  "testCommit": "ad41b154778241800af2cebf03e5a331695c1c59",
+  "actualNodeSourceTest": {
+    "total": 1,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "exitCode": 0,
+    "durationMs": 6368.387469
+  },
+  "method": "Actual Node ESM linked native exact original signed source, three raw prior output hashes verified, real original landIndex and V3 secondary barriers, native layoutBlock, native streetGround.footCorner and original bidirectional ground.walk, original district continuous extent verified, geometric proposed connector distinct from actual old path. Exact source text imported in memory into read-only source worktree; no alternative gameplay runtime, no source-map write."
+}
