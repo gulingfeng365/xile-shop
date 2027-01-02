@@ -2,9 +2,10 @@
 // this wrapper. It has no independent host, guest session or game clock.
 import {installArmoryMap} from '../../../society/world63-armory-field.mjs';
 import {installVehicleWaterMap} from '../../../society/world63-vehicle-water-map.mjs';
-import {createReviewedMapAssets} from '../worker-bundle-map.mjs';
+import {createReviewedMapAssets,reviewedServerRetentionLease,configuredRetentionManifest} from '../worker-bundle-map.mjs';
 import {createOwnerScene} from '../owner-scene.mjs';
-import {openMapSnapshot} from '../../../../site/city2d-map-reader.js';
+import {openMapSnapshot,openReviewedOwnerMapSnapshot} from '../../../../site/city2d-map-reader.js';
+import {sameRevision} from '../../../../site/city2d-map-contract.js';
 import {expand} from '../../../../site/city2d-roam.js';
 import {region,simulate} from '../../../../site/city2d-region.js';
 import {nativeProjection} from '../../../../site/city2d-rebuild-native.js';
@@ -28,8 +29,28 @@ export function wrapNational(base,{bundle,bundleDigest,releaseDigest,authorize,r
  const authorizeQa5=qa5MapAuthorize(authorize,qa5MapUntil);
  checked(typeof base.fetch==='function'&&typeof authorize==='function'&&typeof readClock==='function'&&
   typeof readRelease==='function'&&/^[a-f0-9]{64}$/.test(releaseDigest));
- const activeRelease=()=>readRelease()===releaseDigest?releaseDigest:null;
- const readActive=()=>activeRelease()?{status:'verified-active',bundleDigest,releaseDigest,pin}:null;
+ const samePin=(a,b)=>{try{return sameRevision(a,b)}catch{return false}};
+ const configured=configuredRetentionManifest(),requiresRetention=!!(configured&&samePin(configured.pin,pin));
+ // Old owner deployment continues the original string active pointer.
+ // A reviewed compact map needs the actual outer #32 owner activation
+ // record, including its separately verified position-continuity fence.
+ // Do not turn a bare release string or an optional caller value into one.
+ function activeOwnerRelease(){
+  const live=readRelease();
+  if(live===releaseDigest&&!requiresRetention)return {status:'verified-active',bundleDigest,releaseDigest,pin};
+  if(live?.status!=='verified-active'||live.bundleDigest!==bundleDigest||live.releaseDigest!==releaseDigest||
+     !samePin(live.pin,pin))return null;
+  const q=live.streetRetention,p=live.formalMapAuthority,h=p?.head;
+  if(requiresRetention&&!(q?.status==='formal-acceptance-verified'&&q.queue===32&&q.positionContinuityFenceVerified===true&&
+     q.descriptorDigest===configured.descriptorDigest&&q.bundleDigest===bundleDigest&&q.releaseDigest===releaseDigest&&samePin(q.pin,pin)&&
+     /^[a-f0-9]{64}$/.test(q.positionContinuityDigest)&&/^[a-f0-9]{64}$/.test(q.scopePinDigest)&&
+     p?.originalMapHeadVerified===true&&p.revocationVerified===true&&p.revokedReceiptCount===0&&
+     h?.source==='original-official-signed-map-head-v2'&&h.mapRevision===pin.revision&&h.manifestHash===pin.manifestDigest&&h.bundleHash===bundleDigest&&
+     q.originalMapReleaseId===h.releaseId&&q.originalMapReceiptHash===h.receiptHash&&h.expiresRealMs>Date.now()&&h.expiresWorldMs>p.worldMs))return null;
+  return {status:'verified-active',bundleDigest,releaseDigest,pin,...(requiresRetention?{streetRetention:q,formalMapAuthority:p}:{})};
+ }
+ const activeRelease=()=>activeOwnerRelease()?.releaseDigest??null;
+ const readActive=()=>activeOwnerRelease();
  async function readAsset(path,env){
   checked(path.startsWith(prefix)&&env.XL_MAP_296_ASSETS?.fetch);
   const r=await env.XL_MAP_296_ASSETS.fetch(new Request(origin+path,{redirect:'manual'}));
@@ -47,8 +68,10 @@ export function wrapNational(base,{bundle,bundleDigest,releaseDigest,authorize,r
   // actor, clock or private response state is retained in this promise.
   const flight=(async()=>{
   const read=path=>readAsset(prefix+path,{XL_MAP_296_ASSETS:key});
+  const lease=requiresRetention?await reviewedServerRetentionLease(await obtain(origin),env):null;
+  if(requiresRetention)checked(lease);
   const [view,rows]=await Promise.all([
-    openMapSnapshot({pin,read,limit:5,cacheBlocks:48,acceptCandidate:true}),openNames(names,pin)
+    lease?openReviewedOwnerMapSnapshot(lease,{limit:5,cacheBlocks:48}):openMapSnapshot({pin,read,limit:5,cacheBlocks:48,acceptCandidate:true}),openNames(names,pin)
   ]);
   const original=nativeProjection(view).streets(expand(region(simulate(0)),0,()=>{}));
   const index=serverDoorSearch({view,rows,async readDistrict(id){
