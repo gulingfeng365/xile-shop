@@ -1,0 +1,1160 @@
+{
+  "schema": "exact-family-installed-objects-digest-observation-v1",
+  "identity": "original XILE_DB, active R1260, read-only sqlite_schema",
+  "orderedSHA256": "b728308addd4e543d3bb461cb8a2277cb0d9800d29f0666918b0b23c88172bd0",
+  "bankSHA256": "dd6759c736052ccc95e2a6581dcbe6faaf8d3cbf31776dc11337b87adb66a298",
+  "objects": [
+    {
+      "name": "bank_accounts",
+      "type": "table",
+      "sqlJsonSha256": "b72ef86dfa09fa94d7986fada95aa76eaeaa1020ec9676b5101b4fffbba2af64"
+    },
+    {
+      "name": "bank_events",
+      "type": "table",
+      "sqlJsonSha256": "c6c5d4bd7fc0d864bef0f2ccc567b3bf18bd8c26b1ceaf396456fcaadd284a93"
+    },
+    {
+      "name": "bank_events_apply",
+      "type": "trigger",
+      "sqlJsonSha256": "02411808d69ffe4df95498b9c03a4b7e94f3fbc15279d0d6ad61ddd18097c04e"
+    },
+    {
+      "name": "bank_loan_collect",
+      "type": "trigger",
+      "sqlJsonSha256": "e24602ddb6dff7f988ac5e05764f85f580739bb573f53c677d3b43c0bffaa6d8"
+    },
+    {
+      "name": "bank_loan_fund",
+      "type": "trigger",
+      "sqlJsonSha256": "0769b83676cc7991fd72cc316760f735d07ba0d852f4824337dd719315b8076d"
+    },
+    {
+      "name": "bank_loan_payments",
+      "type": "table",
+      "sqlJsonSha256": "52367dafc5cd01019525b0f05040453d6da5a34e0200cf0fa4c35c382890bb48"
+    },
+    {
+      "name": "bank_loans",
+      "type": "table",
+      "sqlJsonSha256": "10cefd5be8d835f4e38041c4b79486dc206a492b635f2e02bb1c7790e7900edb"
+    },
+    {
+      "name": "bank_one_active_loan",
+      "type": "index",
+      "sqlJsonSha256": "6eb9aed14752579f413b69bd9ec2d16049f4598f2476a73a8f24c0960f0bff63"
+    },
+    {
+      "name": "npc_economic_actor_guard",
+      "type": "trigger",
+      "sqlJsonSha256": "229b950b5e2a669ff7936e24528be8e5ab228a3ed3e889ed5348488d453670a2"
+    },
+    {
+      "name": "society_entities",
+      "type": "table",
+      "sqlJsonSha256": "9db59ac07fc2c4d8042910dc23b42d93ea10f9d3255c751b6aaea1edef00808b"
+    },
+    {
+      "name": "society_guard",
+      "type": "trigger",
+      "sqlJsonSha256": "a0c71599e79f37e668113a96a01f6a915722cfe96121a7cf28cd81d1ba9652ef"
+    },
+    {
+      "name": "society_nearby",
+      "type": "index",
+      "sqlJsonSha256": "df0c83447a33a7e6c15420844dcf3c8e8b2dd57e1ad8bb5d2a38a2ee171cd965"
+    },
+    {
+      "name": "society_npc_economic_authorizations",
+      "type": "table",
+      "sqlJsonSha256": "053b04874690ca8eeb68d6155c31920560fe502c4ffd642fd520baaece84442a"
+    },
+    {
+      "name": "society_npc_economic_principals",
+      "type": "table",
+      "sqlJsonSha256": "da42f3ea851fa62728b5c3c3fd0c427c1b6f6b0e2e4a4db1d9957815ac05527d"
+    },
+    {
+      "name": "society_pop_events",
+      "type": "table",
+      "sqlJsonSha256": "7ae006c97bf9b8615e9f15dc85febfbe9d44e2514cc13aee9cff5175abe490db"
+    },
+    {
+      "name": "society_pop_members",
+      "type": "table",
+      "sqlJsonSha256": "682de50152ff28c210d1785b59f2d23b4f60ceb85183d82b743c7170bdee7cbf"
+    },
+    {
+      "name": "society_pop_registry_meta",
+      "type": "table",
+      "sqlJsonSha256": "10a6b9c81f65daee99a7ca16d5eb09c12230e93442e4a5d178fcf7f1e3605baf"
+    },
+    {
+      "name": "society_post",
+      "type": "trigger",
+      "sqlJsonSha256": "b5df7cb9b478445a86e4a2c965fce9f196ac6969afc0071486c9243ea7e90d38"
+    },
+    {
+      "name": "society_presence",
+      "type": "table",
+      "sqlJsonSha256": "4bcf1563ee423a1c526afe3e05d3058d71679b0a6e7b34c4c58a148a9043b03b"
+    },
+    {
+      "name": "society_receipts",
+      "type": "table",
+      "sqlJsonSha256": "32ff2cb8d1a1a714651a1b0ca67c5a967d15cfd39144108f4a241e7f6bc4677a"
+    },
+    {
+      "name": "society_world",
+      "type": "table",
+      "sqlJsonSha256": "11283a9dcf16fe8bb11f5b815e585419b417ed2b242c1e40592f92b785dde28c"
+    },
+    {
+      "name": "world63_c38_alias_index",
+      "type": "table",
+      "sqlJsonSha256": "700fce591a883f120310c9c35a63bc846de3bb5ba64a70597d8a424e72243c73"
+    },
+    {
+      "name": "world63_c38_allocation_manifest",
+      "type": "table",
+      "sqlJsonSha256": "d57c001e91de1a5de6d206995f3710df0bbda21b347fda5fb61e77e268aa6202"
+    },
+    {
+      "name": "world63_c38_allocation_revocations",
+      "type": "table",
+      "sqlJsonSha256": "981e73e772e508c76c404669d34d016a49ccfbb457eb2cca35e4623ca5a7397a"
+    },
+    {
+      "name": "world63_c38_initial_household_receipt_v1",
+      "type": "table",
+      "sqlJsonSha256": "52b5a6e696d87ca37b0e7e588ffbdfa3b536dc8144aeaabb116a0fbeac527bb7"
+    },
+    {
+      "name": "world63_family_active_use_v1",
+      "type": "index",
+      "sqlJsonSha256": "1bcfd60a6f36e7e72e91135c384a642c5223cb32e4ecfbf05b6cf919689cdb23"
+    },
+    {
+      "name": "world63_family_bank_cars_v1",
+      "type": "table",
+      "sqlJsonSha256": "69b81527575fbbb729fbae469918ad806ed951ddea2b7bdc5d664086a1bb39cb"
+    },
+    {
+      "name": "world63_family_bank_cars_v1_keep_DELETE",
+      "type": "trigger",
+      "sqlJsonSha256": "8919909a451b769f1f0f9e7a1207e894a4f018d5c32c4972fb4da771d748097a"
+    },
+    {
+      "name": "world63_family_bank_cars_v1_keep_UPDATE",
+      "type": "trigger",
+      "sqlJsonSha256": "76c3a956a2acaa7aca29627deaa0b19295268f432da712ab88898aac9779ce05"
+    },
+    {
+      "name": "world63_family_bank_lock_DELETE_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "ca58f09c0a2e99f1799b22192f5de868fff4744097b8356439acf1c8dc8b0e73"
+    },
+    {
+      "name": "world63_family_bank_lock_INSERT_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "03db1c37c5996f3cc822d8d9860e67e9d5a86af45d0b2d96d3d531faf5f3a6c7"
+    },
+    {
+      "name": "world63_family_bank_lock_UPDATE_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "1052fa2ec6bbe78fa000000daea244c5f8aca6349fbd7f7d8de3fb94b7aa6676"
+    },
+    {
+      "name": "world63_family_bank_new_link_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "027cbb3a649b3946235ee01dbb40e3004e8f1cc3878e0b2dfbe407cf5e5c1c3f"
+    },
+    {
+      "name": "world63_family_bank_new_payment_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "c55674a66a0ba3c79509410a292b290bb0b6db4281bc8152eacf3713c7480797"
+    },
+    {
+      "name": "world63_family_bank_owner_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "73147a55b3ee18797fda4f60690fdbe8dd48d784148de047889c5899b4233026"
+    },
+    {
+      "name": "world63_family_bank_payments_v1",
+      "type": "table",
+      "sqlJsonSha256": "5ff333de630c2469769c64a272d6c948f5e2afaefb37ae64518d9fce652843c3"
+    },
+    {
+      "name": "world63_family_bank_payments_v1_keep_DELETE",
+      "type": "trigger",
+      "sqlJsonSha256": "328b7678bf7b81c881c1772096024a995a9f046ae53b7a18d98f6b0d0a7a4e54"
+    },
+    {
+      "name": "world63_family_bank_payments_v1_keep_UPDATE",
+      "type": "trigger",
+      "sqlJsonSha256": "c895dbda566d52082c678a896eec833814656f2ca39927ee05c80db4c0377728"
+    },
+    {
+      "name": "world63_family_dealer_debits_v1",
+      "type": "table",
+      "sqlJsonSha256": "465a312c645d4d4fc805d8e96bc1241f7f300efbc850861747818872381458fc"
+    },
+    {
+      "name": "world63_family_dealer_debits_v1_no_DELETE",
+      "type": "trigger",
+      "sqlJsonSha256": "9b2ded97405aaeba782dfcda348d93e9474613621755bc3a6b2fd87f986943e2"
+    },
+    {
+      "name": "world63_family_dealer_debits_v1_no_UPDATE",
+      "type": "trigger",
+      "sqlJsonSha256": "0a8c3e5067d23b4f23435e9e385c485e636448afe141f98a78d37e0041d309c7"
+    },
+    {
+      "name": "world63_family_dealer_debits_v1_once",
+      "type": "trigger",
+      "sqlJsonSha256": "b14e9d9f9732632a8f59dd6c8fcfeba14d50acb12ccca15ae535cebe1f23c6b0"
+    },
+    {
+      "name": "world63_family_dealer_due_v1",
+      "type": "index",
+      "sqlJsonSha256": "286a87d1a0b4169b54452562dfdc77df88b89c0fd86b405cf8e7c1d71640b879"
+    },
+    {
+      "name": "world63_family_dealer_grants_v1",
+      "type": "table",
+      "sqlJsonSha256": "6dd2e954994740291101712b4c8afa7545b5e602730553a351a991360ad87440"
+    },
+    {
+      "name": "world63_family_dealer_grants_v1_no_DELETE",
+      "type": "trigger",
+      "sqlJsonSha256": "1c86df319abad3cd7277df7ef8c14a9979bc74d13251769b627b03e7bebac77d"
+    },
+    {
+      "name": "world63_family_dealer_grants_v1_no_UPDATE",
+      "type": "trigger",
+      "sqlJsonSha256": "407c12777d835048cf40d747b6f2e4408994598fcdec7a08b57ff11aaa59e91f"
+    },
+    {
+      "name": "world63_family_dealer_grants_v1_once",
+      "type": "trigger",
+      "sqlJsonSha256": "c5f3bba06b1d4a9fe8dfc04c28ea988a5ba5b36ba9ea16ca292171cb4febe3bd"
+    },
+    {
+      "name": "world63_family_dealer_hold_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "e2e9d549bff508dfde5f1926a468336791a161e9e726f9b4d3f81db37e79caa8"
+    },
+    {
+      "name": "world63_family_dealer_keep_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "8cd36c61a2cff0bfe20cf85be54a0478085560ddcf2679b98335edaa81401d19"
+    },
+    {
+      "name": "world63_family_dealer_no_delete_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "72e2e56ba53e8ba167211be0799ac59c34bbd1a2784b6fb5d12a3ceea60ff3a4"
+    },
+    {
+      "name": "world63_family_dealer_notes_v1",
+      "type": "table",
+      "sqlJsonSha256": "13b2598319bc0e64948613fa9c3ab4dffa09a46b821935cb6f69ed7b483895bf"
+    },
+    {
+      "name": "world63_family_dealer_open_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "77e903445da6bdcce44ddcd4b98a0597f512ab3101f4bf75fdecf6c346fddf00"
+    },
+    {
+      "name": "world63_family_dealer_pay_guard_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "8fd6d5e86bd434e53efecd1d1d71300869e654a6a3ca998630afe2ccd75e98bb"
+    },
+    {
+      "name": "world63_family_dealer_pay_keep_DELETE_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "6cfc0a4f6dcef6d03614acafe77d824854c317bbce14cb601127e5adb85179c3"
+    },
+    {
+      "name": "world63_family_dealer_pay_keep_UPDATE_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "a266043e13e76852fb169c02838a0b81cbd9f4dfc3c21977f8be49ff05c3ea94"
+    },
+    {
+      "name": "world63_family_dealer_pay_once_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "d63a10b3d90300bbd4f09797cb69350a1e90bd9a9051b563e0d550bf9c53dd6b"
+    },
+    {
+      "name": "world63_family_dealer_pay_post_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "9bd962ed9e91540360e276aef7c5e2a135e30e7719a391a8a186deff45bce0cc"
+    },
+    {
+      "name": "world63_family_dispatch_add_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "cf8dca14f838cf0ac1bc419a040ad723575d6b64627e323411313f3c2bf1a346"
+    },
+    {
+      "name": "world63_family_dispatch_cancel_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "020585a32153f02e767cc24c3593e8b91c0b0206fd5946172a15039f03d738e0"
+    },
+    {
+      "name": "world63_family_dispatch_city_v1",
+      "type": "index",
+      "sqlJsonSha256": "9e94acfaaf27d96a5b856e98e701bd05769df2ccec7af9d379b33596bdee9032"
+    },
+    {
+      "name": "world63_family_dispatch_drive_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "a2d0818c2b89ce9789d87517d62eff74cee241d94a10fc314c8c65256631b896"
+    },
+    {
+      "name": "world63_family_dispatch_national_v1",
+      "type": "index",
+      "sqlJsonSha256": "b4604d082151d023e78ba3381e6dcb9f5795e18be42c5032da7e9ffb2ec1bb19"
+    },
+    {
+      "name": "world63_family_dispatch_next_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "be9653182a1ee16bf2783c823c4d95a2fa0239d47677ee2e48f20ea61c807b6e"
+    },
+    {
+      "name": "world63_family_dispatch_open_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "479deb708b60b81cf2e098188297101eb7eccb7447c9b6f885373cffd043042b"
+    },
+    {
+      "name": "world63_family_dispatch_park_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "5b240283cc06b0d89c29dbcd23b41117d7b1dae3da0ec92433b3bba2d2425abe"
+    },
+    {
+      "name": "world63_family_dispatch_remove_0_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "b36f2d908b0c814fc36d52de71966c3c26b26dcbcd0fd465dd242ce0c93b414d"
+    },
+    {
+      "name": "world63_family_dispatch_remove_1_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "726954c33656041be26d340852aca3377b004ad02aee27446caa570050df4b84"
+    },
+    {
+      "name": "world63_family_dispatch_v1",
+      "type": "table",
+      "sqlJsonSha256": "5797fc568cdb073875afc956326744946a5413e51e6d66e7d390b9cd3e8b1a84"
+    },
+    {
+      "name": "world63_family_disposition_guard_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "ab62a2a41f123fa193edfded5120e279ccd6381cc5827e2560891ffead73ae47"
+    },
+    {
+      "name": "world63_family_disposition_no_delete_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "f93cb187a3f1517312ad3925066cf37ddaefb35ce70f767aa911bbe4b9e0c1ff"
+    },
+    {
+      "name": "world63_family_disposition_no_update_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "763d48b2a641e7a2acd052c5dc02a681dfa91fc86991e913bfd755ee8e045024"
+    },
+    {
+      "name": "world63_family_final_instance_v1",
+      "type": "index",
+      "sqlJsonSha256": "e0058959fbb95fabb446af75fa17e49a67f21631cf729ca31b99d0a57460489f"
+    },
+    {
+      "name": "world63_family_final_plate_v1",
+      "type": "index",
+      "sqlJsonSha256": "2741282402fab1457d82658c57eeb1966bc7d9ef8f0c74675f4e26da8c78f76c"
+    },
+    {
+      "name": "world63_family_last_stop_v1",
+      "type": "index",
+      "sqlJsonSha256": "08c52beeaf805dca33f7a2b7a841ecacabe80860336ac038abe26a99231dc3b4"
+    },
+    {
+      "name": "world63_family_market_by_member_v1",
+      "type": "index",
+      "sqlJsonSha256": "c56cd13a1b88f6e37f80faadedfe2227319bd580601732ac0660d06befef91eb"
+    },
+    {
+      "name": "world63_family_market_cancel_v1",
+      "type": "table",
+      "sqlJsonSha256": "73baba5fb8dc661eb547b151cea8b0143d9b91d8a41ccf638c3c34cf3ffef87d"
+    },
+    {
+      "name": "world63_family_market_cancel_v1_insert",
+      "type": "trigger",
+      "sqlJsonSha256": "75622c6790bb6d91ffaa4ed7bf68e51a9a7382eb4780529af76d5b9dabf0f900"
+    },
+    {
+      "name": "world63_family_market_cancel_v1_no_DELETE",
+      "type": "trigger",
+      "sqlJsonSha256": "f1fffc873b2d0621e001c56a00b74ec252af6b1f016c7dbd499a560106227284"
+    },
+    {
+      "name": "world63_family_market_cancel_v1_no_UPDATE",
+      "type": "trigger",
+      "sqlJsonSha256": "53473ca4ea170f7ac030fcfddd1428895f599c9bd674b6f3c98376a23e693df7"
+    },
+    {
+      "name": "world63_family_market_keep_seq_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "90b3d4e2cee17635703495d7078980e1b89c66c079e90f58925aaa0c69d61702"
+    },
+    {
+      "name": "world63_family_market_queue_v1",
+      "type": "index",
+      "sqlJsonSha256": "f52c402f6133912206dfe4c1bdb8cff32de2dfc4a0a62032fb4781a478b5f09a"
+    },
+    {
+      "name": "world63_family_market_v1",
+      "type": "table",
+      "sqlJsonSha256": "34c6257f64ada5baafbd3381aac949615ed505a06dcbf0d16b5783f063f99c42"
+    },
+    {
+      "name": "world63_family_market_v1_insert",
+      "type": "trigger",
+      "sqlJsonSha256": "31cb859c94631992cc4e5f4cfd1cda5671ee2385713b7f4bc6acb89f4674a4a3"
+    },
+    {
+      "name": "world63_family_market_v1_no_DELETE",
+      "type": "trigger",
+      "sqlJsonSha256": "210ab222fd51189156225d640ee5304dd3428eb59098507ac17d51bc2e41e9a0"
+    },
+    {
+      "name": "world63_family_market_v1_no_UPDATE",
+      "type": "trigger",
+      "sqlJsonSha256": "5b6c99ea26b54d0baddf5d099337e9c8fe2c60406541064a63a276d19889d937"
+    },
+    {
+      "name": "world63_family_members_at_home_v1",
+      "type": "index",
+      "sqlJsonSha256": "e3ddc4f5c36df202285098ce278556f8d4945d9f711df99047ebfad3f9b0a447"
+    },
+    {
+      "name": "world63_family_monthly_receipts_v1",
+      "type": "index",
+      "sqlJsonSha256": "d521e097201bdcafb9a569f19d9be918c8e7802fb80b9421c57ace5f2f456d02"
+    },
+    {
+      "name": "world63_family_npc_care_check_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "ba0ca47b3c9a3a990428f38cbc76ccd70d246942e124cdeed229fe658595fb14"
+    },
+    {
+      "name": "world63_family_npc_care_keep_DELETE_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "473ff48b52dbb42eba8a8b3bb7fdcd7d63df8bdc8b6d9dfe51d51abaf9c4171f"
+    },
+    {
+      "name": "world63_family_npc_care_keep_UPDATE_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "7108f2ee5ac5af498c877820f2de86637b661d674b4e26d28e975e89ee1298f2"
+    },
+    {
+      "name": "world63_family_npc_care_post_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "5cedd58f1f98f42439a96c8fe4a004961555dfdd511cde72f86ef623a33e7dd4"
+    },
+    {
+      "name": "world63_family_npc_care_posted_v1",
+      "type": "table",
+      "sqlJsonSha256": "fd10dbef7fc286a2bb70598dd38926c49cce2ad9bc757495bef8d77a0bf7628d"
+    },
+    {
+      "name": "world63_family_npc_care_posted_v1_keep_DELETE",
+      "type": "trigger",
+      "sqlJsonSha256": "dc3bb619720780944725386e678d5f1e739f39efc66c2acce44574af808f09bc"
+    },
+    {
+      "name": "world63_family_npc_care_posted_v1_keep_UPDATE",
+      "type": "trigger",
+      "sqlJsonSha256": "a8b82b543244edc01b63fbc61e669e4521465072f0775c0e794d7e21b4838242"
+    },
+    {
+      "name": "world63_family_npc_care_posted_v1_once",
+      "type": "trigger",
+      "sqlJsonSha256": "6135a88be78c0ae24e71c09cbb3450f861e4395caf9300701fcc3c825ac358bc"
+    },
+    {
+      "name": "world63_family_npc_care_replay_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "1b10386351c3556a2869d314c401de22008ab243300a62b9382478d8ebd48dee"
+    },
+    {
+      "name": "world63_family_npc_care_v1",
+      "type": "table",
+      "sqlJsonSha256": "cf0b57be7d888e9b2bd51bd11488d353599f3c2f2fcf4571c460ec48a760edad"
+    },
+    {
+      "name": "world63_family_npc_care_v1_keep_DELETE",
+      "type": "trigger",
+      "sqlJsonSha256": "b6ee82ca2797b588f4bbf3bb3e00eac16fe1efaa3f2b8b4cb06f2601906bafaa"
+    },
+    {
+      "name": "world63_family_npc_care_v1_keep_UPDATE",
+      "type": "trigger",
+      "sqlJsonSha256": "5f05fa7aa810e990057de931ba7746c87a5abbf51a54de38640ede33a3befc9f"
+    },
+    {
+      "name": "world63_family_npc_care_v1_once",
+      "type": "trigger",
+      "sqlJsonSha256": "108b287fb24b3aaa7be972b888918cf72a6000616297e2931af3601f02befe3e"
+    },
+    {
+      "name": "world63_family_npc_crossings_v1",
+      "type": "table",
+      "sqlJsonSha256": "0fa8070a9fec1308dd0db63855846b26131e945798b2261b1edfec035e9baf42"
+    },
+    {
+      "name": "world63_family_npc_crossings_v1_no_DELETE",
+      "type": "trigger",
+      "sqlJsonSha256": "a64c6b4edcce96c1efad873905c93bbc393ac4531e335e47ecfbd2d4b7e8a63c"
+    },
+    {
+      "name": "world63_family_npc_crossings_v1_no_UPDATE",
+      "type": "trigger",
+      "sqlJsonSha256": "2d07ff6df42bf6e1b8e3070cd67e1d5e44783131dc28b960f5207a55090cecf3"
+    },
+    {
+      "name": "world63_family_npc_crossings_v1_once",
+      "type": "trigger",
+      "sqlJsonSha256": "e6489731b7358b3553d986f657c05aa6ee44205a54540ac98a9b5ac45552a0ab"
+    },
+    {
+      "name": "world63_family_npc_journeys_v1",
+      "type": "table",
+      "sqlJsonSha256": "a0e77139d24ad7b9734d6d02005be679323416d6cd7ae86a6e5d622bb64a56c8"
+    },
+    {
+      "name": "world63_family_npc_journeys_v1_no_DELETE",
+      "type": "trigger",
+      "sqlJsonSha256": "b0bfc6efd00462bead2de6732c5a2590cde00c9583dfe0fffe872376a339e793"
+    },
+    {
+      "name": "world63_family_npc_journeys_v1_no_UPDATE",
+      "type": "trigger",
+      "sqlJsonSha256": "14b844add31bd33d34d452211d12033b84e0f78335e586952708217d4e336b46"
+    },
+    {
+      "name": "world63_family_npc_journeys_v1_once",
+      "type": "trigger",
+      "sqlJsonSha256": "cc89295be39e788bfc70e52daebe74f2baee61438dc4708b3e5767ecfc38b02a"
+    },
+    {
+      "name": "world63_family_npc_no_DELETE_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "72273c67de750bcb46f222391786ec9dd422c5d30d7c0c694d49fc190cf93c52"
+    },
+    {
+      "name": "world63_family_npc_no_UPDATE_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "94acce2975bdd8356125877ac93278fb79da05acae15bf7790c95e2e06680e55"
+    },
+    {
+      "name": "world63_family_npc_no_foot_encounter_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "5377fedec6fa99a300df064847a09def5545d8f27c52e7d54c523d1d36e755ce"
+    },
+    {
+      "name": "world63_family_npc_no_second_foot_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "947226e313cedf94a7de59498ee57ecbee7893286b4c7dca0408e343eec9dde5"
+    },
+    {
+      "name": "world63_family_npc_order_once_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "7b23411a5625d01e7bef3bd9721ea740f5449bf81dcf6d13f698dd53363ec71a"
+    },
+    {
+      "name": "world63_family_npc_orders_v1",
+      "type": "table",
+      "sqlJsonSha256": "bdaf79852a700c8631f73a57a3029e8b132ab15e8c469dac0972126cbc04e0ea"
+    },
+    {
+      "name": "world63_family_npc_park_added_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "49ac55f01994ffdaaab819e013d42573b4f0ea83cfde4dc7c8e6ee76555a7f82"
+    },
+    {
+      "name": "world63_family_npc_park_barrier_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "16bc03c177196c7fbf5d5a0a1c0f1ced156f42eec5486f9fea9d5a862bafb4ea"
+    },
+    {
+      "name": "world63_family_npc_park_removed_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "88febf1c0e08634e6457d20e14c5dab85e62a065c5eabeef7522c58ce6067857"
+    },
+    {
+      "name": "world63_family_npc_pickups_v1",
+      "type": "table",
+      "sqlJsonSha256": "6367e8f029c2892311698b3ac3465e49769c3ff347b721a23bc423ad22ad52ab"
+    },
+    {
+      "name": "world63_family_npc_pickups_v1_no_DELETE",
+      "type": "trigger",
+      "sqlJsonSha256": "8518c178297c6a2ed3903ebb693c8698627b6f46079ec2b470a67678543dc5a6"
+    },
+    {
+      "name": "world63_family_npc_pickups_v1_no_UPDATE",
+      "type": "trigger",
+      "sqlJsonSha256": "9f5aa0d8965ca1e590cd7d1f024bce5fcea5450d16ae629e70e8ace5965e6eec"
+    },
+    {
+      "name": "world63_family_npc_pickups_v1_once",
+      "type": "trigger",
+      "sqlJsonSha256": "22b4c0e4fa0f7f0dda26a49ab9bd9e2a205bc9bcc0c1abe5837ef4394a0d7c9a"
+    },
+    {
+      "name": "world63_family_npc_purchase_guard_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "cc711ec7c5d385c6c5614c6c108244eafa2562e2d8f763bd11d58b4057e79854"
+    },
+    {
+      "name": "world63_family_npc_purchase_post_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "50cae2036bb10eec81157d11295d57c8606b3f77af81cdf57fe6c88eeaf620cc"
+    },
+    {
+      "name": "world63_family_npc_road_cancellations_v1",
+      "type": "table",
+      "sqlJsonSha256": "d938ec89f0ae893f2cf670117e14b0d25e9505fc6841cb109a578e9fcd15331a"
+    },
+    {
+      "name": "world63_family_npc_road_cancellations_v1_no_DELETE",
+      "type": "trigger",
+      "sqlJsonSha256": "5da27df6af0a830e622acbe4a371489271a309b54734c32d449eacbe84a21463"
+    },
+    {
+      "name": "world63_family_npc_road_cancellations_v1_no_UPDATE",
+      "type": "trigger",
+      "sqlJsonSha256": "5e984c56710721d0fa77bb40b36225fc359e8c5227451ce42d548ba38cd8b659"
+    },
+    {
+      "name": "world63_family_npc_road_cancellations_v1_once",
+      "type": "trigger",
+      "sqlJsonSha256": "b944f486abbbb09a163d7827ee1bddb3cf21ff56a9aa7a62e963a3724a9a92f4"
+    },
+    {
+      "name": "world63_family_npc_route_owner_v1",
+      "type": "index",
+      "sqlJsonSha256": "5e306d881dff4165196e2cffe9cd030a3eff16385c7bab7099532b2a6b5228ef"
+    },
+    {
+      "name": "world63_family_npc_steps_v1",
+      "type": "table",
+      "sqlJsonSha256": "f95b692c9f856ad719d1f6e3cf4e96c0e82635973d572d6c8c2fcb1a8df6c9d6"
+    },
+    {
+      "name": "world63_family_npc_title_unique_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "5695c4aff63fbb6b76d8f43c6482c65bf124b641d84e18da0b2e95057e2abee0"
+    },
+    {
+      "name": "world63_family_npc_transition_guard_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "46927ead893b9aca952b7346ecec08393bc88eef741c62bbc034c9c6e39ca074"
+    },
+    {
+      "name": "world63_family_npc_transition_post_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "a5c09d0ae197e14867a31b5397fb9ecffe481acaa068ca77f35c44fd4f55ca26"
+    },
+    {
+      "name": "world63_family_open_dealer_v1",
+      "type": "index",
+      "sqlJsonSha256": "0151f7f9180cb8de0433ea237f3071a2ef51932f6d1bdb079d4a37aeed8a384d"
+    },
+    {
+      "name": "world63_family_open_keys_v1",
+      "type": "index",
+      "sqlJsonSha256": "ae9d51fc1ff09b43e50ff0f866022c8f8b30da3795a568dcaa61968100309c69"
+    },
+    {
+      "name": "world63_family_parking_fees_v1",
+      "type": "table",
+      "sqlJsonSha256": "3b4f5abba06946cbc97faa8940ab349473fe401914f72f9df1ff1f2bea270ae1"
+    },
+    {
+      "name": "world63_family_parking_invoice_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "c6fbe9317d7f282c187c050e958bf57045a8f2e661e89016aeea927a28c23843"
+    },
+    {
+      "name": "world63_family_parking_keep_DELETE_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "68a50f06d2e5f89f162c1461e1c21bd1a83fbc48a0fe9b60972615d2d3a87915"
+    },
+    {
+      "name": "world63_family_parking_keep_UPDATE_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "292d462245af6d3555e7d9392cbb8a5a90a7476c2d9cde1e8681546a9ff325c6"
+    },
+    {
+      "name": "world63_family_parking_npc_guard_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "9440c112ea586873b05327e86b47e7438fbeb07303972e1c0e0ac17176904d8c"
+    },
+    {
+      "name": "world63_family_parking_npc_post_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "ec426f9220a8f860d505a77a4ee6a4e33ff4bc0db535bebbf92163df816a2afd"
+    },
+    {
+      "name": "world63_family_parking_post_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "bbb041bb97b2762455d80a798d838001250aee12d843bd72c0ac5d2f7cc1b765"
+    },
+    {
+      "name": "world63_family_parking_receipt_DELETE_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "1878666d4c6512709594e58dd9d5a961f2ba9f02b43d8bf4c6837f3f477cde48"
+    },
+    {
+      "name": "world63_family_parking_receipt_UPDATE_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "182216fc69da27aee27cc4971a1e70880de55e7da3e9de2f26d2060614f3a36a"
+    },
+    {
+      "name": "world63_family_parking_receipt_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "7d5b8c546719f804775be58d479ba402702de8e526311c0a9b1792a6d652c15d"
+    },
+    {
+      "name": "world63_family_pledged_v1",
+      "type": "index",
+      "sqlJsonSha256": "ee2190c7d1374ba2a1e4c697317a3d5f50713c1c10e12027a1eb3363b7092ffb"
+    },
+    {
+      "name": "world63_family_retired_insert_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "2719570a39ca355f8a2beb6ce9f782299e7f72e6fe4c323f858529dc5b654a0f"
+    },
+    {
+      "name": "world63_family_retired_update_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "91c5bb0fe2ca298256552a7992cd9296fa06b724a208a1358735ba966667f6a7"
+    },
+    {
+      "name": "world63_family_rights_append_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "e45e63ca5fe0edac01785cea876a6595e02bc6ccd62af53e473187cd25d1dfcc"
+    },
+    {
+      "name": "world63_family_rights_member_v1",
+      "type": "index",
+      "sqlJsonSha256": "84f21963ff65291914e8bc4253a732c2710867458190935325369d59a68b7f5b"
+    },
+    {
+      "name": "world63_family_rights_no_DELETE_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "895133fd1c4bc0f84dd446f37414c8403f673a866940a49367e3925df1c6080a"
+    },
+    {
+      "name": "world63_family_rights_no_UPDATE_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "d29ebd92b7be228f7b4881694bcc2f766b05a20a21c46c44a34f8adc90317e28"
+    },
+    {
+      "name": "world63_family_step_no_DELETE",
+      "type": "trigger",
+      "sqlJsonSha256": "480bdb6c0bdb7bd9bf0f11bde52d05281bd5d825e3b7e6e66299a4190ad077c5"
+    },
+    {
+      "name": "world63_family_step_no_UPDATE",
+      "type": "trigger",
+      "sqlJsonSha256": "5e3246e9e43b6728e8648b6f0ff1c80b0297152dbdd5c7c61e128096acc4f113"
+    },
+    {
+      "name": "world63_family_step_no_replace",
+      "type": "trigger",
+      "sqlJsonSha256": "86bf2e117d8bffd5bfcdea05d44c02f7f316a468183a15f773a03918dc2aa2c7"
+    },
+    {
+      "name": "world63_family_stock_keep_approval_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "e7889804ccc49359a1883f2b58c6b0cbaf184a69f3ce7db944e704c3063918df"
+    },
+    {
+      "name": "world63_family_stock_sales_v1",
+      "type": "table",
+      "sqlJsonSha256": "37db67082d74109fb167941071cec19ce6b06b34280f46c58ffd574e38da36d8"
+    },
+    {
+      "name": "world63_family_stock_sales_v1_insert",
+      "type": "trigger",
+      "sqlJsonSha256": "23507b5b5a096b16e086c54f5f4e8a0ed735d69cbea3e44a83830a73f6ad1318"
+    },
+    {
+      "name": "world63_family_stock_sales_v1_no_DELETE",
+      "type": "trigger",
+      "sqlJsonSha256": "527b5051cb3b384269656430bd153afc7fc94c96690496eb0ba474ca9fdfed9f"
+    },
+    {
+      "name": "world63_family_stock_sales_v1_no_UPDATE",
+      "type": "trigger",
+      "sqlJsonSha256": "4ec8ece6c1d07ac545ea4399cc7554bc75fa5d603bddacae7e24b9f24e24e0fb"
+    },
+    {
+      "name": "world63_family_typed_unique_insert_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "745d3f1d97b8ee9ab2d3f6db583a834f1faef0d4092c502fe54e996538a5e2a7"
+    },
+    {
+      "name": "world63_family_typed_unique_update_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "bf0b32e5bbd396e074f99b68fd84982621129dfb8c6d710138bcb435f58db773"
+    },
+    {
+      "name": "world63_family_use_close_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "8c73fa49e8f7036bdd94c3f8b84e3063c5391df06ddfa62159ea6198f5b927c6"
+    },
+    {
+      "name": "world63_family_use_ends_v1",
+      "type": "table",
+      "sqlJsonSha256": "7187dbfc34b00e74545c69cbb6b7da149319dc9fa55042d8b5e0c723078a9521"
+    },
+    {
+      "name": "world63_family_use_ends_v1_no_DELETE",
+      "type": "trigger",
+      "sqlJsonSha256": "4973af2e384b842b73eea4f98ba3f32660b5f27b59b404420ddc8141eb767593"
+    },
+    {
+      "name": "world63_family_use_ends_v1_no_UPDATE",
+      "type": "trigger",
+      "sqlJsonSha256": "4f3a9fdfea0f5d30289a8256a244d88b54a208eee1ff304e2a74ccb4bb194a15"
+    },
+    {
+      "name": "world63_family_use_extended_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "fae3198a086dcb5a803ed8116ec3f2286d9630d862dda9c89c246cbb5eb04620"
+    },
+    {
+      "name": "world63_family_use_extensions_v1",
+      "type": "table",
+      "sqlJsonSha256": "7b2a36175a77f17341ae883feab986af31759d1f8d4fe98b2cdd1b6b1c6f82d5"
+    },
+    {
+      "name": "world63_family_use_extensions_v1_no_DELETE",
+      "type": "trigger",
+      "sqlJsonSha256": "0b9d93809847e3a8699cf2726b72c3858334afc4992910061769bca6f631d8b0"
+    },
+    {
+      "name": "world63_family_use_extensions_v1_no_UPDATE",
+      "type": "trigger",
+      "sqlJsonSha256": "056868e355093fe8358d37b659b3f5e9667b26a7c32e9733163d5e6cd57522d8"
+    },
+    {
+      "name": "world63_family_use_first_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "4dee797168478bd94c6aa2df64106ceedcfa58aa43117b46c6098420d689756b"
+    },
+    {
+      "name": "world63_family_use_members_v1",
+      "type": "table",
+      "sqlJsonSha256": "7eeb437228eff563726725f7fb3118f3105fe81d7241a715b715e5889a1c0a1e"
+    },
+    {
+      "name": "world63_family_use_plans_v1",
+      "type": "table",
+      "sqlJsonSha256": "387ae5bd251c76c524ce37c257973789342d5c682ae119a66ceb35af5a81483f"
+    },
+    {
+      "name": "world63_family_use_plans_v1_no_DELETE",
+      "type": "trigger",
+      "sqlJsonSha256": "e0af5dfff400a496cbb01975a75542907a36f859de675f6825eb9725f759a80f"
+    },
+    {
+      "name": "world63_family_use_plans_v1_no_UPDATE",
+      "type": "trigger",
+      "sqlJsonSha256": "29feb517ef590293af93ac5fd68e4c585995c1c084cf7904ef3674c344350d4b"
+    },
+    {
+      "name": "world63_family_use_release_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "6ac716fc3ab6e79b54aea677678ad01d7226f4ad604fd764d9997b7fae1bf1e2"
+    },
+    {
+      "name": "world63_family_use_take_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "a5f3c4534b1d33f7d68f6c5c52bab53fad8eff4ce2995d9b40096102e61cc92a"
+    },
+    {
+      "name": "world63_family_vehicle_bay_v1",
+      "type": "index",
+      "sqlJsonSha256": "eabbd5221d150a1601f9195b244632dd0f91671d09cfa53ce5cef9a3b448248d"
+    },
+    {
+      "name": "world63_family_vehicle_checkout_no_delete_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "11552d2d4829bf25499dc49af045499a5ee9327d7a0def21ec0c7913a1f9107c"
+    },
+    {
+      "name": "world63_family_vehicle_checkout_no_replace_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "5eaae6e0b4a165c78315d90ffbe42cd4fbcc4c37756334ccb592d3dea2f1c56d"
+    },
+    {
+      "name": "world63_family_vehicle_checkout_no_update_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "af69b71a1f321ae467288f9e43fc3b3e1226dd6e20940fb912df0201cad8a858"
+    },
+    {
+      "name": "world63_family_vehicle_checkout_v1",
+      "type": "table",
+      "sqlJsonSha256": "43ba9641228d5dbbe323f3c7527e0141883e3a4413475ac8a580f0a4e677235c"
+    },
+    {
+      "name": "world63_family_vehicle_dispositions_v1",
+      "type": "table",
+      "sqlJsonSha256": "91912c8b7567e3f17d575c9cefadefad2438542f6b3e8115936011a4b5ce6808"
+    },
+    {
+      "name": "world63_family_vehicle_ends_v1",
+      "type": "table",
+      "sqlJsonSha256": "c6bf80e16f808b2d43c6cafe5af63af02aa57284789208eb51dd342ae6e2d69e"
+    },
+    {
+      "name": "world63_family_vehicle_grid_v1",
+      "type": "index",
+      "sqlJsonSha256": "1fefd74c1a44c0e7b3d3a53b9099f8585005fd466fa3b1cceb279fb88c126338"
+    },
+    {
+      "name": "world63_family_vehicle_household_v1",
+      "type": "index",
+      "sqlJsonSha256": "52a78ed2f667477f6bffd360960cf3712b180c1bfb437cd0f3cc447d4a40bba0"
+    },
+    {
+      "name": "world63_family_vehicle_identity_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "f0db1b14dc908f44e45475ea9d5e4206cd9c82112156cdea061a5a503bdfa457"
+    },
+    {
+      "name": "world63_family_vehicle_instance_v1",
+      "type": "index",
+      "sqlJsonSha256": "9a28380d039afc0b76d9eca44f267dfeae8711a0d4b088fef7b2e2a5963dd531"
+    },
+    {
+      "name": "world63_family_vehicle_invalid_v1",
+      "type": "index",
+      "sqlJsonSha256": "2e3d98399603dd6e2cbbe93f65814ea8855e9f8df884578f7f379afdb5ee0f13"
+    },
+    {
+      "name": "world63_family_vehicle_keys_v1",
+      "type": "table",
+      "sqlJsonSha256": "9f0f6179e8ae98f79f7118026dacbb688e7e5559583eb7a02dd87403601a33b9"
+    },
+    {
+      "name": "world63_family_vehicle_live_v1",
+      "type": "table",
+      "sqlJsonSha256": "924622ca263cd80e55da07600b298d3090bac7ea0eec21e357397f30d7c07b22"
+    },
+    {
+      "name": "world63_family_vehicle_lock_delete_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "6e12a02795ae42a8e334352a66d507722227f5303e5ab807d72b44f5dec373a7"
+    },
+    {
+      "name": "world63_family_vehicle_lock_insert_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "71e9dda7706dad8a6868b358c2643bd8e2a5d232a07772bddf5f36662aa3762b"
+    },
+    {
+      "name": "world63_family_vehicle_lock_update_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "40c17504bbf95efd4f469685d7636941c16367911bd498daaf75a61a95c871fc"
+    },
+    {
+      "name": "world63_family_vehicle_missing_v1",
+      "type": "index",
+      "sqlJsonSha256": "7da0733924b0d990cdf1d7685fcfb08ff7d51a836ce843d59585d4f5eaeecbc7"
+    },
+    {
+      "name": "world63_family_vehicle_npc_bay_v1",
+      "type": "index",
+      "sqlJsonSha256": "e067d6e2441220d7edc1980d58b3b2fb8d12626885dd89a873c93feed70d017a"
+    },
+    {
+      "name": "world63_family_vehicle_npc_grid_v1",
+      "type": "index",
+      "sqlJsonSha256": "f3020b175ecbb36aec2c1d4e03b6ff97f2afda94150aca734743fef126e74e03"
+    },
+    {
+      "name": "world63_family_vehicle_npc_instance_v1",
+      "type": "index",
+      "sqlJsonSha256": "f2176dd607d9a40a1e38de48598fb522a90f75559686f95388579c9220cc3aeb"
+    },
+    {
+      "name": "world63_family_vehicle_npc_invalid_v1",
+      "type": "index",
+      "sqlJsonSha256": "05180e91483fc2d95ac655ad9e03773bb35b609e43d42014d8305e7b76004afa"
+    },
+    {
+      "name": "world63_family_vehicle_npc_missing_v1",
+      "type": "index",
+      "sqlJsonSha256": "f0043efda033f02b680fa26e46dbf4cf41fcb1062c2f5e3ea368db0cdf8324c1"
+    },
+    {
+      "name": "world63_family_vehicle_npc_number_v1",
+      "type": "index",
+      "sqlJsonSha256": "3079409b41d99ecc634b2f3070773f167350e8c56033181c7d3246c784a99ab5"
+    },
+    {
+      "name": "world63_family_vehicle_npc_plate_v1",
+      "type": "index",
+      "sqlJsonSha256": "6dd550bec91a3f64ec48bd6e033ee56c846cfa1e9007971bd67c0cb4902688e5"
+    },
+    {
+      "name": "world63_family_vehicle_number_v1",
+      "type": "index",
+      "sqlJsonSha256": "1e623146c73a8fa3c5495dcb40915d9b5b06a59194b415ca14d2596d364ce776"
+    },
+    {
+      "name": "world63_family_vehicle_plate_v1",
+      "type": "index",
+      "sqlJsonSha256": "fb6261af6bfaa4979e9660d0127050c328daea91dda546d96ce61fdca6117e89"
+    },
+    {
+      "name": "world63_family_vehicle_rights_v1",
+      "type": "table",
+      "sqlJsonSha256": "4fd12697407d570f73309125fc2b333bd82cdb3414a527e6a5a0bd5eb2d2773e"
+    },
+    {
+      "name": "world63_family_vehicle_traffic_in_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "0f832dc98007ca74bcb9cee79255b680269e56d280b662f3ec8f48e9c49d5a06"
+    },
+    {
+      "name": "world63_family_vehicle_traffic_move_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "f4bc08a03e7fcb45b51bd00f4e24e0c8d1a890691cf0a49572426f6b42c63a1a"
+    },
+    {
+      "name": "world63_family_vehicle_traffic_out_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "cd7c942d0efae1b5bab11a76ad5241efbda23ca632aa63efd0a9f1786ef75ecf"
+    },
+    {
+      "name": "world63_family_vehicle_traffic_replaced_park_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "027d21ae5c90708092a638d769500a43f403c0f2b9c7f49ee1ba790f062a323d"
+    },
+    {
+      "name": "world63_family_vehicle_traffic_scope_v1",
+      "type": "index",
+      "sqlJsonSha256": "84e9c2a2452370f6d71b02170cec151a3a465c0e61f662e83b81136b170cb047"
+    },
+    {
+      "name": "world63_family_vehicle_walk_v1",
+      "type": "table",
+      "sqlJsonSha256": "c263db5c7c9568427f22b0138f0d00378cc9e5d52facdead601620bf429d3a77"
+    },
+    {
+      "name": "world63_formal_encounter_receipts",
+      "type": "table",
+      "sqlJsonSha256": "374df0805a361a14e1741ef996232b325fdae9596d8a3312b0d877492505e08d"
+    },
+    {
+      "name": "world63_formal_motion_guard",
+      "type": "trigger",
+      "sqlJsonSha256": "5c6845d29f5fa5f631c2906a2c870aa46fe37c0bc6adea3bd87928af865ad96e"
+    },
+    {
+      "name": "world63_formal_motion_heads",
+      "type": "table",
+      "sqlJsonSha256": "3397b963046cabf9339c6371e1a8cfae7c9c0cc6a4d77ffd7bf6498376ca962e"
+    },
+    {
+      "name": "world63_formal_motion_receipts",
+      "type": "table",
+      "sqlJsonSha256": "3f89e1fe71a2355710c4cc9afe53fcb0b5654c376d75fd7a67cdf48ecacb1722"
+    },
+    {
+      "name": "world63_region_frame_head_v1",
+      "type": "table",
+      "sqlJsonSha256": "5de6a13db811de77823267c5e919508e64c206c6d1629ddefa2d987c015ddfeb"
+    },
+    {
+      "name": "world63_region_lease_cell_v1",
+      "type": "table",
+      "sqlJsonSha256": "48114d5c2b47c6c5857a15089364b77dfb11cb9d45a50f3e46f1c7ed7a132497"
+    },
+    {
+      "name": "world63_region_lease_outcome_v1",
+      "type": "table",
+      "sqlJsonSha256": "ce226c0bc06fc6d14f652feff26bdc95aa30fc6ad63f4c50ad988162fa73f9c7"
+    },
+    {
+      "name": "world63_region_lease_v1",
+      "type": "table",
+      "sqlJsonSha256": "7400f4345ac0bb50c70894b52962c7c57e76444f5f26eef4d1899d386f4a9cf0"
+    },
+    {
+      "name": "world63_region_park_delete_fence_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "ef3196c7c3c0d0d94d7820d164b009716a59bec36dbf4a0e33d8fb5ce536cade"
+    },
+    {
+      "name": "world63_region_park_insert_fence_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "32f2bb430df1754b0483b5fb3def92d875bc99c24f08ba47cdcd4a43953e6609"
+    },
+    {
+      "name": "world63_region_park_update_fence_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "b30464c81a7faba6cd9916c42190a0043148f1e92fa05cb91b9a09a15a6f91c8"
+    },
+    {
+      "name": "world63_region_source_watermark_invalidate_update_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "3f83dda1b8f80568212663c33c5b2d5bf0b3e322e8e7502b4fe2745e6e1f234c"
+    },
+    {
+      "name": "world63_region_source_watermark_update_guard_v1",
+      "type": "trigger",
+      "sqlJsonSha256": "b157a9ebc8e264870e60f4190f0af279f20035ce55e783cefaa9dc28de3f0ac8"
+    },
+    {
+      "name": "world63_region_source_watermark_v1",
+      "type": "table",
+      "sqlJsonSha256": "9817d3c8dba4ff354558748af4438b74bb83326aa74409b9bc2a6308c46135b1"
+    },
+    {
+      "name": "world63_residential_unit_registration_v1",
+      "type": "table",
+      "sqlJsonSha256": "1f569c33ae82e73c53ed02491b0adede669481a21c4e1f137de81b6197db01b2"
+    }
+  ],
+  "meta": {
+    "rows_read": 1336,
+    "rows_written": 0
+  },
+  "formalInstallationApproval": null,
+  "mountAuthorized": false,
+  "sourceOwner": "actual official R1260 existing XILE_DB; no formal row copied",
+  "originalMigrationSource": {
+    "commit": "dc2e5d024a8225940d45b8c043148e8f011938c7",
+    "path": "tools/fixtures/r855-family-1413-exact-migration-plan.json",
+    "gitBlob": "ca0b6e384b16cb59ad65c8c9e31b8a4f3bc1abf1",
+    "rawSHA256": "ea7d109fbacc62ef664b8013bc9ce8dc8d14858539f0dbadedc09c65570339ff",
+    "expectedObjects": 225,
+    "expectedSHA256": "a14d2118a2e9ae417c233129de75c6da2fdfe52a8fca25ab8c6550f253ac5e7d"
+  },
+  "changes": [
+    {
+      "object": "world63_formal_motion_guard",
+      "rawOriginalSHA256": "eca81934b187335fe6e99325ab0f76131d306883181c0ebcb34d23311232a0d3",
+      "rawCurrentSHA256": "0cf29462c855a29ec5d59a8ff143a879490d2d3187810272e148b3981c925b1b",
+      "originalUTF16Length": 12444,
+      "currentUTF16Length": 12741,
+      "originalCoordinateInsertion1": 5475,
+      "originalCoordinateInsertion2": 9553,
+      "otherFamily185Unchanged": true
+    }
+  ]
+}
