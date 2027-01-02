@@ -42,12 +42,29 @@
       "city2d.js",
       "city2d-rebuild-game.js",
       "city2d-rebuild-walkers.js",
-      "world63-map296-entry.mjs"
-    ],
-    "pending": [
+      "world63-map296-entry.mjs",
       "worker.js"
     ],
-    "note": "Actual exact restored entry local read-only, calendar exact immutable owner encoded asset local static. Hosted source full inverse both owners. Await root actual original full Worker recovery to run all 7."
+    "originalOwnersPassed": [
+      "worker.js",
+      "world63-map296-entry.mjs"
+    ],
+    "nodeVersion": "24.24.0",
+    "fullExactTestExit": 0,
+    "originalBytesVerified": true,
+    "actualTest": {
+      "sourceOnly": true,
+      "fullModuleSyntax": 7,
+      "exactInverse": true,
+      "oldProjectionReset": 1,
+      "newProjectionReset": 0,
+      "previousMotion": 20577,
+      "nextMotion": 20577,
+      "heldSeconds": 0,
+      "resumeSeconds": 0.2,
+      "officialAcceptance": false,
+      "formalWrites": 0
+    }
   },
   "leaves": {
     "city2d-world-calendar.js": {
@@ -332,5 +349,15 @@
     "actualFreshNondecreasingOriginalAnchorRecovers": true,
     "oldAdmissionsCleared": true,
     "noFakePosition": true
+  },
+  "existingV12NativeScopeDrainCompatibility": {
+    "source": "53c2c956ebacf268f689b7fc73dd6e720f6c9885",
+    "game": "25543d39a5f4f2e9782b563bbf436ed499192474e2d9727c93ee946848202fb7",
+    "city": "7431463c66b150ecfc4fbae13e788e213b89e3c9e198385d45926abaaefde1ac",
+    "actualV12OldLogicalSpansAllMatch": true,
+    "bothOrdersSame": true,
+    "syntax2": true,
+    "notFullV12Candidate": true,
+    "limitation": "Only exact native scope-drain logical edits, not full V12 aggregate candidate; root must compose all remaining independent changes."
   }
 }
