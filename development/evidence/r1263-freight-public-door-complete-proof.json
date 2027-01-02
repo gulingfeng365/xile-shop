@@ -1,0 +1,94 @@
+{
+  "format": "r1263-freight-public-door-complete-source-proof-v1",
+  "sourceStage": {
+    "pr": 2826,
+    "exact": "ea2e0c8db654e3a36b029783ee5c3569721664f9",
+    "blob": "cffac90ceef2aba84453d98c69197f12a72f5b7f"
+  },
+  "proof": {
+    "sourceOnly": true,
+    "mayDeploy": false,
+    "officialAcceptance": false,
+    "formalWrites": 0,
+    "mayAuthorizePickup": false,
+    "metadata": {
+      "versionId": "4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf",
+      "deploymentId": "ea276459-809b-482b-b8ab-b68c22863c9c",
+      "mainModule": "world63-map296-entry.mjs",
+      "percentage": 100,
+      "bindingCount": 91,
+      "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+      "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+      "runtimeDigest": "bb52ec22e802d2ff250fa11e51092091baa6a33199dfe5d83023165830d0bc86",
+      "scriptEtag": "aed4c2e7be798acf8729417d51cd2768a044661fec8ee315bc096379d0042d81",
+      "keepOriginalAssets": true
+    },
+    "original": {
+      "roster": "db7a96fab6c53d1f5af8e9b3bd9b5913ecac8d0fbda40cbd89716934363ea158",
+      "frame": "0843209e075692f6a96fe5f8f8e969cea3edea4022af8ca88448997867d180b8",
+      "framed": 36913936
+    },
+    "candidate": {
+      "roster": "f15b6486bc28898861f127f2dd8f3bbb8722619126f020efa360c82bbdee6b67",
+      "frame": "47651fda1eb85be991ffd783c142af64fd17d61bdfc4fac5f96cf5b338f5b3df",
+      "framed": 36914856,
+      "changed": [
+        {
+          "name": "world63-map296-entry.mjs",
+          "bytes": 2918876,
+          "sha": "65580a3382c669a0621d6149efd9c30db0f6a7f0bf173aa6515a5cf7882842af"
+        }
+      ]
+    },
+    "detail": {
+      "name": "city2d.js",
+      "start": 1967550,
+      "end": 2382394,
+      "originalRawSHA": "02dd2e8a3ebf209637fd3c46b90d58193a3c058d77b45a9bf2f1ecd92c8d7e72",
+      "candidateRawSHA": "6ea0170c36cea0665c862b50d56ea4772f9018a21a233cc66c282a3bd3d5b1ce",
+      "originalEncodedSHA": "e31da5a4a535b2f852cfcc69ec066cf3c53ab0a0be51cf5689f0769de1e69e6d",
+      "candidateEncodedSHA": "5fc9a2f08fa241e1c96c297651fda2c86c12b726ad523314c842d6c71eb29ad9",
+      "originalRawBytes": 961683,
+      "candidateRawBytes": 964379,
+      "originalEncodedBytes": 414844,
+      "candidateEncodedBytes": 415764,
+      "reviewedSpans": 4,
+      "exactInverse": true
+    },
+    "parentRuntimeSHA": "bfe1c8b48906de58c6fb66ba8af9b4d4e0bc6a7b6fe08406b57113b202609562",
+    "parentNoStore": true,
+    "parentCacheUsesPackedContent": true,
+    "originalSignedMapPin": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "originalSignedManifestSHA": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "publicDoorOnly": true,
+    "exactPackedInverse": true,
+    "unchangedOtherModules": 71
+  },
+  "actualImmutableModuleRead": {
+    "versionId": "4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf",
+    "sourceModules": 72,
+    "bindingCount": 91,
+    "actualFullWrapperTwice": true,
+    "currentBindingSettingsReusedFromExactR1263": true,
+    "parentNoStoreVerified": true,
+    "cacheHitRequiresPackedEquality": true,
+    "cacheCommitRequiresObservedPackedEquality": true
+  },
+  "actualNode": {
+    "candidateEntrySHA": "65580a3382c669a0621d6149efd9c30db0f6a7f0bf173aa6515a5cf7882842af",
+    "candidateCitySHA": "6ea0170c36cea0665c862b50d56ea4772f9018a21a233cc66c282a3bd3d5b1ce",
+    "actualOriginalStageSame": true,
+    "onlyCitySlot": true,
+    "syntax": 4,
+    "negativeSource": 3,
+    "exactPackedInverse": true,
+    "publicDoorOnly": true,
+    "mayAuthorizePickup": false,
+    "sourceOnly": true,
+    "officialAcceptance": false
+  },
+  "sourceOnly": true,
+  "officialAcceptance": false,
+  "formalPickupAuthorized": false,
+  "formalWrites": 0
+}
