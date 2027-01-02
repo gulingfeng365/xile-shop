@@ -23,7 +23,7 @@ const REVIEWED_STREET_RETENTION_MANIFEST=null;
 // reviewed geometry from an outer preflight receipt alone.
 const REVIEWED_NATIVE_ROUTE_ATOMIC_FENCE_READY=false;
 export const retentionRuntimeFenceConfigured=()=>REVIEWED_NATIVE_ROUTE_ATOMIC_FENCE_READY;
-const actualOwnerScopes=new WeakMap(),reviewedLeases=new WeakMap();
+const actualOwnerScopes=new WeakMap(),reviewedLeases=new WeakMap(),verifiedRouteWitnesses=new WeakMap();
 const serverHost=typeof window==='undefined'&&typeof document==='undefined';
 const own=(x,k)=>Object.hasOwn(x,k);
 const exactKeys=(x,keys)=>x&&typeof x==='object'&&Object.keys(x).length===keys.length&&keys.every(k=>own(x,k));
@@ -67,11 +67,13 @@ async function verifiedFormalOriginalMap(current,pin,bundleDigest,q){
   const v=p.revocationScope;
   check(v?.source==='original-signed-map-revocation-v1'&&v.type==='formalSignedMapReleaseRevocation'&&v.authorityDomain==='formal-official-signed-map'&&
     v.actor===h.receiptActor&&v.epochId===h.epochId&&v.epochAt===h.epochAt&&v.revokedReceipt===h.receiptId&&v.revokedPayloadHash===h.receiptHash&&v.maxVersion===p.worldVersion);
-  let body;try{body=JSON.parse(r.command);}catch{check(false);}
+  let body,rawHead;try{body=JSON.parse(r.command);rawHead=JSON.parse(p.headRaw);}catch{check(false);}
+  check(typeof p.headRaw==='string'&&p.headRaw.length<=65536&&JSON.stringify(canon(rawHead))===JSON.stringify(canon(h)));
   check(body?.source==='original-official-signed-map-release-v2'&&body.type==='formalSignedMapRelease'&&body.authorityDomain==='formal-official-signed-map'&&
     body.approved===true&&body.request===h.receiptId&&['epochId','epochAt','mapRevision','manifestHash','bundleHash','releaseId','effectiveVersion','effectiveWorldMs','expiresRealMs','expiresWorldMs'].every(k=>body[k]===h[k])&&
     await digest(bytes.encode(JSON.stringify(canon(body))))===h.receiptHash);
-  return h.receiptHash;
+  return Object.freeze({head:Object.freeze({...h}),headRaw:p.headRaw,receiptCommand:r.command,
+    observedVersion:p.worldVersion,observedWorldMs:p.worldMs});
 }
 async function activeRecord(pin,bundleDigest,current,origin){
   if(!expectsRetention(pin,origin)||!retentionRuntimeFenceConfigured())return null;
@@ -84,10 +86,13 @@ async function activeRecord(pin,bundleDigest,current,origin){
     q.bundleDigest===bundleDigest&&q.releaseDigest===current.releaseDigest&&equalPin(q.pin,r.pin)&&
     key(current.workerVersion)&&confirmed?.confirmed===true&&confirmed.operationId===q.scopePinDigest&&confirmed.version===current.workerVersion&&
     confirmed.positionContinuityFenceVerified===true&&confirmed.positionContinuityDigest===q.positionContinuityDigest);
-  const formalMapAuthorityReceiptHash=await verifiedFormalOriginalMap(current,pin,bundleDigest,q);
-  return Object.freeze({...r,bundleDigest,releaseDigest:current.releaseDigest,
+  const witness=await verifiedFormalOriginalMap(current,pin,bundleDigest,q);
+  const formalMapAuthorityReceiptHash=witness.head.receiptHash;
+  const record=Object.freeze({...r,bundleDigest,releaseDigest:current.releaseDigest,
     positionContinuityDigest:q.positionContinuityDigest,scopePinDigest:q.scopePinDigest,formalMapAuthorityReceiptHash,
     workerVersion:current.workerVersion,slotDigest:q.slotDigest,receiptDigest:q.receiptDigest,operationId:confirmed.operationId});
+  verifiedRouteWitnesses.set(record,witness);
+  return record;
 }
 function ownerMarker(r){
   return {format:r.format,bundleDigest:r.bundleDigest,releaseDigest:r.releaseDigest,
@@ -152,6 +157,12 @@ export function reviewedBrowserRetentionLease(){
   return lease;
 }
 export function reviewedRetentionLeaseRecord(lease){return reviewedLeases.get(lease)?.record??null;}
+// Private server capability: exact typed D1 raw witness from the original
+// actual owner, not a page marker, user, or browser bytes.
+export function reviewedNativeRouteWitness(lease){
+  const record=serverHost?reviewedLeases.get(lease)?.record:null;
+  return record?verifiedRouteWitnesses.get(record)??null:null;
+}
 export function reviewedRetentionLeaseFingerprint(lease){const record=reviewedRetentionLeaseRecord(lease);return record?JSON.stringify(ownerMarker(record)):null;}
 export function readReviewedRetentionBytes(lease,path,pin){
   const held=reviewedLeases.get(lease);check(held&&equalPin(pin,held.record.pin)&&mapPath(path));
