@@ -1,0 +1,83 @@
+{
+  "sourceOnly": true,
+  "providerReady": false,
+  "activeVersion": "4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf",
+  "activeWorkerSHA": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+  "actualNativeA2": {
+    "originalUses": "cookie token SHA hash, SELECT sessions JOIN users expiry, returns authenticated UID; no station signing authority",
+    "actualSessionSchema": [
+      "token_hash TEXT",
+      "user_id TEXT",
+      "expires_at TEXT",
+      "created_at TEXT"
+    ],
+    "configuredStationUIDBindingPresent": true,
+    "readBindingValue": false
+  },
+  "originalMapSource": {
+    "ref": "75fc17bd2b22dcdd6e29adf0fa771281e88e75ae",
+    "blob": "bfca0c461ac5df977697c5fcb9ae16496a014702",
+    "approvedRoots": "original verifySignature uses root key to verify Ed25519 grant; scoped map key verifies exact request approval; original A2 session CAS includes tokenHash, actor, createdAt, expiresAt",
+    "canonical": "recursive object-key lexical sort, arrays preserved, JSON.stringify, UTF8 SHA-256; original grant hash is full exact grant and scopeHash must be from exact verified grant.scope using same original canonical helper; requestId/operation pinned by original approval signature and receipt guards, not replaced"
+  },
+  "actualPublicBindingNamesOnly": [
+    "XILE_OWNER_UID",
+    "WORLD63_ADDRESS_ONLY_SIGNER",
+    "XLRT_GRANT_SECRET"
+  ],
+  "otherTwoNotFormalMapRoot": true,
+  "actualD1MapGrantTable": false,
+  "actualDurableMapRootProvider": false,
+  "actualOtherGrantTablesNotReusable": [
+    "world63_family_dealer_grants_v1",
+    "society_npc_economic_authorizations"
+  ],
+  "actualSchemaReadOnly": true,
+  "rootAndGrantProposal": "one scoped append-only event table, monotone single root stream, grant one issue + one revoke; generation/previous hash/duplicate guard, same exact current root event on grant issue, root rotation/revoke invalidates all prior grants, immutable rows; no actual DDL executed",
+  "mutationContract": [
+    "genesis requires explicit independently verified original station root authority; no automatic bootstrap from A2 or existing unrelated secrets",
+    "root activation/rotation/revoke requires genuine current station A2 request AND independently verified original root authority action; root revoke exact current key/generation/head; new root generation revokes prior grants by head predicate; no grant may mint itself",
+    "grant issue requires exact verified original root signed scope and independent original approved grant receipt; grant hash exact original canonical full grant; never accept caller-supplied boolean or scope hash",
+    "grant revoke requires actual original station revocation approval, exact original grant prior event hash, generation2 immutable tombstone, no record deletion; may revoke a grant after root revocation for audit only",
+    "all transition writes must be single original XILE_DB atomic transaction: exact original A2 token hash/uid/createdAt/expiresAt and current native owner authorization, expected previous stream head+current formal epoch/world/body CAS, fixed INSERT SELECT guarded, exactly one inserted event or rollback, final exact row and current head proof; exact authenticated replay may only report historical result, never revive or renew",
+    "original map approve/revoke consume must retain #2763 same DB/request/actor/gate, signature and geometry/world/receipt predicates and join new fixed root/grant latest active event CAS in original receipt CASE plus existing final transactional assertion; no separate transaction or cache, no caller SQL. Missing root/grant event, wrong generation/hash/epoch/scope, either revoke after async await before consume, expiry or root rotation all reject. If consume wins and later revoke commits, historical receipt preserved; future authority reads use new durable head and deny revoked grant",
+    "No actual root enrollment, signing grant writer, session hash exposure, broker binding, DDL or release until independently authorized and reviewed. Current hardfalse retained."
+  ],
+  "pureChecks": [
+    "positive",
+    "root revoked",
+    "grant revoked",
+    "grant generation2",
+    "root generation0",
+    "wrong epoch",
+    "bad hash",
+    "extra caller flag",
+    "exact real expiry",
+    "exact world expiry",
+    "before epoch",
+    "null",
+    "nonprimitive epoch without coercion",
+    "accessor without invocation",
+    "symbol key",
+    "foreign prototype",
+    "boxed epoch",
+    "nonprimitive other without coercion"
+  ],
+  "sqlReviewOnly": true,
+  "sqlExecution": false,
+  "ddlExecuted": false,
+  "actualWrites": 0,
+  "officialRuntime": false,
+  "release": false,
+  "primitiveSnapshotReview": {
+    "sourceBlob": "ee3758124b70132b0636c301e74219028e88c974",
+    "staticChecks": 18,
+    "passed": 18,
+    "accessorInvocations": 0,
+    "coercionInvocations": 0,
+    "providerReady": false,
+    "authorizes": false,
+    "schemaUnchanged": true,
+    "sqlExecution": false
+  }
+}
