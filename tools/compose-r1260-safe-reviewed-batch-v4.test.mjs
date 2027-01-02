@@ -1,0 +1,19 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync}from'node:fs';import{join}from'node:path';import{createHash}from'node:crypto';import{prepareR1260V4SafeReviewed}from'./compose-r1260-safe-reviewed-batch-v4.mjs';
+const actual=process.env.R1260_ACTUAL_MODULE_DIR,sha=x=>createHash('sha256').update(x).digest('hex');
+const files={'worker.js':'r1260-current-main-module.mjs','world63-map296-entry.mjs':'r1260-current-modern-entry.mjs','formal-household-economy.mjs':'formal-r1260.mjs','vehicle-parking-runtime.mjs':'r1260-current-vehicle-parking-runtime.mjs','world63-reviewed-park-handoff.mjs':'r1260-current-world63-reviewed-park-handoff.mjs','pop-service-pilot-runtime.mjs':'r1260-current-pop-service-pilot-runtime.mjs','pop-retail-pilot-runtime.mjs':'r1260-current-pop-retail-pilot-runtime.mjs'};
+const expected={displayAndMetro:'70b909955096f9cfb0553f8149a71eeebc057f253a12bba070547b5689283875',vehicleRecovery:'918d1826d7acbfddccdd636f2c7b4e94cf2750feeedc1a8c9ece9d6b583dfeb2',licensedCounter:'073cb1af1ae9e09550ada40446ef2eaf814476d79a88a7a09dc908eba4ea9f3e',combinedSafe:'542f09fc6e0a8910c235c4f6e743bad290dc375d418ff0d4cf7900f531f53c9a'};
+function get(){return{rosterBytes:readFileSync(join(actual,'r1260-official-module-roster.json')),sources:Object.fromEntries(Object.entries(files).map(([k,v])=>[k,readFileSync(join(actual,v),'utf8')]))}}
+function payRoute(s,name){const k='case"'+name+'"',i=s.indexOf(k),end=s.indexOf(name==='pay'?'case"takeover"':'case"homeMarket"',i+k.length);assert(i>=0&&s.lastIndexOf(k)===i&&end>i);return s.slice(i,end)}
+let actualCandidates;
+test('exact official R1260 origin, four independent safe variants and original historical pay intact',{skip:!actual},()=>{
+ const x=get(),r=prepareR1260V4SafeReviewed(x);actualCandidates=r;
+ assert.equal(r.evidence.originalModuleCount,72);assert.equal(r.candidates.length,4);assert.equal(r.evidence.mayDeploy,false);
+ for(const c of r.candidates){const ev=c.evidence;assert.equal(ev.candidateRosterDigest,expected[c.id]);assert.equal(ev.unchangedRosterEntries+ev.changed.length,72);assert.equal(ev.movingTailMounted,false);assert.equal(ev.requiresLedgerSpecialApproval,false);assert.equal(ev.completePackedInverse,true);for(const n of ['pay','dutyPay'])assert.equal(payRoute(c.changes['worker.js'],n),payRoute(x.sources['worker.js'],n));assert.ok(!c.leaves.city.includes('registeredDriveTraceHooks'));assert.ok(c.leaves.city.includes('恢复核实位置'));}
+ assert.deepEqual(r.candidates.map(x=>x.evidence.changed.length),[3,4,4,7]);
+});
+test('all selected components coexist, stable cache component and no silent special owner activation',{skip:!actual},()=>{
+ const r=actualCandidates??prepareR1260V4SafeReviewed(get());
+ const all=r.candidates.find(x=>x.id==='combinedSafe');assert.ok(all);assert.ok(all.leaves.city.includes('同一'));assert.ok(all.leaves.session.includes('recoverMetroAlightFault'));assert.ok(all.leaves.threshold.includes('common-circulation'));assert.ok(all.leaves.access.includes('footprintM2'));assert.ok(all.leaves.floor.includes('metre'));assert.ok(all.leaves.society.includes('原托管'));assert.ok(all.leaves.enterprise.includes('不是店面租约或产权'));assert.ok(all.changes['worker.js'].includes('柜台已登记经营类型与当前建筑用途不一致'));for(const q of all.evidence.edges)assert.equal(q.tag,all.evidence.semanticCacheComponent);
+ assert.ok(!all.prs.includes(2640)&&!all.prs.includes(2641)&&!all.prs.includes(2644)&&!all.prs.includes(2634));
+});
+test('wrong original roster and actual owner reject rather than reconstruct',{skip:!actual},()=>{const x=get();assert.throws(()=>prepareR1260V4SafeReviewed({...x,rosterBytes:Buffer.concat([x.rosterBytes,Buffer.from(' ')])}));assert.throws(()=>prepareR1260V4SafeReviewed({...x,sources:{...x.sources,'world63-map296-entry.mjs':x.sources['world63-map296-entry.mjs']+' '}}));});
