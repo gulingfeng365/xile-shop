@@ -170,5 +170,104 @@
       "calls": 3
     }
   },
-  "runtimeInvoked": false
+  "runtimeInvoked": false,
+  "nodeStatic": {
+    "exactGitHead": "fd56f815a42ada4fa124532b570172154cdf8eef",
+    "originalSourceSHA": "966e99f1a78de84164177093fc330a9c35dd4b3dfe7743fa3710810f727e8a6d",
+    "nodeVersion": "v24.24.0",
+    "syntaxChecks": [
+      {
+        "name": "city2d-rebuild-population.js",
+        "kind": "old",
+        "sha": "6a11b972e8f1abfe8e6f8b469e867be3b3d0c0a856f347dc1b3608c195963628",
+        "bytes": 19998,
+        "syntax": 0
+      },
+      {
+        "name": "city2d-rebuild-population.js",
+        "kind": "new",
+        "sha": "58fa331f54c06bbe79e8c91990cc4d6345603b61a5744fa2cb09979872772042",
+        "bytes": 20597,
+        "syntax": 0
+      },
+      {
+        "name": "city2d-rebuild-access.js",
+        "kind": "old",
+        "sha": "4b55a8862252392c7cd6f2ec09e73fe1b182d4c5a52ad6bced5ae4c96cd8f0c5",
+        "bytes": 20078,
+        "syntax": 0
+      },
+      {
+        "name": "city2d-rebuild-access.js",
+        "kind": "new",
+        "sha": "f57a0d06fa38fba8e747604caf4d82afba18b8ee69dce55e263686070af70928",
+        "bytes": 20123,
+        "syntax": 0
+      },
+      {
+        "name": "city2d-rebuild-game.js",
+        "kind": "old",
+        "sha": "83cbdab21d525d946aaac36b752a3dd55779897c3cde37277b28381f4a901f3b",
+        "bytes": 61802,
+        "syntax": 0
+      },
+      {
+        "name": "city2d-rebuild-game.js",
+        "kind": "new",
+        "sha": "96800c2352a4e45ac53a2b625ac1888d5efb203bbb4b802c379026d06951ea0e",
+        "bytes": 61867,
+        "syntax": 0
+      },
+      {
+        "name": "city2d.js",
+        "kind": "old",
+        "sha": "02dd2e8a3ebf209637fd3c46b90d58193a3c058d77b45a9bf2f1ecd92c8d7e72",
+        "bytes": 961683,
+        "syntax": 0
+      },
+      {
+        "name": "city2d.js",
+        "kind": "new",
+        "sha": "0bd31b5e8a14582a0d35cee9750400e379c648dd3d92b0ec79354e06bb203fa6",
+        "bytes": 961761,
+        "syntax": 0
+      },
+      {
+        "name": "world63-map296-entry.mjs",
+        "kind": "old",
+        "sha": "966e99f1a78de84164177093fc330a9c35dd4b3dfe7743fa3710810f727e8a6d",
+        "bytes": 2917956,
+        "syntax": 0
+      },
+      {
+        "name": "world63-map296-entry.mjs",
+        "kind": "new",
+        "sha": "7a4e5fd2664cf4895dd55ee56217760eed65aff33ae8ffd5a842a67a3d56a6c2",
+        "bytes": 2918376,
+        "syntax": 0
+      },
+      {
+        "name": "composer",
+        "sha": "5e2cc4790142c85e68dda75a7bbbafd4d2af2237e7ef90e5dd1b83402aa830b0",
+        "bytes": 11841,
+        "syntax": 0
+      },
+      {
+        "name": "test",
+        "sha": "574e9179ef3fdd3dc6bca1738c853f2430a6199aa4533dbd416109bcbbb584cc",
+        "bytes": 3229,
+        "syntax": 0
+      }
+    ],
+    "syntaxPassed": 12,
+    "sourceTest": {
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "actualSource": true,
+      "network": false,
+      "gameRuntime": false
+    },
+    "completePackedInverse": true
+  }
 }
