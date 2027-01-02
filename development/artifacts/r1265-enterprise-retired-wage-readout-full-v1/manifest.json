@@ -1,0 +1,83 @@
+{
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "before": {
+    "id": "fc71b42b-901e-4ad1-b291-5f174cf463e1",
+    "version": "f48c337a-aeb1-45cc-a763-4f5d706b0f12",
+    "percent": 100,
+    "n": 1,
+    "latest": "f48c337a-aeb1-45cc-a763-4f5d706b0f12"
+  },
+  "after": {
+    "id": "fc71b42b-901e-4ad1-b291-5f174cf463e1",
+    "version": "f48c337a-aeb1-45cc-a763-4f5d706b0f12",
+    "percent": 100,
+    "n": 1,
+    "latest": "f48c337a-aeb1-45cc-a763-4f5d706b0f12"
+  },
+  "beforeMetadata": {
+    "versionId": "f48c337a-aeb1-45cc-a763-4f5d706b0f12",
+    "mainModule": "world63-map296-entry.mjs",
+    "bindingCount": 91,
+    "versionBindingCount": 91,
+    "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "versionBindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+    "scriptEtag": "41ccc48a4cfb20edf2246d8c8a2e66b802e47889f68aec3a0519d6c1c3f33fce",
+    "actualRuntimeCanonicalDigest": "c3dd3f1b57c3e0d5278902ecbcb4289bf81eab7d724dbf99647f58511acb1b26"
+  },
+  "afterMetadataSame": true,
+  "original": {
+    "entry": "cc50850529d3f17c02a330688256e9c10fa82b9387b2a2fdfa5d308f1261172f",
+    "frame": "41aab0f3546f8e6834bf9b104a7551d912cefad8c20ddd8e430fe6f483c7a2cd",
+    "roster": "8af88c524aa05f9af535ea9f454abcdcee39e3a5b92b2507959fac5196ce8dc1",
+    "framed": 36934586
+  },
+  "candidate": {
+    "entry": "1f6dd620447a51661fe8717452b84cbbed8c450b3257f65cbac69a375a52796c",
+    "bytes": 2936980,
+    "changedSlots": [
+      "/city2d-enterprise.js",
+      "/city2d.js"
+    ],
+    "unchanged": 181,
+    "exactInverse": true,
+    "assets": [
+      {
+        "name": "city2d-enterprise.js",
+        "oldSHA": "bed607b1173b1abb42f73ea2569a0e7e1506fd3009cb0168cfe050e7fc5ff223",
+        "newSHA": "7bcadaad06db71f8aff5eaed4200b42eda224bd10e912394d2c76b3d3b9b6801",
+        "packedSHA": "67e22ae9fefc04cc5695a903a8bab563857cb9d0ff7aab089a16cd7ffad319fa"
+      },
+      {
+        "name": "city2d.js",
+        "oldSHA": "d63ce990b4809875a7c3fef9ca608f37293476893b789efd9f51a24a9e978a0a",
+        "newSHA": "4d41ff512b548e0ecf3950940589704fcf3d9ba343c12b483e22f85587445f2b",
+        "packedSHA": "b64a96fcd39ccf995885941dbcc14e637411273a84a44a08dfaeb71eaad9a4e9"
+      }
+    ],
+    "frame": "4b81f94ed1c19a522a05b46811a1ebffc7c95dcb08e16c96c2e1b99e6d84e19a",
+    "roster": "a2b0d03bc9ab7396f362209f2a5e096dfb27de688dd088394caa86d8593df82d",
+    "framed": 36934634,
+    "changed": [
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2936980,
+        "sha": "1f6dd620447a51661fe8717452b84cbbed8c450b3257f65cbac69a375a52796c"
+      }
+    ]
+  },
+  "outerUnchanged": 71,
+  "formalWageChanged": false,
+  "walletChanged": false,
+  "originalR1265TrafficAndCaptionsPreserved": true,
+  "reviewedEnterpriseOutputExact": "7bcadaad06db71f8aff5eaed4200b42eda224bd10e912394d2c76b3d3b9b6801",
+  "nodeSyntax": {
+    "actualOriginal": true,
+    "actualCandidate": true,
+    "originalAndCandidateOuterPlusEachChangedLeaf": 6,
+    "executed": false,
+    "actualHashExact": true
+  }
+}
