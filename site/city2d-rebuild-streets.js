@@ -127,11 +127,11 @@ function arc(a,b,center) {
 // neighbourhood. external accepts only a verified, physically connected
 // outside road. It must not return true for an unloaded neighbouring shard.
 export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
-  groundClear=()=>true,turnAllowed=()=>true,cornerPoint,walkEdge,preferredWalkEdge,footways,
+  groundClear=()=>true,edgeAllowed=()=>true,crossingAllowed=()=>true,turnAllowed=()=>true,walkTransitionAllowed=()=>true,walkTransitionPath,cornerPoint,walkEdge,preferredWalkEdge,footways,
   retainedFootwayContact,
   driveLanePoint=(p)=>p,driveLaneLine=(a,b)=>[a,b],drivePavement=()=>true,cacheSize=4096,
   neighbourCacheSize=0}={}) {
-  if(typeof at!=='function'||typeof around!=='function'||!Number.isSafeInteger(cacheSize)||cacheSize<1)
+  if(typeof at!=='function'||typeof around!=='function'||![edgeAllowed,crossingAllowed,turnAllowed,walkTransitionAllowed].every(fn=>typeof fn==='function')||!Number.isSafeInteger(cacheSize)||cacheSize<1)
     throw Error('missing street geometry');
   if(!Number.isSafeInteger(neighbourCacheSize)||neighbourCacheSize<0)throw Error('invalid walk cache size');
   const edges=new Map();
@@ -162,12 +162,14 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
     const start=[streetX(i),streetY(j)],end=[streetX(i+1-axis),streetY(j+axis)];
     const side=(s,t)=>[start[0]+axis*s+(1-axis)*t,start[1]+(1-axis)*s+axis*t];
     const length=distance(start,end),id=streetId(i,j,axis);
+    if(edgeAllowed(id,i,j,axis)!==true)return null;
     const a=at(...side(-1,length/2)),b=at(...side(1,length/2));
     let edge=null;
     if(!same(a,b)&&(a||b||external(i,j,axis)===true)){
       const cross=[];
-      for(const [u,v,d] of [[i,j,walkLine],[i+1-axis,j+axis,length-walkLine]]){
-        if(corner(a,u,v)&&corner(b,u,v))cross.push(d);
+      for(const [u,v,d,endpoint] of [[i,j,walkLine,0],[i+1-axis,j+axis,length-walkLine,1]]){
+        const geometry=[...side(-lane,d-crossingWidth/2),...(axis?[lane*2,crossingWidth]:[crossingWidth,lane*2])];
+        if(corner(a,u,v)&&corner(b,u,v)&&crossingAllowed(id,endpoint,geometry)===true)cross.push(d);
       }
       edge={i,j,id,axis,start,end,side,length,cross,rules:rules(id,i,j,axis)};
     }
@@ -184,9 +186,10 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
   }
   function turns(i,j,incoming) {
     const from=edgeAt(i,j,(incoming+2)%4),rows=[];
+    if(!from)return rows;
     for(const [offset,turn] of [[0,'straight'],[1,'right'],[3,'left']]){
       const dir=(incoming+offset)%4,to=allowed(i,j,dir);
-      if(to&&!from.rules.includes('no-'+turn)&&turnAllowed(from.id,to.id,turn)===true)
+      if(to&&!from.rules.includes('no-'+turn)&&turnAllowed(from.id,to.id,turn,incoming<2?'forward':'reverse',i,j)===true)
         rows.push({to:to.id,turn,dir});
     }
     return rows;
@@ -229,6 +232,7 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
     return checkedLink(preferred,a,b)?{node:b,path:preferred,id:part.id}:part;
   }
   function link(a,b,id,prefer=false){
+    if(walkTransitionAllowed(a,b,id)!==true)return null;
     if(clear(a.p,b.p)){
       const part={node:b,path:[a.p,b.p],id};
       return prefer?preferredPart(part,a):part;
@@ -238,6 +242,11 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
       const part={node:b,path,id};
       return prefer?preferredPart(part,a):part;
     }
+    // Explicit original retention may preserve a previously admitted same-
+    // side walkway through the bounded native/measured corner seam. It
+    // cannot bypass the topology filter or the actual current clearance.
+    const retained=walkTransitionPath?.(a,b,id);
+    if(checkedLink(retained,a,b)){const part={node:b,path:retained,id};return prefer?preferredPart(part,a):part;}
     return null;
   }
   function* neighbours(n,prefer=false) {
