@@ -61,6 +61,26 @@ const d=fixture(candidate.city);d.step(1);d.f.local=true;d.step(2);d.body.setAtt
 d.f.local=false;d.step(3);assert.equal(d.f.frames,1);assert.equal(d.note.dataset.waiting,'other');assert.equal(d.canvas.parentElement.getAttribute('aria-busy'),'other');d.f.local=true;d.step(4);assert.equal(d.f.frames,2);assert.ok(d.body.hasAttribute('data-world63-map-loading'));assert.equal(d.note.dataset.waiting,'other');negatives++;
 // Genuine scope rejection after promotion still reaches the original denial.
 const e=fixture(candidate.city);e.step(1);e.f.local=true;e.step(2);e.f.scope=e.other;e.step(3);assert.equal(e.f.frames,1);assert.equal(e.f.holds,1);negatives++;
+// A promoted frame demotes into a scene reader. That reader ends
+// while the original ordinary owner still denies movement. Every already
+// promoted wait must refresh scenePending, clear blocked input and reacquire
+// only its own temporary overlay, then release it if the scene returns.
+const g=fixture(candidate.city);g.step(1);g.f.local=true;g.step(2);g.f.scene=true;g.f.local=false;g.step(3);
+assert.equal(g.waiting().scenePending,true);assert.ok(!g.body.hasAttribute('data-world63-map-loading'));const blockedClears=g.f.clears;
+g.f.scene=false;g.canvas.parentElement.setAttribute('aria-busy','prior');g.step(4);
+assert.equal(g.waiting().scenePending,false);assert.equal(g.f.clears,blockedClears+1);assert.ok(g.body.hasAttribute('data-world63-map-loading'));assert.equal(g.canvas.parentElement.getAttribute('aria-busy'),'true');assert.equal(g.f.frames,1);
+g.f.scene=true;g.step(5);assert.equal(g.waiting().scenePending,true);assert.ok(!g.body.hasAttribute('data-world63-map-loading'));assert.equal(g.canvas.parentElement.getAttribute('aria-busy'),'prior');
+g.f.scene=false;g.step(6);assert.equal(g.waiting().scenePending,false);assert.ok(g.body.hasAttribute('data-world63-map-loading'));g.f.local=true;g.step(7);assert.equal(g.f.frames,2);assert.ok(!g.body.hasAttribute('data-world63-map-loading'));assert.equal(g.canvas.parentElement.getAttribute('aria-busy'),'prior');negatives++;
+// Ready while still blocked uses current scenePending=false and original
+// exit control; no false local promotion, restore prior aria.
+const h=fixture(candidate.city);h.step(1);h.f.local=true;h.step(2);h.f.scene=true;h.f.local=false;h.step(3);h.f.scene=false;h.step(4);const c0=h.f.clears;h.f.state='confirmed';assert.equal(h.step(5),false);assert.equal(h.f.clears,c0+1);assert.ok(!h.body.hasAttribute('data-world63-map-loading'));assert.equal(h.f.frames,1);negatives++;
+// A foreign marker alone is ownership evidence, even if a separate
+// implementation has not attached the general body loader attribute.
+const j=fixture(candidate.city);j.step(1);j.f.local=true;j.step(2);j.f.local=false;j.note.dataset.waiting='foreign';j.step(3);assert.equal(j.note.dataset.waiting,'foreign');assert.ok(!j.body.hasAttribute('data-world63-map-loading'));j.f.scene=true;j.step(4);j.f.scene=false;j.step(5);assert.equal(j.note.dataset.waiting,'foreign');assert.ok(!j.body.hasAttribute('data-world63-map-loading'));negatives++;
+// Direct wait→ready in the same frame as scene end/owner denial cannot
+// retain stale blocked input. Previously admitted ordinary owner is untouched.
+const k=fixture(candidate.city);k.step(1);k.f.local=true;k.step(2);k.f.scene=true;k.f.local=false;k.step(3);const kc=k.f.clears;k.f.scene=false;k.f.state='confirmed';assert.equal(k.step(4),false);assert.equal(k.f.clears,kc+1);assert.equal(k.f.frames,1);negatives++;
+const l=fixture(candidate.city);l.step(1);l.f.local=true;l.step(2);const lc=l.f.clears;l.f.local=false;l.f.state='confirmed';assert.equal(l.step(3),false);assert.equal(l.f.clears,lc+1);assert.equal(l.f.frames,1);negatives++;
 // Initially permitted ordinary foot is unchanged.
 for(const raw of [original,candidate.city]){const q=fixture(raw);q.f.local=true;q.step(1);assert.equal(q.f.frames,1);assert.equal(q.f.clears,0);assert.ok(!q.body.hasAttribute('data-world63-map-loading'));}
 for(const raw of [original,candidate.city])assert.equal(spawnSync(process.execPath,['--input-type=module','--check'],{input:raw}).status,0);
