@@ -1,0 +1,56 @@
+{
+  "scope": "exact-priority-four-original-hospital-blocks-and-17-road-restoration",
+  "priorOverlaySHA": "0e4af5300320514928a7f557008cf96559c7d5f226b275ad8ec43cb384a4a47a",
+  "inventoryRawSHA": "ccbfbe4985dd339fcf223ce6015aa04db82c353a5fd62e34042ec57c27448c3e",
+  "proofRawSHA": "db4a2602ab98c6dbaee50acb6b10e000e5ff05b17a763bd227a481e78e8a8bf3",
+  "inventoryGitPath": "development/map-versioning/rebuild/evidence/priority-four-road-hospital-restoration-v1/national-overlay-inventory.json",
+  "proofGitPath": "development/map-versioning/rebuild/evidence/priority-four-road-hospital-restoration-v1/restoration-proof.json",
+  "rows": [
+    {
+      "district": "YD-JC-01-D01",
+      "candidateDigest": "0d3011c81e2ba65eae935162b0d2981407c8b73795e2fb07f4d61ab657eebebe",
+      "candidateBytes": 545002,
+      "candidateGzipDigest": "6ded5396b47f7e51260017c769b44c7ade00b6799696e045ee4e04f2c8ef4b48",
+      "candidateGzipBytes": 96385,
+      "reviewRawDigest": "8a76a9e5c80e8b694c3de528db75b612500218693930445ab913198bc5055a09",
+      "reviewRawBytes": 1091800,
+      "reviewGzipDigest": "5d4a0df4300219fa3df90278d9bce0162cbf40365ff2d61948646897c42a0559",
+      "reviewGzipBytes": 30203,
+      "rawGitPath": "development/map-versioning/rebuild/evidence/priority-four-road-hospital-restoration-v1/districts/YD-JC-01-D01.json.gzip.b64",
+      "reviewGitPath": "development/map-versioning/rebuild/evidence/priority-four-road-hospital-restoration-v1/reviews/YD-JC-01-D01.json.gzip.b64",
+      "candidateGitBlob": "ae89a10ab7ca467dc68ca57c7b8c3ef23904b990",
+      "reviewGitBlob": "993be10fa9dab853a25f815dc99774b4165428e7"
+    },
+    {
+      "district": "YD-JH-01-D01",
+      "candidateDigest": "884aed007b078ce6fff172b69a68494ba9e0840680032c55f527b1deea94ed85",
+      "candidateBytes": 639760,
+      "candidateGzipDigest": "d92447a1e983596711aff9f6ac2186c822651e9c43bc9174ecc0374b5683f55a",
+      "candidateGzipBytes": 121524,
+      "reviewRawDigest": "504efc4106a56eb8a939c83d46f9693914940987c7456107054d3bc6ffa1ccc1",
+      "reviewRawBytes": 970825,
+      "reviewGzipDigest": "9435c36a628e3b04f65a2033d84ad7a18da885cca163dc53f35b376a0af0869a",
+      "reviewGzipBytes": 28418,
+      "rawGitPath": "development/map-versioning/rebuild/evidence/priority-four-road-hospital-restoration-v1/districts/YD-JH-01-D01.json.gzip.b64",
+      "reviewGitPath": "development/map-versioning/rebuild/evidence/priority-four-road-hospital-restoration-v1/reviews/YD-JH-01-D01.json.gzip.b64",
+      "candidateGitBlob": "c08ab76bd9a10e72643f33cfd38ba6d97f7b4a78",
+      "reviewGitBlob": "7ade8681429bddc8da81a4dcd68dbee1b0c45958"
+    }
+  ],
+  "counts": {
+    "districts": 2,
+    "otherNationalRows": 294,
+    "restoredOriginalBlocks": 4,
+    "restoredOriginalLots": 22,
+    "restoredOriginalRoads": 17,
+    "originalStationHostsPreserved": 13,
+    "originalStationGatesPreserved": 16,
+    "remainingOriginalExpansionReferences": 589,
+    "unallocatedHospitalExpansionPlans": 4
+  },
+  "repeatedActualCandidateAndReviewBytesIdentical": true,
+  "allGitReadbackIdentical": true,
+  "sourceOnly": true,
+  "mayActivate": false,
+  "actualFormalMap": null
+}
