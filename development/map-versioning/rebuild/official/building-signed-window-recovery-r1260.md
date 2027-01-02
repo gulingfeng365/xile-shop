@@ -10,6 +10,9 @@
 - 每一 await 后及 `restore` 最终 commit 之前守原本地状态指针/坐标/scene/楼层/lot/pin、原 foreground 和当前候选；实际原 GET 使用原 verifiedMovementRead。旧异步响应不能越过角色/场景/新 map pin，current false 保留原记录不替换。无效 digest、真实权限/角色变化、未核原楼或其他业务状态不作临时重试；按原身份/权限守卫结束。普通 move/save/已确认定位、车场/地铁/公交与现有原事务不改。
 - 真实未知建筑转场仍保留原已知画面，等待原 owner 和签图，不制造新场景，也不允许在其上伪造正式移动/访问；这不改变普通同场景位置同步的现有本地物理走动。旧建筑记录未被清空或移到出生点。待恢复仅原自动后台 GET，不要求手动重核/重载。
  
+## V2 明确原建筑拒绝的额外边界
+原 POST 的真实明确 negative 若同原 seq/motionMs/district/scene/door/level/point 严格匹配，不得假等成功 seq+1。原本机物理视图及正式当前可见 unit 集合完全一致时，直接保原位，按原 rejected 反馈返回，避免不必要的地图恢复。若当前授权需核对或原窗口确实暂时不可读，保同一明确 negative 候选，后续只读当前正式 owner 的**同原旧头**（必须无在途/停车、同一原life及pin），仅恢复其真实旧状态；不得重POST。原头变化、身份或权限异常不认旧拒绝为新权利。新增静态拒绝同旧头 / 新seq / 在途三种分支。
+ 
 ## 可复核结果
-R1260 原 session leaf `999851e743676f2434096668991f8e04d6ad48eaacc75ff15594625b64e4dd2a` → 独立候选 `0f9f0f13410a13179b8db26373162b19e9facc0885795a4f9d1ce10d9a4f0a2f`，3个唯一 exact anchor、全叶逆回、实际 Node 语法通过。源 Git exact 完整 Node 语法亦通过（140483B sha71a9d7c1…）。静态源码 seam/异步 mock 测试10/10（地图读取异常、冷门不丢、晚原door查询与新life、晚原receipt与新场景、错life、目标签图异常、superseded、真实digest拒绝、晚恢复与新pin、同一候选重复GET成功、室内实际floor/point守卫），没有运行游戏。 
-独立 cache链仅 query suffix：game 1处 session import / city2d原 normal+retry 2处 game import，候选 game `9490e4df038d34ad013ec7acb1b247c86be102aaa387942e0cdf0eb5c0b465a2` / city2d `50245267a7cce99e2889ec2f5916c4e813e026ffa14dc09a169d1a64d92a0ddd`，actual Node 源检查及逆回均通过。根统一合并共享叶时按最终语义哈希更新缓存，不使用重复独立源或覆盖其他候选。此 PR 只改 semantic session Git source，独立 cache chain 与真实 packed spans 在 JSON 供发布持有人组合。未构建完整 Worker entry、未部署、未官网接受；实际地图权威与数据保持不变。
+R1260 原 session leaf `999851e743676f2434096668991f8e04d6ad48eaacc75ff15594625b64e4dd2a` → 独立候选 `3ec645b5152b794dfead9694012589cc58e84af82b40b63aa4ab956e6f989d62`，5个唯一 exact anchor、全叶逆回、实际 Node 语法通过。源 Git exact 完整 Node 语法亦通过（142866B sha5bc5fbec…）。静态源码 seam/异步 mock 测试13/13（地图读取异常、冷门不丢、晚原door查询与新life、晚原receipt与新场景、错life、目标签图异常、superseded、真实digest拒绝、晚恢复与新pin、同一候选重复GET成功、室内实际floor/point守卫），没有运行游戏。 
+独立 cache链仅 query suffix：game 1处 session import / city2d原 normal+retry 2处 game import，候选 game `3425949fa0aac3558defeca1e19e07adf0ae228d2d0e6de1d357b2a8996faade` / city2d `aee16714b039ecb0462afbca48a5b001c7d040607a170c2a5f6da44595216c9b`，actual Node 源检查及逆回均通过。根统一合并共享叶时按最终语义哈希更新缓存，不使用重复独立源或覆盖其他候选。此 PR 只改 semantic session Git source，独立 cache chain 与真实 packed spans 在 JSON 供发布持有人组合。未构建完整 Worker entry、未部署、未官网接受；实际地图权威与数据保持不变。

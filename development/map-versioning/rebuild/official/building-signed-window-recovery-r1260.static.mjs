@@ -11,7 +11,7 @@ assert(source.includes('if(sameBuildingOrigin(candidate)&&(!foreground()||buildi
 assert(!seam.includes("exchange('pose'"));assert(!seam.includes("request.action='"));
 function deferred(){let resolve;return {promise:new Promise(r=>resolve=r),resolve}}
 const pin={revision:'signed',manifestDigest:'a'.repeat(64)},point=[1.5,2.25];
-const before=Object.freeze({seq:7,scene:'street',point,pin});
+const before=Object.freeze({seq:7,motionMs:123,district:'test-district',scene:'street',point,pin});
 const lot={id:'test-door'};
 function make({locate=async()=>lot,read=async()=>({life:'same'}),restore=async(s,c)=>c(),verifyLife='same'}={}){
  let saved=before,position=[...point],floor=null,lotCurrent=null,steps=[],nativePending=null,buildingFault=null,locked=false,sending=null,fault='pending',reads=0,restores=0,lookups=0,onChanges=0,currentPin=pin,visible=true;
@@ -19,8 +19,8 @@ function make({locate=async()=>lot,read=async()=>({life:'same'}),restore=async(s
  const sameRevision=(a,b)=>a?.revision===b?.revision&&a?.manifestDigest===b?.manifestDigest;
  const riding=()=>null,metro={pose:()=>null},map={pin:()=>currentPin,async locate(id){lookups++;return locate(id)}};
  const reviewed=true,temporaryMapFailure=e=>e?.mapTransport===true||[408,502,503,504].includes(e?.status);
- function verified(r){return r}
- function verifiedMovementRead(r){if(r.life!==verifyLife)throw Object.assign(Error('life changed'),{code:'owner-life-changed'});return r}
+ function verified(r){return r.pose??r}
+ function verifiedMovementRead(r){if(r.life!==verifyLife)throw Object.assign(Error('life changed'),{code:'owner-life-changed'});return r.pose??r}
  async function readBuildingSceneReceipt(old,request,building,visible,readFn,verify){
   assert.equal(old,before);assert.equal(request.door,building.id);
   reads++;return verify(await readFn())
@@ -97,4 +97,23 @@ const candidate=()=>({before,request:{pin,action:'enter',seq:before.seq,points:[
  actual.level=3;assert(!h.api.sameBuildingOrigin(c));
  actual.level=2;actual.x+=1;assert(!h.api.sameBuildingOrigin(c));
 }
-console.log('building recovery static source seams 10/10');
+{
+ const c=candidate();c.negative='access-denied';
+ const snapshot={life:'same',ok:true,pose:before,journey:{ok:true,pose:null}};
+ const h=make({read:async()=>snapshot});
+ assert.equal(await h.api.readAndRestoreBuilding(c,h.owner,h.api.current(c)),true);
+ assert.equal(h.stats().lookups,0);assert.equal(h.stats().reads,0);assert.equal(h.stats().restores,1);
+}
+{
+ const c=candidate();c.negative='access-denied';
+ const h=make({read:async()=>({life:'same',ok:true,pose:{...before,seq:8},journey:{ok:true,pose:null}})});
+ await assert.rejects(h.api.readAndRestoreBuilding(c,h.owner,h.api.current(c)),e=>!h.api.buildingRecoveryPending(e,h.owner));
+ assert.equal(h.stats().restores,0);
+}
+{
+ const c=candidate();c.negative='access-denied';
+ const h=make({read:async()=>({life:'same',ok:true,pose:before,journey:{ok:true,pose:{active:true}}})});
+ await assert.rejects(h.api.readAndRestoreBuilding(c,h.owner,h.api.current(c)));
+ assert.equal(h.stats().restores,0);
+}
+console.log('building recovery static source seams 13/13');

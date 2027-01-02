@@ -23,10 +23,12 @@
   },
   "session": {
     "before": "999851e743676f2434096668991f8e04d6ad48eaacc75ff15594625b64e4dd2a",
-    "after": "0f9f0f13410a13179b8db26373162b19e9facc0885795a4f9d1ce10d9a4f0a2f",
+    "after": "3ec645b5152b794dfead9694012589cc58e84af82b40b63aa4ab956e6f989d62",
     "beforeBytes": 166028,
-    "afterBytes": 168548,
+    "afterBytes": 170931,
     "counts": [
+      1,
+      1,
       1,
       1,
       1
@@ -34,14 +36,14 @@
     "inverse": true,
     "syntax": true,
     "syntaxOutput": "",
-    "gzipSHA": "fb0ad8b1047ea5c3d923485688d9b2e0c79c4e46dfeee6e5f6005e732b9f83a0",
-    "gzipBytes": 44982
+    "gzipSHA": "bbf6ef9edaeb4dfb1d8524332f3a1053479b13efb4180bfbea1495724ead4db9",
+    "gzipBytes": 45606
   },
   "standaloneCacheChainOnly": {
     "gameBefore": "8d21bc55d8717b7514c4202f2e4bfbaf771ae2ee0ac0a5bc25fe0021f6f5b6c7",
-    "gameAfter": "9490e4df038d34ad013ec7acb1b247c86be102aaa387942e0cdf0eb5c0b465a2",
+    "gameAfter": "3425949fa0aac3558defeca1e19e07adf0ae228d2d0e6de1d357b2a8996faade",
     "cityBefore": "acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156",
-    "cityAfter": "50245267a7cce99e2889ec2f5916c4e813e026ffa14dc09a169d1a64d92a0ddd",
+    "cityAfter": "aee16714b039ecb0462afbca48a5b001c7d040607a170c2a5f6da44595216c9b",
     "gameImportCounts": 1,
     "cityImportCounts": 2,
     "inverse": true,
@@ -49,24 +51,32 @@
       true,
       true
     ],
-    "gameQuerySuffix": "-building-map-recovery-0f9f0f13410a",
-    "cityQuerySuffix": "-building-map-recovery-9490e4df038d"
+    "gameQuerySuffix": "-building-map-recovery-3ec645b5152b",
+    "cityQuerySuffix": "-building-map-recovery-3425949fa0aa"
   },
   "sourceBase": {
     "commit": "24f56b9a1e3d05c3ccbf7d785e1e2c99e0f4d019",
     "fileBlob": "5431f30b12af2ce8717f7255e4aa90b24e183dae",
-    "sourceCandidateSHA": "71a9d7c1a83a0c95a4baaa5f581e82bc92a1085432257829482ffe3d159c50f0",
-    "sourceCandidateBytes": 140483,
+    "sourceCandidateSHA": "5bc5fbec48a969e12be3556d3349d4c9848984168f0d860c7ba24694afb838a0",
+    "sourceCandidateBytes": 142866,
     "fullNodeSyntax": true
   },
   "anchorPairs": [
     {
+      "before": "    const flight=(async()=>{\n      try{\n        const reply=await exchange('pose',request,keepalive);",
+      "after": "    let exactBuildingRejection=null,invalidBuildingRejection=false;\n    const flight=(async()=>{\n      try{\n        const reply=await exchange('pose',request,keepalive);"
+    },
+    {
+      "before": "            if(p.seq!==request.seq||p.scene!==saved.scene||!same(p.point,saved.point)||\n               p.scene==='indoor'&&(p.door!==saved.door||p.level!==saved.level)||\n               reply.parkArrivalPending===true){\n              fault='角色位置已变化，请重新连接核对当前位置。';return false\n            }\n          }\n          await restore(reply);",
+      "after": "            if(p.seq!==request.seq||p.scene!==saved.scene||!same(p.point,saved.point)||\n               p.scene==='indoor'&&(p.door!==saved.door||p.level!==saved.level)||\n               reply.parkArrivalPending===true){\n              fault='角色位置已变化，请重新连接核对当前位置。';return false\n            }\n            const rejected={before:saved,request,building:action==='enter'?null:lot,\n              visible:structuredClone(floor?.pose().visibleUnits??[]),oldFloor:floor,oldLot:lot};\n            invalidBuildingRejection=!sameNegativeBuildingHead(saved,p);\n            if(!invalidBuildingRejection){\n              exactBuildingRejection=typeof reply.reason==='string'?reply.reason:'building-rejected';\n              // A verified unchanged negative does not need a new scene or\n              // surround-map download while the original physical view and\n              // exact authorized units are already present.\n              const units=reply.units??[];\n              if(sameBuildingOrigin(rejected)&&reply.locationPending===undefined&&!locationNotice&&\n                 Array.isArray(units)&&units.every(q=>typeof q==='string')&&\n                 units.length===rejected.visible.length&&\n                 units.every(q=>rejected.visible.includes(q))&&new Set(units).size===units.length){\n                saved=p;onChange('rejected',reply.reason);return false;\n              }\n            }\n          }\n          await restore(reply);"
+    },
+    {
       "before": "        if(['enter','exit','level'].includes(action)&&!keepalive&&(!status||status===409||status>=500)){\n          const owner=linkLandingRead(),before=saved,oldFloor=floor,oldLot=lot;\n          let building,visible;\n          try{\n            building=action==='enter'?await map.locate(request.door,pin):lot;\n            visible=structuredClone(floor?.pose().visibleUnits??[]);\n            const snapshot=await readBuildingSceneReceipt(before,request,building,visible,owner.read,verified);\n            await restore(snapshot);onChange('scene');return true;\n          }catch(e){\n            // Only a real temporary read outage after the original scene\n            // mutation enables an explicit fresh check. Never re-enter,\n            // re-exit, replay floor changes, or infer a missing room.\n            if(building&&(owner.transient(e)||e?.code==='building-owner-pending'))\n              buildingFault={before,request,building,visible,oldFloor,oldLot};\n          }\n        }",
-      "after": "        if(['enter','exit','level'].includes(action)&&!keepalive&&(!status||[408,409,429].includes(status)||status>=500)){\n          // The original scene mutation was sent once. Its read and the\n          // signed map transport may fail independently. Keep the original\n          // gesture even if the building shard is temporarily unavailable.\n          const candidate={before:saved,request,building:action==='enter'?null:lot,\n            visible:structuredClone(floor?.pose().visibleUnits??[]),oldFloor:floor,oldLot:lot};\n          const foreground=()=>globalThis.document?.hidden!==true&&sameBuildingOrigin(candidate);\n          const owner=linkLandingRead(foreground);\n          try{\n            if(await readAndRestoreBuilding(candidate,owner,foreground)){\n              onChange('scene');return true;\n            }\n            if(sameBuildingOrigin(candidate))buildingFault=candidate;\n          }catch(e){\n            if(sameBuildingOrigin(candidate)&&(!foreground()||buildingRecoveryPending(e,owner)))\n              buildingFault=candidate;\n          }\n        }"
+      "after": "        if(['enter','exit','level'].includes(action)&&!keepalive&&!invalidBuildingRejection&&(!status||[408,409,429].includes(status)||status>=500)){\n          // The original scene mutation was sent once. Its read and the\n          // signed map transport may fail independently. Keep the original\n          // gesture even if the building shard is temporarily unavailable.\n          const candidate={before:saved,request,building:action==='enter'?null:lot,\n            visible:structuredClone(floor?.pose().visibleUnits??[]),oldFloor:floor,oldLot:lot,\n            negative:exactBuildingRejection};\n          const foreground=()=>globalThis.document?.hidden!==true&&sameBuildingOrigin(candidate);\n          const owner=linkLandingRead(foreground);\n          try{\n            if(await readAndRestoreBuilding(candidate,owner,foreground)){\n              onChange(candidate.negative!==null?'rejected':'scene',candidate.negative);\n              return candidate.negative===null;\n            }\n            if(sameBuildingOrigin(candidate))buildingFault=candidate;\n          }catch(e){\n            if(sameBuildingOrigin(candidate)&&(!foreground()||buildingRecoveryPending(e,owner)))\n              buildingFault=candidate;\n          }\n        }"
     },
     {
       "before": "  const canRecoverBuilding=()=>!!fault&&!!buildingFault;\n  function retireBuildingFault(){\n    buildingFault=null;\n    fault='尚未确认建筑位置，请重新连接核对，原位置已保留。';\n  }\n  async function recoverBuildingFault(stillCurrent=()=>true){\n    if(!canRecoverBuilding()||locked||sending||!stillCurrent())return false;\n    locked=true;\n    const candidate=buildingFault,{before,request,building,visible,oldFloor,oldLot}=candidate,owner=linkLandingRead(stillCurrent);\n    try{\n      if(saved.seq!==before.seq||saved.scene!==before.scene||saved.door!==before.door||saved.level!==before.level||\n         !same(saved.point,before.point)||oldFloor!==floor||oldLot!==lot||riding()||metro.pose()){\n        retireBuildingFault();return false\n      }\n      const snapshot=await readBuildingSceneReceipt(before,request,building,visible,()=>{\n        if(!stillCurrent())throw Error('building verification no longer foreground');\n        return owner.read()\n      },verified);\n      if(!stillCurrent()||buildingFault!==candidate||await restore(snapshot,stillCurrent)===false)return false;\n      buildingFault=null;fault=null;onChange('scene','verified-recovery');return true\n    }catch(e){\n      if(stillCurrent()&&!owner.transient(e)&&e?.code!=='building-owner-pending')retireBuildingFault();\n      return false\n    }finally{locked=false}\n  }",
-      "after": "  const canRecoverBuilding=()=>!!fault&&!!buildingFault;\n  function sameBuildingOrigin(candidate){\n    const {before,request,oldFloor,oldLot}=candidate;\n    try{\n      if(saved!==before||request.seq!==before.seq||request.points?.length!==0||\n         !sameRevision(request.pin,pin)||!sameRevision(map.pin(),pin)||\n         !same(position,before.point)||steps.length||oldFloor!==floor||oldLot!==lot||\n         riding()||metro.pose()||nativePending)return false;\n      if(request.action==='enter')\n        return before.scene==='street'&&!floor&&!lot&&same(street,before.point);\n      if(!['exit','level'].includes(request.action)||before.scene!=='indoor'||\n         !floor||lot?.id!==before.door)return false;\n      const actual=floor.pose();\n      return actual.level===before.level&&same([actual.x,actual.y],before.point)&&same(street,lot.point);\n    }catch{return false}\n  }\n  const buildingMapPending=e=>temporaryMapFailure(e)||[429,500].includes(e?.status);\n  const buildingRecoveryPending=(e,owner)=>owner.transient(e)||buildingMapPending(e)||\n    ['building-owner-pending','building-map-pending'].includes(e?.code);\n  async function readAndRestoreBuilding(candidate,owner,current){\n    if(!current())return false;\n    const {before,request,visible}=candidate;\n    if(!candidate.building&&request.action==='enter'){\n      const building=await map.locate(request.door,pin);\n      if(!current())return false;\n      if(!building||building.id!==request.door)throw Error('unverified building entrance');\n      candidate.building=building;\n    }\n    if(!candidate.building)throw Error('unverified building departure');\n    const snapshot=await readBuildingSceneReceipt(before,request,candidate.building,visible,()=>{\n      if(!current())throw Object.assign(Error('building verification deferred'),{code:'building-owner-pending'});\n      return owner.read()\n    },reviewed?verifiedMovementRead:verified);\n    if(!current())return false;\n    try{return await restore(snapshot,current)!==false}\n    catch(e){\n      // The old window may be superseded independently of a valid receipt.\n      // Only the *same* current signed scene may be retried; bad digests,\n      // invalid floors and changed identities remain hard failures.\n      if(current()&&snapshot.locationPending===undefined&&\n         (buildingMapPending(e)||e?.message==='actor map window superseded'))\n        throw Object.assign(Error('committed building map pending'),{code:'building-map-pending'});\n      throw e;\n    }\n  }\n  function retireBuildingFault(){\n    buildingFault=null;\n    fault='建筑位置尚未确认，原位置记录已保留。';\n  }\n  async function recoverBuildingFault(stillCurrent=()=>true){\n    if(!canRecoverBuilding()||locked||sending||!stillCurrent())return false;\n    locked=true;\n    const candidate=buildingFault;\n    const current=()=>stillCurrent()&&globalThis.document?.hidden!==true&&buildingFault===candidate&&sameBuildingOrigin(candidate);\n    const owner=linkLandingRead(current);\n    try{\n      if(!sameBuildingOrigin(candidate)){\n        retireBuildingFault();return false;\n      }\n      if(!await readAndRestoreBuilding(candidate,owner,current))return false;\n      // restore commits synchronously only after its final current check;\n      // it intentionally changes saved/floor, so do not test old origin again.\n      buildingFault=null;fault=null;onChange('scene','verified-recovery');return true;\n    }catch(e){\n      if(stillCurrent()&&globalThis.document?.hidden!==true&&buildingFault===candidate&&\n         (!sameBuildingOrigin(candidate)||!buildingRecoveryPending(e,owner)))retireBuildingFault();\n      return false;\n    }finally{locked=false}\n  }"
+      "after": "  const canRecoverBuilding=()=>!!fault&&!!buildingFault;\n  function sameBuildingOrigin(candidate){\n    const {before,request,oldFloor,oldLot}=candidate;\n    try{\n      if(saved!==before||request.seq!==before.seq||request.points?.length!==0||\n         !sameRevision(request.pin,pin)||!sameRevision(map.pin(),pin)||\n         !same(position,before.point)||steps.length||oldFloor!==floor||oldLot!==lot||\n         riding()||metro.pose()||nativePending)return false;\n      if(request.action==='enter')\n        return before.scene==='street'&&!floor&&!lot&&same(street,before.point);\n      if(!['exit','level'].includes(request.action)||before.scene!=='indoor'||\n         !floor||lot?.id!==before.door)return false;\n      const actual=floor.pose();\n      return actual.level===before.level&&same([actual.x,actual.y],before.point)&&same(street,lot.point);\n    }catch{return false}\n  }\n  function sameNegativeBuildingHead(before,p){\n    return p.seq===before.seq&&p.motionMs===before.motionMs&&p.scene===before.scene&&\n      p.district===before.district&&same(p.point,before.point)&&\n      (p.scene==='street'||p.door===before.door&&p.level===before.level);\n  }\n  const buildingMapPending=e=>temporaryMapFailure(e)||[429,500].includes(e?.status);\n  const buildingRecoveryPending=(e,owner)=>owner.transient(e)||buildingMapPending(e)||\n    ['building-owner-pending','building-map-pending'].includes(e?.code);\n  async function readAndRestoreBuilding(candidate,owner,current){\n    if(!current())return false;\n    const {before,request,visible}=candidate;\n    let snapshot;\n    if(candidate.negative!=null){\n      // A real HTTP owner rejection was already received. Re-read its\n      // exact unchanged old scene; never wait for a success sequence or\n      // resend that rejected mutation. Refresh actual current access only.\n      snapshot=await owner.read();\n      const p=reviewed?verifiedMovementRead(snapshot):verified(snapshot);\n      if(!snapshot.ok||!snapshot.journey?.ok||snapshot.journey.pose||\n         snapshot.parkArrivalPending===true||snapshot.air?.held||snapshot.air?.pose||\n         snapshot.link?.held||snapshot.link?.pose||!sameNegativeBuildingHead(before,p))\n        throw Error('unconfirmed rejected building scene');\n    }else{\n      if(!candidate.building&&request.action==='enter'){\n        const building=await map.locate(request.door,pin);\n        if(!current())return false;\n        if(!building||building.id!==request.door)throw Error('unverified building entrance');\n        candidate.building=building;\n      }\n      if(!candidate.building)throw Error('unverified building departure');\n      snapshot=await readBuildingSceneReceipt(before,request,candidate.building,visible,()=>{\n        if(!current())throw Object.assign(Error('building verification deferred'),{code:'building-owner-pending'});\n        return owner.read()\n      },reviewed?verifiedMovementRead:verified);\n    }\n    if(!current())return false;\n    try{return await restore(snapshot,current)!==false}\n    catch(e){\n      // The old window may be superseded independently of a valid receipt.\n      // Only the *same* current signed scene may be retried; bad digests,\n      // invalid floors and changed identities remain hard failures.\n      if(current()&&snapshot.locationPending===undefined&&\n         (buildingMapPending(e)||e?.message==='actor map window superseded'))\n        throw Object.assign(Error('committed building map pending'),{code:'building-map-pending'});\n      throw e;\n    }\n  }\n  function retireBuildingFault(){\n    buildingFault=null;\n    fault='建筑位置尚未确认，原位置记录已保留。';\n  }\n  async function recoverBuildingFault(stillCurrent=()=>true){\n    if(!canRecoverBuilding()||locked||sending||!stillCurrent())return false;\n    locked=true;\n    const candidate=buildingFault;\n    const current=()=>stillCurrent()&&globalThis.document?.hidden!==true&&buildingFault===candidate&&sameBuildingOrigin(candidate);\n    const owner=linkLandingRead(current);\n    try{\n      if(!sameBuildingOrigin(candidate)){\n        retireBuildingFault();return false;\n      }\n      if(!await readAndRestoreBuilding(candidate,owner,current))return false;\n      // restore commits synchronously only after its final current check;\n      // it intentionally changes saved/floor, so do not test old origin again.\n      buildingFault=null;fault=null;\n      onChange(candidate.negative!=null?'rejected':'scene',candidate.negative??'verified-recovery');return true;\n    }catch(e){\n      if(stillCurrent()&&globalThis.document?.hidden!==true&&buildingFault===candidate&&\n         (!sameBuildingOrigin(candidate)||!buildingRecoveryPending(e,owner)))retireBuildingFault();\n      return false;\n    }finally{locked=false}\n  }"
     },
     {
       "before": "        fault='角色位置未同步'+code+(buildingFault?'。正在自动核对建筑位置，原位置已保留。':movementFault?'。已保留本机位置，正在自动核对行走记录。':'。请重新连接，已确认的位置已保留。');",
@@ -74,7 +84,7 @@
     }
   ],
   "staticRaceSourceTests": {
-    "passed": 10,
+    "passed": 13,
     "failed": 0,
     "gameRuntime": false
   },
@@ -86,5 +96,8 @@
   "formalWriteAuthorized": false,
   "authorizesWrite": false,
   "actualOfficialAcceptance": false,
-  "releaseApproved": false
+  "releaseApproved": false,
+  "explicitNegativeOriginalOwnerReadOnly": true,
+  "oldNegativeNeverAwaitSuccessSequence": true,
+  "exactUnchangedLocalGrantAvoidExtraMapRead": true
 }

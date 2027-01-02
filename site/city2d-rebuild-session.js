@@ -1396,6 +1396,7 @@ export async function openRebuildSession(binding) {
       }
       draftStored=false;
     }
+    let exactBuildingRejection=null,invalidBuildingRejection=false;
     const flight=(async()=>{
       try{
         const reply=await exchange('pose',request,keepalive);
@@ -1450,6 +1451,22 @@ export async function openRebuildSession(binding) {
                p.scene==='indoor'&&(p.door!==saved.door||p.level!==saved.level)||
                reply.parkArrivalPending===true){
               fault='角色位置已变化，请重新连接核对当前位置。';return false
+            }
+            const rejected={before:saved,request,building:action==='enter'?null:lot,
+              visible:structuredClone(floor?.pose().visibleUnits??[]),oldFloor:floor,oldLot:lot};
+            invalidBuildingRejection=!sameNegativeBuildingHead(saved,p);
+            if(!invalidBuildingRejection){
+              exactBuildingRejection=typeof reply.reason==='string'?reply.reason:'building-rejected';
+              // A verified unchanged negative does not need a new scene or
+              // surround-map download while the original physical view and
+              // exact authorized units are already present.
+              const units=reply.units??[];
+              if(sameBuildingOrigin(rejected)&&reply.locationPending===undefined&&!locationNotice&&
+                 Array.isArray(units)&&units.every(q=>typeof q==='string')&&
+                 units.length===rejected.visible.length&&
+                 units.every(q=>rejected.visible.includes(q))&&new Set(units).size===units.length){
+                saved=p;onChange('rejected',reply.reason);return false;
+              }
             }
           }
           await restore(reply);
@@ -1527,17 +1544,19 @@ export async function openRebuildSession(binding) {
               movementFault={saved,request,definiteRefusal,awaitingCommit:!definiteRefusal};
           }
         }
-        if(['enter','exit','level'].includes(action)&&!keepalive&&(!status||[408,409,429].includes(status)||status>=500)){
+        if(['enter','exit','level'].includes(action)&&!keepalive&&!invalidBuildingRejection&&(!status||[408,409,429].includes(status)||status>=500)){
           // The original scene mutation was sent once. Its read and the
           // signed map transport may fail independently. Keep the original
           // gesture even if the building shard is temporarily unavailable.
           const candidate={before:saved,request,building:action==='enter'?null:lot,
-            visible:structuredClone(floor?.pose().visibleUnits??[]),oldFloor:floor,oldLot:lot};
+            visible:structuredClone(floor?.pose().visibleUnits??[]),oldFloor:floor,oldLot:lot,
+            negative:exactBuildingRejection};
           const foreground=()=>globalThis.document?.hidden!==true&&sameBuildingOrigin(candidate);
           const owner=linkLandingRead(foreground);
           try{
             if(await readAndRestoreBuilding(candidate,owner,foreground)){
-              onChange('scene');return true;
+              onChange(candidate.negative!==null?'rejected':'scene',candidate.negative);
+              return candidate.negative===null;
             }
             if(sameBuildingOrigin(candidate))buildingFault=candidate;
           }catch(e){
@@ -1783,23 +1802,41 @@ export async function openRebuildSession(binding) {
       return actual.level===before.level&&same([actual.x,actual.y],before.point)&&same(street,lot.point);
     }catch{return false}
   }
+  function sameNegativeBuildingHead(before,p){
+    return p.seq===before.seq&&p.motionMs===before.motionMs&&p.scene===before.scene&&
+      p.district===before.district&&same(p.point,before.point)&&
+      (p.scene==='street'||p.door===before.door&&p.level===before.level);
+  }
   const buildingMapPending=e=>temporaryMapFailure(e)||[429,500].includes(e?.status);
   const buildingRecoveryPending=(e,owner)=>owner.transient(e)||buildingMapPending(e)||
     ['building-owner-pending','building-map-pending'].includes(e?.code);
   async function readAndRestoreBuilding(candidate,owner,current){
     if(!current())return false;
     const {before,request,visible}=candidate;
-    if(!candidate.building&&request.action==='enter'){
-      const building=await map.locate(request.door,pin);
-      if(!current())return false;
-      if(!building||building.id!==request.door)throw Error('unverified building entrance');
-      candidate.building=building;
+    let snapshot;
+    if(candidate.negative!=null){
+      // A real HTTP owner rejection was already received. Re-read its
+      // exact unchanged old scene; never wait for a success sequence or
+      // resend that rejected mutation. Refresh actual current access only.
+      snapshot=await owner.read();
+      const p=reviewed?verifiedMovementRead(snapshot):verified(snapshot);
+      if(!snapshot.ok||!snapshot.journey?.ok||snapshot.journey.pose||
+         snapshot.parkArrivalPending===true||snapshot.air?.held||snapshot.air?.pose||
+         snapshot.link?.held||snapshot.link?.pose||!sameNegativeBuildingHead(before,p))
+        throw Error('unconfirmed rejected building scene');
+    }else{
+      if(!candidate.building&&request.action==='enter'){
+        const building=await map.locate(request.door,pin);
+        if(!current())return false;
+        if(!building||building.id!==request.door)throw Error('unverified building entrance');
+        candidate.building=building;
+      }
+      if(!candidate.building)throw Error('unverified building departure');
+      snapshot=await readBuildingSceneReceipt(before,request,candidate.building,visible,()=>{
+        if(!current())throw Object.assign(Error('building verification deferred'),{code:'building-owner-pending'});
+        return owner.read()
+      },reviewed?verifiedMovementRead:verified);
     }
-    if(!candidate.building)throw Error('unverified building departure');
-    const snapshot=await readBuildingSceneReceipt(before,request,candidate.building,visible,()=>{
-      if(!current())throw Object.assign(Error('building verification deferred'),{code:'building-owner-pending'});
-      return owner.read()
-    },reviewed?verifiedMovementRead:verified);
     if(!current())return false;
     try{return await restore(snapshot,current)!==false}
     catch(e){
@@ -1829,7 +1866,8 @@ export async function openRebuildSession(binding) {
       if(!await readAndRestoreBuilding(candidate,owner,current))return false;
       // restore commits synchronously only after its final current check;
       // it intentionally changes saved/floor, so do not test old origin again.
-      buildingFault=null;fault=null;onChange('scene','verified-recovery');return true;
+      buildingFault=null;fault=null;
+      onChange(candidate.negative!=null?'rejected':'scene',candidate.negative??'verified-recovery');return true;
     }catch(e){
       if(stillCurrent()&&globalThis.document?.hidden!==true&&buildingFault===candidate&&
          (!sameBuildingOrigin(candidate)||!buildingRecoveryPending(e,owner)))retireBuildingFault();
