@@ -1,0 +1,14 @@
+// Active immutable sidecar only. Dormant private routine source candidate; not a deployable release.
+import{createHash}from'node:crypto';
+export const sourcePins=Object.freeze({"oldSHA":"68df3641fc9c1fa4d8485cfd4555467b629c44619b4e944c422607aaa8411f1a","newSHA":"743b9602c0e189f04b60ed52846ff95ddb0fe4d5507fd9810deec61a36889135","oldBytes":334629,"newBytes":334976,"originalAt":329596,"inverse":true,"otherModulePins":[{"n":"national-life.mjs","sha":"f8f037ce4d1268ddce28899c8b7859c62311ff6a95fc22175a4e56ad5078f2c6"},{"n":"world63-national-life-immutable-complete-only.mjs","sha":"ae63ca980ad1a4c81b3f53af9e503dce6343c705e92e443202c16c9e69a7b223"},{"n":"world63-national-life-mobility-historical-day1.mjs","sha":"47a05e8d5d6feb26af335f3e24d3be1bf785e5fe1e8c869de74c9f0bf9c152c6"}],"sourceApi":"immutable modern worker version include=modules","activeVersion":"ea038977-dd79-47af-a846-40b4ea1308ee","latestUnactivatedVersion":"5fc2edf3-1f7b-4311-ae82-3058aa3aac29","latestUnactivatedSHA":"e9b894d5d30bd2999f1903b35959baa6ed0eaf22ba0b587e50437ec2ff4abf74","releaseBlocked":true});
+export const edits=Object.freeze([{"old":"const __g10RoutinePrivate=(()=>{","replacement":"const __g10RoutineVerifySealedReport=j2;\nconst __g10RoutinePrivate=(()=>{","start":163891,"end":163923},{"old":"||H.offset!==0||!D2(H.closedHash)","replacement":"||!O(H.offset,0,296)||!D2(H.closedHash)||!D2(H.reportHash)","start":329596,"end":329629},{"old":"let Y=A.v.day-1,y=A.v.closedHash,b=await g(C,","replacement":"let Y=A.v.day-1,y=A.v.closedHash;let sealed=await __g10RoutineVerifySealedReport(h,{...T,root:m},A.v,D);if(sealed?.source!==\"national-settled-model-v1\"||sealed.modelOnly!==!0||sealed.actualAssignment!==!1||sealed.day!==Y||sealed.seal!==y||sealed.district!==null||!D())return k(\"model-prior-report-unverified\");let b=await g(C,","start":330118,"end":330163}].map(Object.freeze));
+const h=s=>createHash('sha256').update(s,'utf8').digest('hex');
+export function stageOriginalPrivateRoutinePreviousSeal(source){
+ if(typeof source!=='string'||h(source)!==sourcePins.oldSHA||Buffer.byteLength(source)!==sourcePins.oldBytes)throw Error('exact active immutable sidecar source required; do not use unactivated latest');
+ let result=source,previous=-1;
+ for(const e of edits){if(e.start<previous||source.slice(e.start,e.end)!==e.old||source.indexOf(e.old)!==e.start||source.lastIndexOf(e.old)!==e.start)throw Error('exact original nonoverlapping spans required');previous=e.end}
+ for(const e of [...edits].reverse())result=result.slice(0,e.start)+e.replacement+result.slice(e.end);
+ if(h(result)!==sourcePins.newSHA||Buffer.byteLength(result)!==sourcePins.newBytes)throw Error('exact candidate required');
+ let inverse=result;for(const e of edits)inverse=inverse.slice(0,e.start)+e.old+inverse.slice(e.start+e.replacement.length);
+ if(inverse!==source)throw Error('exact inverse required');return result;
+}
