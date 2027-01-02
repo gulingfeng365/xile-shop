@@ -38,7 +38,12 @@ export function prepareR1260ReviewedSceneV6({actualEntry,rosterBytes,v5EvidenceB
  for(let q of shopFirmStockLeaves){const k=q.leaf==='/city2d.js'?'city':'enterprise';sem[k]=apply(sem[k],q.edits,'actual firm display '+k)}
  const w=JSON.parse(residentProofBytes);for(const k of ['world','session','game','city'])sem[k]=apply(sem[k],w.actualSourcePairs[k],'same-pin resident '+k);ck(sha(sem.world)===w.actualStandalonePacked.world.after,'actual standalone current resident world');
  sem.population=composePopulation('population',sem.population);
- const extra=[2654,2659,2660,2657,2663,2665,2669,2668],edges=[...proof.edges,{parent:'session',child:'world',count:1},{parent:'city',child:'steering',count:1},{parent:'city',child:'online',count:1},{parent:'game',child:'population',count:1}];
+ // The original access import had a different old URL for the same exact
+ // current population module. Normalize to the original game's verified
+ // base tag, so both V6 importers resolve one module identity.
+ const popBase="'./city2d-rebuild-population.js?v=retail-current-model-v1-order-6a11b972e8f1'",popAccess="'./city2d-rebuild-population.js?v=retail-current-model-v1'";
+ ck(sem.game.split(popBase).length===2,'current game population base');sem.access=apply(sem.access,[[popAccess,popBase]],'normalize actual access population base');
+ const extra=[2654,2659,2660,2657,2663,2665,2669,2668],edges=[...proof.edges,{parent:'session',child:'world',count:1},{parent:'city',child:'steering',count:1},{parent:'city',child:'online',count:1},{parent:'game',child:'population',count:1},{parent:'access',child:'population',count:1}];
  const variants=[];for(let includesOrdinary of [false,true]){const leaves={...sem};if(includesOrdinary)leaves.session=composeOrdinaryMovementEvidenceOnReviewedLeaf(leaves.session);
  const semantic=sha(enc(Object.fromEntries(Object.entries(leaves).map(([k,v])=>[k,sha(v)]))));const tag='r1260-v6-'+semantic.slice(0,16);
  for(let q of edges){ck(names[q.parent]&&names[q.child],'edge key');leaves[q.parent]=stamp(leaves[q.parent],names[q.child],tag,q.count)}
