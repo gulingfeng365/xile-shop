@@ -1,0 +1,117 @@
+{
+  "officialVersion": "R1260",
+  "actualDeployment": "028236cb-d356-42a5-9323-7fffa6493ed9",
+  "actualModernEntry": "50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724",
+  "actualNativeWorldLeaf": "e3009e67880fe19766909094cb04dfb016e687c2330bc6db5b886797411d849b",
+  "actualIssue": "Original same world object native district/tile cache replacement can leave a retained persistent ambient silhouette in previous physical collision map even when the actual loaded signed neighbourhood is missing; actual original world provides synchronous crosstownGroundScope, no old map fallback as positive authority.",
+  "source": {
+    "ambient": {
+      "source": "dca5c275fe6c2ad8eaec273c58c094d85ffb962eb6bbb604c6e2f76961214455",
+      "candidate": "bca05af09bc90afb1a436de615a7a4e983675e9239ebe724e63b92a1b20a86ac",
+      "edits": [
+        {
+          "start": 21259,
+          "end": 21359,
+          "label": "native ambient route cannot traverse missing geometry"
+        },
+        {
+          "start": 53436,
+          "end": 53479,
+          "label": "original native tile/hull witness helper"
+        },
+        {
+          "start": 53519,
+          "end": 53569,
+          "label": "private old ambient visual only"
+        },
+        {
+          "start": 53841,
+          "end": 53885,
+          "label": "actual local road scene identity"
+        },
+        {
+          "start": 54077,
+          "end": 54197,
+          "label": "actual world and confirmed role boundary"
+        },
+        {
+          "start": 54244,
+          "end": 54366,
+          "label": "revalidate actual native tile and suspend only prior visual"
+        },
+        {
+          "start": 55339,
+          "end": 55386,
+          "label": "visual only during actual clock loss"
+        },
+        {
+          "start": 56860,
+          "end": 56910,
+          "label": "no duplicate nominal route while actual geometry unknown"
+        },
+        {
+          "start": 67492,
+          "end": 67578,
+          "label": "no new unproven native hull"
+        },
+        {
+          "start": 74715,
+          "end": 74839,
+          "label": "no movement into a missing native hull window"
+        },
+        {
+          "start": 78620,
+          "end": 78715,
+          "label": "retain current exact physical witness only, prior visual separate"
+        }
+      ]
+    },
+    "city": {
+      "source": "acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156",
+      "candidate": "251cbc31f37a7d7098817887035fb282f46b8423c90e0c47666bb7fdaa43c8c6",
+      "edits": [
+        {
+          "start": 248826,
+          "end": 248929,
+          "label": "actual physical render timestamp and verified local scope"
+        },
+        {
+          "start": 249171,
+          "end": 249240,
+          "label": "held former silhouette is not current vehicle count"
+        },
+        {
+          "start": 249466,
+          "end": 249523,
+          "label": "historical native silhouette excluded from road body/boarding/eye authority"
+        },
+        {
+          "start": 251247,
+          "end": 251423,
+          "label": "visual-only has no witness focus, actual queue or bus body"
+        }
+      ]
+    },
+    "inverseExact": true
+  },
+  "packed": {
+    "sha": "1cb89dae89eb71097e88bc5384692d2353176b7c1ead4f303d5990c63d17a08f",
+    "citySHA": "5280996b03905ccd8f6ccf22c6fab0f001130ac7e1a631e6a2fc4489738e5276",
+    "ambientSHA": "bca05af09bc90afb1a436de615a7a4e983675e9239ebe724e63b92a1b20a86ac",
+    "cacheEdge": {
+      "before": "'./city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2-actualContactHoldR1015v1-measured-opposing-turn-v1-measured-coach-exit-v1-own-civil-portal-solid-v1-watched-outage-view-v1-ambient-bus-pace-v1-shared-door-v1'",
+      "after": "'./city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2-actualContactHoldR1015v1-measured-opposing-turn-v1-measured-coach-exit-v1-own-civil-portal-solid-v1-watched-outage-view-v1-ambient-bus-pace-v1-shared-door-v1-native-scope-bca05af09bc9'"
+    },
+    "edgeCount": 2,
+    "fullInverse": true
+  },
+  "static": {
+    "pureSourceContractGroups": 6,
+    "completeNodeSyntax": 3
+  },
+  "noActualRuntime": true,
+  "noFormalNPCOrVehicleGenerated": true,
+  "productionWrites": 0,
+  "actualOfficialAcceptance": null,
+  "priorV4CombinedCityRawSemanticAnchorsIndependent": true
+}
