@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {routeMetres} from '../../../site/city2d-map-contract.js';
-import {loadFixedCampusReservations,auditPreviouslySelectedConnectors,loadSoftIndustryReservations,loadLatestSoftIndustryReservations,loadCurrentSoftIndustryReservations,openSoftOwnerResolver,auditPreviouslySelectedSoftDelta,softFallbackPermitted,reviewSchoolMultiparcel} from './school-campus-multiparcel-preflight.mjs';
+import {streetRect} from '../../../site/city2d-rebuild-block.js';
+import {loadFixedCampusReservations,auditPreviouslySelectedConnectors,loadSoftIndustryReservations,loadLatestSoftIndustryReservations,loadCurrentSoftIndustryReservations,openSoftOwnerResolver,auditPreviouslySelectedSoftDelta,softFallbackPermitted,chooseCleanOrientationCombination,reviewSchoolMultiparcel} from './school-campus-multiparcel-preflight.mjs';
 
 const files={schoolFile:process.env.SCHOOL_LAND_V3,institutionFile:process.env.INSTITUTION_LAND_V3,jointFile:process.env.JOINT_AREA_V3};
 const hardInputs=[['extra','INSTITUTION_EXTRA_V1'],['station','STATION_SITE_V1'],['airport','AIRPORT_SITE_V1'],['annex','STATION_ANNEX_V1'],['annex6','STATION_ANNEX6_V1'],['annexFinal','STATION_ANNEX_FINAL_V1'],['retarget','INSTITUTION_RETARGET_V1']];
@@ -13,6 +14,20 @@ const retainedRaw=process.env.SCHOOL_RETAINED_COMPONENTS_V6_RAW;delete process.e
 const deltaRaw=process.env.SCHOOL_SOFT_DELTA_COMPONENTS_V71_RAW;delete process.env.SCHOOL_SOFT_DELTA_COMPONENTS_V71_RAW;
 const railDeltaRaw=process.env.SCHOOL_RAIL_DELTA_COMPONENTS_V72_RAW;delete process.env.SCHOOL_RAIL_DELTA_COMPONENTS_V72_RAW;
 
+test('exhaustive clean orientation search retains a third independently valid facing, not dirty fallback',()=>{
+ const qa=[100,100,1,1],qb=[105,105,1,1],qc=[110,110,1,1],qd=[115,115,1,1],rb=streetRect(...qb);
+ const acrossB=[[rb[0]-100,rb[1]+rb[3]/2],[rb[0]+rb[2]+100,rb[1]+rb[3]/2]],outside=[[-100000,-100000],[-99990,-99990]];
+ const opt=(q,facing,n,route=outside)=>({q,lot:{facing,rect:streetRect(...q),proposedNativeLocalLayout:{parkingGeometry:[],roads:[]}},walk:{originalForward:{points:route,distanceM:n},originalReverse:{points:[...route].reverse(),distanceM:n},proposedSameSideConnector:outside,proposedConnectorDistanceM:1},softConflicts:[]});
+ const group=third=>({wing:new Map([['a',[opt(qa,'N',1,acrossB),opt(qa,'S',2,acrossB),opt(qa,'W',3,third)]]]),gym:new Map([['b',[opt(qb,'N',1)]]]),field:new Map([['c',[opt(qc,'N',1)]]]),court:new Map([['d',[opt(qd,'N',1)]]])});
+ const partial=chooseCleanOrientationCombination(group(outside),false);
+ assert.equal(partial.result.selected,null);assert.equal(partial.fullOrientationSearch,false);
+ assert.equal(softFallbackPermitted({anyExhaustedEmpty:false,allCleanSearchExhausted:false,cleanCombinationSearchCapped:partial.result.searchCapped}),false);
+ const full=chooseCleanOrientationCombination(group(outside),true);
+ assert.equal(full.fullOrientationSearch,true);assert.equal(full.options.wing.length,3);assert.equal(full.result.selected.length,4);assert.equal(full.result.selected.find(x=>JSON.stringify(x.q)===JSON.stringify(qa)).lot.facing,'W');
+ const none=chooseCleanOrientationCombination(group(acrossB),true);
+ assert.equal(none.fullOrientationSearch,true);assert.equal(none.result.selected,null);assert.equal(none.result.searchCapped,false);
+ assert.equal(softFallbackPermitted({anyExhaustedEmpty:false,allCleanSearchExhausted:true,cleanCombinationSearchCapped:none.result.searchCapped}),true);
+});
 test('bounded clean search cap is not permission to displace an unsigned industrial proposal',()=>{
  assert.equal(softFallbackPermitted({anyExhaustedEmpty:false,allCleanSearchExhausted:false,cleanCombinationSearchCapped:false}),false);
  assert.equal(softFallbackPermitted({anyExhaustedEmpty:false,allCleanSearchExhausted:true,cleanCombinationSearchCapped:true}),false);
