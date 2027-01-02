@@ -1,0 +1,92 @@
+{
+  "nativePublicSource": {
+    "district": "YD-XL-XLC-YX",
+    "edge": [
+      9559,
+      11562,
+      0
+    ],
+    "segment": "street/junction-240844457/junction-240844458",
+    "counts": {
+      "beforeRoads": 29,
+      "afterRoads": 30,
+      "beforeBridges": 16,
+      "afterBridges": 17,
+      "pairs": 7,
+      "transfers": 3
+    },
+    "lot": "xlb-yd-xl-xlc-main-0001-27e0",
+    "bays": [
+      {
+        "id": "bay/xlb-yd-xl-xlc-main-0001-27e0/1",
+        "rect": [
+          8029848,
+          8325065,
+          60,
+          132
+        ],
+        "occupied": null,
+        "assignedTo": null
+      },
+      {
+        "id": "bay/xlb-yd-xl-xlc-main-0001-27e0/2",
+        "rect": [
+          8029848,
+          8324885,
+          60,
+          132
+        ],
+        "occupied": null,
+        "assignedTo": null
+      }
+    ],
+    "doorPoint": [
+      8029788,
+      8325041
+    ],
+    "strictBayContacts": 2,
+    "approachMarginContact": 8,
+    "oldMapNegativeComparatorOnly": true,
+    "selectedUnder30mPolicy": false,
+    "parkingRightsVerified": false,
+    "riverSurvey": {
+      "complete": false,
+      "authorityVerified": false,
+      "widthM": null,
+      "reason": "actual-original-river-owner-survey-required"
+    },
+    "nativeFullConstraintsVerified": false,
+    "actualOwnerVerified": false,
+    "releaseGateReady": false,
+    "mayActivate": false,
+    "authorizesWrite": false,
+    "sourceOnly": true,
+    "inverse": true,
+    "negativeCases": 11,
+    "expectedNegatives": 11,
+    "sourceArchivalStatic": true,
+    "sourceRevision": "c8fab364ad3578ce7b1b39015c719ab1da1a7d11",
+    "fullNativeConstraintsNotExecuted": true
+  },
+  "riverShapeOnly": {
+    "shapeOnly": {
+      "complete": true,
+      "authorityVerified": false,
+      "widthM": 12,
+      "reason": "untrusted-preliminary-shape-only-external-owner-and-native-geometry-unverified"
+    },
+    "negativeCount": 13,
+    "expected": 13,
+    "syntheticShapeOnlyNoActualAuthority": true
+  },
+  "syntax": {
+    "threeESMModules": true
+  },
+  "nativeFullFixedConstraintCLIExecuted": false,
+  "nativeFullFixedConstraintBlock": "exact archive checkout not present in attached read-only environment; original native static compiler is NOT substituted or emulated",
+  "actualOwnerVerified": false,
+  "releaseGateReady": false,
+  "formalWriteAuthorized": false,
+  "mayActivate": false,
+  "sourceOnly": true
+}

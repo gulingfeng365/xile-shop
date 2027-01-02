@@ -1,0 +1,190 @@
+{
+  "format": "single-reviewed-road-topology-amendment-draft-v1",
+  "scope": {
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "district": "YD-XL-XLC-YX",
+    "rawGitBlob": "cbc9c02ff8d2277e121fac2c047f41e82fa23de3",
+    "sourceArchive": "c8fab364ad3578ce7b1b39015c719ab1da1a7d11",
+    "unitsPerMetre": 24,
+    "manifestGitBlob": "41296f0510a4b977eaa49516deee011c320e8ab1",
+    "districtSHA256": "6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7",
+    "districtBytes": 1431961
+  },
+  "geometry": {
+    "preferredOnly": false,
+    "alternative": "west-old-map-negative-comparator",
+    "edge": [
+      9559,
+      11562,
+      0
+    ],
+    "expectedSegment": "street/junction-240844457/junction-240844458",
+    "originalBridge": {
+      "edge": [
+        9560,
+        11561,
+        1
+      ],
+      "water": "银杏江",
+      "channel": [
+        [
+          8016797.592,
+          8384923.08
+        ],
+        [
+          8404422.959999999,
+          6746692.296000001
+        ]
+      ]
+    },
+    "bridge": {
+      "edge": [
+        9559,
+        11562,
+        0
+      ],
+      "water": "银杏江",
+      "channel": [
+        [
+          8016797.592,
+          8384923.08
+        ],
+        [
+          8404422.959999999,
+          6746692.296000001
+        ]
+      ]
+    },
+    "roadCorridor": [
+      8029800,
+      8324900,
+      1200,
+      360
+    ],
+    "lot": {
+      "id": "xlb-yd-xl-xlc-main-0001-27e0",
+      "point": [
+        8029788,
+        8325041
+      ],
+      "approach": [
+        8029764,
+        8325017,
+        36,
+        48
+      ],
+      "bays": [
+        {
+          "id": "bay/xlb-yd-xl-xlc-main-0001-27e0/1",
+          "buildingId": "xlb-yd-xl-xlc-main-0001-27e0",
+          "district": "YD-XL-XLC-YX",
+          "rect": [
+            8029848,
+            8325065,
+            60,
+            132
+          ],
+          "point": [
+            8029878,
+            8325131
+          ],
+          "occupied": null,
+          "assignedTo": null
+        },
+        {
+          "id": "bay/xlb-yd-xl-xlc-main-0001-27e0/2",
+          "buildingId": "xlb-yd-xl-xlc-main-0001-27e0",
+          "district": "YD-XL-XLC-YX",
+          "rect": [
+            8029848,
+            8324885,
+            60,
+            132
+          ],
+          "point": [
+            8029878,
+            8324951
+          ],
+          "occupied": null,
+          "assignedTo": null
+        }
+      ]
+    },
+    "counts": {
+      "beforeRoads": 29,
+      "afterRoads": 30,
+      "beforeBridges": 16,
+      "afterBridges": 17,
+      "pairs": 7,
+      "transfers": 3
+    },
+    "originalParkingRights": null,
+    "selectionStatus": "superseded-under-30m-water-planning-not-selected",
+    "sourcePolicy": {
+      "pr": 2898,
+      "head": "3a69e3dff3b327415c7404978d4a70a643e98873",
+      "merge": "1e8dfaa4e769ba18aab9c1a8654ea334f91fead5",
+      "plannedWaterM": 30,
+      "bankPerSideM": 5,
+      "actualOwnerWidthM": null,
+      "selectedRoad": null
+    }
+  },
+  "riverSurvey": {
+    "status": "missing-original-owner-survey",
+    "sourceRevision": null,
+    "sourceArtifactDigest": null,
+    "ownerReceiptDigest": null,
+    "widthM": null,
+    "profile": null,
+    "crossSections": null,
+    "explicitWaterMask": null,
+    "bridgeCrossing": null
+  },
+  "ownerReadback": {
+    "status": "missing-real-owner",
+    "landTitle": null,
+    "parkingInventory": null,
+    "positionContinuity": null,
+    "reviewReceipt": null,
+    "signer": null
+  },
+  "sourcePins": {
+    "settlementPlan": "3486e5c1377bc48bf9a851b3414679dd79afdb0b",
+    "railAmendment": "f1976cdc32da56aa5c6a51a1ca8981daa7119415",
+    "revise": "1c3f0a48bba79195cad4c15ed773c73431be19df",
+    "canonicalReplay": "4058bbf57ddb73c26458fd6332cf048279e370d7",
+    "land": "be81f6fe8e48e2a28406b4cd0070d0001243c286",
+    "hydrology": "8374371304adf501e50b0afcd20ce9f7cb36a301",
+    "transport": "4c38cf1481960e09790fe822dea7aa81b6e0383d",
+    "admin": "76a6775e60b72685b492929bee2d100516d9d8c0",
+    "nation": "c8292050da844932c2e6f6f5bbfe2bc1872494f2",
+    "priorVisualReview": "39aa44a37c1907eb1248873df84b8d5d1310f541",
+    "streetId": "18cd024353053a285c5d9e87cc079c4915ece93b",
+    "mapContract": "6c9d434a9d28ccb7e82bd6d67cf9304cc42ac6fb",
+    "districtReader": "038032b8fdb946672a01a536eb1f72b895c60387",
+    "grid": "cddbf6363768f7f649f90759a3458a46eca63b5e",
+    "block": "1abda6743b78cc5a0a1c58754abd95cfe88b81a8",
+    "releaseGate": "2597e32a78729365dd9768da56ba676447a47a2f",
+    "stationBuild": "d4bdebe0288c67b159a68075878ba151872f8dd5",
+    "railBuild": "d2e694f28c43b3a18ffc6d233646a59b85024a35",
+    "artifact": "859e3018c19dd8f6ac2092ab25de10d55d1941bd",
+    "originalArchiveRevise": "0b660ea7e6b29ac3936e52c0ad807bc6c002ac13",
+    "originalArchiveReleaseGate": "acea70fc32f184706a8e01ebafcec2044e2370d7",
+    "originalNativeCheckout": "c8fab364ad3578ce7b1b39015c719ab1da1a7d11",
+    "currentProjectOwnerRef": "c1e7001b46d614389f3acbd88c1493ed1aa2bf68"
+  },
+  "actualOwnerRuntimeObservation": {
+    "version": "ee848244-1bd8-42f7-ae0b-907018891764",
+    "deployment": "1f17b7cc-1d98-453c-ade0-f1a95fd7d784",
+    "percent": 100,
+    "modules": 72,
+    "bindings": 91,
+    "entrySHA": "7a18d2256d5315f516c3f2446e15bb7fd4000b1403f5e3cdf8a8e32e8d126a4b",
+    "runtimeSHA": "b072979b72da1aa4c68a8de530c3412c232b8b625a5ab79003ce299155acab69"
+  },
+  "sourceOnly": true,
+  "authorizesWrite": false,
+  "mayActivate": false
+}
