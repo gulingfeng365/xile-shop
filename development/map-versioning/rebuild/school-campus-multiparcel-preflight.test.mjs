@@ -28,6 +28,15 @@ test('exhaustive clean orientation search retains a third independently valid fa
  assert.equal(none.fullOrientationSearch,true);assert.equal(none.result.selected,null);assert.equal(none.result.searchCapped,false);
  assert.equal(softFallbackPermitted({anyExhaustedEmpty:false,allCleanSearchExhausted:true,cleanCombinationSearchCapped:none.result.searchCapped}),true);
 });
+test('actual full clean combination cap stops unresolved instead of granting dirty permission',()=>{
+ const outside=[[-100000,-100000],[-99990,-99990]],left=streetRect(500,500,1,1),right=streetRect(531,500,1,1);
+ const barrierRoute=[[left[0]-100,left[1]+left[3]/2],[right[0]+right[2]+100,right[1]+right[3]/2]];
+ const opt=(q,route)=>({q,lot:{facing:'N',rect:streetRect(...q),proposedNativeLocalLayout:{parkingGeometry:[],roads:[]}},walk:{originalForward:{points:route,distanceM:1},originalReverse:{points:[...route].reverse(),distanceM:1},proposedSameSideConnector:outside,proposedConnectorDistanceM:1},softConflicts:[]});
+ const make=(x,y,route)=>new Map(Array.from({length:32},(_,i)=>[String(i),[opt([x+i,y,1,1],route)]]));
+ const search=chooseCleanOrientationCombination({a:make(100,100,barrierRoute),b:make(200,200,outside),c:make(300,300,outside),d:make(500,500,outside)},true);
+ assert.equal(search.fullOrientationSearch,true);assert.equal(search.result.selected,null);assert.equal(search.result.visited,25000);assert.equal(search.result.searchCapped,true);
+ assert.equal(softFallbackPermitted({anyExhaustedEmpty:false,allCleanSearchExhausted:true,cleanCombinationSearchCapped:search.result.searchCapped}),false);
+});
 test('bounded clean search cap is not permission to displace an unsigned industrial proposal',()=>{
  assert.equal(softFallbackPermitted({anyExhaustedEmpty:false,allCleanSearchExhausted:false,cleanCombinationSearchCapped:false}),false);
  assert.equal(softFallbackPermitted({anyExhaustedEmpty:false,allCleanSearchExhausted:true,cleanCombinationSearchCapped:true}),false);
