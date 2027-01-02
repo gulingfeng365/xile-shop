@@ -1,0 +1,1175 @@
+{
+  "format": "xlc-bridge-dead-end-owner-proposal-v1",
+  "parent": {
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "district": "YD-XL-XLC-YX",
+    "rawGitBlob": "cbc9c02ff8d2277e121fac2c047f41e82fa23de3",
+    "sourceArchive": "c8fab364ad3578ce7b1b39015c719ab1da1a7d11",
+    "unitsPerMetre": 24
+  },
+  "sourcePins": {
+    "settlementPlan": "3486e5c1377bc48bf9a851b3414679dd79afdb0b",
+    "railAmendment": "f1976cdc32da56aa5c6a51a1ca8981daa7119415",
+    "revise": "1c3f0a48bba79195cad4c15ed773c73431be19df",
+    "canonicalReplay": "4058bbf57ddb73c26458fd6332cf048279e370d7",
+    "land": "be81f6fe8e48e2a28406b4cd0070d0001243c286",
+    "hydrology": "8374371304adf501e50b0afcd20ce9f7cb36a301",
+    "transport": "4c38cf1481960e09790fe822dea7aa81b6e0383d",
+    "admin": "76a6775e60b72685b492929bee2d100516d9d8c0",
+    "nation": "c8292050da844932c2e6f6f5bbfe2bc1872494f2",
+    "priorVisualReview": "39aa44a37c1907eb1248873df84b8d5d1310f541"
+  },
+  "original": {
+    "bridge": {
+      "id": "street/junction-240823629/junction-240844458",
+      "from": "junction-240823629",
+      "to": "junction-240844458",
+      "points": [
+        [
+          8030820,
+          8324360
+        ],
+        [
+          8030820,
+          8325080
+        ]
+      ],
+      "lengthM": 30,
+      "lanes": [
+        {
+          "direction": "forward",
+          "width": 72,
+          "points": [
+            [
+              8030784,
+              8324360
+            ],
+            [
+              8030784,
+              8325080
+            ]
+          ]
+        },
+        {
+          "direction": "reverse",
+          "width": 72,
+          "points": [
+            [
+              8030856,
+              8325080
+            ],
+            [
+              8030856,
+              8324360
+            ]
+          ]
+        }
+      ],
+      "sidewalks": [
+        [
+          8030640,
+          8324492,
+          48,
+          456
+        ],
+        [
+          8030952,
+          8324492,
+          48,
+          456
+        ]
+      ],
+      "crossings": [
+        [
+          8030748,
+          8324492,
+          144,
+          48
+        ],
+        [
+          8030748,
+          8324900,
+          144,
+          48
+        ]
+      ],
+      "turns": [
+        {
+          "to": "street/junction-240823629/junction-240823630",
+          "turn": "right",
+          "direction": "reverse"
+        },
+        {
+          "to": "street/junction-240823628/junction-240823629",
+          "turn": "left",
+          "direction": "reverse"
+        }
+      ],
+      "restrictions": [],
+      "connector": true,
+      "bridge": {
+        "edge": [
+          9560,
+          11561,
+          1
+        ],
+        "water": "银杏江",
+        "channel": [
+          [
+            8016797.592,
+            8384923.08
+          ],
+          [
+            8404422.959999999,
+            6746692.296000001
+          ]
+        ]
+      }
+    },
+    "arms": [
+      {
+        "edge": [
+          9560,
+          11561,
+          1
+        ],
+        "segment": "street/junction-240823629/junction-240844458",
+        "bridge": [
+          9560,
+          11561,
+          1
+        ]
+      },
+      {
+        "edge": [
+          9560,
+          11562,
+          1
+        ],
+        "segment": null,
+        "bridge": null
+      },
+      {
+        "edge": [
+          9559,
+          11562,
+          0
+        ],
+        "segment": null,
+        "bridge": null
+      },
+      {
+        "edge": [
+          9560,
+          11562,
+          0
+        ],
+        "segment": null,
+        "bridge": null
+      }
+    ],
+    "sourceDeck": [
+      [
+        8030640,
+        8324180,
+        360,
+        1080
+      ]
+    ],
+    "railCount": 2,
+    "wetCount": 48
+  },
+  "ownerScreen": [
+    {
+      "kind": "west-same-bank",
+      "edge": [
+        9559,
+        11562,
+        0
+      ],
+      "originalAdminContains": true,
+      "protectedRiver": [
+        {
+          "water": "银杏江",
+          "channel": [
+            [
+              8016797.592,
+              8384923.08
+            ],
+            [
+              8404422.959999999,
+              6746692.296000001
+            ]
+          ]
+        }
+      ],
+      "nearby": [
+        {
+          "water": "银杏江",
+          "channel": [
+            [
+              8016797.592,
+              8384923.08
+            ],
+            [
+              8404422.959999999,
+              6746692.296000001
+            ]
+          ]
+        }
+      ],
+      "requiredBridgeFromHydrology": {
+        "water": "银杏江",
+        "channel": [
+          [
+            8016797.592,
+            8384923.08
+          ],
+          [
+            8404422.959999999,
+            6746692.296000001
+          ]
+        ]
+      },
+      "protectedRegionalRailHits": [],
+      "fullFixedOwnerSurveyPending": true
+    },
+    {
+      "kind": "east-new-span",
+      "edge": [
+        9560,
+        11562,
+        0
+      ],
+      "originalAdminContains": true,
+      "protectedRiver": [
+        {
+          "water": "银杏江",
+          "channel": [
+            [
+              8016797.592,
+              8384923.08
+            ],
+            [
+              8404422.959999999,
+              6746692.296000001
+            ]
+          ]
+        }
+      ],
+      "nearby": [
+        {
+          "water": "银杏江",
+          "channel": [
+            [
+              8016797.592,
+              8384923.08
+            ],
+            [
+              8404422.959999999,
+              6746692.296000001
+            ]
+          ]
+        }
+      ],
+      "requiredBridgeFromHydrology": {
+        "water": "银杏江",
+        "channel": [
+          [
+            8016797.592,
+            8384923.08
+          ],
+          [
+            8404422.959999999,
+            6746692.296000001
+          ]
+        ]
+      },
+      "protectedRegionalRailHits": [],
+      "fullFixedOwnerSurveyPending": true
+    },
+    {
+      "kind": "south-through-channel",
+      "edge": [
+        9560,
+        11562,
+        1
+      ],
+      "originalAdminContains": true,
+      "protectedRiver": [
+        {
+          "water": "银杏江",
+          "channel": [
+            [
+              8016797.592,
+              8384923.08
+            ],
+            [
+              8404422.959999999,
+              6746692.296000001
+            ]
+          ]
+        }
+      ],
+      "nearby": [
+        {
+          "water": "银杏江",
+          "channel": [
+            [
+              8016797.592,
+              8384923.08
+            ],
+            [
+              8404422.959999999,
+              6746692.296000001
+            ]
+          ]
+        }
+      ],
+      "requiredBridgeFromHydrology": {
+        "water": "银杏江",
+        "channel": [
+          [
+            8016797.592,
+            8384923.08
+          ],
+          [
+            8404422.959999999,
+            6746692.296000001
+          ]
+        ]
+      },
+      "protectedRegionalRailHits": [],
+      "fullFixedOwnerSurveyPending": true
+    }
+  ],
+  "alternatives": [
+    {
+      "kind": "west",
+      "edge": [
+        9559,
+        11562,
+        0
+      ],
+      "bridge": {
+        "edge": [
+          9559,
+          11562,
+          0
+        ],
+        "water": "银杏江",
+        "channel": [
+          [
+            8016797.592,
+            8384923.08
+          ],
+          [
+            8404422.959999999,
+            6746692.296000001
+          ]
+        ]
+      },
+      "candidateTopology": {
+        "id": "street/junction-240844457/junction-240844458",
+        "points": [
+          [
+            8029980,
+            8325080
+          ],
+          [
+            8030820,
+            8325080
+          ]
+        ],
+        "lanes": [
+          {
+            "direction": "forward",
+            "width": 72,
+            "points": [
+              [
+                8029980,
+                8325116
+              ],
+              [
+                8030820,
+                8325116
+              ]
+            ]
+          },
+          {
+            "direction": "reverse",
+            "width": 72,
+            "points": [
+              [
+                8030820,
+                8325044
+              ],
+              [
+                8029980,
+                8325044
+              ]
+            ]
+          }
+        ],
+        "sidewalks": [
+          [
+            8030112,
+            8324900,
+            576,
+            48
+          ],
+          [
+            8030112,
+            8325212,
+            576,
+            48
+          ]
+        ],
+        "crossings": [
+          [
+            8030112,
+            8325008,
+            48,
+            144
+          ],
+          [
+            8030640,
+            8325008,
+            48,
+            144
+          ]
+        ],
+        "turns": [
+          {
+            "to": "street/junction-240823629/junction-240844458",
+            "turn": "left",
+            "direction": "forward"
+          },
+          {
+            "to": "street/junction-240823628/junction-240844457",
+            "turn": "right",
+            "direction": "reverse"
+          },
+          {
+            "to": "street/junction-240844457/junction-240865286",
+            "turn": "left",
+            "direction": "reverse"
+          }
+        ]
+      },
+      "corridor": [
+        8029800,
+        8324900,
+        1200,
+        360
+      ],
+      "rails": [
+        [
+          8030160,
+          8324900,
+          480,
+          6
+        ],
+        [
+          8030160,
+          8325254,
+          480,
+          6
+        ]
+      ],
+      "oldLot": {
+        "id": "xlb-yd-xl-xlc-main-0001-27e0",
+        "kind": "housing",
+        "type": "detached",
+        "point": [
+          8029788,
+          8325041
+        ],
+        "threshold": [
+          8029764,
+          8325041
+        ],
+        "sidewalk": [
+          8029824,
+          8325041
+        ],
+        "rect": [
+          8029536,
+          8324901,
+          228,
+          280
+        ],
+        "parcel": [
+          8029148,
+          8324882,
+          652,
+          318
+        ],
+        "bays": [
+          {
+            "n": 1,
+            "r": [
+              8029848,
+              8325065,
+              60,
+              132
+            ],
+            "strict": true,
+            "margin8": true,
+            "crossings": [],
+            "rails": []
+          },
+          {
+            "n": 2,
+            "r": [
+              8029848,
+              8324885,
+              60,
+              132
+            ],
+            "strict": true,
+            "margin8": true,
+            "crossings": [],
+            "rails": []
+          }
+        ],
+        "approach": {
+          "r": [
+            8029764,
+            8325017,
+            36,
+            48
+          ],
+          "strict": false,
+          "margin8": true,
+          "crossings": [],
+          "rails": []
+        }
+      },
+      "originalDoorApproachClear": true,
+      "candidateDoorApproachClear": true,
+      "candidateLaneSweeps": [
+        true,
+        true
+      ],
+      "candidatePedestrian": {
+        "distanceM": 53.166666666666664,
+        "points": [
+          [
+            8030976,
+            8325048
+          ],
+          [
+            8030976,
+            8324924
+          ],
+          [
+            8030664,
+            8324924
+          ],
+          [
+            8030664,
+            8325236
+          ],
+          [
+            8030136,
+            8325236
+          ]
+        ],
+        "streets": [
+          "street/junction-240823629/junction-240844458",
+          "street/junction-240844457/junction-240844458"
+        ]
+      },
+      "candidateReverse": {
+        "distanceM": 53.166666666666664,
+        "points": [
+          [
+            8030136,
+            8325236
+          ],
+          [
+            8030664,
+            8325236
+          ],
+          [
+            8030664,
+            8324924
+          ],
+          [
+            8030976,
+            8324924
+          ],
+          [
+            8030976,
+            8325048
+          ]
+        ],
+        "streets": [
+          "street/junction-240844457/junction-240844458",
+          "street/junction-240823629/junction-240844458"
+        ]
+      },
+      "formalWriteAuthorized": false,
+      "mayActivate": false,
+      "originalAdjacent": [
+        [
+          [
+            9559,
+            11561,
+            1
+          ],
+          "street/junction-240823628/junction-240844457"
+        ],
+        [
+          [
+            9559,
+            11562,
+            1
+          ],
+          "street/junction-240844457/junction-240865286"
+        ],
+        [
+          [
+            9558,
+            11562,
+            0
+          ],
+          null
+        ]
+      ],
+      "counts": {
+        "building": 0,
+        "parcel": 0,
+        "bays": 2,
+        "approach": 1,
+        "lifts": 0
+      },
+      "rail": [],
+      "passages": []
+    },
+    {
+      "kind": "east",
+      "edge": [
+        9560,
+        11562,
+        0
+      ],
+      "bridge": {
+        "edge": [
+          9560,
+          11562,
+          0
+        ],
+        "water": "银杏江",
+        "channel": [
+          [
+            8016797.592,
+            8384923.08
+          ],
+          [
+            8404422.959999999,
+            6746692.296000001
+          ]
+        ]
+      },
+      "candidateTopology": {
+        "id": "street/junction-240844458/junction-240844459",
+        "points": [
+          [
+            8030820,
+            8325080
+          ],
+          [
+            8031660,
+            8325080
+          ]
+        ],
+        "lanes": [
+          {
+            "direction": "forward",
+            "width": 72,
+            "points": [
+              [
+                8030820,
+                8325116
+              ],
+              [
+                8031660,
+                8325116
+              ]
+            ]
+          },
+          {
+            "direction": "reverse",
+            "width": 72,
+            "points": [
+              [
+                8031660,
+                8325044
+              ],
+              [
+                8030820,
+                8325044
+              ]
+            ]
+          }
+        ],
+        "sidewalks": [
+          [
+            8030952,
+            8324900,
+            576,
+            48
+          ],
+          [
+            8030952,
+            8325212,
+            576,
+            48
+          ]
+        ],
+        "crossings": [
+          [
+            8030952,
+            8325008,
+            48,
+            144
+          ],
+          [
+            8031480,
+            8325008,
+            48,
+            144
+          ]
+        ],
+        "turns": [
+          {
+            "to": "street/junction-240844459/junction-240865288",
+            "turn": "right",
+            "direction": "forward"
+          },
+          {
+            "to": "street/junction-240823630/junction-240844459",
+            "turn": "left",
+            "direction": "forward"
+          },
+          {
+            "to": "street/junction-240823629/junction-240844458",
+            "turn": "right",
+            "direction": "reverse"
+          }
+        ]
+      },
+      "corridor": [
+        8030640,
+        8324900,
+        1200,
+        360
+      ],
+      "rails": [
+        [
+          8031000,
+          8324900,
+          480,
+          6
+        ],
+        [
+          8031000,
+          8325254,
+          480,
+          6
+        ]
+      ],
+      "oldLot": {
+        "id": "xlb-yd-xl-xlc-main-0001-2c24",
+        "kind": "housing",
+        "type": "detached",
+        "point": [
+          8031852,
+          8325046
+        ],
+        "threshold": [
+          8031876,
+          8325046
+        ],
+        "sidewalk": [
+          8031816,
+          8325046
+        ],
+        "rect": [
+          8031876,
+          8324910,
+          220,
+          272
+        ],
+        "parcel": [
+          8031840,
+          8324885,
+          660,
+          322
+        ],
+        "bays": [
+          {
+            "n": 1,
+            "r": [
+              8031732,
+              8325070,
+              60,
+              132
+            ],
+            "strict": true,
+            "margin8": true,
+            "crossings": [],
+            "rails": []
+          },
+          {
+            "n": 2,
+            "r": [
+              8031732,
+              8324890,
+              60,
+              132
+            ],
+            "strict": true,
+            "margin8": true,
+            "crossings": [],
+            "rails": []
+          }
+        ],
+        "approach": {
+          "r": [
+            8031840,
+            8325022,
+            36,
+            48
+          ],
+          "strict": false,
+          "margin8": true,
+          "crossings": [],
+          "rails": []
+        }
+      },
+      "originalDoorApproachClear": true,
+      "candidateDoorApproachClear": true,
+      "candidateLaneSweeps": [
+        true,
+        true
+      ],
+      "candidatePedestrian": {
+        "distanceM": 87.16666666666667,
+        "points": [
+          [
+            8030976,
+            8325048
+          ],
+          [
+            8030976,
+            8324924
+          ],
+          [
+            8031504,
+            8324924
+          ],
+          [
+            8031504,
+            8324516
+          ],
+          [
+            8031816,
+            8324516
+          ],
+          [
+            8031816,
+            8324924
+          ],
+          [
+            8031816,
+            8325236
+          ]
+        ],
+        "streets": [
+          "street/junction-240823629/junction-240844458",
+          "street/junction-240844458/junction-240844459",
+          "street/junction-240823630/junction-240844459",
+          "street/junction-240844459/junction-240865288"
+        ]
+      },
+      "candidateReverse": {
+        "distanceM": 87.16666666666667,
+        "points": [
+          [
+            8031816,
+            8325236
+          ],
+          [
+            8031816,
+            8324924
+          ],
+          [
+            8031816,
+            8324516
+          ],
+          [
+            8031504,
+            8324516
+          ],
+          [
+            8030976,
+            8324516
+          ],
+          [
+            8030976,
+            8324924
+          ],
+          [
+            8030976,
+            8325048
+          ]
+        ],
+        "streets": [
+          "street/junction-240844459/junction-240865288",
+          "street/junction-240823630/junction-240844459",
+          "street/junction-240823629/junction-240823630",
+          "street/junction-240823629/junction-240844458"
+        ]
+      },
+      "formalWriteAuthorized": false,
+      "mayActivate": false,
+      "originalAdjacent": [
+        [
+          [
+            9561,
+            11561,
+            1
+          ],
+          "street/junction-240823630/junction-240844459"
+        ],
+        [
+          [
+            9561,
+            11562,
+            1
+          ],
+          "street/junction-240844459/junction-240865288"
+        ],
+        [
+          [
+            9561,
+            11562,
+            0
+          ],
+          null
+        ]
+      ],
+      "counts": {
+        "building": 0,
+        "parcel": 0,
+        "bays": 2,
+        "approach": 1,
+        "lifts": 0
+      },
+      "rail": [],
+      "passages": []
+    },
+    {
+      "kind": "south-through-channel",
+      "edge": [
+        9560,
+        11562,
+        1
+      ],
+      "ends": [
+        [
+          8030820,
+          8325080
+        ],
+        [
+          8030820,
+          8325800
+        ]
+      ],
+      "crossesWater": true,
+      "corridor": [
+        8030640,
+        8324900,
+        360,
+        1080
+      ],
+      "oldSegment": null,
+      "candidate": {
+        "id": "street/junction-240844458/junction-240865287",
+        "bridge": true,
+        "points": [
+          [
+            8030820,
+            8325080
+          ],
+          [
+            8030820,
+            8325800
+          ]
+        ],
+        "lanes": [
+          {
+            "direction": "forward",
+            "width": 72,
+            "points": [
+              [
+                8030784,
+                8325080
+              ],
+              [
+                8030784,
+                8325800
+              ]
+            ]
+          },
+          {
+            "direction": "reverse",
+            "width": 72,
+            "points": [
+              [
+                8030856,
+                8325800
+              ],
+              [
+                8030856,
+                8325080
+              ]
+            ]
+          }
+        ],
+        "sidewalks": [
+          [
+            8030640,
+            8325212,
+            48,
+            456
+          ],
+          [
+            8030952,
+            8325212,
+            48,
+            456
+          ]
+        ],
+        "crossings": [
+          [
+            8030748,
+            8325212,
+            144,
+            48
+          ],
+          [
+            8030748,
+            8325620,
+            144,
+            48
+          ]
+        ],
+        "turns": [
+          {
+            "to": "street/junction-240823629/junction-240844458",
+            "turn": "straight",
+            "direction": "reverse"
+          }
+        ]
+      },
+      "originalAdjacent": [
+        [
+          [
+            9560,
+            11563,
+            1
+          ],
+          null
+        ],
+        [
+          [
+            9559,
+            11563,
+            0
+          ],
+          null
+        ],
+        [
+          [
+            9560,
+            11563,
+            0
+          ],
+          null
+        ]
+      ],
+      "counts": {
+        "building": 0,
+        "parcel": 0,
+        "bays": 0,
+        "approach": 0,
+        "lifts": 0
+      },
+      "hits": [],
+      "rail": [],
+      "passages": [],
+      "candidateLaneSweeps": [
+        true,
+        true
+      ],
+      "candidatePedestrian": {
+        "distanceM": 24.833333333333332,
+        "points": [
+          [
+            8030976,
+            8325048
+          ],
+          [
+            8030976,
+            8325236
+          ],
+          [
+            8030976,
+            8325644
+          ]
+        ],
+        "streets": [
+          "street/junction-240823629/junction-240844458",
+          "street/junction-240844458/junction-240865287"
+        ]
+      },
+      "candidateReversed": {
+        "distanceM": 24.833333333333332,
+        "points": [
+          [
+            8030976,
+            8325644
+          ],
+          [
+            8030976,
+            8325236
+          ],
+          [
+            8030976,
+            8325048
+          ]
+        ],
+        "streets": [
+          "street/junction-240844458/junction-240865287",
+          "street/junction-240823629/junction-240844458"
+        ]
+      },
+      "terrainMapAuthority": false,
+      "formalWriteAuthorized": false,
+      "mayActivate": false
+    }
+  ],
+  "preferred": "west",
+  "formalWriteAuthorized": false,
+  "mayActivate": false,
+  "actualAuthority": null,
+  "landTitle": null,
+  "parkingRightProof": null,
+  "fullOriginalOwnerCertification": null,
+  "officialAcceptance": null
+}
