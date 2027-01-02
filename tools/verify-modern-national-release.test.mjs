@@ -33,10 +33,12 @@ const activeR1262='7db2dd30-0db7-45de-b030-d7ce558401c9';
 const failedR1261='a8595296-7b5f-4a68-b969-e3cae7327c7a';
 const oldR1260='8403e42f-dbdc-4eb3-81d8-2af93ff4113c';
 const deployment={id:'650a8e3d-0ad6-4b1a-8c87-72e1a67d4c61',versions:[{version_id:activeR1262,percentage:100}]};
-const current={expectedVersion:activeR1262,deployment,modernVersion:{id:activeR1262,main_module:modernMain},latestVersion:{id:activeR1262},sourceVersion:activeR1262,sourceMethod:'latest-content-v2'};
+const current={expectedVersion:activeR1262,deployment,modernVersion:{id:activeR1262,main_module:modernMain},latestVersion:{id:activeR1262},latestVersionAfter:{id:activeR1262},sourceVersion:activeR1262,sourceMethod:'latest-content-v2'};
 test('R1262 actual modern entry provenance accepted, legacy or omitted main rejected',()=>{
  assert.equal(cloudActive(current).verifiedMain,modernMain);
  assert.equal(cloudSource(current).exactSourceVersion,activeR1262);
+ assert.throws(()=>cloudSource({...current,latestVersionAfter:{id:failedR1261}}),/active\/latest mismatch/);
+ assert.throws(()=>cloudSource({...current,latestVersionAfter:null}),/active\/latest mismatch/);
  assert.throws(()=>cloudActive({...current,modernVersion:{id:activeR1262,main_module:'worker.js'}}),/main_module/);
  assert.throws(()=>cloudActive({...current,modernVersion:{id:activeR1262}}),/main_module/);
  assert.throws(()=>cloudActive({...current,modernVersion:{id:failedR1261,main_module:modernMain}}),/main_module/);
