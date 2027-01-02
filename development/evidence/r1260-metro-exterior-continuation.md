@@ -22,12 +22,12 @@
 | 叶 | 精确父SHA | 候选SHA |
 |---|---|---|
 | helper | `27b9edb95b962b076112c16ee00b4202280bbc320d6a32b1209405663f3948d4` | `fa51678be07d15f5b720bbf446c9939c7a61a03fb0ded70abcffe90691d484e7` |
-| session | `910d9d3061ee09669a2135c744b3ca47f7fad5da135de93a4444052f89bcd8d2` | `2977d6d6f44080c1657ff6697ddc20262acf36c29d0ad3cb97ffe6b0638e8a0c` |
-| game | `ba41a7d1b22b3225dc3f5fa89a9ca150b60f351100d9fa2e21c78978a0ca6ee3` | `52767ef4cc20d098eeeebb7e0542ba72f1f532800070cb2148818be1f4b3ad8c` |
-| city | `668a08c9888b1087fc940a92a48d8c816724b596a32a5d26bb6cd794c7dd83ae` | `3f6ffd33c66b9499ace7f5049ce255d77045c08ff1971f8f57b4458245088705` |
+| session | `910d9d3061ee09669a2135c744b3ca47f7fad5da135de93a4444052f89bcd8d2` | `277b2e60b1202a2dd3ee5aec4cd160ee9cd8b3d62365a6b282d03b58e8ef8343` |
+| game | `ba41a7d1b22b3225dc3f5fa89a9ca150b60f351100d9fa2e21c78978a0ca6ee3` | `73a3c36c1411b2211085e038dc69cb0e9126d6fdce8a9e87b3edf43db23a2e97` |
+| city | `668a08c9888b1087fc940a92a48d8c816724b596a32a5d26bb6cd794c7dd83ae` | `4f15b724a4590f855d2973768bcc40e366c7ee0e0c7ea81a7f58b5e9790ece01` |
 
 - 真实源变更：helper 1 处；session 3 个精确块 + helper cache pin；game 1 pin；city 2 pins。5 Node module syntax 全通过。原精确父 entry 及源码逆向恢复逐字一致，deterministic gzip，错误父及篡改父两负例拒绝。
-- 实际候选 packed entry `a6eb5b6a4328c33e32dff5817628e6fef198bffe5b089546e2daf95d73e9a178`，2912220 bytes。
+- 实际候选 packed entry `479fdb61b64590ec2b2f0851cedcaad4e01bd8a892694c501d4691258a953a4d`，2912452 bytes。
 - 12 项提取原 pending receipt 纯源码判别检查通过：两份同门同life同ground运行clock才产生续接proof；一次transient、暂停、ground motion/district变化、clock回退、其他门/role、不同saved及非空outside proof均不授权；迟原真实settled shape只走原已提交分支。
 - 6 当前原故障/前景/原owner/ground/其他trip守卫 checks，5 原错误分类、5 helper 源分支 checks；全部通过。无真实身份、交易/回执、游戏运行或替代环境。只能视为必要源码预检。
 - 真实官网 QA 后续须走既有专号原地铁完整乘坐、真实出站，并核对只在原确切 pending proof 后才有同seq原ACK；迟ACK/挂起/foreign fault不得假成功。不需要人为修改玩家坐标或票卡，不可用本静态结果冒充官网实操。
@@ -36,4 +36,8 @@
 
 ## V2 独立审查竞态修正
 
-原实际 prepareMetro.onGroundOwnerChange 会在 await 后产生外来角色故障。初次 ACK 之前捕获 heldFault、原 saved/mirror、原 seq/出口与 foreground；ACK 后允许同镜像原 seq 或唯一合法 seq+1/空 pose，双读前后使用原守卫，不再默认 always-current。恢复路径亦在 mirror/saved/外部故障一致时才准备，原 restore 的原地面提交前守卫不变；其 await 返回后再确认同一原故障/foreground/mirror、真实已读 ground seq/motionMs/district/point 后才能清本次故障、换镜像及显示到达。外来故障、背景、换角色、换镜像、无关序列和无关 pose 不清理、不覆盖。12 个纯抽取守卫/accept 源分支（含实际原 onGroundOwnerChange 触发语义）全通过：原 outside、合法已ACK空镜、ACK 后外来故障、背景、地面更换、镜像更换、错误 seq/pose、prepare 中外来故障、restore 前/后外来故障、真实 settled 正向。此为静态源码检验，不是正式网站游玩验收。V2 exact packed candidate a6eb5b6a4328c33e32dff5817628e6fef198bffe5b089546e2daf95d73e9a178，2912220B；5 syntax / 四叶 cache / 原字节逆验证通过。
+原实际 prepareMetro.onGroundOwnerChange 会在 await 后产生外来角色故障。初次 ACK 之前捕获 heldFault、原 saved/mirror、原 seq/出口与 foreground；ACK 后允许同镜像原 seq 或唯一合法 seq+1/空 pose，双读前后使用原守卫，不再默认 always-current。恢复路径亦在 mirror/saved/外部故障一致时才准备，原 restore 的原地面提交前守卫不变；其 await 返回后再确认同一原故障/foreground/mirror、真实已读 ground seq/motionMs/district/point 后才能清本次故障、换镜像及显示到达。外来故障、背景、换角色、换镜像、无关序列和无关 pose 不清理、不覆盖。12 个纯抽取守卫/accept 源分支（含实际原 onGroundOwnerChange 触发语义）全通过：原 outside、合法已ACK空镜、ACK 后外来故障、背景、地面更换、镜像更换、错误 seq/pose、prepare 中外来故障、restore 前/后外来故障、真实 settled 正向。此为静态源码检验，不是正式网站游玩验收。V2 exact packed candidate 479fdb61b64590ec2b2f0851cedcaad4e01bd8a892694c501d4691258a953a4d，2912452B；5 syntax / 四叶 cache / 原字节逆验证通过。
+
+## V3 隐藏页面原ACK保留与原地面/出口镜像同步提交
+
+ACK返回后的local owner guard独立于foreground：同原saved/mirror/fault和原seq outside或合法seq+1空pose，立即保留同原ACK的本次恢复记录及自身fault，即使此刻失去前景。已接受永久read-only；未知仍须现有两次真实pending证明、前景与再次双读才可继续。其他角色、外来fault或不明seq/pose不会装本次marker。进入原restore之前仍用当前foreground+原owner guard；原restore只增加可选metro限定同步commit callback，其他调用完全不变。已核验双提交的地面同步赋值与合法空镜像、guide、scene清本次fault在同一同步段完成，之后才返给异步调用者，避免失去foreground导致新地面旧镜像。存在历史位置pending不领取路由成功。12抽取原marker与同步回调正负分支全通过，含成功ACK后背景、未知ACK后背景、外来fault/换ground/错误seq/pose、prepare外来故障、restore前外来故障、同步完成后背景、真实结算、历史位置Pending。本次V3精确packed 479fdb61b64590ec2b2f0851cedcaad4e01bd8a892694c501d4691258a953a4d, 2912452B; 5 syntax/4叶/inverse replay通过，未运行游戏。
