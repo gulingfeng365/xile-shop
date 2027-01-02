@@ -16,6 +16,7 @@ test('exact serialised explicit draft, immutable original frame and refusal of t
  b=structuredClone(typed);b.mayActivate=true;assert.throws(()=>verifyFutureTypedReviewDraft(b,pinned));
  b=structuredClone(typed);b.body.cases[0].levels[0].prospectivePlan.rooms[0].id='different';assert.throws(()=>verifyFutureTypedReviewDraft(b,pinned));
  assert.throws(()=>verifyFutureTypedReviewDraft(typed,'0'.repeat(64)));
+ const forged=structuredClone(typed);forged.body.rows[0].world[0].oldLocalOffset=[666,0];forged.bodySHA256=sha(JSON.stringify(forged.body));assert.throws(()=>verifyFutureTypedReviewDraft(forged,forged.bodySHA256));assert.throws(()=>verifyFutureTypedReviewDraft({...typed,unknown:'authority'},pinned));
 });
 test('all actual selected original measured floor records (explicit raw inputs)',{skip:!process.env.XL_LEGACY_REAR_REVIEW_RAW||!process.env.XL_SCALE_COMPOSITION_RAW},()=>{
  const legacy=fs.readFileSync(process.env.XL_LEGACY_REAR_REVIEW_RAW),composition=fs.readFileSync(process.env.XL_SCALE_COMPOSITION_RAW);
