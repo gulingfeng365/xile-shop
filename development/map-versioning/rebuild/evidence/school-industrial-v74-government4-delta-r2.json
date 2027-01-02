@@ -1,0 +1,464 @@
+{
+  "sourcePin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "affectedCurrentGovernment4Delta": 2,
+  "priorAccepted51Preserved": 51,
+  "priorPending26Preserved": 26,
+  "collisions": [
+    {
+      "district": "YD-CG-02-D01",
+      "kind": "factoryCurrent",
+      "oldQ": [
+        12732,
+        2828,
+        1,
+        2
+      ],
+      "previousNewQ": [
+        12739,
+        2828,
+        1,
+        2
+      ],
+      "governmentQ": [
+        12739,
+        2828,
+        1,
+        1
+      ]
+    },
+    {
+      "district": "YD-XL2-02-D01",
+      "kind": "freightCurrent",
+      "oldQ": [
+        5751,
+        15599,
+        1,
+        2
+      ],
+      "previousNewQ": [
+        5758,
+        15603,
+        1,
+        2
+      ],
+      "governmentQ": [
+        5758,
+        15603,
+        1,
+        1
+      ]
+    }
+  ],
+  "priorInitialProofSHA256": "fedff9641ea22b62dc4ccfaa2053025117063e5fc4c5add3d92aa03f96bbe863",
+  "schoolComponentsReproof": 124,
+  "schoolRouteEvidence": [
+    {
+      "district": "YD-CG-02-D01",
+      "expected": 84,
+      "reconstructed": 84,
+      "sha256": "aa876498abaebc0688330bfb646f7c940813b5d3ef8e89c1db459fdd3c76f4d8",
+      "failure": null
+    },
+    {
+      "district": "YD-XL2-02-D01",
+      "expected": 40,
+      "reconstructed": 40,
+      "sha256": "d299846281f4c41f4b6dfb489289120915fb0bd1f2533ea5e68b13881cbc109b",
+      "failure": null
+    }
+  ],
+  "civicPathCount": 460,
+  "civicUniqueSegments": 2357,
+  "allProtectedPathSegments": 6178,
+  "protectedQSourceRows": 14955,
+  "protectedQCells": 82537,
+  "protectedCivicCounts": {
+    "protect": 13237,
+    "civicPilot": 4,
+    "civicRemaining": 90,
+    "civicSix": 6,
+    "civic28": 28,
+    "civic4": 4
+  },
+  "protectedAirportWorldRects": 4,
+  "stats": {
+    "factoryCurrent": {
+      "targets": 1,
+      "proposed": 1,
+      "pending": 0
+    },
+    "sharedCurrent": {
+      "targets": 0,
+      "proposed": 0,
+      "pending": 0
+    },
+    "freightCurrent": {
+      "targets": 1,
+      "proposed": 1,
+      "pending": 0
+    }
+  },
+  "rescued": 0,
+  "rows": [
+    {
+      "district": "YD-CG-02-D01",
+      "kind": "factoryCurrent",
+      "oldConflictingQ": [
+        12732,
+        2828,
+        1,
+        2
+      ],
+      "schoolSourceId": "xlb-yd-cg-02-main-0001-aq",
+      "schoolComponent": "gym",
+      "originalMembers": [
+        {
+          "id": "district-53-7",
+          "point": [
+            10697762,
+            2038232
+          ],
+          "settlement": "YD-CG-02/main/0001",
+          "originalQ": [
+            12734,
+            2830,
+            3,
+            2
+          ],
+          "footprint": [
+            10697216,
+            2038256,
+            1092,
+            692
+          ],
+          "parcel": [
+            10697184,
+            2038220,
+            1156,
+            752
+          ],
+          "bays": [
+            [
+              10697786,
+              2038112,
+              132,
+              60
+            ],
+            [
+              10697606,
+              2038112,
+              132,
+              60
+            ],
+            [
+              10697930,
+              2038112,
+              132,
+              60
+            ],
+            [
+              10697462,
+              2038112,
+              132,
+              60
+            ],
+            [
+              10698074,
+              2038112,
+              132,
+              60
+            ],
+            [
+              10697318,
+              2038112,
+              132,
+              60
+            ]
+          ]
+        }
+      ],
+      "counts": {
+        "examined": 2669,
+        "oldOrReserved": 1580,
+        "far": 581,
+        "noOriginalRoad": 351,
+        "landOrSurface": 114,
+        "railOrAirport": 0,
+        "verifiedPath": 0,
+        "layout": 32
+      },
+      "geometryOptionCount": 11,
+      "replacement": {
+        "q": [
+          12729,
+          2828,
+          1,
+          2
+        ],
+        "geometry": {
+          "reservedEnvelope": [
+            10693008,
+            2036984,
+            384,
+            672
+          ],
+          "turningReserve": [
+            10693008,
+            2036984,
+            384,
+            384
+          ],
+          "loadingLane": [
+            10693008,
+            2037368,
+            84,
+            288
+          ],
+          "roadVergePreserved": 204
+        },
+        "road": {
+          "edge": [
+            12729,
+            2830,
+            0
+          ],
+          "sourceBlock": "YD-CG-02/main/0001:426",
+          "source": "original signed block boundary"
+        },
+        "distancesM": [
+          193.8444572617724
+        ],
+        "maxOriginalDoorStraightLineM": 193.8444572617724,
+        "actualThreeDimensionalCollision": null,
+        "actualVehiclePath": null,
+        "actualRoadAccess": null,
+        "actualOperatingCapacity": null,
+        "actualConstructionApproval": null,
+        "sourceOnly": true,
+        "mayActivate": false
+      },
+      "state": "planar-replacement-review",
+      "routeFailure": null,
+      "originalSitesUnchanged": true,
+      "mayActivate": false
+    },
+    {
+      "district": "YD-XL2-02-D01",
+      "kind": "freightCurrent",
+      "oldConflictingQ": [
+        5751,
+        15599,
+        1,
+        2
+      ],
+      "schoolSourceId": "road-1301792252",
+      "schoolComponent": "field",
+      "originalMembers": [
+        {
+          "id": "district-59-8",
+          "point": [
+            4832258,
+            11234248
+          ],
+          "settlement": "YD-XL2-02/main/0001",
+          "originalQ": [
+            5750,
+            15601,
+            3,
+            2
+          ],
+          "footprint": [
+            4831812,
+            11233628,
+            892,
+            596
+          ],
+          "parcel": [
+            4831780,
+            11233508,
+            956,
+            752
+          ],
+          "bays": [
+            [
+              4832282,
+              11234308,
+              132,
+              60
+            ],
+            [
+              4832102,
+              11234308,
+              132,
+              60
+            ],
+            [
+              4832426,
+              11234308,
+              132,
+              60
+            ],
+            [
+              4831958,
+              11234308,
+              132,
+              60
+            ],
+            [
+              4832570,
+              11234308,
+              132,
+              60
+            ],
+            [
+              4831814,
+              11234308,
+              132,
+              60
+            ]
+          ]
+        }
+      ],
+      "counts": {
+        "examined": 2669,
+        "oldOrReserved": 1482,
+        "far": 535,
+        "noOriginalRoad": 530,
+        "landOrSurface": 99,
+        "railOrAirport": 3,
+        "verifiedPath": 2,
+        "layout": 17
+      },
+      "geometryOptionCount": 1,
+      "replacement": {
+        "q": [
+          5761,
+          15597,
+          1,
+          2
+        ],
+        "geometry": {
+          "reservedEnvelope": [
+            4839888,
+            11230504,
+            384,
+            672
+          ],
+          "turningReserve": [
+            4839888,
+            11230504,
+            384,
+            384
+          ],
+          "loadingLane": [
+            4839888,
+            11230888,
+            84,
+            288
+          ],
+          "roadVergePreserved": 204
+        },
+        "road": {
+          "edge": [
+            5761,
+            15597,
+            0
+          ],
+          "sourceBlock": "YD-XL2-02/main/0001:165",
+          "source": "original signed block boundary"
+        },
+        "distancesM": [
+          355.507628063184
+        ],
+        "maxOriginalDoorStraightLineM": 355.507628063184,
+        "actualThreeDimensionalCollision": null,
+        "actualVehiclePath": null,
+        "actualRoadAccess": null,
+        "actualOperatingCapacity": null,
+        "actualConstructionApproval": null,
+        "sourceOnly": true,
+        "mayActivate": false
+      },
+      "state": "planar-replacement-review",
+      "routeFailure": null,
+      "originalSitesUnchanged": true,
+      "mayActivate": false
+    }
+  ],
+  "formalWriteAuthorized": false,
+  "sourceOnly": true,
+  "actualLandRights": null,
+  "actualVehiclePath": null,
+  "actualOperatingCapacity": null,
+  "mayActivate": false,
+  "schema": "school-industrial-two-government4-delta-source-only",
+  "derivedRepairComposerSHA256": "ffad134836503ff38752509d528707864eaa4ca18dc17012795061ccd7081576",
+  "firstRepairProofSHA256": "fedff9641ea22b62dc4ccfaa2053025117063e5fc4c5add3d92aa03f96bbe863",
+  "actualNativeOriginalSourceExit": 0,
+  "previous53NewVsLatestGovernment4DirectAudit": {
+    "direct": [
+      {
+        "i": {
+          "d": "YD-CG-02-D01",
+          "k": "factoryCurrent",
+          "q": [
+            12739,
+            2828,
+            1,
+            2
+          ],
+          "old": [
+            12732,
+            2828,
+            1,
+            2
+          ]
+        },
+        "g": [
+          12739,
+          2828,
+          1,
+          1
+        ]
+      },
+      {
+        "i": {
+          "d": "YD-XL2-02-D01",
+          "k": "freightCurrent",
+          "q": [
+            5758,
+            15603,
+            1,
+            2
+          ],
+          "old": [
+            5751,
+            15599,
+            1,
+            2
+          ]
+        },
+        "g": [
+          5758,
+          15603,
+          1,
+          1
+        ]
+      }
+    ],
+    "paths": [],
+    "checks": 9328,
+    "industry": 53,
+    "civic": 4
+  },
+  "formalWrites": 0,
+  "gameRuntimeExecuted": false
+}
