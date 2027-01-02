@@ -1,0 +1,24 @@
+// Source-only exact R1263 ordinary public freight door lookup. Does not authorize any pickup.
+import {createHash} from 'node:crypto';
+const sha=x=>createHash('sha256').update(x).digest('hex'),ck=(x,m)=>{if(!x)throw Error(m)};
+export const originalCitySHA='02dd2e8a3ebf209637fd3c46b90d58193a3c058d77b45a9bf2f1ecd92c8d7e72';
+export const freightPublicDoorEdits=Object.freeze([
+  {
+    "before": " if(!parked){tell('该车型暂无可用的正式提车位。');return}\n return guideParkedCar(parked.spot,record.model,record.key)",
+    "after": " if(!parked){\n  const title=society?.tradeSnapshot()?.me?.caravan;\n  // The first-pickup selector still uses the former freight tile. An exact\n  // current public freight door can be looked up, but is not a parking pose.\n  if(title&&title.vehicleParking==null&&!title.waterIncident?.recoveryDeparturePending&&\n     !drivingRegistered&&!travelling()&&title.city===record.city&&title.model===record.model&&\n     title.plate===record.plate&&registeredTitle(record.model)?.key===record.key&&\n     openIndexedFreightPublicDoor(address(record.city,8)))return false;\n  tell('该车型暂无可用的正式提车位。');return\n }\n return guideParkedCar(parked.spot,record.model,record.key)"
+  },
+  {
+    "before": "function openVehicleDeliveryRoute(target){\n const scope=society?.visualReturnScope();",
+    "after": "// The old counter is still usable when its real apron and actual indexed\n// door agree. Do not use a former unverified freight tile on the signed map.\nfunction currentFreightPickupCounter(w,id){\n if(!rebuilt?.measuredKey('door:'+id))return freightPickupCounter(w,id);\n const signed=rebuilt.world.door(id);\n if(!signed||signed.id!==id||!Array.isArray(signed.point)||signed.point.length!==2||!signed.point.every(Number.isFinite))return null;\n const counter=freightPickupCounter(w,id);\n return counter?.id===id&&counter.point?.[0]===signed.point[0]&&counter.point?.[1]===signed.point[1]?counter:null;\n}\nfunction openIndexedFreightPublicDoor(target){\n const scope=society?.visualReturnScope();\n if(!world63OwnerPlay||typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||\n    society?.live()!==true||society.sessionRejected()||document.hidden||inDetention()||\n    typeof target?.id!=='string'||!/^district-(0|[1-9][0-9]?)-8$/.test(target.id))return false;\n const city=Number(target.id.split('-')[1]);\n if(!Number.isSafeInteger(city)||city<0||city>=63)return false;\n const original=address(city,8);\n if(!original||target.id!==original.id||target.i!==original.i||target.j!==original.j||target.name!==original.name||\n    !rebuilt?.measuredKey('door:'+original.id))return false;\n $('society')?.close();\n // Use the existing exact-ID Finder and its own real selection/route guards.\n // No local coordinates, car marker, pickup request, permit or boarding.\n openDestinationFinder(null,original.id,false);\n $('tripIntro').textContent='已找到货运站的正式公共入口；当前正式提车车位尚未核实。可选择公共入口查看到站路线，抵达不代表已获得提车许可。';\n return true;\n}\nfunction openVehicleDeliveryRoute(target){\n const scope=society?.visualReturnScope();"
+  },
+  {
+    "before": " const resolve=()=>current()?resolveVehicleDeliveryCounter(target,{address,world,freightPickupCounter,resolveMapAccess}):null;\n const selected=resolve();\n if(!selected)return false;\n $('society').close();",
+    "after": " const resolve=()=>current()?resolveVehicleDeliveryCounter(target,{address,world,freightPickupCounter:currentFreightPickupCounter,resolveMapAccess}):null;\n const selected=resolve();\n if(!selected)return current()?openIndexedFreightPublicDoor(target):false;\n $('society').close();"
+  },
+  {
+    "before": "    const legacy=native.filter(q=>!known.has(q.key)&&!rebuilt.measuredKey(q.key));",
+    "after": "    const legacy=native.filter(q=>{\n     if(known.has(q.key)||rebuilt.measuredKey(q.key))return false;\n     // Keep a genuinely verified counter. Suppress only its old unverified\n     // duplicate when a real current signed public door is indexed.\n     if(q.key.startsWith('pickup:')){\n      const id=q.key.slice(7);\n      if(rebuilt.measuredKey('door:'+id)&&!currentFreightPickupCounter(world,id))return false;\n     }\n     return true;\n    });"
+  }
+]);
+function once(s,a,b){ck(typeof s==='string'&&s.split(a).length===2,'exact unique original freight source span');return s.replace(a,()=>b)}
+export function stageR1263FreightPublicDoor(city){ck(typeof city==='string'&&sha(city)===originalCitySHA,'exact actual R1263 modern city source');let next=city;for(const e of freightPublicDoorEdits)next=once(next,e.before,e.after);let inverse=next;for(const e of [...freightPublicDoorEdits].reverse())inverse=once(inverse,e.after,e.before);ck(inverse===city,'exact original whole city inverse');return{city:next,sourceOnly:true,mayDeploy:false,officialAcceptance:false,mayAuthorizePickup:false,originalSHA:sha(city),candidateSHA:sha(next),originalBytes:Buffer.byteLength(city),candidateBytes:Buffer.byteLength(next),inverseExact:true}}
