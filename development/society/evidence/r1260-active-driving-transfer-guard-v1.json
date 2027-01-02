@@ -1,0 +1,134 @@
+{
+  "activeVersion": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
+  "activePercent": 100,
+  "workerExact": {
+    "base": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+    "candidate": "f9c1b8e34c2e203545c4815d5282063f4a2cea57a72d749e29c8a848861ed352",
+    "baseLen": 5813319,
+    "candidateLen": 5813533,
+    "start": 2116495,
+    "end": 2116724,
+    "before": "1311d80cd3309a9527b2e10fb920b9ff1281d8917469ee01bf4760fa7397abef",
+    "after": "252c17ade073e8874aa2326d51c1c0fb81c8b646f0b6e59699f3032218216ef2",
+    "inverse": true
+  },
+  "actualSocietyReceiptVersionCAS": {
+    "name": "society_guard",
+    "sha": "c418e94961a45f0c3f32374cefbe582ca7101c76ce42e36ddaea8d5b445cbe8d",
+    "worldVersionCAS": true
+  },
+  "combinedWithExact2586": {
+    "candidate": "9d1cf266e0a1e63cbb36f5f88915c26f5e6b1e1adccc89dd32d9b4c0b971fd5c",
+    "len": 5815646,
+    "exactInverse": true,
+    "spans": [
+      [
+        2116495,
+        2116724
+      ],
+      [
+        2278249,
+        2279906
+      ],
+      [
+        2376659,
+        2376825
+      ]
+    ]
+  },
+  "composerSHA256": "7ca22d7f8e5ae58d0da9be5b2da7b87ef63b63b8aef5e97f9548b697c9a313d9",
+  "testSHA256": "ad0f79d967c2fa17328372524fd4ba61f9160dd7c01f02c32354fa1b9c3d4292",
+  "staticSourceTest": {
+    "cases": [
+      {
+        "label": "active own driving sell",
+        "change": true
+      },
+      {
+        "label": "active rented driving return",
+        "change": true
+      },
+      {
+        "label": "active stopped own preserved",
+        "change": false
+      },
+      {
+        "label": "active stopped rental preserved",
+        "change": false
+      },
+      {
+        "label": "active parked own preserved",
+        "change": false
+      },
+      {
+        "label": "active parked rental preserved",
+        "change": false
+      },
+      {
+        "label": "legacy own without formal parking preserved",
+        "change": false
+      },
+      {
+        "label": "legacy rental without formal parking preserved",
+        "change": false
+      },
+      {
+        "label": "expired owned driving preserved",
+        "change": false
+      },
+      {
+        "label": "expired rental driving preserved",
+        "change": false
+      },
+      {
+        "label": "expiry equals now preserved",
+        "change": false
+      },
+      {
+        "label": "zero condition preserved",
+        "change": false
+      },
+      {
+        "label": "damaged active original preserved",
+        "change": false
+      },
+      {
+        "label": "original wet recovery guard precedence preserved",
+        "change": false
+      },
+      {
+        "label": "wet owner original unchanged",
+        "change": false
+      },
+      {
+        "label": "serviceCar unchanged",
+        "change": false
+      },
+      {
+        "label": "insureCar unchanged",
+        "change": false
+      },
+      {
+        "label": "acceptRide unchanged",
+        "change": false
+      },
+      {
+        "label": "claimRide unchanged",
+        "change": false
+      },
+      {
+        "label": "abandonRide unchanged",
+        "change": false
+      }
+    ],
+    "count": 20,
+    "onlyActiveDrivingNewlyBlocked": 2,
+    "allOtherOriginalBranchesIdentical": true,
+    "pureStaticSourceOnly": true
+  },
+  "statusMeaning": "existing native persisted registered driving state of currently legally active non-water vehicle, not a claim of current physical motion",
+  "noActualVehicleAction": true,
+  "sourceOnly": true,
+  "officialQA": false,
+  "mayDeploy": false
+}
