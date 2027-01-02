@@ -1,0 +1,69 @@
+{
+  "format": "xl-compact-original-street-owner-draft-evidence-v1",
+  "sourceOnly": true,
+  "mayActivate": false,
+  "signedMap": null,
+  "fullCertificatePackageSHA": "32541ded274c57efeda5014d97cfc3e6178ee6ce98a14f894e2cabb352d214a1",
+  "inventorySHA": "94fe40a91ad693e5f3e2c3f1eb464f0468817021b0d811097e7b25b7ad6542d4",
+  "counts": {
+    "districts": 137,
+    "targets": 638,
+    "affectedEdges": 2923,
+    "allowedCrossings": 4162,
+    "allowedTurns": 15496,
+    "touchedJunctions": 891,
+    "allowedDirectedWalkKeys": 18398,
+    "priorSameSideNativePaths": 11148
+  },
+  "sizes": {
+    "fullCertificates": 10692591,
+    "compactMasks": 5676496,
+    "maxFullCertificate": 851665,
+    "maxCompactMask": 486272
+  },
+  "actualNegativeChecks": 9,
+  "rowsDigest": "5dce4fb59c87b81295a4c667a540c37097ca2c6609e1495d53670bd7b815666c",
+  "rawSHA": "b81cbc2b88f3422925a2983f810a528881ec48ae29ad0ee7693a5f4afbdc0864",
+  "gzipSHA": "8224e2677660bef6855114f23d4711a3de3656eb422947c8a67701a65ba532d6",
+  "rawBytes": 5713850,
+  "base64Length": 776152,
+  "prospectiveResourceRowsSHA": "1f31daa6d174e0e2baad4f47bc71da85dfd77e98ee991dd2fdfa87044287f719",
+  "positionOwnerContinuityReceipt": null,
+  "requiredFutureOwnerGates": [
+    "real authenticated position owner continuity receipt for all required affected active positions / scenes / floors / anchors / movement / occupancy / states",
+    "same reviewed compact mask digest in server and browser",
+    "approved original #32 owner release and full raw candidate manifest/directory/map resources/bundle/release pin"
+  ],
+  "files": [
+    {
+      "path": "development/map-versioning/rebuild/prepare-original-street-compact-owner-mask.mjs",
+      "blob": "f164ce66d926a24ad10a78c9297abaa8187ef9b0",
+      "head": "79e9690a01661533a70009433f0e70c70f0c0012",
+      "bytes": 11450
+    },
+    {
+      "path": "development/map-versioning/rebuild/review/evidence/original-street-compact-owner-mask-v1/prospective-compact-resources.json",
+      "blob": "dbd58d5f1077e59a5d955daf5f26daf10e0ad26b",
+      "head": "d00922391135a917e5c016371acc8a698e3d5f48",
+      "bytes": 107658
+    },
+    {
+      "path": "development/map-versioning/rebuild/review/evidence/original-street-compact-owner-mask-v1/compact-package.json.gzip.b64.part-1",
+      "blob": "ca5e6ad865820207567c0164ef4be0d82da95e58",
+      "head": "2cc097c48c120e35c565ebe0a2e10f06a40ccb8d",
+      "bytes": 300001
+    },
+    {
+      "path": "development/map-versioning/rebuild/review/evidence/original-street-compact-owner-mask-v1/compact-package.json.gzip.b64.part-2",
+      "blob": "ebcf45333967499589f6012254a3bd93cbb6d88a",
+      "head": "89b3c402bb7e30d1efab52cf98eba50672a30d94",
+      "bytes": 300001
+    },
+    {
+      "path": "development/map-versioning/rebuild/review/evidence/original-street-compact-owner-mask-v1/compact-package.json.gzip.b64.part-3",
+      "blob": "c73524d3e6d1b5a2b4ee827200009e22b7216cbf",
+      "head": "4341d90776550c206afa469106fd1efc485047bf",
+      "bytes": 176153
+    }
+  ]
+}
