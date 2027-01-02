@@ -1,0 +1,154 @@
+{
+  "composition": {
+    "sourceOnly": true,
+    "mayDeploy": false,
+    "officialAcceptance": false,
+    "signedGeometryChanged": false,
+    "routeAuthorityChanged": false,
+    "collisionChanged": false,
+    "originalEyeUnchanged": true,
+    "tag": "r1263-wet-mask-43596a8847b5",
+    "originalEntry": "dfa339fb54e5470c8299847f7c9c83d8f8979fd8208315a1a3db263e686d71aa",
+    "candidateEntry": "00d033899782022360bb4631ee54fd6e68d4d24da5c67e2fbbeb82c817c8183b",
+    "candidateBytes": 2934484,
+    "originalR1264ShoulderAndTransitionPreserved": true,
+    "spans": {
+      "city2d-rebuild-exterior.js": [
+        {
+          "start": 23978,
+          "end": 24051,
+          "old": "    for(const lot of lots) {\n      for(const [i,r] of lot.bays.entries())",
+          "replacement": "    // The approximate channel artwork must not hide the measured wet\n    // road/footway margin. Actual lot and station overlays remain in place.\n    paintVerifiedBridgeWet(c,bounds,visible,local,bridgeWet);\n    for(const lot of lots) {\n      for(const [i,r] of lot.bays.entries())"
+        },
+        {
+          "start": 22511,
+          "end": 22547,
+          "old": "walkwayTransitions=[],flat=false}) {",
+          "replacement": "walkwayTransitions=[],bridgeWet=null,flat=false}) {"
+        },
+        {
+          "start": 5085,
+          "end": 5191,
+          "old": "    for(const [extra,color] of [[17,'#87a66f'],[10,'#b7b98b'],[4,'#c9d3ae'],[0,'#589ba9'],[-6,'#68b3ba']])",
+          "replacement": "    for(const [extra,color] of (waterOnly?[[0,'#589ba9'],[-6,'#68b3ba']]:[[17,'#87a66f'],[10,'#b7b98b'],[4,'#c9d3ae'],[0,'#589ba9'],[-6,'#68b3ba']]))"
+        },
+        {
+          "start": 4527,
+          "end": 4571,
+          "old": "function channels(c,bounds,segments,local) {",
+          "replacement": "// Reuse the signed, deck-subtracted wet rectangles already consumed by\n// collision and the eye view. This is only the top-down surface material.\nfunction paintVerifiedBridgeWet(c,bounds,segments,local,bridgeWet) {\n  if(!Array.isArray(bridgeWet)||!bridgeWet.length||bridgeWet.some(r=>!Array.isArray(r)||r.length!==4||!r.every(Number.isFinite)||r[2]<=0||r[3]<=0))return;\n  c.save();\n  try {\n    c.beginPath();\n    for(const r of bridgeWet)c.rect(...local(r));\n    c.fillStyle='#589ba9';c.fill();\n    // Preserve global ripple phase and original deck/shore shape. The\n    // decorative bank colours remain underneath; only wet pixels repaint.\n    c.clip();channels(c,bounds,segments,local,true);\n  } finally {c.restore()}\n}\n\n\nfunction channels(c,bounds,segments,local,waterOnly=false) {"
+        }
+      ],
+      "city2d-rebuild-world.js": [
+        {
+          "start": 10634,
+          "end": 10742,
+          "old": "drawRebuildExterior(c,{bounds,blocks,segments:streetsAt.segments,walkwayTransitions:getTransitions(),flat});",
+          "replacement": "drawRebuildExterior(c,{bounds,blocks,segments:streetsAt.segments,walkwayTransitions:getTransitions(),bridgeWet,flat});"
+        }
+      ]
+    },
+    "assets": [
+      {
+        "name": "city2d.js",
+        "start": 1974750,
+        "end": 2393174,
+        "originalSHA": "2238264fb4dcf09b27de2778c92b4022edaa3f172628b0ace668364ac77ba35b",
+        "candidateSHA": "bcffa99895ce63746c2cf222e4f2778614b43c142cb9496ff7e7d9c648ad868c",
+        "packedSHA": "5300f95b31844662a65a04890ec2b405bccfd2b7463f2449f354f6d22b402909"
+      },
+      {
+        "name": "city2d-rebuild-world.js",
+        "start": 1432813,
+        "end": 1442021,
+        "originalSHA": "3950d6a9738a7467bd381bca53fb134309b8fd4335946d36f175d85a5d17cbd4",
+        "candidateSHA": "9d00f93f85f89e9b72173f82e1ea99378b84e21c97e8cd085b7271629da75bff",
+        "packedSHA": "9237ff30e08a2582c33445fdd8312c38f402214a271cfe2148c85aa212767e48"
+      },
+      {
+        "name": "city2d-rebuild-session.js",
+        "start": 1328481,
+        "end": 1388141,
+        "originalSHA": "a1638e20baf079315847b33c4cbb4cf2a4ad0ff5b7c9a72a69d84f6b2da9fc6f",
+        "candidateSHA": "fcfb4fac45677af7b22d85ed9f39944a533ab156db20631c1a957b20646ff1a8",
+        "packedSHA": "3c88f0a0962fd104b3ba2c3a9e7811aad53a453498f1723a0c61f3c59315f5ec"
+      },
+      {
+        "name": "city2d-rebuild-game.js",
+        "start": 1018983,
+        "end": 1046799,
+        "originalSHA": "494420b8c7841d9058e907c3b1bcb84e996d01abffc1ca647237bbc7fe390f7e",
+        "candidateSHA": "cf164eaa718b8cf3ad5094ef42c20966269daf878175b8b004d70343903cd175",
+        "packedSHA": "8a3bad4927d1a12ba963d1a1bdf041ab9c8a38ec3c7a19621d72c4ab24f966c4"
+      },
+      {
+        "name": "city2d-rebuild-exterior.js",
+        "start": 998006,
+        "end": 1010726,
+        "originalSHA": "f6460e3b231ab53caabfbae8dd5290cdc6ebd11c91377b6f251e3b2d8d99ca52",
+        "candidateSHA": "43596a8847b5df4b6ad6a22ef34f48a3f3a77e3f0fdd38b199397047812299d0",
+        "packedSHA": "79a5a03134fc3fb5fd742a299489673f8964c3d364b8fac7ba963dee9de0f346"
+      }
+    ],
+    "inverse": true,
+    "metadata": {
+      "versionId": "67aedc28-0067-4056-81fc-8b9e26a67077",
+      "deploymentId": "165aaefb-0e26-4586-8e22-5fd12cce75d3",
+      "mainModule": "world63-map296-entry.mjs",
+      "percentage": 100,
+      "bindingCount": 91,
+      "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+      "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+      "runtimeDigest": "bb52ec22e802d2ff250fa11e51092091baa6a33199dfe5d83023165830d0bc86",
+      "scriptEtag": "b0f197608f0430ac570cffdd83dd455de6e40a29d38591069ba1a2f460cf4213",
+      "keepOriginalAssets": true
+    },
+    "original": {
+      "roster": "ebd96a9603bffb3c3daeabca0c5ba614a9cfdea6b239b62126a3e0eefab15055",
+      "frame": "cc08972179affc86497184402f4020954fca8da179ad5b0668a1f1ac243adc56",
+      "framed": 36931526
+    },
+    "candidate": {
+      "roster": "491ea43a5e26a48d7a1c337ca4b5aa8d49d4dd4ffc6f37edf17c856d973390cf",
+      "frame": "1e23aea32215e6d20b129eb7cedc15c53303586c3a7dc852ae97da936afafd24",
+      "framed": 36932138,
+      "changed": [
+        {
+          "name": "world63-map296-entry.mjs",
+          "bytes": 2934484,
+          "sha": "00d033899782022360bb4631ee54fd6e68d4d24da5c67e2fbbeb82c817c8183b"
+        }
+      ]
+    },
+    "unchanged": 71
+  },
+  "compositionRawSHA": "18d7bf170695887d109d9b261cc872a8b664908b24f2c09a6185fbc8640fae68",
+  "actualCurrentMetadataBeforeAfter": true,
+  "actualFullSourceReplays": 2,
+  "mutatedEntryAndMetadataDenied": [
+    true,
+    true
+  ],
+  "sourceDependency": {
+    "pr": 2847,
+    "reviewedHead": "080c2f3ce5dd81ceb712e947623d84c04d01a493",
+    "merged": "c83ca36343340b20ce26d3aae732f63a20d12204",
+    "composerBlob": "7df804de3c7f059a2b86de810a5e32d0361e3559",
+    "evidenceBlob": "6950627c1e3378f51a0f815cc16c60579a08ed14"
+  },
+  "geometry": {
+    "actualOriginalSignedMapRevision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "actualOriginalManifestSHA": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "actualOriginalDistrictSHA": "60ae4ba9bb4e9501b384884746095b4e790cfa7813d1ff2aa6d8ddb75bcbaae2",
+    "actualNativeWetHelperSHA": "632a71fc9da6cd9e5309a1bb15d1f10564707ce8ec0cd18a48c3c628337bc796",
+    "actualOriginalWetRectsSHA": [
+      "39c7c0edc50ab57e8b173162b0c9c78174c12b872ac4d095b7ae3efa562de3e6",
+      "11c20c74c51bf1c658dd42882eceb1fb904927cc4d9e4407055bb07dd300923f"
+    ],
+    "originalTwoTileGeometryPreviouslyIndependentlyVerified": true,
+    "actualCurrentLinksGroundEyeSlotsUnchanged": true,
+    "fullGeometryRerunNotRequired": true
+  },
+  "localCliExecuted": false,
+  "officialAcceptance": false
+}
