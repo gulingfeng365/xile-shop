@@ -115,7 +115,7 @@ function recoverShopping(candidate,baseGround,trial,patches){
  }
  return {rows,blocked,checked};
 }
-function oldRoadProposal(old,next,impact){
+function oldRoadProposal(old,next,impact,includeShopping=true){
  const ov=openDistrict(old),nv=openDistrict(next),og=streetGround(ov),ng=streetGround(nv),existing=sourceRoads(nv),pairs=blockPairs(old,next,impact),roads=new Map(),oldExtents=[],newExtents=[],oldLots=[],newLots=[];
  for(const {a,bs} of pairs){
   oldExtents.push(a.envelope);oldLots.push(...a.lots.map(l=>l.rect));
@@ -144,7 +144,7 @@ function oldRoadProposal(old,next,impact){
   for(const a of bad)blocked.push({id:a.id,e:a.e,reason:'same old lane, sidewalk and both actual grid directions not proved by proposed original schema'});
   const rejected=new Set(bad.map(x=>x.id));retained=retained.filter(x=>!rejected.has(x.id));
  }
- const shopping=recoverShopping(next,ng,trial,passes);
+ const shopping=includeShopping?recoverShopping(next,ng,trial,passes):{rows:[],blocked:[],checked:0};
  return {district:old.district,sourceOnly:true,originalMissingRings:eligible.length+blocked.filter(x=>!eligible.some(a=>a.id===x.id)).length,eligible:eligible.length,rounds,retainedProposals:passes,blocked,shopping,oldExtents,newExtents,oldLots,newLots,formalRoadOwnerRequired:true};
 }
 // Source corridor path is a planning trace, not asserted actual
@@ -278,4 +278,31 @@ export function reviewExactShoppingAlternatives({parentRoot,priorDraftRoot,suppl
  }
  ck(districts.length===(supplementRoot?27:287)&&totals.shoppingDoorFailed+totals.shoppingWalkFailed===totals.proposed+totals.blocked,'incomplete exact shopping alternatives');
  return {...safety,scope:'same-original-shop-existing-gate-alternative-proposals-v1',parentPin:routeParentPin,inputInventory:supplementRoot?routeSuppInventoryPin.inventory:routeJointProofV3.inventorySha256,changedDistricts:districts.length,counts:totals,proposalKinds:kinds,districts,...(selected.size===1?{partialCategories:[...selected]}:{}),completeNationwideRouteProof:false};
+}
+
+// Localize only exact originally-unretained roads. All existing geometry tests remain default.
+import {clip} from '../../../site/city2d-rebuild-physics.js';
+export function reviewExactOriginalRingBlockers({parentRoot,priorDraftRoot,supplementRoot=null}){
+ const parent=readArtifact(parentRoot,routeParentPin),m=parent.manifest,prior=verifyExactRouteInventory(readFileSync(join(priorDraftRoot,'draft-inventory.json')),routeJointProofV3),inv=supplementRoot?JSON.parse(exactRaw(join(supplementRoot,'draft-inventory.json'),routeSuppInventoryPin.inventory)):prior;
+ const rows=[],counts={districts:0,blocked:0,originalUnproven:0,oldSourceExisting:0,water:0,proposalGeometryFailed:0,actualNewSolid:0,actualCandidatePhysicalClear:0},local={};
+ for(const row of inv.rows){
+  const r=m.districts.find(x=>x.id===row.district),p=prior.rows.find(x=>x.district===row.district);ck(r&&p&&r.digest===row.originalDigest&&(!supplementRoot||p.unsignedCandidateDigest===row.priorCandidateDigest),'unverified original/prior input');
+  if(row.unsignedCandidateDigest===row.originalDigest||supplementRoot&&row.source==='exact inherited V3')continue;counts.districts++;
+  const root=supplementRoot??priorDraftRoot,wpath=supplementRoot?'new-reviews':'reviews',o=JSON.parse(exactRaw(join(parentRoot,'districts',row.district+'.json'),r.digest)),n=JSON.parse(exactRaw(join(root,'changed-districts',row.district+'.json'),row.unsignedCandidateDigest)),w=JSON.parse(exactRaw(join(root,wpath,row.district+'.json'),row.reviewDigest)),impact=w.review;
+  ck(impact?.sourceOnly===true&&impact.authorizesWrite===false&&impact.mayActivate===false&&impact.previousDigest===r.digest&&impact.candidateDigest===row.unsignedCandidateDigest,'unbound exact source');
+  const d=oldRoadProposal(o,n,impact,false);if(!d.blocked.length)continue;
+  const ov=openDistrict(o),nv=openDistrict(n),og=streetGround(ov),ng=streetGround(nv),pairs=blockPairs(o,n,impact),newLots=pairs.flatMap(({a,bs})=>bs.flatMap(b=>b.lots.map(l=>({id:l.id,oldRect:a.lots.find(x=>x.id===l.id)?.rect,newRect:l.rect,oldBlock:a.envelope,newBlock:b.envelope}))));
+  for(const b of d.blocked){
+   counts.blocked++;if(b.reason.startsWith('original ring segment'))counts.originalUnproven++;else if(b.reason.startsWith('existing source'))counts.oldSourceExisting++;else if(b.reason.startsWith('original national'))counts.water++;else counts.proposalGeometryFailed++;
+   const g=edgeProof(og,b.e),legs=g?[...g.lanes.map(l=>({pts:l.points,radius:metre,kind:'lane'})),...g.walks.map(pts=>({pts,radius:8,kind:'sidewalk'}))]:[];
+   const solid=[];
+   for(const q of newLots){if(!q.oldRect||same(q.oldRect,q.newRect))continue;const hit=legs.filter(({pts,radius})=>clip(q.newRect,...pts,radius)&&!clip(q.oldRect,...pts,radius));if(hit.length)solid.push({id:q.id,oldRect:q.oldRect,newRect:q.newRect,oldBlock:q.oldBlock,newBlock:q.newBlock,kinds:[...new Set(hit.map(x=>x.kind))]});}
+   if(solid.length)counts.actualNewSolid++;
+   const clear=!!g&&legs.every(({pts,radius})=>ng.clear(...pts,radius)&&ng.clear(...pts.toReversed(),radius));if(clear)counts.actualCandidatePhysicalClear++;
+   const record={district:d.district,id:b.id,edge:b.e,reason:b.reason,oldGeometryVerified:!!g,candidatePhysicalClear:clear,newSolidContacts:solid,existingSource:sourceRoads(nv).has(b.id),originalGeometryDigest:g?hash(g):null,actualRoadAuthority:null};
+   rows.push(record);local[record.reason]=(local[record.reason]??0)+1;
+  }
+ }
+ ck(counts.districts===(supplementRoot?27:287),'incomplete original route source');
+ return {counts,rows,local,actualRoadAuthority:null,mayActivate:false};
 }
