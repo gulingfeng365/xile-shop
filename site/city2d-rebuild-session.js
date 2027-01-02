@@ -3,7 +3,7 @@
 // legacy localStorage/sessionStorage and no client-selected location or pin.
 import {requirePin,expectRevision} from './city2d-map-contract.js?v=w63owner3-nation296';
 import {across,deep,streetTop} from './city2d-grid.js?v=w63owner3-nation296';
-import {createNationalMap} from './city2d-map-reader.js?v=w63owner3-nation296';
+import {createNationalMap,createReviewedNationalMap} from './city2d-map-reader.js?v=w63owner3-nation296';
 import {createRebuildWorld,districtWindow} from './city2d-rebuild-world.js?v=w63owner3-nation296-street-window-owner-v1-mixed-walkway-v3-single-arm-bridge-eye-r1057';
 import {createFloorVisit} from './city2d-rebuild-floor.js?v=w63owner3-nation296';
 import {planFootway} from './city2d-rebuild-itinerary.js?v=w63owner3-nation296';
@@ -745,7 +745,7 @@ export async function openRebuildSession(binding) {
   let map,initial,trip,scope,world;
   try{
     [map,initial]=await Promise.all([
-      createNationalMap({pin,read,acceptCandidate:managed||reviewed,limit:12}),readInitialPose()
+      (reviewed?createReviewedNationalMap({limit:12}):null)??createNationalMap({pin,read,acceptCandidate:managed||reviewed,limit:12}),readInitialPose()
     ]);
     trip=initial.journey;
     if(!initial.ok||!trip?.ok||trip.pose&&initial.pose?.scene!=='street'||
