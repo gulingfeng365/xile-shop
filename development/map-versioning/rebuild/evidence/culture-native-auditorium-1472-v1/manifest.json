@@ -1,0 +1,70 @@
+{
+  "schema": "original-culture-native-auditorium-source-evidence-v1",
+  "sourceBase": "8d404460d1c3d771b70565fd657677e541939104",
+  "originalSignedDistrictsScanned": 296,
+  "originalVenueCount": 1472,
+  "originalVenueDistrictCount": 253,
+  "originalFloorCount": 2953,
+  "originalDesignAudienceSeats": 238464,
+  "originalDesignWorkstations": 63,
+  "originalExactSpecProfiles": 2,
+  "reconstructedNewGeometriesAtProfileLevel": 2,
+  "sourceBoundRows": 1472,
+  "prospectiveTheatreRooms": 4416,
+  "prospectiveAudienceChairReplacementEnvelopes": 238464,
+  "actualNewAudienceSeats": 0,
+  "actualFixtureReplacement": null,
+  "actualCultureOpening": null,
+  "actualPlacement": null,
+  "formalWriteAuthorized": false,
+  "mayActivate": false,
+  "source": {
+    "path": "development/map-versioning/rebuild/culture-native-auditorium-candidate.mjs",
+    "blob": "204b5a5f86a24c819b30540660822ff971640b06",
+    "bytes": 8924,
+    "commit": "34d9c70cdc9a5d34243b496c7c24934f4d12b0f5"
+  },
+  "test": {
+    "path": "development/map-versioning/rebuild/culture-native-auditorium-candidate.test.mjs",
+    "blob": "35c84d289eb60c2b5d3c2f3654c70922f4ac9e71",
+    "bytes": 4040,
+    "commit": "b9f9c15f22fc06301f952cf3f64ec3e4b7256b72"
+  },
+  "staticTests": {
+    "passed": 2,
+    "total": 2,
+    "actualOriginalSignedSource": true,
+    "gameRuntimeUsed": false
+  },
+  "encoding": "Concatenate parts in array order, base64 decode once, gunzip once, parse exact JSON",
+  "rawSha256": "76ac35c4e39d9de26d37305da7ff5beedc8b7c9d2393282f3af6b193f15de8d2",
+  "rawBytes": 2478698,
+  "gzipSha256": "75be916bd22b174828a0d615a1d11d87aba885f30dd75abbb9afec6ee77d8bef",
+  "gzipBytes": 97547,
+  "parts": [
+    {
+      "path": "development/map-versioning/rebuild/evidence/culture-native-auditorium-1472-v1/part-000.b64",
+      "blob": "f2df40f7e37e31cecf924fb88041325108eafa20",
+      "bytes": 40000,
+      "commit": "3eeec0b00baad25d03de87a06bcd2630c4239018"
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/culture-native-auditorium-1472-v1/part-001.b64",
+      "blob": "0d48a16ef72c8fd9f5a3bec626d56b0f0f72facd",
+      "bytes": 40000,
+      "commit": "669e1e35aefc10f14799c746287334e808a024a9"
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/culture-native-auditorium-1472-v1/part-002.b64",
+      "blob": "284041ac4b7fc47013f0e10d263ac1c01e5a6e9a",
+      "bytes": 40000,
+      "commit": "c395ac013ebad8a40b33339f2d134bc8c76341fb"
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/culture-native-auditorium-1472-v1/part-003.b64",
+      "blob": "6f0efdbe1ba314a2854bdd726b0453a794136ff1",
+      "bytes": 10064,
+      "commit": "82fa5105da9950c6346fa2d2b2a899b6cf87b365"
+    }
+  ]
+}
