@@ -1,0 +1,599 @@
+{
+  "format": "r1260-shared-leaf-owner-variants-v1",
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "authorizesWrite": false,
+  "originalModuleRosterDigest": "6366e9d34854a1d8f5117d9c4b4c9c9de3d3fd91778de6d3a9986311ed230487",
+  "originalModuleCount": 72,
+  "ordinaryScopeObserved": false,
+  "actualOfficialAcceptance": null,
+  "trueWageQuoteCreated": false,
+  "actualNewEmploymentQuoteGateMounted": false,
+  "formalTransaction": null,
+  "variants": [
+    {
+      "id": "displayContinuity",
+      "prs": [
+        2592,
+        2610,
+        2542,
+        2552,
+        2616
+      ],
+      "requiresOrdinaryScope": false,
+      "requiresLedgerSpecialApproval": false,
+      "requiresExistingVehicleOwner": false,
+      "changed": [
+        {
+          "name": "formal-household-economy.mjs",
+          "old": "a8661ac830fca47b806710d0b14f12779f106c72faa8248115b8e348ee55d244",
+          "new": "988802e34f4222d720eb730d52956c5ea751bf83c5719f456aac86d6eccdbb96",
+          "oldBytes": 155068,
+          "newBytes": 156601
+        },
+        {
+          "name": "worker.js",
+          "old": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+          "new": "a5f3375b8f5b953d760654f1fbcf378852f504d328b82f2aeec4c7de46ba94c6",
+          "oldBytes": 5823946,
+          "newBytes": 5823533
+        },
+        {
+          "name": "world63-map296-entry.mjs",
+          "old": "50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724",
+          "new": "e3e0eb657fb4f6a1c1726af6af6820401d51027c09b0cce9cb4fde4d36534410",
+          "oldBytes": 2909880,
+          "newBytes": 2910120
+        }
+      ],
+      "leafs": [
+        {
+          "owner": "worker.js",
+          "path": "/city2d-enterprise.js",
+          "oldRawSHA": "94ebc9562a48d4fae2781301d0dcfaaea24d837605874724dc4866842f662125",
+          "newRawSHA": "486afd3e4e898341ea07840fecb38bf8509a2e1c5fe571cad03a213a9df16dc4",
+          "oldEncodedSHA": "25b8b6a4e15ac23087d7d4a4fa5523672136ed473fa3b7d20d41ac4352ee2a44",
+          "newEncodedSHA": "3c31537eb3f2f4aaacf0edf55519c09adeceae51f4dc68ac44c7e31cf1e3e9b7"
+        },
+        {
+          "owner": "worker.js",
+          "path": "/city2d-employment.js",
+          "oldRawSHA": "0473fe8c0d78aa326dcd4b4e6ab1a7e573e7eca83af1ecc649af8c540c7d983e",
+          "newRawSHA": "dd551cb74ccd10804cfb32cc55e36439fab8310d67823129350218d49d845184",
+          "oldEncodedSHA": "a3f0722990c9cdf4511a85f1164cc17b67dc6a383ae21c23ba291257c817189c",
+          "newEncodedSHA": "1a6d3546b3471a3ed09b740128f63db4ae4d1f9f1c4606958b770621c792dc64"
+        },
+        {
+          "owner": "worker.js",
+          "path": "/city2d-society.js",
+          "oldRawSHA": "c519a7af4b16fe6d5ffa30049b8b1304d354e49f3362900dfd8e7a71e0151d44",
+          "newRawSHA": "3e9d029f301ea3dd9f6b002ce81f65cc8acac0b4174caca5f2a124e06fd6732f",
+          "oldEncodedSHA": "fcffdddd2635258a2b3e79bb662f89125d7fbda5a6107ceb96beee2bf6113483",
+          "newEncodedSHA": "67c8670ab148de98ab2eda1bb2d22dff339519ab66a42e8fa8a9baf20bc6829f"
+        },
+        {
+          "owner": "worker.js",
+          "path": "/city2d.js",
+          "oldRawSHA": "04721cec65d9bc2b6569697cfe8168bf14033acaae575854402a81f0df5a4225",
+          "newRawSHA": "c27d27f9f255d62fb4672e14d418b24ef7cffee9a96e1afda994843c466e60b4",
+          "oldEncodedSHA": "7c5978b135cc0ecd8779c39dfc5fa4236b3b4c8895892037881e154d2e062841",
+          "newEncodedSHA": "9142e26c02166a8a9b563a7587a000a30065736d2acd7fb01f79f3dc322ec711"
+        },
+        {
+          "owner": "worker.js",
+          "path": "/open-world.html",
+          "oldRawSHA": "64072c591b78eacdef7133a88a177090258f0518b639201315501b9a8c8aec13",
+          "newRawSHA": "8c82de968478c1bf530dc5fa764b0b282061208147ad18fa0bbd91fe68f4c90a",
+          "oldEncodedSHA": "2d1d2def5df0d19c9750e5a078265eaf75b40e9626bef00e993790fc75a48103",
+          "newEncodedSHA": "f95db0ce1618e107b036f91c7b1b7140b751dfd41c694bc8dff5c9e703ba2c4e"
+        },
+        {
+          "owner": "world63-map296-entry.mjs",
+          "path": "/city2d-enterprise.js",
+          "oldRawSHA": "bed607b1173b1abb42f73ea2569a0e7e1506fd3009cb0168cfe050e7fc5ff223",
+          "newRawSHA": "b8eaa0e9103c0b32c2bf36eb376c0c8e51c88b56422ca87f393ba6587fc2af9c",
+          "oldEncodedSHA": "065de82358f5584d4f40da767ab9fe4759205d45483e13c5f29f7ebb37647925",
+          "newEncodedSHA": "fca4f3a3e5b9ecd94a505277be002c02c1551277385750c297cb67fb143a2464"
+        },
+        {
+          "owner": "world63-map296-entry.mjs",
+          "path": "/city2d-employment.js",
+          "oldRawSHA": "8dcc25d29326cbab2c7d2f3fa60859d072bf9b8c1f5f9123613cd5e87f6c6320",
+          "newRawSHA": "190a1d4179e26f5a312da060b87f7ee1a6240d5652be259ddaa4dfeb88a91529",
+          "oldEncodedSHA": "562e0480115e009332ae2a61215cf9c8af7a012983d2ce02c85139dead832908",
+          "newEncodedSHA": "66027b953e41de8eaa673c988591ef36b4088789459f2510adb8645fa817d581"
+        },
+        {
+          "owner": "world63-map296-entry.mjs",
+          "path": "/city2d-society.js",
+          "oldRawSHA": "67df89e572712783615a4f8da73b6fb8f3dfc113524ec881fdfaa1046eb03a01",
+          "newRawSHA": "00d75a3b8701285b6a610aed1b6968e295d793f82907f6f8de4ecdcc38eede8d",
+          "oldEncodedSHA": "59fd354df23c328608fbf471ade38fb522422477dc3ebb140e901f36de1a3602",
+          "newEncodedSHA": "972c83add95782e3bf532775c9e17b52825208d68707946650741bdf49de81e4"
+        },
+        {
+          "owner": "world63-map296-entry.mjs",
+          "path": "/city2d-rebuild-game.js",
+          "oldRawSHA": "8d21bc55d8717b7514c4202f2e4bfbaf771ae2ee0ac0a5bc25fe0021f6f5b6c7",
+          "newRawSHA": "ae78a2c69160985e8b9e67a93f105b6a9cc4fd46b96b8c52d5f22b34c51db218",
+          "oldEncodedSHA": "0ccf4bb772f014366c76dab4f4fd38eea1976095b2cab1a39ba7a94feba754f3",
+          "newEncodedSHA": "ad674331363c306738903339f96db4a36326f29a3e1d03a20ee07afb0229b8f1"
+        },
+        {
+          "owner": "world63-map296-entry.mjs",
+          "path": "/city2d.js",
+          "oldRawSHA": "acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156",
+          "newRawSHA": "8aa5ddedc3c518f63620cd37eef2d887ee48ee60dda1a8b2253e56a4dde9e9ee",
+          "oldEncodedSHA": "45cdd215f60f6628bbf1c645e568252b16613513d1a8473b8a0e64e07584cb82",
+          "newEncodedSHA": "507e68d7089838bca8b5a76f9d187c15a51e11c882b2457cb681b2c5930ca663"
+        }
+      ],
+      "unchangedRosterEntries": 69,
+      "candidateRosterDigest": "871a1b8e5cd7b3d5be6d07679740dc4f3ee9eddccb938413efc79d6eb4936e5f",
+      "fullCandidateArtifactPrepared": false
+    },
+    {
+      "id": "vehicleRecovery",
+      "prs": [
+        2590,
+        2594,
+        2603,
+        2611,
+        2615
+      ],
+      "requiresOrdinaryScope": false,
+      "requiresLedgerSpecialApproval": false,
+      "requiresExistingVehicleOwner": true,
+      "changed": [
+        {
+          "name": "vehicle-parking-runtime.mjs",
+          "old": "651649fe98336be5f6d1fb426c64adb7973b8f9d85644098711dce681a25bc1a",
+          "new": "25e2763ab8d68c100d9c7769d7fc61f0d00ad0f5bd904bf8c3782ab6922e7a5b",
+          "oldBytes": 990575,
+          "newBytes": 990938
+        },
+        {
+          "name": "worker.js",
+          "old": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+          "new": "ff05c3cffed70c1a6b65d813a2588e7ebadd731f7afa053944202b5b4efd3292",
+          "oldBytes": 5823946,
+          "newBytes": 5826647
+        },
+        {
+          "name": "world63-map296-entry.mjs",
+          "old": "50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724",
+          "new": "0d7bea539a0bb97595773d7f3e4853028313bc643e1204cb9ccb9a5b4481b280",
+          "oldBytes": 2909880,
+          "newBytes": 2911920
+        },
+        {
+          "name": "world63-reviewed-park-handoff.mjs",
+          "old": "3b82db957b13af72142a01cddef290fd0bbb06b8f74fae9804123d894fd47510",
+          "new": "2f4239e978649cd2da78f91fba126624d878125ca2032806fbb7fbb455d2ca8a",
+          "oldBytes": 30190,
+          "newBytes": 35286
+        }
+      ],
+      "leafs": [
+        {
+          "owner": "world63-map296-entry.mjs",
+          "path": "/city2d.js",
+          "oldRawSHA": "acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156",
+          "newRawSHA": "c0258c11be272948d974a16fc986b4341d30ef6c06e9199a8078fce7669a8167",
+          "oldEncodedSHA": "45cdd215f60f6628bbf1c645e568252b16613513d1a8473b8a0e64e07584cb82",
+          "newEncodedSHA": "7f0ebd36fb3e31836b84d7f1bd21aae90ba40e7319db98f49d8f9310a789a836"
+        }
+      ],
+      "unchangedRosterEntries": 68,
+      "candidateRosterDigest": "4e141fd7eb6ed8b6f49719e0fbf44a0db2a346171e0ab0d3b23add183385cc5d",
+      "fullCandidateArtifactPrepared": false
+    },
+    {
+      "id": "noUnbackedWage",
+      "prs": [
+        2613
+      ],
+      "requiresOrdinaryScope": false,
+      "requiresLedgerSpecialApproval": true,
+      "requiresExistingVehicleOwner": false,
+      "changed": [
+        {
+          "name": "pop-retail-pilot-runtime.mjs",
+          "old": "a4c8573b14d28a111c6cd7c5847a6b611aad1836ba92f2a723cdfb29f8054c6a",
+          "new": "093572882e5eba1d8c22ebb534b92af557ffb676f7f99f7cc7da4f6307dcfed4",
+          "oldBytes": 1345397,
+          "newBytes": 1345279
+        },
+        {
+          "name": "pop-service-pilot-runtime.mjs",
+          "old": "88bc6e6c07bc6c5afa6d6a52b84b5b336f4ec60d924560a372b1d4000aa0e02d",
+          "new": "46d709eec61ebe11ff6f2cc8033808e1064cbcf0102132476f4f634a1d45d082",
+          "oldBytes": 1360991,
+          "newBytes": 1360873
+        },
+        {
+          "name": "worker.js",
+          "old": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+          "new": "7a4fc487b4438edf5534a845e29ac684d00d39e1a8790b01f337446367192a4e",
+          "oldBytes": 5823946,
+          "newBytes": 5823656
+        },
+        {
+          "name": "world63-map296-entry.mjs",
+          "old": "50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724",
+          "new": "b92aaf5458c4f6ce5e583f5d6d7197cb87baf41cef71ddf0363dd9840b267e4b",
+          "oldBytes": 2909880,
+          "newBytes": 2909560
+        }
+      ],
+      "leafs": [
+        {
+          "owner": "worker.js",
+          "path": "/city2d-enterprise.js",
+          "oldRawSHA": "94ebc9562a48d4fae2781301d0dcfaaea24d837605874724dc4866842f662125",
+          "newRawSHA": "e401edc5fc90dbecc6ca19105e569b976a8104bfb9ac6dfae753d00ca90aa06d",
+          "oldEncodedSHA": "25b8b6a4e15ac23087d7d4a4fa5523672136ed473fa3b7d20d41ac4352ee2a44",
+          "newEncodedSHA": "651aef4526e287475998730f41580421bfa8ba8400706ba6bee87f9c31e31b87"
+        },
+        {
+          "owner": "worker.js",
+          "path": "/city2d.js",
+          "oldRawSHA": "04721cec65d9bc2b6569697cfe8168bf14033acaae575854402a81f0df5a4225",
+          "newRawSHA": "e8c78d2da556cb67323acf4c16c65e4d14f0eb51424ff144240bbacc84b43099",
+          "oldEncodedSHA": "7c5978b135cc0ecd8779c39dfc5fa4236b3b4c8895892037881e154d2e062841",
+          "newEncodedSHA": "41652a6d5d3f4b10fc2f235945ab92320de8f6cd4efb49cd82baa11bdb5f25b3"
+        },
+        {
+          "owner": "worker.js",
+          "path": "/open-world.html",
+          "oldRawSHA": "64072c591b78eacdef7133a88a177090258f0518b639201315501b9a8c8aec13",
+          "newRawSHA": "699c25d087913f381ff40a6bd1546610727cdf380ecafbd6d9075448fc958444",
+          "oldEncodedSHA": "2d1d2def5df0d19c9750e5a078265eaf75b40e9626bef00e993790fc75a48103",
+          "newEncodedSHA": "d46109bab4375dbfe44a9330eb9ce97cca08ebb9eae38d2c962011c17462cf95"
+        },
+        {
+          "owner": "world63-map296-entry.mjs",
+          "path": "/city2d-enterprise.js",
+          "oldRawSHA": "bed607b1173b1abb42f73ea2569a0e7e1506fd3009cb0168cfe050e7fc5ff223",
+          "newRawSHA": "610e8ae0bd892135a31d5f9f40afc0ab2b1095240da888fc2020c5b0bb78dd5f",
+          "oldEncodedSHA": "065de82358f5584d4f40da767ab9fe4759205d45483e13c5f29f7ebb37647925",
+          "newEncodedSHA": "56b7d3e35e7e8ed38275e76f5e4050fc70a24c458a27ad6080e55a5b08ddbc99"
+        },
+        {
+          "owner": "world63-map296-entry.mjs",
+          "path": "/city2d.js",
+          "oldRawSHA": "acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156",
+          "newRawSHA": "db1d6f9a284ee4ebe6848f738a7af46886ee38388988e649f0a3a37654fa7fe0",
+          "oldEncodedSHA": "45cdd215f60f6628bbf1c645e568252b16613513d1a8473b8a0e64e07584cb82",
+          "newEncodedSHA": "3cb852068876853c903962cda2c8aba70086a50aa0c7cdc56ed0ba180774bbe7"
+        }
+      ],
+      "unchangedRosterEntries": 68,
+      "candidateRosterDigest": "dfd4b354103f8729c6560e96ce71176a744a07b3901ec76300d424185ffe2504",
+      "fullCandidateArtifactPrepared": false
+    },
+    {
+      "id": "combinedNoOrdinary",
+      "prs": [
+        2592,
+        2610,
+        2542,
+        2552,
+        2616,
+        2590,
+        2594,
+        2603,
+        2611,
+        2615,
+        2613
+      ],
+      "requiresOrdinaryScope": false,
+      "requiresLedgerSpecialApproval": true,
+      "requiresExistingVehicleOwner": true,
+      "changed": [
+        {
+          "name": "formal-household-economy.mjs",
+          "old": "a8661ac830fca47b806710d0b14f12779f106c72faa8248115b8e348ee55d244",
+          "new": "988802e34f4222d720eb730d52956c5ea751bf83c5719f456aac86d6eccdbb96",
+          "oldBytes": 155068,
+          "newBytes": 156601
+        },
+        {
+          "name": "pop-retail-pilot-runtime.mjs",
+          "old": "a4c8573b14d28a111c6cd7c5847a6b611aad1836ba92f2a723cdfb29f8054c6a",
+          "new": "093572882e5eba1d8c22ebb534b92af557ffb676f7f99f7cc7da4f6307dcfed4",
+          "oldBytes": 1345397,
+          "newBytes": 1345279
+        },
+        {
+          "name": "pop-service-pilot-runtime.mjs",
+          "old": "88bc6e6c07bc6c5afa6d6a52b84b5b336f4ec60d924560a372b1d4000aa0e02d",
+          "new": "46d709eec61ebe11ff6f2cc8033808e1064cbcf0102132476f4f634a1d45d082",
+          "oldBytes": 1360991,
+          "newBytes": 1360873
+        },
+        {
+          "name": "vehicle-parking-runtime.mjs",
+          "old": "651649fe98336be5f6d1fb426c64adb7973b8f9d85644098711dce681a25bc1a",
+          "new": "25e2763ab8d68c100d9c7769d7fc61f0d00ad0f5bd904bf8c3782ab6922e7a5b",
+          "oldBytes": 990575,
+          "newBytes": 990938
+        },
+        {
+          "name": "worker.js",
+          "old": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+          "new": "82297eb2094f0ec5d108f2ee648ccbb0e8585f248feabe7a52bbeeca03711d0f",
+          "oldBytes": 5823946,
+          "newBytes": 5826172
+        },
+        {
+          "name": "world63-map296-entry.mjs",
+          "old": "50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724",
+          "new": "6e2ca3eb8775ce1bc9e725b5de7ffb0c9cfa2d8360056330967c109cc497bd59",
+          "oldBytes": 2909880,
+          "newBytes": 2912620
+        },
+        {
+          "name": "world63-reviewed-park-handoff.mjs",
+          "old": "3b82db957b13af72142a01cddef290fd0bbb06b8f74fae9804123d894fd47510",
+          "new": "2f4239e978649cd2da78f91fba126624d878125ca2032806fbb7fbb455d2ca8a",
+          "oldBytes": 30190,
+          "newBytes": 35286
+        }
+      ],
+      "leafs": [
+        {
+          "owner": "worker.js",
+          "path": "/city2d-enterprise.js",
+          "oldRawSHA": "94ebc9562a48d4fae2781301d0dcfaaea24d837605874724dc4866842f662125",
+          "newRawSHA": "8d288cf9ed50a11d4d7bba7b353f88b67d6eb9f6facfbdef9887af4ccdad8487",
+          "oldEncodedSHA": "25b8b6a4e15ac23087d7d4a4fa5523672136ed473fa3b7d20d41ac4352ee2a44",
+          "newEncodedSHA": "80e9abc7ea577cb3b6c89c6c72cfce70b1e02486c37ae24771a0d5e4fd912750"
+        },
+        {
+          "owner": "worker.js",
+          "path": "/city2d-employment.js",
+          "oldRawSHA": "0473fe8c0d78aa326dcd4b4e6ab1a7e573e7eca83af1ecc649af8c540c7d983e",
+          "newRawSHA": "dd551cb74ccd10804cfb32cc55e36439fab8310d67823129350218d49d845184",
+          "oldEncodedSHA": "a3f0722990c9cdf4511a85f1164cc17b67dc6a383ae21c23ba291257c817189c",
+          "newEncodedSHA": "1a6d3546b3471a3ed09b740128f63db4ae4d1f9f1c4606958b770621c792dc64"
+        },
+        {
+          "owner": "worker.js",
+          "path": "/city2d-society.js",
+          "oldRawSHA": "c519a7af4b16fe6d5ffa30049b8b1304d354e49f3362900dfd8e7a71e0151d44",
+          "newRawSHA": "3e9d029f301ea3dd9f6b002ce81f65cc8acac0b4174caca5f2a124e06fd6732f",
+          "oldEncodedSHA": "fcffdddd2635258a2b3e79bb662f89125d7fbda5a6107ceb96beee2bf6113483",
+          "newEncodedSHA": "67c8670ab148de98ab2eda1bb2d22dff339519ab66a42e8fa8a9baf20bc6829f"
+        },
+        {
+          "owner": "worker.js",
+          "path": "/city2d.js",
+          "oldRawSHA": "04721cec65d9bc2b6569697cfe8168bf14033acaae575854402a81f0df5a4225",
+          "newRawSHA": "84b9dc884e0b558dc2e206acc95d633826dc3be3407103766f866c76dcf56dda",
+          "oldEncodedSHA": "7c5978b135cc0ecd8779c39dfc5fa4236b3b4c8895892037881e154d2e062841",
+          "newEncodedSHA": "42fc90bd933096cc85302666cf2ed309f29b13c8a687fe96540a8f547fe2e6fd"
+        },
+        {
+          "owner": "worker.js",
+          "path": "/open-world.html",
+          "oldRawSHA": "64072c591b78eacdef7133a88a177090258f0518b639201315501b9a8c8aec13",
+          "newRawSHA": "350143210f1766e16729e5174c1f0803af19de32a4f522ef411199c884d0c735",
+          "oldEncodedSHA": "2d1d2def5df0d19c9750e5a078265eaf75b40e9626bef00e993790fc75a48103",
+          "newEncodedSHA": "f55a6a46595e802106cf016190ecd577a25a438deb1cf603880af0defa427d8d"
+        },
+        {
+          "owner": "world63-map296-entry.mjs",
+          "path": "/city2d-enterprise.js",
+          "oldRawSHA": "bed607b1173b1abb42f73ea2569a0e7e1506fd3009cb0168cfe050e7fc5ff223",
+          "newRawSHA": "62b891ced06118e10d112048154aef15a8cff94a076431aa0b30216608b50b9b",
+          "oldEncodedSHA": "065de82358f5584d4f40da767ab9fe4759205d45483e13c5f29f7ebb37647925",
+          "newEncodedSHA": "5f6185dc12edde2e7d03eadee4ae547f7ca7cf3b39a629f0b73e5a9fefce962d"
+        },
+        {
+          "owner": "world63-map296-entry.mjs",
+          "path": "/city2d-employment.js",
+          "oldRawSHA": "8dcc25d29326cbab2c7d2f3fa60859d072bf9b8c1f5f9123613cd5e87f6c6320",
+          "newRawSHA": "190a1d4179e26f5a312da060b87f7ee1a6240d5652be259ddaa4dfeb88a91529",
+          "oldEncodedSHA": "562e0480115e009332ae2a61215cf9c8af7a012983d2ce02c85139dead832908",
+          "newEncodedSHA": "66027b953e41de8eaa673c988591ef36b4088789459f2510adb8645fa817d581"
+        },
+        {
+          "owner": "world63-map296-entry.mjs",
+          "path": "/city2d-society.js",
+          "oldRawSHA": "67df89e572712783615a4f8da73b6fb8f3dfc113524ec881fdfaa1046eb03a01",
+          "newRawSHA": "00d75a3b8701285b6a610aed1b6968e295d793f82907f6f8de4ecdcc38eede8d",
+          "oldEncodedSHA": "59fd354df23c328608fbf471ade38fb522422477dc3ebb140e901f36de1a3602",
+          "newEncodedSHA": "972c83add95782e3bf532775c9e17b52825208d68707946650741bdf49de81e4"
+        },
+        {
+          "owner": "world63-map296-entry.mjs",
+          "path": "/city2d-rebuild-game.js",
+          "oldRawSHA": "8d21bc55d8717b7514c4202f2e4bfbaf771ae2ee0ac0a5bc25fe0021f6f5b6c7",
+          "newRawSHA": "ae78a2c69160985e8b9e67a93f105b6a9cc4fd46b96b8c52d5f22b34c51db218",
+          "oldEncodedSHA": "0ccf4bb772f014366c76dab4f4fd38eea1976095b2cab1a39ba7a94feba754f3",
+          "newEncodedSHA": "ad674331363c306738903339f96db4a36326f29a3e1d03a20ee07afb0229b8f1"
+        },
+        {
+          "owner": "world63-map296-entry.mjs",
+          "path": "/city2d.js",
+          "oldRawSHA": "acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156",
+          "newRawSHA": "060b7631b796312516e4f82eddfb5af27348df1800f496bf0fa20c0eb0eb6e96",
+          "oldEncodedSHA": "45cdd215f60f6628bbf1c645e568252b16613513d1a8473b8a0e64e07584cb82",
+          "newEncodedSHA": "a71349360c098ea5d9a56a525901f97bdabc5bb86fe60e3557ae379908da61da"
+        }
+      ],
+      "unchangedRosterEntries": 65,
+      "candidateRosterDigest": "1d6ff3676c7b8d74f84de1a0ef4853cb24c1fc0d5ad873e26ef65b7c3fc8966f",
+      "fullCandidateArtifactPrepared": false
+    },
+    {
+      "id": "combinedDormant",
+      "prs": [
+        2592,
+        2610,
+        2542,
+        2552,
+        2616,
+        2590,
+        2594,
+        2603,
+        2611,
+        2615,
+        2613,
+        2586
+      ],
+      "requiresOrdinaryScope": true,
+      "requiresLedgerSpecialApproval": true,
+      "requiresExistingVehicleOwner": true,
+      "changed": [
+        {
+          "name": "formal-household-economy.mjs",
+          "old": "a8661ac830fca47b806710d0b14f12779f106c72faa8248115b8e348ee55d244",
+          "new": "988802e34f4222d720eb730d52956c5ea751bf83c5719f456aac86d6eccdbb96",
+          "oldBytes": 155068,
+          "newBytes": 156601
+        },
+        {
+          "name": "pop-retail-pilot-runtime.mjs",
+          "old": "a4c8573b14d28a111c6cd7c5847a6b611aad1836ba92f2a723cdfb29f8054c6a",
+          "new": "093572882e5eba1d8c22ebb534b92af557ffb676f7f99f7cc7da4f6307dcfed4",
+          "oldBytes": 1345397,
+          "newBytes": 1345279
+        },
+        {
+          "name": "pop-service-pilot-runtime.mjs",
+          "old": "88bc6e6c07bc6c5afa6d6a52b84b5b336f4ec60d924560a372b1d4000aa0e02d",
+          "new": "46d709eec61ebe11ff6f2cc8033808e1064cbcf0102132476f4f634a1d45d082",
+          "oldBytes": 1360991,
+          "newBytes": 1360873
+        },
+        {
+          "name": "vehicle-parking-runtime.mjs",
+          "old": "651649fe98336be5f6d1fb426c64adb7973b8f9d85644098711dce681a25bc1a",
+          "new": "25e2763ab8d68c100d9c7769d7fc61f0d00ad0f5bd904bf8c3782ab6922e7a5b",
+          "oldBytes": 990575,
+          "newBytes": 990938
+        },
+        {
+          "name": "worker.js",
+          "old": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+          "new": "570381ae51bed26ab0c23f40725a364b64147170e0cf8ff8b0931354148605d1",
+          "oldBytes": 5823946,
+          "newBytes": 5828285
+        },
+        {
+          "name": "world63-map296-entry.mjs",
+          "old": "50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724",
+          "new": "6e2ca3eb8775ce1bc9e725b5de7ffb0c9cfa2d8360056330967c109cc497bd59",
+          "oldBytes": 2909880,
+          "newBytes": 2912620
+        },
+        {
+          "name": "world63-reviewed-park-handoff.mjs",
+          "old": "3b82db957b13af72142a01cddef290fd0bbb06b8f74fae9804123d894fd47510",
+          "new": "2f4239e978649cd2da78f91fba126624d878125ca2032806fbb7fbb455d2ca8a",
+          "oldBytes": 30190,
+          "newBytes": 35286
+        }
+      ],
+      "leafs": [
+        {
+          "owner": "worker.js",
+          "path": "/city2d-enterprise.js",
+          "oldRawSHA": "94ebc9562a48d4fae2781301d0dcfaaea24d837605874724dc4866842f662125",
+          "newRawSHA": "8d288cf9ed50a11d4d7bba7b353f88b67d6eb9f6facfbdef9887af4ccdad8487",
+          "oldEncodedSHA": "25b8b6a4e15ac23087d7d4a4fa5523672136ed473fa3b7d20d41ac4352ee2a44",
+          "newEncodedSHA": "80e9abc7ea577cb3b6c89c6c72cfce70b1e02486c37ae24771a0d5e4fd912750"
+        },
+        {
+          "owner": "worker.js",
+          "path": "/city2d-employment.js",
+          "oldRawSHA": "0473fe8c0d78aa326dcd4b4e6ab1a7e573e7eca83af1ecc649af8c540c7d983e",
+          "newRawSHA": "dd551cb74ccd10804cfb32cc55e36439fab8310d67823129350218d49d845184",
+          "oldEncodedSHA": "a3f0722990c9cdf4511a85f1164cc17b67dc6a383ae21c23ba291257c817189c",
+          "newEncodedSHA": "1a6d3546b3471a3ed09b740128f63db4ae4d1f9f1c4606958b770621c792dc64"
+        },
+        {
+          "owner": "worker.js",
+          "path": "/city2d-society.js",
+          "oldRawSHA": "c519a7af4b16fe6d5ffa30049b8b1304d354e49f3362900dfd8e7a71e0151d44",
+          "newRawSHA": "3e9d029f301ea3dd9f6b002ce81f65cc8acac0b4174caca5f2a124e06fd6732f",
+          "oldEncodedSHA": "fcffdddd2635258a2b3e79bb662f89125d7fbda5a6107ceb96beee2bf6113483",
+          "newEncodedSHA": "67c8670ab148de98ab2eda1bb2d22dff339519ab66a42e8fa8a9baf20bc6829f"
+        },
+        {
+          "owner": "worker.js",
+          "path": "/city2d.js",
+          "oldRawSHA": "04721cec65d9bc2b6569697cfe8168bf14033acaae575854402a81f0df5a4225",
+          "newRawSHA": "84b9dc884e0b558dc2e206acc95d633826dc3be3407103766f866c76dcf56dda",
+          "oldEncodedSHA": "7c5978b135cc0ecd8779c39dfc5fa4236b3b4c8895892037881e154d2e062841",
+          "newEncodedSHA": "42fc90bd933096cc85302666cf2ed309f29b13c8a687fe96540a8f547fe2e6fd"
+        },
+        {
+          "owner": "worker.js",
+          "path": "/open-world.html",
+          "oldRawSHA": "64072c591b78eacdef7133a88a177090258f0518b639201315501b9a8c8aec13",
+          "newRawSHA": "350143210f1766e16729e5174c1f0803af19de32a4f522ef411199c884d0c735",
+          "oldEncodedSHA": "2d1d2def5df0d19c9750e5a078265eaf75b40e9626bef00e993790fc75a48103",
+          "newEncodedSHA": "f55a6a46595e802106cf016190ecd577a25a438deb1cf603880af0defa427d8d"
+        },
+        {
+          "owner": "world63-map296-entry.mjs",
+          "path": "/city2d-enterprise.js",
+          "oldRawSHA": "bed607b1173b1abb42f73ea2569a0e7e1506fd3009cb0168cfe050e7fc5ff223",
+          "newRawSHA": "62b891ced06118e10d112048154aef15a8cff94a076431aa0b30216608b50b9b",
+          "oldEncodedSHA": "065de82358f5584d4f40da767ab9fe4759205d45483e13c5f29f7ebb37647925",
+          "newEncodedSHA": "5f6185dc12edde2e7d03eadee4ae547f7ca7cf3b39a629f0b73e5a9fefce962d"
+        },
+        {
+          "owner": "world63-map296-entry.mjs",
+          "path": "/city2d-employment.js",
+          "oldRawSHA": "8dcc25d29326cbab2c7d2f3fa60859d072bf9b8c1f5f9123613cd5e87f6c6320",
+          "newRawSHA": "190a1d4179e26f5a312da060b87f7ee1a6240d5652be259ddaa4dfeb88a91529",
+          "oldEncodedSHA": "562e0480115e009332ae2a61215cf9c8af7a012983d2ce02c85139dead832908",
+          "newEncodedSHA": "66027b953e41de8eaa673c988591ef36b4088789459f2510adb8645fa817d581"
+        },
+        {
+          "owner": "world63-map296-entry.mjs",
+          "path": "/city2d-society.js",
+          "oldRawSHA": "67df89e572712783615a4f8da73b6fb8f3dfc113524ec881fdfaa1046eb03a01",
+          "newRawSHA": "00d75a3b8701285b6a610aed1b6968e295d793f82907f6f8de4ecdcc38eede8d",
+          "oldEncodedSHA": "59fd354df23c328608fbf471ade38fb522422477dc3ebb140e901f36de1a3602",
+          "newEncodedSHA": "972c83add95782e3bf532775c9e17b52825208d68707946650741bdf49de81e4"
+        },
+        {
+          "owner": "world63-map296-entry.mjs",
+          "path": "/city2d-rebuild-game.js",
+          "oldRawSHA": "8d21bc55d8717b7514c4202f2e4bfbaf771ae2ee0ac0a5bc25fe0021f6f5b6c7",
+          "newRawSHA": "ae78a2c69160985e8b9e67a93f105b6a9cc4fd46b96b8c52d5f22b34c51db218",
+          "oldEncodedSHA": "0ccf4bb772f014366c76dab4f4fd38eea1976095b2cab1a39ba7a94feba754f3",
+          "newEncodedSHA": "ad674331363c306738903339f96db4a36326f29a3e1d03a20ee07afb0229b8f1"
+        },
+        {
+          "owner": "world63-map296-entry.mjs",
+          "path": "/city2d.js",
+          "oldRawSHA": "acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156",
+          "newRawSHA": "060b7631b796312516e4f82eddfb5af27348df1800f496bf0fa20c0eb0eb6e96",
+          "oldEncodedSHA": "45cdd215f60f6628bbf1c645e568252b16613513d1a8473b8a0e64e07584cb82",
+          "newEncodedSHA": "a71349360c098ea5d9a56a525901f97bdabc5bb86fe60e3557ae379908da61da"
+        }
+      ],
+      "unchangedRosterEntries": 65,
+      "candidateRosterDigest": "cefbf8106ea90a392704712464fda9ad8ba01a123e1fc350fef60bed00e2e09d",
+      "fullCandidateArtifactPrepared": false
+    }
+  ],
+  "actualOfficialVersion": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
+  "observedBindingCount": 91,
+  "sourceTest": {
+    "actualGroups": 2,
+    "incorrectOriginalInputsRejected": 5,
+    "ordinaryPayDutyPayAllVariantsByteExact": true,
+    "actualChangedOwnerSyntax": 25,
+    "actualDecodedJavaScriptLeafSyntax": 32,
+    "actualDecodedHtmlExactEdges": 4,
+    "allSyntaxPassed": true,
+    "gameStarted": false
+  }
+}
