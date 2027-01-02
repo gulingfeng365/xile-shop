@@ -1,0 +1,352 @@
+{
+  "userInstruction": "B0 source interface only; device/provider decision later",
+  "projectRuleReference": {
+    "issue": 29,
+    "comment": 8313209433
+  },
+  "sourceBase": {
+    "pr": 2918,
+    "head": "e54e70022d8e7faf6f2ab104ad3861dd6dfb7aad",
+    "merged": "30057ba54ce4451dc28fa6a77a8bf3149e0bbb70",
+    "rootSourceBlob": "0e4298f7b4655dd2f67a3e89e3ca6e2910e44968",
+    "rootSourceSHA256": "0ff32aa765877fed3b17b61bd7ea5a3d3f140bacb9e6277bde42d20aa6081f01"
+  },
+  "candidate": {
+    "rootSharedMessageSHA256": "e1729d0c21589eaf5aac660cf190964dc4c31f9f09368c4989be5afea6226884",
+    "publicPacketSourceSHA256": "c5aaa61ccba7e5555c6b907869a008d8b13872b068a2f790b3f8f77b06f38d3d",
+    "fixtureSHA256": "998b893476a455741f6ce4061d2d883ce1c9de3a7eaa0d659bc587e621fd0039",
+    "singleRootGenesisMessageEncoder": true,
+    "signingDomain": "formal-official-map-root-genesis-proof-v1",
+    "algorithm": "Ed25519",
+    "encoding": "canonical-json-utf8-hex",
+    "publicFingerprint": "SHA256 raw 32 bytes",
+    "transcript": "fixed ordered JSON array binds all public packet fields and descriptor via its canonical hash/message; original expected transcript pin mandatory for proof import",
+    "providerReady": false,
+    "actualIndependentApprovalVerified": false,
+    "previewOnly": true,
+    "authorizes": false,
+    "installs": false
+  },
+  "actualPureHostedChecks": {
+    "b0": {
+      "checks": [
+        {
+          "name": "valid public-only packet",
+          "pass": true
+        },
+        {
+          "name": "exact original canonical signing bytes",
+          "pass": true
+        },
+        {
+          "name": "fingerprint on raw bytes",
+          "pass": true
+        },
+        {
+          "name": "exact public transcript SHA",
+          "pass": true
+        },
+        {
+          "name": "roundtrip",
+          "pass": true
+        },
+        {
+          "name": "canonical field order independent",
+          "pass": true
+        },
+        {
+          "name": "changed reviewed scope rejected",
+          "pass": true
+        },
+        {
+          "name": "expired real rejected",
+          "pass": true
+        },
+        {
+          "name": "changed world rejected",
+          "pass": true
+        },
+        {
+          "name": "wrong domain",
+          "pass": true
+        },
+        {
+          "name": "wrong version",
+          "pass": true
+        },
+        {
+          "name": "wrong algorithm",
+          "pass": true
+        },
+        {
+          "name": "wrong encoding",
+          "pass": true
+        },
+        {
+          "name": "wrong root key",
+          "pass": true
+        },
+        {
+          "name": "wrong raw public key",
+          "pass": true
+        },
+        {
+          "name": "wrong fingerprint",
+          "pass": true
+        },
+        {
+          "name": "wrong descriptor hash",
+          "pass": true
+        },
+        {
+          "name": "modified message bytes",
+          "pass": true
+        },
+        {
+          "name": "wrong message hash",
+          "pass": true
+        },
+        {
+          "name": "wrong transcript",
+          "pass": true
+        },
+        {
+          "name": "changed descriptor",
+          "pass": true
+        },
+        {
+          "name": "unknown packet field",
+          "pass": true
+        },
+        {
+          "name": "private packet field",
+          "pass": true
+        },
+        {
+          "name": "private descriptor field",
+          "pass": true
+        },
+        {
+          "name": "symbol",
+          "pass": true
+        },
+        {
+          "name": "authorization flag",
+          "pass": true
+        },
+        {
+          "name": "independent approval flag",
+          "pass": true
+        },
+        {
+          "name": "preview flag",
+          "pass": true
+        },
+        {
+          "name": "outer accessor rejected without call",
+          "pass": true
+        },
+        {
+          "name": "package rejects arbitrary message",
+          "pass": true
+        },
+        {
+          "name": "package rejects wrong public key",
+          "pass": true
+        },
+        {
+          "name": "package rejects unrelated review scope",
+          "pass": true
+        },
+        {
+          "name": "package rejects alternate operation",
+          "pass": true
+        },
+        {
+          "name": "external signature envelope only",
+          "pass": true
+        },
+        {
+          "name": "published RFC empty-message proof rejects different descriptor",
+          "pass": true
+        },
+        {
+          "name": "missing signature",
+          "pass": true
+        },
+        {
+          "name": "wrong transcript pin",
+          "pass": true
+        },
+        {
+          "name": "wrong proof context",
+          "pass": true
+        },
+        {
+          "name": "wrong proof transcript",
+          "pass": true
+        },
+        {
+          "name": "wrong proof message digest",
+          "pass": true
+        },
+        {
+          "name": "proof private field rejects",
+          "pass": true
+        },
+        {
+          "name": "proof authorization flag rejects",
+          "pass": true
+        },
+        {
+          "name": "changed proof scope rejects",
+          "pass": true
+        },
+        {
+          "name": "expired proof import",
+          "pass": true
+        },
+        {
+          "name": "rehash cannot replace original transcript pin",
+          "pass": true
+        },
+        {
+          "name": "existing provider unavailable",
+          "pass": true
+        }
+      ],
+      "total": 46,
+      "passed": 46,
+      "publicOnly": true,
+      "actualIndependentApprovalVerified": false,
+      "actualKeyGenerated": false,
+      "actualSignatureGenerated": false,
+      "productionCalls": 0
+    },
+    "original2918Regression": {
+      "checks": [
+        {
+          "name": "scope-only positive",
+          "pass": true
+        },
+        {
+          "name": "root generation2",
+          "pass": true
+        },
+        {
+          "name": "prior root",
+          "pass": true
+        },
+        {
+          "name": "grant operation",
+          "pass": true
+        },
+        {
+          "name": "unknown field",
+          "pass": true
+        },
+        {
+          "name": "symbol",
+          "pass": true
+        },
+        {
+          "name": "accessor",
+          "pass": true
+        },
+        {
+          "name": "nonprimitive epoch",
+          "pass": true
+        },
+        {
+          "name": "foreign prototype",
+          "pass": true
+        },
+        {
+          "name": "bad epoch",
+          "pass": true
+        },
+        {
+          "name": "wrong request",
+          "pass": true
+        },
+        {
+          "name": "wrong approval",
+          "pass": true
+        },
+        {
+          "name": "wrong challenge",
+          "pass": true
+        },
+        {
+          "name": "expired real",
+          "pass": true
+        },
+        {
+          "name": "expired world",
+          "pass": true
+        },
+        {
+          "name": "excessTTL",
+          "pass": true
+        },
+        {
+          "name": "wrong world",
+          "pass": true
+        },
+        {
+          "name": "changed deployment",
+          "pass": true
+        },
+        {
+          "name": "changed body",
+          "pass": true
+        },
+        {
+          "name": "no getter or coercion",
+          "pass": true
+        },
+        {
+          "name": "published RFC8032 public-only verification",
+          "pass": true
+        },
+        {
+          "name": "changed signature rejected",
+          "pass": true
+        },
+        {
+          "name": "published empty-message vector cannot authorize different genesis descriptor",
+          "pass": true
+        },
+        {
+          "name": "fingerprint mismatch rejected",
+          "pass": true
+        },
+        {
+          "name": "provider remains absent",
+          "pass": true
+        }
+      ],
+      "passed": 25,
+      "total": 25,
+      "actualApprovalVerified": false,
+      "actualKeyGenerated": false,
+      "actualSignatureGenerated": false,
+      "productionCalls": 0
+    }
+  },
+  "realFullDescriptorSignatureAvailable": false,
+  "sourceOnly": true,
+  "actualKeyGenerated": false,
+  "actualSignatureGenerated": false,
+  "actualChallengeIssued": false,
+  "actualDeviceSelected": false,
+  "actualSecretAccessed": false,
+  "actualNativeAuthorityInstalled": false,
+  "actualRootWritten": false,
+  "actualGrantWritten": false,
+  "actualDDL": false,
+  "actualProductionWrites": 0,
+  "actualProductionRoute": false,
+  "actualDeployment": false,
+  "genuineTrustedProviderAndAtomicWriterStillUnavailable": true
+}
