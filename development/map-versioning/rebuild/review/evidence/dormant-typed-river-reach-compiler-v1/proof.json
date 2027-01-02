@@ -1,0 +1,985 @@
+{
+  "format": "dormant-typed-river-reach-compiler-v1",
+  "pins": {
+    "archive": "c8fab364ad3578ce7b1b39015c719ab1da1a7d11",
+    "districtGitBlob": "cbc9c02ff8d2277e121fac2c047f41e82fa23de3",
+    "files": {
+      "site/city2d-grid.js": "cddbf6363768f7f649f90759a3458a46eca63b5e",
+      "site/city2d-nation-data.js": "c8292050da844932c2e6f6f5bbfe2bc1872494f2",
+      "site/city2d-rebuild-block.js": "1abda6743b78cc5a0a1c58754abd95cfe88b81a8",
+      "site/city2d-map-contract.js": "6c9d434a9d28ccb7e82bd6d67cf9304cc42ac6fb",
+      "site/city2d-rebuild-district.js": "038032b8fdb946672a01a536eb1f72b895c60387",
+      "site/city2d-rebuild-links.js": "73d576b09d22847eebc304777494d5bb4fbeec43",
+      "development/map-versioning/rebuild/land.mjs": "be81f6fe8e48e2a28406b4cd0070d0001243c286",
+      "design/world/hydrology.json": "8374371304adf501e50b0afcd20ce9f7cb36a301",
+      "design/world/transport-network.json": "4c38cf1481960e09790fe822dea7aa81b6e0383d",
+      "site/city2d-rebuild-physics.js": "f2585929a410665e31698b10931a3ebe3978ccb5",
+      "site/city2d-rebuild-streets.js": "18cd024353053a285c5d9e87cc079c4915ece93b"
+    },
+    "priorRiverSurvey": {
+      "pr": 2898,
+      "exact": "3a69e3dff3b327415c7404978d4a70a643e98873",
+      "merged": "1e8dfaa4e769ba18aab9c1a8654ea334f91fead5"
+    },
+    "priorRoadSurvey": {
+      "pr": 2899,
+      "exact": "caab96d73fb9b343b3ac38aa76e8238219b73be8",
+      "selectedRoad": null,
+      "actualOwnerVerified": false
+    }
+  },
+  "proof": {
+    "tileCount": 71,
+    "nonBridgeTiles": 68,
+    "bridgeEndpointTiles": 3,
+    "seamPairs": 100,
+    "maxSeamSymmetricDifferenceU2": 0,
+    "wetPolygonAreaM2": 30000.000000009546,
+    "planningCorridorPolygonAreaM2": 40000.0000000379,
+    "tiles": [
+      {
+        "i": 9563,
+        "j": 11546,
+        "bounds": [
+          8032920,
+          8313120,
+          840,
+          720
+        ],
+        "wetCount": 41,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9564,
+        "j": 11546,
+        "bounds": [
+          8033760,
+          8313120,
+          840,
+          720
+        ],
+        "wetCount": 33,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9563,
+        "j": 11547,
+        "bounds": [
+          8032920,
+          8313840,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9564,
+        "j": 11547,
+        "bounds": [
+          8033760,
+          8313840,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9562,
+        "j": 11548,
+        "bounds": [
+          8032080,
+          8314560,
+          840,
+          720
+        ],
+        "wetCount": 5,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9563,
+        "j": 11548,
+        "bounds": [
+          8032920,
+          8314560,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9564,
+        "j": 11548,
+        "bounds": [
+          8033760,
+          8314560,
+          840,
+          720
+        ],
+        "wetCount": 20,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9562,
+        "j": 11549,
+        "bounds": [
+          8032080,
+          8315280,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9563,
+        "j": 11549,
+        "bounds": [
+          8032920,
+          8315280,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9562,
+        "j": 11550,
+        "bounds": [
+          8032080,
+          8316000,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9563,
+        "j": 11550,
+        "bounds": [
+          8032920,
+          8316000,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9562,
+        "j": 11551,
+        "bounds": [
+          8032080,
+          8316720,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9563,
+        "j": 11551,
+        "bounds": [
+          8032920,
+          8316720,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9562,
+        "j": 11552,
+        "bounds": [
+          8032080,
+          8317440,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9563,
+        "j": 11552,
+        "bounds": [
+          8032920,
+          8317440,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9561,
+        "j": 11553,
+        "bounds": [
+          8031240,
+          8318160,
+          840,
+          720
+        ],
+        "wetCount": 10,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9562,
+        "j": 11553,
+        "bounds": [
+          8032080,
+          8318160,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9563,
+        "j": 11553,
+        "bounds": [
+          8032920,
+          8318160,
+          840,
+          720
+        ],
+        "wetCount": 16,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9561,
+        "j": 11554,
+        "bounds": [
+          8031240,
+          8318880,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9562,
+        "j": 11554,
+        "bounds": [
+          8032080,
+          8318880,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9561,
+        "j": 11555,
+        "bounds": [
+          8031240,
+          8319600,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9562,
+        "j": 11555,
+        "bounds": [
+          8032080,
+          8319600,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9561,
+        "j": 11556,
+        "bounds": [
+          8031240,
+          8320320,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9562,
+        "j": 11556,
+        "bounds": [
+          8032080,
+          8320320,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9561,
+        "j": 11557,
+        "bounds": [
+          8031240,
+          8321040,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9562,
+        "j": 11557,
+        "bounds": [
+          8032080,
+          8321040,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9560,
+        "j": 11558,
+        "bounds": [
+          8030400,
+          8321760,
+          840,
+          720
+        ],
+        "wetCount": 14,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9561,
+        "j": 11558,
+        "bounds": [
+          8031240,
+          8321760,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9562,
+        "j": 11558,
+        "bounds": [
+          8032080,
+          8321760,
+          840,
+          720
+        ],
+        "wetCount": 12,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9560,
+        "j": 11559,
+        "bounds": [
+          8030400,
+          8322480,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9561,
+        "j": 11559,
+        "bounds": [
+          8031240,
+          8322480,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9560,
+        "j": 11560,
+        "bounds": [
+          8030400,
+          8323200,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9561,
+        "j": 11560,
+        "bounds": [
+          8031240,
+          8323200,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9560,
+        "j": 11561,
+        "bounds": [
+          8030400,
+          8323920,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": true
+      },
+      {
+        "i": 9561,
+        "j": 11561,
+        "bounds": [
+          8031240,
+          8323920,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": true
+      },
+      {
+        "i": 9560,
+        "j": 11562,
+        "bounds": [
+          8030400,
+          8324640,
+          840,
+          720
+        ],
+        "wetCount": 73,
+        "bridgeEndpoint": true
+      },
+      {
+        "i": 9561,
+        "j": 11562,
+        "bounds": [
+          8031240,
+          8324640,
+          840,
+          720
+        ],
+        "wetCount": 63,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9559,
+        "j": 11563,
+        "bounds": [
+          8029560,
+          8325360,
+          840,
+          720
+        ],
+        "wetCount": 18,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9560,
+        "j": 11563,
+        "bounds": [
+          8030400,
+          8325360,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9561,
+        "j": 11563,
+        "bounds": [
+          8031240,
+          8325360,
+          840,
+          720
+        ],
+        "wetCount": 8,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9559,
+        "j": 11564,
+        "bounds": [
+          8029560,
+          8326080,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9560,
+        "j": 11564,
+        "bounds": [
+          8030400,
+          8326080,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9559,
+        "j": 11565,
+        "bounds": [
+          8029560,
+          8326800,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9560,
+        "j": 11565,
+        "bounds": [
+          8030400,
+          8326800,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9559,
+        "j": 11566,
+        "bounds": [
+          8029560,
+          8327520,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9560,
+        "j": 11566,
+        "bounds": [
+          8030400,
+          8327520,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9559,
+        "j": 11567,
+        "bounds": [
+          8029560,
+          8328240,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9560,
+        "j": 11567,
+        "bounds": [
+          8030400,
+          8328240,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9558,
+        "j": 11568,
+        "bounds": [
+          8028720,
+          8328960,
+          840,
+          720
+        ],
+        "wetCount": 22,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9559,
+        "j": 11568,
+        "bounds": [
+          8029560,
+          8328960,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9560,
+        "j": 11568,
+        "bounds": [
+          8030400,
+          8328960,
+          840,
+          720
+        ],
+        "wetCount": 4,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9558,
+        "j": 11569,
+        "bounds": [
+          8028720,
+          8329680,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9559,
+        "j": 11569,
+        "bounds": [
+          8029560,
+          8329680,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9558,
+        "j": 11570,
+        "bounds": [
+          8028720,
+          8330400,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9559,
+        "j": 11570,
+        "bounds": [
+          8029560,
+          8330400,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9558,
+        "j": 11571,
+        "bounds": [
+          8028720,
+          8331120,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9559,
+        "j": 11571,
+        "bounds": [
+          8029560,
+          8331120,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9558,
+        "j": 11572,
+        "bounds": [
+          8028720,
+          8331840,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9559,
+        "j": 11572,
+        "bounds": [
+          8029560,
+          8331840,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9557,
+        "j": 11573,
+        "bounds": [
+          8027880,
+          8332560,
+          840,
+          720
+        ],
+        "wetCount": 26,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9558,
+        "j": 11573,
+        "bounds": [
+          8028720,
+          8332560,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9557,
+        "j": 11574,
+        "bounds": [
+          8027880,
+          8333280,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9558,
+        "j": 11574,
+        "bounds": [
+          8028720,
+          8333280,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9557,
+        "j": 11575,
+        "bounds": [
+          8027880,
+          8334000,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9558,
+        "j": 11575,
+        "bounds": [
+          8028720,
+          8334000,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9557,
+        "j": 11576,
+        "bounds": [
+          8027880,
+          8334720,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9558,
+        "j": 11576,
+        "bounds": [
+          8028720,
+          8334720,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9557,
+        "j": 11577,
+        "bounds": [
+          8027880,
+          8335440,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9558,
+        "j": 11577,
+        "bounds": [
+          8028720,
+          8335440,
+          840,
+          720
+        ],
+        "wetCount": 55,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9556,
+        "j": 11578,
+        "bounds": [
+          8027040,
+          8336160,
+          840,
+          720
+        ],
+        "wetCount": 17,
+        "bridgeEndpoint": false
+      },
+      {
+        "i": 9557,
+        "j": 11578,
+        "bounds": [
+          8027880,
+          8336160,
+          840,
+          720
+        ],
+        "wetCount": 60,
+        "bridgeEndpoint": false
+      }
+    ],
+    "bridgeAlignment": {
+      "edges": [
+        {
+          "edge": [
+            9559,
+            11561,
+            0
+          ],
+          "from": [
+            8029980,
+            8324360
+          ],
+          "to": [
+            8030820,
+            8324360
+          ]
+        },
+        {
+          "edge": [
+            9560,
+            11561,
+            0
+          ],
+          "from": [
+            8030820,
+            8324360
+          ],
+          "to": [
+            8031660,
+            8324360
+          ]
+        }
+      ],
+      "measures": [
+        {
+          "chainageM": 2582.1285749550866,
+          "normalM": -46.530020691319955,
+          "widthM": 30,
+          "wet": false,
+          "withinBankMargin": false
+        },
+        {
+          "chainageM": 2590.1874832086714,
+          "normalM": -12.470455254275672,
+          "widthM": 30,
+          "wet": true,
+          "withinBankMargin": true
+        },
+        {
+          "chainageM": 2598.2463914622563,
+          "normalM": 21.58911018276869,
+          "widthM": 30,
+          "wet": false,
+          "withinBankMargin": false
+        }
+      ],
+      "oppositeDryBanks": true,
+      "parallel": {
+        "edge": [
+          9560,
+          11561,
+          1
+        ],
+        "from": {
+          "chainageM": 2590.1874832086714,
+          "normalM": -12.470455254275672,
+          "widthM": 30,
+          "wet": true,
+          "withinBankMargin": true
+        },
+        "to": {
+          "chainageM": 2560.993569976919,
+          "normalM": -5.562819608345838,
+          "widthM": 30,
+          "wet": true,
+          "withinBankMargin": true
+        }
+      },
+      "geometryOnly": true,
+      "constructionReceipt": null,
+      "actualOwnerVerified": false,
+      "mayActivate": false,
+      "wetSubtractionAuthorized": false
+    },
+    "shapeDenials": 19,
+    "legacyWetCount": 48,
+    "legacyRoads": 29,
+    "legacyWaterTiles": 22,
+    "originalNativeMode": "legacy-exact-reach-authority-unavailable",
+    "actualOwnerVerified": false,
+    "mayActivate": false
+  }
+}
