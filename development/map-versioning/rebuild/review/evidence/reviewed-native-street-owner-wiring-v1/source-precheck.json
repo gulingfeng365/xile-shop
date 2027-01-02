@@ -1,5 +1,5 @@
 {
-  "format": "xl-reviewed-native-street-owner-wiring-source-candidate-v1",
+  "format": "xl-reviewed-native-street-owner-wiring-source-candidate-v2",
   "sourceOnly": true,
   "mayActivate": false,
   "configuredManifest": null,
@@ -14,7 +14,7 @@
       "forgedHookIgnored": 9,
       "threeArgTurns": 44,
       "unbrandedViews": 4,
-      "negative": 9
+      "negative": 11
     },
     "rows": [
       {
@@ -55,7 +55,7 @@
         "imports": [
           "./city2d-map-contract.js"
         ],
-        "sha": "b4f59bd93ac43499cad6332671314d1776614ad96f9b916d8cb6c706c906d4f5"
+        "sha": "3e06cd87f050813f686c72ea256d31b0234ab53b1fc186976597e6215bf7ce5c"
       },
       {
         "path": "site/city2d-reviewed-retention-contract.js",
@@ -150,7 +150,7 @@
         "imports": [
           "../../../site/city2d-reviewed-map-gate.js"
         ],
-        "sha": "48383b62a2b0b50ba779808384c3c669d420aa8250a5cd5bbb8550bfafe8d575"
+        "sha": "a434da59a73a173e45ae5c353ec25d8129ac3be430b7cea1cf60644c9a07a31c"
       },
       {
         "path": "development/map-versioning/rebuild/official/entry.mjs",
@@ -170,7 +170,7 @@
           "./public-asset-byte-cache.mjs",
           "./qa5-map-identity.mjs"
         ],
-        "sha": "14e54926bc3240986ff66208ed25d641505d8b957eaf019703f442b2602d552f"
+        "sha": "4476dd8c2dc1db257771c95b3b9c82dd0f532d4d24563f9af33696b5aba4acab"
       },
       {
         "path": "development/map-versioning/rebuild/verify-bundle.mjs",
@@ -420,5 +420,34 @@
       "latest": "3679a0ffe025edadbed96a26e949cfebaed94512",
       "same": true
     }
-  ]
+  ],
+  "atomicRouteCommitFenceReady": false,
+  "currentFormalTypedMapAuthority": null,
+  "reviewV2": {
+    "changedFiles": [
+      {
+        "path": "site/city2d-reviewed-map-gate.js",
+        "commit_sha": "380d293577ed561563e29e61517222c9cc63016e",
+        "content_sha": "4c4a00bdce11039c60fc0918f63d6f27da8339dd"
+      },
+      {
+        "path": "development/map-versioning/rebuild/worker-bundle-map.mjs",
+        "commit_sha": "09e6e338e3139ee883db786aa21897cf04028d16",
+        "content_sha": "f5ce60f20a1db19a86eee0d0ce5ceb2331725b82"
+      },
+      {
+        "path": "development/map-versioning/rebuild/official/entry.mjs",
+        "commit_sha": "25fd2ab170892f08e97e989964b7fab360ec8bfd",
+        "content_sha": "b03ae4fc64886cd586795adb9fa3e8ec57593a9c"
+      }
+    ],
+    "originalSynchronousActiveReleasePreserved": true,
+    "futureAsyncOwnerReadRequiresExactFormalHeadReceiptRevocationAndConfirmed32CAS": true,
+    "reviewedWeakCacheFingerprintIncludesExactOwnerRecord": true,
+    "wrongOriginReviewedMapForbidden": true,
+    "actualSameDatabaseRouteCASNotImplemented": true,
+    "ordinarySourceGeometryCompared": true,
+    "actualFutureOwnerActivationTested": false,
+    "releaseAcceptance": false
+  }
 }
