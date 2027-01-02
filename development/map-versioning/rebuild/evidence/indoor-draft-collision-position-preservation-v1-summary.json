@@ -1,0 +1,638 @@
+{
+  "rawSHA256": "417ed1c155add20683e5c5048d41861988fa8f64134e947a01d656e254527658",
+  "rawBytes": 20338,
+  "gzipSHA256": "c742b0520dca1b1321d38c3f1cc70e9bc9c6c109b28a263dffd36691ea37d6f1",
+  "gzipBytes": 4678,
+  "summary": {
+    "scope": "static-native-indoor-collision-delta-not-position-migration",
+    "lineage": {
+      "pr": 2554,
+      "head": "2cb60f06c961a93803e932634bc7a21bccf39b3a",
+      "sourceMerge": null,
+      "rawSHA": "40d598489a0671e22ee26c29c54167d6e5618e407c4d7007c9881fe986c9de22"
+    },
+    "inputSourceStatus": "exact-source-candidate-pending-independent-merge",
+    "sourcePins": {
+      "site/city2d-grid.js": "0e557c0ef0b01c1e2603ff207a95dbedd1dcca157d4fc905ba22f7a7f99e46bb",
+      "site/city2d-rebuild-services.js": "1d0afa7cbb589b5f42239b22c0826599acb5a6cd25c2552ce39024cb0765468d",
+      "site/city2d-rebuild-physics.js": "da549375f6f5f247389088101fd3bd26faebe20db6011f3e09f197b320482744",
+      "site/city2d-rebuild-area.js": "3e6bc7934963e2cb68311acb6a39b29f92152516f73c2b894ce6bdf459632fed",
+      "development/map-versioning/rebuild/artifact.mjs": "0a297dbbaeefef7ae83933d12893bfb581869ab3e45f076e342727a442a116bf"
+    },
+    "originalLotReferences": 12341,
+    "profiles": [
+      {
+        "oldSpecSHA": "05237a4d644e3eb58cb9a44a1176cb5171c426fb1d5f78e29fec7a851e511db7",
+        "type": "supermarket",
+        "sourceLots": 2371,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "6b76d6dc0670d81d9a6604c85979d32f55a18280240567898fcf8ffb70a10fa0/ba81765c1b49c4b661424e52eb15ce3881d81bca0527416bc930224492f04b59"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "0a1983b42b4a99c9cbf946c67a4d07bb5ce38ad7ccee43d0710e5a9b14d5ceae",
+        "type": "clinic",
+        "sourceLots": 6,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8/9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "0d8ea2dd8e48d5b75f8d38a1e43d67698750a3dff5a72d601961934bfeddb8f3",
+        "type": "clinic",
+        "sourceLots": 7961,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "c2b3db6d90b6368b8a1a6c2760256d0e29bffdfa422ebe314e5196e0ffe389fa/085c6feec1f52c1e0b57a47b801300773679f68846d4525abbc1c65e032cbf6e"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "169b76a1c7aa0cfe4690ff8fde164617a8bd5602fa2892951265096b85f995b0",
+        "type": "clinic",
+        "sourceLots": 6,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8/9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "224f2e02cc4026ac1c1f2de701a4799d80ae8e0c33f1a81fe45fc28e2177f100",
+        "type": "vocational-school",
+        "sourceLots": 315,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "011c2aac58b38bf54959604b1948d9414b0271719d7b828df859a97dd5e5ee4e/208b61eb73d542549436f06a63b96edeb32509f2c95ca849fb2fba3f49db820d"
+          },
+          {
+            "level": 2,
+            "pairKey": "a59f5baf105e114c0546f2a293066b9559cb66eef909faaa6fe6d72ff458916e/37d0cfdfd1ab97e47579036d465bda8eec4a8228be48155cbf3aa99b81000f11"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "293fa81cd54010197e94196e17bb4f1d851f8fbb1d87b5ad5d16ba130e4b9f5b",
+        "type": "clinic",
+        "sourceLots": 6,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8/9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "2caa99be51806eb4dede91c3f32ac9d6255abbd4ba347c7abc6a2e5a628642e2",
+        "type": "finance-service",
+        "sourceLots": 19,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "5d7151d97adf3229b6cb01fa50091609e378be61db2debdc7e920d2a73b52a9b/11eb49fa78e488f57c07dde482f4bab7bb39fdf61194aa17ddebda76fc4bed51"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "30097469c4fb29921dd4b4afcf9d701343e1bf452bf909ae10063923e2d9b691",
+        "type": "clinic",
+        "sourceLots": 10,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8/9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "33ac9f9e09990dd5a4d130b76edec5402b9d09179dc9c80ba5923c09f990ef31",
+        "type": "clinic",
+        "sourceLots": 5,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8/9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "41b37a742c644174d960270eb7ed5c7454172b27ec229650cbe4d4f1ea07a1c0",
+        "type": "clinic",
+        "sourceLots": 1012,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8/9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "4f3433968c9c21df6fcae02a88585a68e6a04886c71c4b083dd33c3d33145495",
+        "type": "clinic",
+        "sourceLots": 11,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8/9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "52bfde99171fd6e736320557ff4bc6a0b8343c1867a6bba1214aede7c80ed7e1",
+        "type": "produce-market-agricultural-service",
+        "sourceLots": 14,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "870ae0805cbdb83a954260b60313aac1e557547eefe296e0026e37bcb4fcefec/5ac35806de0eca92be417b83e46a4a87183d275b5dce43fbacc9ba582a405186"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "5d85939138d8430aac851e9f16bc2c19ed0e380fe7fc7e4b6c11b32b256c9289",
+        "type": "clinic",
+        "sourceLots": 8,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8/9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "5fcbbbfca3f95a35305983713d956748de927a09b73bd0566716cdf15c3ee7e6",
+        "type": "clinic",
+        "sourceLots": 9,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8/9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "64b8d1a72dbed071b438605400f7c6d574d81ebb89ed4cd4491580c3eb7889d9",
+        "type": "clinic",
+        "sourceLots": 8,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8/9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "661e34617857676c3639f2fba288422b0038698bd1dbb6b0c424565dd0d23d3a",
+        "type": "clinic",
+        "sourceLots": 12,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8/9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "734d046ce27c526046e8f5ec2b4002d7a3427fdd58866fbc7ec87958688a087d",
+        "type": "clinic",
+        "sourceLots": 2,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8/9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "73f6ba15c92a656badba577bf228256186bed3c1879733c21c0423af3f6267d7",
+        "type": "finance-service",
+        "sourceLots": 63,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "5d7151d97adf3229b6cb01fa50091609e378be61db2debdc7e920d2a73b52a9b/11eb49fa78e488f57c07dde482f4bab7bb39fdf61194aa17ddebda76fc4bed51"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "776dcce0fa8d1a2e59c941a66d8b589cc5921f02a04672dc899c2255dd1badc1",
+        "type": "clinic",
+        "sourceLots": 5,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8/9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "79f590f5450cfdfe641dcd3009bb928699f5a9470ac30ce18b4c48f3ea67e671",
+        "type": "clinic",
+        "sourceLots": 7,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8/9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "867320a9c7ace84e34eb6d69922ed1a564ffd8450c7cdf76420efbf4bab445c9",
+        "type": "produce-market-agricultural-service",
+        "sourceLots": 103,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "870ae0805cbdb83a954260b60313aac1e557547eefe296e0026e37bcb4fcefec/5ac35806de0eca92be417b83e46a4a87183d275b5dce43fbacc9ba582a405186"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "8cc796ff2b920968597694f97658676107bc715a419a9e9260032a7042212fd2",
+        "type": "clinic",
+        "sourceLots": 1,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8/9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "9c3eaf3f1a512b07f2390f2d1b9366b42dc8741abe4c2f451dd3879c5eab0591",
+        "type": "clinic",
+        "sourceLots": 5,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8/9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "a2dfb27de53b25844224cd8dc9f35ea9210cacd8c9ab14c79d68429aa0c71580",
+        "type": "clinic",
+        "sourceLots": 2,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8/9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "b94e82f2b39e530a83a37af064a4a3cc4e775e1c7b555451015ae3a910bebc00",
+        "type": "finance-service",
+        "sourceLots": 1,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "5d7151d97adf3229b6cb01fa50091609e378be61db2debdc7e920d2a73b52a9b/11eb49fa78e488f57c07dde482f4bab7bb39fdf61194aa17ddebda76fc4bed51"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "bb6892a2251a6ccf9e47686cbb53b90cd7ca9334a3e1e75691aaaaf34a80edbf",
+        "type": "clinic",
+        "sourceLots": 10,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8/9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "c5148499030a29ac4a2f6250c57d6894b88747bb7760903bfbb223e7b60804d6",
+        "type": "produce-market-agricultural-service",
+        "sourceLots": 1,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "870ae0805cbdb83a954260b60313aac1e557547eefe296e0026e37bcb4fcefec/5ac35806de0eca92be417b83e46a4a87183d275b5dce43fbacc9ba582a405186"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "c6634f3d6e43673e77ccbeb753daf00733c47a36787a83d55803d3882e9e6b03",
+        "type": "clinic",
+        "sourceLots": 6,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8/9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "d6c92053396544cfc033a8aa9d172bbd41d2b06ecf6ba3216b6432be5327e6c3",
+        "type": "food-retail-production",
+        "sourceLots": 72,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "75e8e84b9a38139cb38f0c6150ce79970db98b57591ce5582cbda72a485e5e4a/24efbf0bdf3074341a24f5f2512f321d1cd1dd52177dee035157cd5a166ceece"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "dbcc6bb1d0bd2cc691e3b0b230edb959ce993010f434ff7d8215ce2b2c078a0e",
+        "type": "clinic",
+        "sourceLots": 9,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8/9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "dda6baf21c6c18ef8407d0d4fb5184651096173f0e746c80c7175f6b85953e91",
+        "type": "clinic",
+        "sourceLots": 235,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8/9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "df7a868612b9d7ee2ae0262e2da43798bf36b8719f8c00f7c31f86150a0cacbb",
+        "type": "clinic",
+        "sourceLots": 13,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8/9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "ef55e758f46cd4b8226bd177faf6439cbfe91f9f1c54f1cc8e0727abb55c4a55",
+        "type": "clinic",
+        "sourceLots": 7,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8/9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "f94d07ed22f637e79e88642b962f4de23eee1d30ffd0c3c38fe5454f1a42ea34",
+        "type": "clinic",
+        "sourceLots": 15,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8/9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "fbf07622b6574a80d3c5e122980fd4c98e1d8695169285e086ff6cf680c61dda",
+        "type": "food-retail-production",
+        "sourceLots": 5,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "75e8e84b9a38139cb38f0c6150ce79970db98b57591ce5582cbda72a485e5e4a/24efbf0bdf3074341a24f5f2512f321d1cd1dd52177dee035157cd5a166ceece"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "fd0e54989d75035fef0096c0fe78e19b12dc7320804b800fe8e53cf5159d1fb3",
+        "type": "clinic",
+        "sourceLots": 2,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8/9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f"
+          }
+        ]
+      },
+      {
+        "oldSpecSHA": "fd14d79b99c2ff9c9cb21be2c774f36307d462ce5d40967da1079ff2d555e877",
+        "type": "clinic",
+        "sourceLots": 4,
+        "refs": [
+          {
+            "level": 1,
+            "pairKey": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8/9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f"
+          }
+        ]
+      }
+    ],
+    "unique": [
+      {
+        "key": "6b76d6dc0670d81d9a6604c85979d32f55a18280240567898fcf8ffb70a10fa0/ba81765c1b49c4b661424e52eb15ce3881d81bca0527416bc930224492f04b59",
+        "localFrame": [
+          796,
+          476
+        ],
+        "cellCount": 816,
+        "edgeAndVertexProbeCounts": {
+          "freeBoth": 687,
+          "oldFreeNewBlocked": 117,
+          "oldBlockedNewFree": 32,
+          "blockedBoth": 1747
+        },
+        "exactOpenCellAreaM2": {
+          "freeBoth": 364.68402777777777,
+          "oldFreeNewBlocked": 10.819444444444445,
+          "oldBlockedNewFree": 6.111111111111111,
+          "blockedBoth": 241.30208333333334
+        },
+        "lossRectangles": 9,
+        "gainRectangles": 1
+      },
+      {
+        "key": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8/9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+        "localFrame": [
+          508,
+          272
+        ],
+        "cellCount": 1152,
+        "edgeAndVertexProbeCounts": {
+          "freeBoth": 849,
+          "oldFreeNewBlocked": 6,
+          "oldBlockedNewFree": 13,
+          "blockedBoth": 2733
+        },
+        "exactOpenCellAreaM2": {
+          "freeBoth": 121.63194444444444,
+          "oldFreeNewBlocked": 2.1493055555555554,
+          "oldBlockedNewFree": 0.09027777777777778,
+          "blockedBoth": 94.79513888888889
+        },
+        "lossRectangles": 2,
+        "gainRectangles": 2
+      },
+      {
+        "key": "c2b3db6d90b6368b8a1a6c2760256d0e29bffdfa422ebe314e5196e0ffe389fa/085c6feec1f52c1e0b57a47b801300773679f68846d4525abbc1c65e032cbf6e",
+        "localFrame": [
+          508,
+          272
+        ],
+        "cellCount": 1012,
+        "edgeAndVertexProbeCounts": {
+          "freeBoth": 732,
+          "oldFreeNewBlocked": 6,
+          "oldBlockedNewFree": 13,
+          "blockedBoth": 2420
+        },
+        "exactOpenCellAreaM2": {
+          "freeBoth": 128.19444444444446,
+          "oldFreeNewBlocked": 2.1493055555555554,
+          "oldBlockedNewFree": 0.09027777777777778,
+          "blockedBoth": 88.23263888888889
+        },
+        "lossRectangles": 2,
+        "gainRectangles": 2
+      },
+      {
+        "key": "011c2aac58b38bf54959604b1948d9414b0271719d7b828df859a97dd5e5ee4e/208b61eb73d542549436f06a63b96edeb32509f2c95ca849fb2fba3f49db820d",
+        "localFrame": [
+          892,
+          464
+        ],
+        "cellCount": 1620,
+        "edgeAndVertexProbeCounts": {
+          "freeBoth": 1719,
+          "oldFreeNewBlocked": 56,
+          "oldBlockedNewFree": 0,
+          "blockedBoth": 3254
+        },
+        "exactOpenCellAreaM2": {
+          "freeBoth": 470.3923611111111,
+          "oldFreeNewBlocked": 13.5,
+          "oldBlockedNewFree": 0,
+          "blockedBoth": 197.44097222222223
+        },
+        "lossRectangles": 2,
+        "gainRectangles": 0
+      },
+      {
+        "key": "a59f5baf105e114c0546f2a293066b9559cb66eef909faaa6fe6d72ff458916e/37d0cfdfd1ab97e47579036d465bda8eec4a8228be48155cbf3aa99b81000f11",
+        "localFrame": [
+          892,
+          464
+        ],
+        "cellCount": 1512,
+        "edgeAndVertexProbeCounts": {
+          "freeBoth": 1618,
+          "oldFreeNewBlocked": 32,
+          "oldBlockedNewFree": 0,
+          "blockedBoth": 3051
+        },
+        "exactOpenCellAreaM2": {
+          "freeBoth": 475.7361111111111,
+          "oldFreeNewBlocked": 12.395833333333334,
+          "oldBlockedNewFree": 0,
+          "blockedBoth": 193.20138888888889
+        },
+        "lossRectangles": 4,
+        "gainRectangles": 0
+      },
+      {
+        "key": "5d7151d97adf3229b6cb01fa50091609e378be61db2debdc7e920d2a73b52a9b/11eb49fa78e488f57c07dde482f4bab7bb39fdf61194aa17ddebda76fc4bed51",
+        "localFrame": [
+          604,
+          368
+        ],
+        "cellCount": 1848,
+        "edgeAndVertexProbeCounts": {
+          "freeBoth": 1616,
+          "oldFreeNewBlocked": 217,
+          "oldBlockedNewFree": 63,
+          "blockedBoth": 3827
+        },
+        "exactOpenCellAreaM2": {
+          "freeBoth": 216.09027777777777,
+          "oldFreeNewBlocked": 9.348958333333334,
+          "oldBlockedNewFree": 2.6128472222222223,
+          "blockedBoth": 131.28125
+        },
+        "lossRectangles": 7,
+        "gainRectangles": 3
+      },
+      {
+        "key": "870ae0805cbdb83a954260b60313aac1e557547eefe296e0026e37bcb4fcefec/5ac35806de0eca92be417b83e46a4a87183d275b5dce43fbacc9ba582a405186",
+        "localFrame": [
+          700,
+          524
+        ],
+        "cellCount": 1368,
+        "edgeAndVertexProbeCounts": {
+          "freeBoth": 1251,
+          "oldFreeNewBlocked": 178,
+          "oldBlockedNewFree": 106,
+          "blockedBoth": 2732
+        },
+        "exactOpenCellAreaM2": {
+          "freeBoth": 337.02777777777777,
+          "oldFreeNewBlocked": 14.072916666666666,
+          "oldBlockedNewFree": 10.133680555555555,
+          "blockedBoth": 242.015625
+        },
+        "lossRectangles": 5,
+        "gainRectangles": 3
+      },
+      {
+        "key": "75e8e84b9a38139cb38f0c6150ce79970db98b57591ce5582cbda72a485e5e4a/24efbf0bdf3074341a24f5f2512f321d1cd1dd52177dee035157cd5a166ceece",
+        "localFrame": [
+          460,
+          368
+        ],
+        "cellCount": 1176,
+        "edgeAndVertexProbeCounts": {
+          "freeBoth": 1015,
+          "oldFreeNewBlocked": 83,
+          "oldBlockedNewFree": 211,
+          "blockedBoth": 2360
+        },
+        "exactOpenCellAreaM2": {
+          "freeBoth": 152.83680555555554,
+          "oldFreeNewBlocked": 9.3125,
+          "oldBlockedNewFree": 6.543402777777778,
+          "blockedBoth": 102.640625
+        },
+        "lossRectangles": 9,
+        "gainRectangles": 12
+      }
+    ],
+    "aggregate": {
+      "oldFreeNewBlockedM2": 57117.75868055556,
+      "oldBlockedNewFreeM2": 17252.46180555555,
+      "oldWalkableM2": 2482074.0677083335,
+      "newWalkableM2": 2442208.770833333
+    },
+    "ownerRequired": {
+      "retainedReachedCoordinate": true,
+      "manualReconnectOrRecheck": false,
+      "normalPositionSaveMustRemainNonBlocking": true,
+      "noFreezeDuringSync": true,
+      "autoReprojectToEntryCore": false,
+      "realExistingPoseReviewRequired": true,
+      "actualCutoverPolicyApproval": null,
+      "formalPositionAuthority": null
+    },
+    "classifierChecks": {
+      "lossMidpoint": 40,
+      "gainMidpoint": 23,
+      "representativeBoundary": 40,
+      "unknown": 1
+    },
+    "wrongSourceDenied": true
+  }
+}
