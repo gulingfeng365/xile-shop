@@ -2,6 +2,7 @@
 // Reuses the already reviewed #2414 model and #2417 current signed geometry.
 import {makePrivateWageReference} from './world63-pln-wage-reference-read.mjs';
 import {createModernSystemBakeryGeometryRead} from './world63-modern-system-bakery-geometry-read.mjs';
+import {isPrivateOriginalWageDistrictMapReader} from './world63-private-original-wage-district-map-read.mjs';
 const query=Object.freeze({city:1,firmKey:'18',roleKey:'base:0'});
 const nat=(x,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
 const key=x=>typeof x==='string'&&x.length>0&&x.length<=200;
@@ -51,18 +52,18 @@ function candidate(g,r){
    modelReferenceGrossMonthlyCents:r.referenceGrossMonthlyCents,referenceHoursPerShift:4,modelReferenceShiftsPerMonth:44,
    planningRounding:'nearest-whole-major-v1-not-below-2026-minimum-reference',approvedRateRows:null,formalQuote:null});
 }
-export function createPrivateSystemBakeryWagePolicyPreflight({db,regionsSource,citySourceById,readOriginalSignedMap,readOriginalSignedDistrictMapping,authorizeOriginalOwner}={}){
- if(!db?.prepare||![citySourceById,readOriginalSignedMap,readOriginalSignedDistrictMapping,authorizeOriginalOwner].every(x=>typeof x==='function'))return null;
+export function createPrivateSystemBakeryWagePolicyPreflight({db,regionsSource,citySourceById,readOriginalSignedMap,mappingReader,authorizeOriginalOwner}={}){
+ if(!db?.prepare||!isPrivateOriginalWageDistrictMapReader(mappingReader,db)||![citySourceById,readOriginalSignedMap,authorizeOriginalOwner].every(x=>typeof x==='function'))return null;
  const originalDb=db;
  const geometry=createModernSystemBakeryGeometryRead({db:originalDb,readOriginalSignedMap,authorizeOriginalOwner});
  if(!geometry)return null;
  const frameFor=async owner=>bindGeometry(await geometry.lookup(owner,query));
- const mappingFor=async(owner,g)=>bindMapping(await readOriginalSignedDistrictMapping(owner,Object.freeze({...g}),originalDb),g,originalDb);
+ const mappingFor=async(owner,g)=>bindMapping(await mappingReader.lookup(owner,Object.freeze({...g}),originalDb),g,originalDb);
  return Object.freeze({async lookup(owner,input){
   try{
    if(!exactQuery(input)||await authorizeOriginalOwner(owner,query,Object.freeze({db:originalDb,phase:'private-wage-policy-planning-before'}))!==true)return null;
    const before=await frameFor(owner);if(!before)return null;
-   const m=await mappingFor(owner,before);
+   const m=await mappingFor(owner,before);if(!m)return null;
    let planned=null;
    if(m){
     const reference=makePrivateWageReference({regionsSource,citySourceById,readCurrentSignedDistrictMapping:async(o,q)=>{
@@ -76,10 +77,11 @@ export function createPrivateSystemBakeryWagePolicyPreflight({db,regionsSource,c
    }
    const finalGeometry=await frameFor(owner);
    if(!eq(before,finalGeometry))return null;
+   if(await authorizeOriginalOwner(owner,query,Object.freeze({db:originalDb,phase:'private-wage-policy-planning-final',geometry:before,mapping:m,planned}))!==true)return null;
+   // Last await is the original branded direct-station reader's actual final
+   // D1 session/current identity/map receipt/revocation read, never a boolean.
    const finalMapping=await mappingFor(owner,before);
-   if(!eq(m,finalMapping))return null;
-   if(await authorizeOriginalOwner(owner,query,Object.freeze({db:originalDb,phase:'private-wage-policy-planning-final',geometry:before,mapping:m,planned}))!==true||
-      m&&m.expiresRealMs<=Date.now())return null;
+   if(!isPrivateOriginalWageDistrictMapReader(mappingReader,originalDb)||!eq(m,finalMapping)||m.expiresRealMs<=Date.now())return null;
    return Object.freeze({kind:'private-system-bakery-new-wage-policy-preflight',sourceOnly:true,privateOwnerOnly:true,publicOutput:false,
      status:planned?'unsigned-planning-suggestion-only':'current-signed-historical-crosswalk-or-reference-unverified',
      geometry:before,planning:planned,actualApprovedPolicy:null,actualApprovedQuote:null,actualPayrollBudget:null,actualVacancy:null,
