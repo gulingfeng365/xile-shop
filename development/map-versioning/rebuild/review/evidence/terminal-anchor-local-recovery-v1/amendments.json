@@ -1,0 +1,524 @@
+{
+  "out": [
+    {
+      "format": "xl-typed-terminal-anchor-local-recovery-DRAFT-v1",
+      "sourceOnly": true,
+      "mayActivate": false,
+      "authorizesWrite": false,
+      "district": "YD-XL-03-D01",
+      "terminal": "metro-226117115",
+      "originalSignedSHA": "dfee9e2c422f7aad61788dece657cae4baeef461602960b5f058caa3b4699f52",
+      "expectedParentBaseSHA": "b7550800b9e25fe9b6df5f7ac1e4552b785a8f330e3389fc692371e3f9a9b747",
+      "expectedParentCompactSHA": "8fd59639c2149af1d7a5754454a1de892f395ec159ad34bd42f8631eff025b4d",
+      "oldMaskSHA": "f9190d2dc9782b8d23d70a09dffac0dbbb593e93f858ed143201182ad2a9f496",
+      "oldMaskReusable": false,
+      "requiresFreshMaskCertificate": true,
+      "requiresCanonicalTopologyAndSurfaceOwnerReview": true,
+      "originalRecordSHA": "9262d471cf7604536e3257faa4cea2129a96a7fa9a44bff1f23a997ce889d22f",
+      "nextTerminalRecordSHA": "3a8405059050b1968b84ce7af690c0493215c7fbee351a136e6c02f888c1837d",
+      "prospectiveUnmaskedBaseSHA": "05c0e94c2f1d4c7a8375ee692cfe416ba81bba91331e1c2fe05ad78b56ee0e03",
+      "sourceProofSHA": "57c83a5e7bbc608205b90293bc4dc1d681915355d241bf1f041ff05cc28053df",
+      "originalGate": [
+        6989430,
+        7815960
+      ],
+      "originalLine": null,
+      "preservedAnchorOrdinals": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "edits": [
+        {
+          "ordinal": 5,
+          "originalCorner": [
+            8320,
+            10856,
+            1,
+            -1
+          ],
+          "oldPathSHA": "39d4c81554e5d8c1582173a000163278bdef2a004d426d42d775ab538a503c3d",
+          "newPathSHA": "62bb7a40ba93e77ad233236aa59da5663774a5a4e6f31d18c60b9fff86e10858",
+          "originalCornerPoint": [
+            6989386,
+            7816594
+          ],
+          "currentSameCornerPoint": [
+            6989376,
+            7816604
+          ],
+          "actualGroundM": 33.25,
+          "next": {
+            "corner": [
+              8320,
+              10856,
+              1,
+              -1
+            ],
+            "path": [
+              [
+                6989430,
+                7815960
+              ],
+              [
+                6989432,
+                7815960
+              ],
+              [
+                6989432,
+                7815968
+              ],
+              [
+                6989336,
+                7815968
+              ],
+              [
+                6989336,
+                7816144
+              ],
+              [
+                6989344,
+                7816144
+              ],
+              [
+                6989344,
+                7816208
+              ],
+              [
+                6989384,
+                7816208
+              ],
+              [
+                6989384,
+                7816600
+              ],
+              [
+                6989376,
+                7816600
+              ],
+              [
+                6989376,
+                7816604
+              ]
+            ]
+          }
+        }
+      ],
+      "actualFormalAuthority": null,
+      "actualOfficialTravel": null,
+      "signedCandidate": null
+    },
+    {
+      "format": "xl-typed-terminal-anchor-local-recovery-DRAFT-v1",
+      "sourceOnly": true,
+      "mayActivate": false,
+      "authorizesWrite": false,
+      "district": "YD-XL-XLC-YX",
+      "terminal": "metro-240781815",
+      "originalSignedSHA": "6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7",
+      "expectedParentBaseSHA": "5e22f683bd537993a8179c43ef684f97e744e4b931cb191970378e58241e56aa",
+      "expectedParentCompactSHA": "706e8d42f44f4e80f00953b134fb968db5b89280887a97434c15175fb443560d",
+      "oldMaskSHA": "879e6c91b2bd663796a40ec5b25f7554417ad14314e55fee2e46f14c4ec92b72",
+      "oldMaskReusable": false,
+      "requiresFreshMaskCertificate": true,
+      "requiresCanonicalTopologyAndSurfaceOwnerReview": true,
+      "originalRecordSHA": "701836dd38ce9142a66aa8a90e2d278003e648d3a92d3a7efc6e371e7315d12f",
+      "nextTerminalRecordSHA": "dfea2a566e3c11aba457d83aa80d2c34cb93000c4604e6f1f876ffb78c46d4be",
+      "prospectiveUnmaskedBaseSHA": "e017397756320ef2bfea899540f1a5fd94b5b99678f91bd1ef92e94b7bfd8687",
+      "sourceProofSHA": "76f070a1c312bcd7363dac90880e202098dc3e09550fed6c37b429e8191c9e76",
+      "originalGate": [
+        7900000,
+        8322840
+      ],
+      "originalLine": "xlt-240781815",
+      "preservedAnchorOrdinals": [
+        0,
+        1
+      ],
+      "edits": [
+        {
+          "ordinal": 2,
+          "originalCorner": [
+            9405,
+            11559,
+            -1,
+            -1
+          ],
+          "oldPathSHA": "1d37dfe314574c9d3238e9b3d4a04a3aea22e30c53fa7a6a01e54fb293717a9b",
+          "newPathSHA": "a5776bbbb047c9e32697a710f6f85bc95c6aa73b71e81e066f76bdbe29ee05c3",
+          "originalCornerPoint": [
+            7900464,
+            8322764
+          ],
+          "currentSameCornerPoint": [
+            7900454,
+            8322754
+          ],
+          "actualGroundM": 22.784517796864424,
+          "next": {
+            "corner": [
+              9405,
+              11559,
+              -1,
+              -1
+            ],
+            "path": [
+              [
+                7900000,
+                8322840
+              ],
+              [
+                7900000,
+                8322832
+              ],
+              [
+                7900160,
+                8322832
+              ],
+              [
+                7900160,
+                8322816
+              ],
+              [
+                7900176,
+                8322816
+              ],
+              [
+                7900176,
+                8322800
+              ],
+              [
+                7900200,
+                8322800
+              ],
+              [
+                7900200,
+                8322760
+              ],
+              [
+                7900240,
+                8322760
+              ],
+              [
+                7900240,
+                8322752
+              ],
+              [
+                7900456,
+                8322752
+              ],
+              [
+                7900454,
+                8322754
+              ]
+            ]
+          }
+        },
+        {
+          "ordinal": 3,
+          "originalCorner": [
+            9404,
+            11558,
+            1,
+            1
+          ],
+          "oldPathSHA": "db7bea8b50c221c8e03ffca5f348723d92c1a23d976d7570fba075b3d81f5274",
+          "newPathSHA": "9a967f307061704ce5f1f911a3419d5ebb8afb19d70d74287061c055459af25e",
+          "originalCornerPoint": [
+            7899946,
+            8322366
+          ],
+          "currentSameCornerPoint": [
+            7899946,
+            8322366
+          ],
+          "actualGroundM": 38.78451779686443,
+          "next": {
+            "corner": [
+              9404,
+              11558,
+              1,
+              1
+            ],
+            "path": [
+              [
+                7900000,
+                8322840
+              ],
+              [
+                7900000,
+                8322832
+              ],
+              [
+                7900160,
+                8322832
+              ],
+              [
+                7900160,
+                8322816
+              ],
+              [
+                7900176,
+                8322816
+              ],
+              [
+                7900176,
+                8322800
+              ],
+              [
+                7900200,
+                8322800
+              ],
+              [
+                7900200,
+                8322736
+              ],
+              [
+                7900192,
+                8322736
+              ],
+              [
+                7900192,
+                8322368
+              ],
+              [
+                7899944,
+                8322368
+              ],
+              [
+                7899946,
+                8322366
+              ]
+            ]
+          }
+        },
+        {
+          "ordinal": 4,
+          "originalCorner": [
+            9405,
+            11559,
+            -1,
+            1
+          ],
+          "oldPathSHA": "9d18b51bc61c75dcd96acc81e19ae22b67e88404433bda1dcddf2d1caf513a81",
+          "newPathSHA": "2c0096d938b71c1bf9a00d71f004d7006052918efc5b9300ef8aa269dbd1204c",
+          "originalCornerPoint": [
+            7900464,
+            8323076
+          ],
+          "currentSameCornerPoint": [
+            7900454,
+            8323086
+          ],
+          "actualGroundM": 36.11785113019776,
+          "next": {
+            "corner": [
+              9405,
+              11559,
+              -1,
+              1
+            ],
+            "path": [
+              [
+                7900000,
+                8322840
+              ],
+              [
+                7900000,
+                8322848
+              ],
+              [
+                7900192,
+                8322848
+              ],
+              [
+                7900192,
+                8322840
+              ],
+              [
+                7900248,
+                8322840
+              ],
+              [
+                7900248,
+                8322832
+              ],
+              [
+                7900264,
+                8322832
+              ],
+              [
+                7900264,
+                8322824
+              ],
+              [
+                7900288,
+                8322824
+              ],
+              [
+                7900288,
+                8322816
+              ],
+              [
+                7900304,
+                8322816
+              ],
+              [
+                7900304,
+                8322808
+              ],
+              [
+                7900320,
+                8322808
+              ],
+              [
+                7900320,
+                8322800
+              ],
+              [
+                7900344,
+                8322800
+              ],
+              [
+                7900344,
+                8322792
+              ],
+              [
+                7900360,
+                8322792
+              ],
+              [
+                7900360,
+                8322784
+              ],
+              [
+                7900384,
+                8322784
+              ],
+              [
+                7900384,
+                8322776
+              ],
+              [
+                7900432,
+                8322776
+              ],
+              [
+                7900432,
+                8322768
+              ],
+              [
+                7900448,
+                8322768
+              ],
+              [
+                7900448,
+                8323088
+              ],
+              [
+                7900456,
+                8323088
+              ],
+              [
+                7900454,
+                8323086
+              ]
+            ]
+          }
+        },
+        {
+          "ordinal": 5,
+          "originalCorner": [
+            9404,
+            11558,
+            -1,
+            1
+          ],
+          "oldPathSHA": "9aa572f994e7c7588ba9feee0b62f338e984967a08b5ada66af406aca213cf9f",
+          "newPathSHA": "21bfba64bda4ab1b6abd67ec0025c57c0c2bc7d40eda6953c72fb773d6919577",
+          "originalCornerPoint": [
+            7899614,
+            8322366
+          ],
+          "currentSameCornerPoint": [
+            7899614,
+            8322366
+          ],
+          "actualGroundM": 51.11785113019776,
+          "next": {
+            "corner": [
+              9404,
+              11558,
+              -1,
+              1
+            ],
+            "path": [
+              [
+                7900000,
+                8322840
+              ],
+              [
+                7900000,
+                8322832
+              ],
+              [
+                7899880,
+                8322832
+              ],
+              [
+                7899880,
+                8322992
+              ],
+              [
+                7899856,
+                8322992
+              ],
+              [
+                7899856,
+                8323016
+              ],
+              [
+                7899704,
+                8323016
+              ],
+              [
+                7899704,
+                8322992
+              ],
+              [
+                7899680,
+                8322992
+              ],
+              [
+                7899680,
+                8322392
+              ],
+              [
+                7899672,
+                8322392
+              ],
+              [
+                7899672,
+                8322368
+              ],
+              [
+                7899616,
+                8322368
+              ],
+              [
+                7899614,
+                8322366
+              ]
+            ]
+          }
+        }
+      ],
+      "actualFormalAuthority": null,
+      "actualOfficialTravel": null,
+      "signedCandidate": null
+    }
+  ],
+  "negativeChecks": 4
+}
