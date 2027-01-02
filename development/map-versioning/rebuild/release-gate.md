@@ -11,6 +11,14 @@
 - 地图分片继续使用精确候选字节。审批记录在原发布方，不能把 manifest 的 candidate 改成 approved。游戏接收服务端绑定的 `mode="approved"` 和 `reviewedManifestDigest`。它必须等于同一 pin 的 manifestDigest。绑定值公开可读，权限仍由服务端逐次核对。
 - `preview.mjs`、内存版 `scene-host.mjs`、测试身份及试算时钟均不进入 Worker。现有 `xl-map-02-a-activation-handoff.mjs` 的候选评审结论仍只用于候选。原持有人必须另有经验证的正式资格、披露范围、身份、位置、交通和存档能力。
 
+## 新地图正式切换的位置连续性门槛（2027-01-02 源码候选）
+
+新增 `readPositionContinuity(ownerScope)` 在正式新地图的 inspect 只读观察及 activate 的两次观察中调用；不增加普通保存、移动、自动同步或已确认回退的门槛。`ownerScope` 为原有 scope、完整 before/after、两份制品及完整 rights inventory 的组合；`scopeDigest=artifact.hash(ownerScope)`。原始认证位置持有人在同一权利/恢复游标下核查全部存档，而非仅活跃位置头、公开几何或样本。不得把这些位置明细传给 Git、公共地图、浏览器或发布日志。
+
+`release-gate-position-continuity.mjs` 约定回执 `world63-position-continuity-v1`。`counts.source/verified/coordinatesExact/sceneFloorAnchorExact/stateExact` 均须等于 `inventory.counts.poses.source`；`compatibleGeometry+safeDeferredGeometry` 同样等于总数，后者大于零须提供原持有人已核实、实际保留原几何及通行条件的 `deferredGeometryEvidenceDigest`。`relocated/reprojected/rejectedSaves/frozenMovement/manualRecovery/unverified/pending` 均须为零。真实原 owner 的完成、认证和非阻塞保存回执须齐，`ownerEvidenceDigest` 由该持有人独立核实，不由本库或游戏客户端生成。空库存仅在原持有人核实完整时可成立。缺项阻断新图切换而非玩家保存；调整建筑或延后冲突几何，不能移动人物来使数字通过。
+
+原 #32 `verifyReview` 继续独立验证原正式批准范围；必须同时返回 `positionContinuityFenceVerified: true` 和 `positionContinuityDigest=artifact.hash(scope.positionContinuity)`。原 `compareAndSwap` 须在同一原子提交中验证该原始位置库存 fence，并在已确认回执返回相同两项；不能仅复制入参。缺失、不同或不确认按原 ambiguous-outcome 流程处理，不自动重发。当前未取得新签图、原完整位置回执、真实 owner 适配及正式验收；新增纯聚合契约检查只证明源码形状及拒绝条件，不等正式上线。历史隔离回归不构成当前官网验收。
+
 ## 生成并复核同一制品
 
 在仓库根目录用 Node 24、Python 3，在环境中指定 `SOURCE` 全国原包、`PIN` 已独立核准的 pin 文件、`OUT` 尚不存在的目录，以及同一版本完整 `verify-bundle.mjs --pin` 和 `compatibility-audit.mjs --pin` 输出的 `GEOMETRY`、`COMPAT`。交接摘要 `DIGEST` 由持有人从准备输出中独立固定，后续验证不能改用待验目录自报的值。

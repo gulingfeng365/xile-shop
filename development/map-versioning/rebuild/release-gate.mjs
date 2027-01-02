@@ -8,6 +8,7 @@ import {districtPath,hash,readArtifact,sha} from './artifact.mjs';
 import {reviewWorkerArtifacts} from './worker-bundle-artifact.mjs';
 import {verifyWorkerBundle} from './worker-bundle.mjs';
 import {reviewRegionalIdentity} from './compat-ledger.mjs';
+import {PositionContinuityError,verifyPositionContinuityReceipt} from './release-gate-position-continuity.mjs';
 
 const categories=['poses','addresses','families','titles','leases','parking'];
 const owners=['map-owner','B','C','D','E','F','rights-holder','H','publisher'];
@@ -199,7 +200,12 @@ async function approval(owner,scope,rehearsal) {
     proof.specialReviewVerified===true&&proof.browserAcceptanceVerified===true&&
     proof.publicationScopeVerified===true&&sameSet(proof.districtIds,scope.districtIds)&&
     sameSet(proof.authorities,owners),'unverified-release-scope');
-  return select(proof,['scopePinDigest','slotDigest','receiptDigest']);
+  // The authenticated owner must explicitly bind the original owner's
+  // aggregate to the same formal review and durable position-inventory fence.
+  if(scope.positionContinuity)check(proof.positionContinuityFenceVerified===true&&
+    proof.positionContinuityDigest===hash(scope.positionContinuity),'unverified-position-continuity-fence');
+  return select(proof,['scopePinDigest','slotDigest','receiptDigest',
+    ...(scope.positionContinuity?['positionContinuityDigest','positionContinuityFenceVerified']:[])]);
 }
 
 // Rehearse, inspect and activate can repeat the same physical comparison.
@@ -223,7 +229,8 @@ function checkRegional(baseRoot,root,expected){
 // No arguments to activate or rollback can override a reviewed target.
 // The injected compareAndSwap is the existing authenticated release owner.
 // It must recheck the current head, exclusive slot, scope, immutable recovery
-// point and rights fence in its single, durable, idempotent operation. An
+// point, rights fence, and formal activation's position-inventory fence in
+// its single, durable, idempotent operation. An
 // ambiguous outcome is never retried or silently reversed.
 export function createReleaseGate({root,expected,bundleDigest,geometry,compatibility,regionalBase,owner,
   rehearsal=false}={}) {
@@ -288,7 +295,14 @@ export function createReleaseGate({root,expected,bundleDigest,geometry,compatibi
           }
         }
         const inventory=rights(await invoke(owner?.readRights,scope,'rights-owner-required'),bundle,direction,checks.regional);
-        const evidence=freeze({...scope,...pairRecord,inventory,...(undo?{priorOperation}:{})});
+        const ownerScope=freeze({...scope,...pairRecord,inventory,...(undo?{priorOperation}:{})});
+        // This blocks only an unproved NEW map activation, never a normal
+        // character save, movement, or the existing known-good rollback.
+        // Both before/after observations independently verify the receipt.
+        const positionContinuity=!rehearsal&&!undo?verifyPositionContinuityReceipt(
+          await invoke(owner?.readPositionContinuity,ownerScope,'position-owner-continuity-required'),
+          ownerScope):null;
+        const evidence=positionContinuity?freeze({...ownerScope,positionContinuity}):ownerScope;
         const proof=await approval(owner,evidence,rehearsal);
         return freeze({evidence,proof,pairRecord});
       };
@@ -310,14 +324,17 @@ export function createReleaseGate({root,expected,bundleDigest,geometry,compatibi
       const receipt=await owner.compareAndSwap(freeze({evidence,proof,expected:undo?pairRecord.after:pairRecord.before,
         destination,operationId:proof.scopePinDigest}));
       check(receipt?.confirmed===true&&receipt.operationId===proof.scopePinDigest&&
-        receipt.version===destination.version&&equal(await readHead(scope),destination),'outcome-unconfirmed');
+        receipt.version===destination.version&&
+        (!evidence.positionContinuity||(receipt.positionContinuityFenceVerified===true&&
+          receipt.positionContinuityDigest===proof.positionContinuityDigest))&&
+        equal(await readHead(scope),destination),'outcome-unconfirmed');
       if(!undo)applied={bundle,checks,pairRecord,operationId:proof.scopePinDigest};
       return freeze({ok:true,confirmed:true,attempted:true,direction,rehearsal,
         version:destination.version,pin:destination.pin,scopePinDigest:proof.scopePinDigest,
         requiresOfficialAcceptance:!rehearsal,authorizesWrite:false});
     }catch(e){
       if(sent)uncertain=true;
-      return fail(sent?'outcome-unconfirmed':e instanceof Blocked?e.message:'unavailable-evidence',sent);
+      return fail(sent?'outcome-unconfirmed':(e instanceof Blocked||e instanceof PositionContinuityError)?e.message:'unavailable-evidence',sent);
     }finally{busy=false}
   }
   return Object.freeze({inspect:()=>run('activate',false),activate:()=>run('activate',true),
