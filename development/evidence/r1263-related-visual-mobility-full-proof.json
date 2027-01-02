@@ -96,5 +96,208 @@
       "gzip": "a83f45c46a1d9103e98a32e077e01636406779ef70590692f99eefc85cdc2fee"
     }
   ],
-  "packedInverse": true
+  "packedInverse": true,
+  "nodeStatic": {
+    "exactReviewedSourceHead": "7c3302187cb292d3a8aa0bae2c51ebd078763ae4",
+    "computedWith": "actual persistent original worker/entry, exact Git parent source preparation and combined leaf/slot composition; full 72-module proof previously independently reproduced via immutable authorized source",
+    "syntaxPassed": 21,
+    "node": "v24.24.0",
+    "checks": [
+      {
+        "name": "city2d-world-calendar.js",
+        "kind": "old",
+        "sha": "4ac688361b35ab210daf60755fac3412f7b7f18ae505e3c06a2beaf21967223c",
+        "bytes": 7162,
+        "syntax": 0
+      },
+      {
+        "name": "city2d-world-calendar.js",
+        "kind": "new",
+        "sha": "6e1e3dce83e3649d875c0ca2e155d5412c6b0fe4b4602ded872f77ff55900a01",
+        "bytes": 8278,
+        "syntax": 0
+      },
+      {
+        "name": "city2d-society.js",
+        "kind": "old",
+        "sha": "e11644c0db295577afe8a6b98d5041eef47f66c02a7b6f4a137a90a3eb8cb27e",
+        "bytes": 409633,
+        "syntax": 0
+      },
+      {
+        "name": "city2d-society.js",
+        "kind": "new",
+        "sha": "593e2bd88a9b013e5105e959d0775d2e0950036ee50884f9e1d7896368dded47",
+        "bytes": 413035,
+        "syntax": 0
+      },
+      {
+        "name": "city2d.js",
+        "kind": "old",
+        "sha": "02dd2e8a3ebf209637fd3c46b90d58193a3c058d77b45a9bf2f1ecd92c8d7e72",
+        "bytes": 961683,
+        "syntax": 0
+      },
+      {
+        "name": "city2d.js",
+        "kind": "new",
+        "sha": "d7e6b9214d7608718eeab30e534efc5aedbea5e1b37b0fb3e92c1eed6edd9084",
+        "bytes": 962103,
+        "syntax": 0
+      },
+      {
+        "name": "city2d-rebuild-game.js",
+        "kind": "old",
+        "sha": "83cbdab21d525d946aaac36b752a3dd55779897c3cde37277b28381f4a901f3b",
+        "bytes": 61802,
+        "syntax": 0
+      },
+      {
+        "name": "city2d-rebuild-game.js",
+        "kind": "new",
+        "sha": "8b23ca9ab9cc81bb4a170e257009a5a6716f6b357f4d4eaa1480ee344bbb087d",
+        "bytes": 62010,
+        "syntax": 0
+      },
+      {
+        "name": "city2d-rebuild-walkers.js",
+        "kind": "old",
+        "sha": "f7b613bc107b4476a93331b7ec5884b97e14d36ca0e3a7372db6c33a94a69a56",
+        "bytes": 17251,
+        "syntax": 0
+      },
+      {
+        "name": "city2d-rebuild-walkers.js",
+        "kind": "new",
+        "sha": "42dd6b2f9b4a5840252d8cc0d53a5fc26b6e1d28e7c6ec52376be3a0e5fb225e",
+        "bytes": 20865,
+        "syntax": 0
+      },
+      {
+        "name": "city2d-ambient-motion.js",
+        "kind": "old",
+        "sha": "dca5c275fe6c2ad8eaec273c58c094d85ffb962eb6bbb604c6e2f76961214455",
+        "bytes": 78722,
+        "syntax": 0
+      },
+      {
+        "name": "city2d-ambient-motion.js",
+        "kind": "new",
+        "sha": "ed90dece800e00f6f3ec37db9174a9260ead743c2b686e14750716b22cb7b7bd",
+        "bytes": 84260,
+        "syntax": 0
+      },
+      {
+        "name": "city2d-rebuild-population.js",
+        "kind": "old",
+        "sha": "6a11b972e8f1abfe8e6f8b469e867be3b3d0c0a856f347dc1b3608c195963628",
+        "bytes": 19998,
+        "syntax": 0
+      },
+      {
+        "name": "city2d-rebuild-population.js",
+        "kind": "new",
+        "sha": "58fa331f54c06bbe79e8c91990cc4d6345603b61a5744fa2cb09979872772042",
+        "bytes": 20597,
+        "syntax": 0
+      },
+      {
+        "name": "city2d-rebuild-access.js",
+        "kind": "old",
+        "sha": "4b55a8862252392c7cd6f2ec09e73fe1b182d4c5a52ad6bced5ae4c96cd8f0c5",
+        "bytes": 20078,
+        "syntax": 0
+      },
+      {
+        "name": "city2d-rebuild-access.js",
+        "kind": "new",
+        "sha": "f57a0d06fa38fba8e747604caf4d82afba18b8ee69dce55e263686070af70928",
+        "bytes": 20123,
+        "syntax": 0
+      },
+      {
+        "name": "worker.js",
+        "kind": "old",
+        "sha": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+        "bytes": 5823946,
+        "syntax": 0
+      },
+      {
+        "name": "worker.js",
+        "kind": "new",
+        "sha": "ca0dc36a1d9e82dd0dfe91647dcce3eb75b30ebf6f8475d986ef6a784e134392",
+        "bytes": 5824402,
+        "syntax": 0
+      },
+      {
+        "name": "world63-map296-entry.mjs",
+        "kind": "old",
+        "sha": "966e99f1a78de84164177093fc330a9c35dd4b3dfe7743fa3710810f727e8a6d",
+        "bytes": 2917956,
+        "syntax": 0
+      },
+      {
+        "name": "world63-map296-entry.mjs",
+        "kind": "new",
+        "sha": "c07f1b58ade33ee50bf3ee5c0b456bb1599a5eb5ac325b3951b688780462a8d2",
+        "bytes": 2923600,
+        "syntax": 0
+      },
+      {
+        "name": "optional-composer",
+        "kind": "source",
+        "sha": "88ffb8fb8ced07f458146559edf414e9d5a05a4ad0c123a0ba1b333a9b67eaf9",
+        "bytes": 9584,
+        "syntax": 0
+      }
+    ],
+    "originalEntry": "966e99f1a78de84164177093fc330a9c35dd4b3dfe7743fa3710810f727e8a6d",
+    "originalWorker": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+    "candidateEntry": "c07f1b58ade33ee50bf3ee5c0b456bb1599a5eb5ac325b3951b688780462a8d2",
+    "candidateWorker": "ca0dc36a1d9e82dd0dfe91647dcce3eb75b30ebf6f8475d986ef6a784e134392",
+    "exactCombinedLeaves": [
+      {
+        "name": "city2d-rebuild-population.js",
+        "old": "6a11b972e8f1abfe8e6f8b469e867be3b3d0c0a856f347dc1b3608c195963628",
+        "parentWalker": "6a11b972e8f1abfe8e6f8b469e867be3b3d0c0a856f347dc1b3608c195963628",
+        "parentSparse": "58fa331f54c06bbe79e8c91990cc4d6345603b61a5744fa2cb09979872772042",
+        "new": "58fa331f54c06bbe79e8c91990cc4d6345603b61a5744fa2cb09979872772042",
+        "bytes": 20597,
+        "gzip": "9085466b85bd2c64f82fd4cd5ea2b4d8116c6472ac92797e656ad0f33210e692"
+      },
+      {
+        "name": "city2d-rebuild-access.js",
+        "old": "4b55a8862252392c7cd6f2ec09e73fe1b182d4c5a52ad6bced5ae4c96cd8f0c5",
+        "parentWalker": "4b55a8862252392c7cd6f2ec09e73fe1b182d4c5a52ad6bced5ae4c96cd8f0c5",
+        "parentSparse": "f57a0d06fa38fba8e747604caf4d82afba18b8ee69dce55e263686070af70928",
+        "new": "f57a0d06fa38fba8e747604caf4d82afba18b8ee69dce55e263686070af70928",
+        "bytes": 20123,
+        "gzip": "f021029399e15918b57ad0d13c6c02af45350be3373698509cde3ed0e5edd92a"
+      },
+      {
+        "name": "city2d-rebuild-game.js",
+        "old": "83cbdab21d525d946aaac36b752a3dd55779897c3cde37277b28381f4a901f3b",
+        "parentWalker": "379f8f5ae73bd50b5165309bdf0371a5d655cd6d23f3819ce4539cf28b95a119",
+        "parentSparse": "96800c2352a4e45ac53a2b625ac1888d5efb203bbb4b802c379026d06951ea0e",
+        "new": "8b23ca9ab9cc81bb4a170e257009a5a6716f6b357f4d4eaa1480ee344bbb087d",
+        "bytes": 62010,
+        "gzip": "601b4065b1db2047e00c0eb550ef19013556435dc2dd3cbf18c27b3ffcc9fac9"
+      },
+      {
+        "name": "city2d.js",
+        "old": "02dd2e8a3ebf209637fd3c46b90d58193a3c058d77b45a9bf2f1ecd92c8d7e72",
+        "parentWalker": "1acf4c96de25f1abecf4d505f5197adaada18f7d4f0d1502f17ac3ed3b546a8f",
+        "parentSparse": "0bd31b5e8a14582a0d35cee9750400e379c648dd3d92b0ec79354e06bb203fa6",
+        "new": "d7e6b9214d7608718eeab30e534efc5aedbea5e1b37b0fb3e92c1eed6edd9084",
+        "bytes": 962103,
+        "gzip": "a83f45c46a1d9103e98a32e077e01636406779ef70590692f99eefc85cdc2fee"
+      }
+    ],
+    "actualParentHashes": [
+      "41d5db952de48e8d40235ce4d435dbd4f358a0064be47b215290f10eb0dd5c35",
+      "7a4e5fd2664cf4895dd55ee56217760eed65aff33ae8ffd5a842a67a3d56a6c2"
+    ],
+    "pureSourceOnly": true,
+    "packedInverse": true
+  }
 }
