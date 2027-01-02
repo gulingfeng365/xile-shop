@@ -1,0 +1,288 @@
+{
+  "schema": "school-multiparcel-v72-proof-dependencies",
+  "base": "68bfbc026a275f6f9f4f63a87efb61c1784d605a",
+  "currentTargetObserved": "4f19ef18cd3305f9ec8d4bc2aa5fd233f9b7c8f1",
+  "exactUnchangedNativeDependencies": [
+    {
+      "path": "school-campus-native-candidate.mjs",
+      "blob": "aece0a2b40572f41ebf55b14949522ee3c45d779",
+      "missing": false
+    },
+    {
+      "path": "school-campus-site-review.mjs",
+      "blob": "8ed7027caa9cd677145437ae7c5111c2ee3b1175",
+      "missing": false
+    },
+    {
+      "path": "school-campus-land-preflight.mjs",
+      "blob": "6f4aaa58ef73e9dd46ccbe50573d25c54f8d3312",
+      "missing": false
+    },
+    {
+      "path": "air/air-campus-rear-site-alternatives-proof.json",
+      "blob": "dd3d03a48b83abb787600a48c8cdf17325a137e9",
+      "missing": false
+    },
+    {
+      "path": "evidence/two-institution-rail-cover-retarget-proof.json",
+      "blob": "b934093e7193f6bfee556d1882003d8260b6a67d",
+      "missing": false
+    },
+    {
+      "path": "evidence/factory-annex-current-reservations-v3.json",
+      "blob": "82db76eef7e8c62b92b0922ad688901de95c8b43",
+      "missing": false
+    },
+    {
+      "path": "evidence/freight-terminal-annex-plan-v2.json",
+      "blob": "6df80e966a8406313d719c4cf0296c981c7dd180",
+      "missing": false
+    },
+    {
+      "path": "evidence/shared-industry-annex-summary-v1.json",
+      "blob": "4116563b81f4e7b4a737721a6e1fb3f9f12f574e",
+      "missing": false
+    },
+    {
+      "path": "evidence/factory-annex-current-reservations-v4.json",
+      "blob": "bd956bc25f8758d6aa6da67a887cdb272c53568f",
+      "missing": false
+    },
+    {
+      "path": "evidence/factory-annex-current-reservations-v5.json",
+      "blob": "10d9b84f9651ce91742ec5804e0904d298cdf00e",
+      "missing": false
+    },
+    {
+      "path": "evidence/legacy-factory-serial-continuation-v1.json",
+      "blob": "0bb21f4ddd2c49899421cb17e77e4ec896d4b0b4",
+      "missing": false
+    },
+    {
+      "path": "evidence/freight-terminal-annex-plan-v3.json",
+      "blob": "87f87fc7faf38567e980d1d98161e866cb8ad9a3",
+      "missing": false
+    },
+    {
+      "path": "evidence/shared-industry-current-reservations-v2.json",
+      "blob": "446772e98d264ea57cd9332db2ef8cc1679007b0",
+      "missing": false
+    },
+    {
+      "path": "evidence/industrial-annex-school304-reconcile-v1.json",
+      "blob": "46e42ae359e4aadb2578bb7f4238a176a18cfb96",
+      "missing": false
+    },
+    {
+      "path": "evidence/shared-industry-rail-inner-repair-v1.json",
+      "blob": "1e646860285fcb44b1a60ab76c38d276ebfe907f",
+      "missing": false
+    },
+    {
+      "path": "evidence/industrial-current-rail-reservation-overlay-v1.json",
+      "blob": "b55b8b8341b9b875d09c147a1e36d5d8fea2f562",
+      "missing": false
+    }
+  ],
+  "exactCopiedPriorReviewedOwnerEvidence": [
+    {
+      "path": "development/map-versioning/rebuild/evidence/remaining-institution-site-reservations-v1.json",
+      "ref": "ee582a6763bcdad9bbae2f17d9ba3b749632fced",
+      "blob": "9a3557c115c774de323a1dcbeab7b34273bb364f",
+      "same": true
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/station-protected-institution-sites-v1.json",
+      "ref": "b392a0e136a5e4d6b9b9d107202caf82a01a6d37",
+      "blob": "7bf8db4d0b8dfc1119b4547c4e2575c8303c09bf",
+      "same": true
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/five-city-station-host-annex-review-v1.json",
+      "ref": "324ceceef098feb515e2805d34c04a7ee094e815",
+      "blob": "9cb1e28c2f7ca134fdff3d1b03c150d183487179",
+      "same": true
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/eight-city-station-host-annex-radius800-v1.json",
+      "ref": "1dee0d7eba92cef820353c9716aa34375c27d58d",
+      "blob": "389f16096415f1f8bb3b2dac689eaed67a511cd6",
+      "same": true
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/final-two-city-station-host-annex-2000m-v1.json",
+      "ref": "6bd0428e58e4328121b46d9979fa8a0d02485b8b",
+      "blob": "01546a12f725b44049f90bc66b56bb881d934e2d",
+      "same": true
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/industrial-candidate-owner-index-v1/manifest.json",
+      "ref": "3142d0f74ff6dd1139b9672da2de98fd27a463ea",
+      "blob": "f066af790f135003012eb5f9c65144b12cc18009",
+      "same": true
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/industrial-candidate-owner-index-v1/BC.json",
+      "ref": "3142d0f74ff6dd1139b9672da2de98fd27a463ea",
+      "blob": "efda2681b2c0a70123c092e56f4cd9b09f23eccc",
+      "same": true
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/industrial-candidate-owner-index-v1/CG.json",
+      "ref": "3142d0f74ff6dd1139b9672da2de98fd27a463ea",
+      "blob": "378338399265dac177b0be95726115fe8bfd0b0b",
+      "same": true
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/industrial-candidate-owner-index-v1/FY.json",
+      "ref": "3142d0f74ff6dd1139b9672da2de98fd27a463ea",
+      "blob": "4dec49dcf8a7b2f31e22277e8c39a23173164016",
+      "same": true
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/industrial-candidate-owner-index-v1/HT.json",
+      "ref": "3142d0f74ff6dd1139b9672da2de98fd27a463ea",
+      "blob": "a01e31e893e158a9d7d4b72b90d000cada20bd5a",
+      "same": true
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/industrial-candidate-owner-index-v1/JC.json",
+      "ref": "3142d0f74ff6dd1139b9672da2de98fd27a463ea",
+      "blob": "5a15a6317739cb41492ffc656f5ee1194c121282",
+      "same": true
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/industrial-candidate-owner-index-v1/JH.json",
+      "ref": "3142d0f74ff6dd1139b9672da2de98fd27a463ea",
+      "blob": "7661312eee886f79a4b443edc300170bf6c373d5",
+      "same": true
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/industrial-candidate-owner-index-v1/QL.json",
+      "ref": "3142d0f74ff6dd1139b9672da2de98fd27a463ea",
+      "blob": "94ddda0fce401586ab6dd40a4fd87f3113c6a12a",
+      "commit": "552abdad6fe3c9c23cfa3d072e79244b9d0561fd"
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/industrial-candidate-owner-index-v1/SY.json",
+      "ref": "3142d0f74ff6dd1139b9672da2de98fd27a463ea",
+      "blob": "053edb4c71adbefc85f428798a0f02aad8686557",
+      "commit": "f4191c38b27e4ef0a5f5c408ff05ff91e7558e29"
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/industrial-candidate-owner-index-v1/XL.json",
+      "ref": "3142d0f74ff6dd1139b9672da2de98fd27a463ea",
+      "blob": "5cd998fe0614de4ac4c105bd4eb343054b88bca5",
+      "commit": "c64f1d17a99782a283796e3960c48973e9cd4d7e"
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/industrial-candidate-owner-index-v1/XL2.json",
+      "ref": "3142d0f74ff6dd1139b9672da2de98fd27a463ea",
+      "blob": "3bc37263293a7f66c459d2b39bdfa23ee13ebdb1",
+      "commit": "80b5f2753cb335661908231b8e9ddfb94267b0ba"
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/industrial-candidate-owner-index-v1/YJ.json",
+      "ref": "3142d0f74ff6dd1139b9672da2de98fd27a463ea",
+      "blob": "23956d834f724d0ca0ebc80e484b261d22a8fc9d",
+      "commit": "e27f089cdd4b0f02e6dee3cf29288fd15210dd3a"
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/industrial-candidate-owner-index-v1/YL.json",
+      "ref": "3142d0f74ff6dd1139b9672da2de98fd27a463ea",
+      "blob": "f031afe8366d7c323e71cc7e2f8d8265e464da2f",
+      "commit": "912cfcd44490ee69281362bc2f9563eb428b7fb5"
+    }
+  ],
+  "exactHistoricalSchoolEvidence": [
+    {
+      "path": "development/map-versioning/rebuild/SCHOOL-CAMPUS-MULTIPARCEL-IMPLEMENTATION.md",
+      "blob": "eb1a1fee3572fd33bc1811a8f4e52577d7e7a81d",
+      "commit": "36f95c8a3f78e4c3d96160b8dd839330989b722b"
+    },
+    {
+      "path": "development/map-versioning/rebuild/school-campus-multiparcel-first-district-evidence.json",
+      "blob": "810b7c445e8b92807b21d8af097b8ec17f1f6457",
+      "commit": "e5e91dc90a9274d9c7ef1ba08dd16fd1727ece08"
+    },
+    {
+      "path": "development/map-versioning/rebuild/school-campus-multiparcel-batch-v2-proof.json",
+      "blob": "c1d3a05529b528c9fabaf1e359ad37c25e63c440",
+      "commit": "87df7e930242b4c246871ebb528a640d4830081d"
+    },
+    {
+      "path": "development/map-versioning/rebuild/school-campus-multiparcel-batch-v4-proof.json",
+      "blob": "edf481b7c6cb07ef6ba579cf258d38aefbbc190f",
+      "commit": "55e4ebbb16ee778e56dcdd11bc639002c597efc1"
+    },
+    {
+      "path": "development/map-versioning/rebuild/school-campus-multiparcel-batch-v5-proof.json",
+      "blob": "69176aab3efd033e0ea178222002d48d78a77c0b",
+      "commit": "0c38b72c489754423c076bd4fb0c0cab9e6760a8"
+    },
+    {
+      "path": "development/map-versioning/rebuild/school-campus-multiparcel-v5-six-more-districts-proof.json",
+      "blob": "aa31d787413b14608a375e0fb609aa3637466f1f",
+      "commit": "43edb1fbb550a53355fba44883ce0805a208eb04"
+    },
+    {
+      "path": "development/map-versioning/rebuild/school-campus-multiparcel-v6-owner-protection-proof.json",
+      "blob": "9801a3d4285a890a07f373e6618683ad4710cf09",
+      "commit": "7f81cc77e3454c703d3b393c1c2c1126c0acec1d"
+    },
+    {
+      "path": "development/map-versioning/rebuild/school-campus-multiparcel-v6-seven-districts-proof.json",
+      "blob": "d12bfaab73b2a63a4d0cad3d99567b7b60635823",
+      "commit": "e4860ae9157e30e2eb807da7da14d4991b25bb83"
+    },
+    {
+      "path": "development/map-versioning/rebuild/school-campus-multiparcel-v7-soft-owner-proof.json",
+      "blob": "5aef41e1ec54f1c4223c519622473dfa4bd6bf56",
+      "commit": "49f32f46eb8398f67101122c2c91a3257e009cdf"
+    },
+    {
+      "path": "development/map-versioning/rebuild/school-campus-multiparcel-v7-national-checkpoint-3.json",
+      "blob": "0aaa9b639d181c59eb67fe50f7d76f5f0802971b",
+      "commit": "19106e99e292acc37e4eddbc20fc7ac873f98294"
+    },
+    {
+      "path": "development/map-versioning/rebuild/school-campus-multiparcel-v7-national-checkpoint-7.json",
+      "blob": "fc12102bc07887cab0069c33b8322d88b938a602",
+      "commit": "8aa00a5ebd8a84972f9e73f8e5b00a1c84c3cad7"
+    },
+    {
+      "path": "development/map-versioning/rebuild/school-campus-multiparcel-v71-latest-soft-delta-proof.json",
+      "blob": "59aebf17b1899f6a8abf0e880869aec8beddc792",
+      "commit": "d8e147702452e5f3ac2ba7aa55bbbbdbfeba3320"
+    }
+  ],
+  "landNativeGuard": {
+    "oldGeometryRef": "97e0a46",
+    "newGeometryRef": "0aa2aa5ea4ee1c5f0192d77ca75ccc0f35b245c4",
+    "newBlob": "6f4aaa58ef73e9dd46ccbe50573d25c54f8d3312",
+    "note": "Only exact approved source blob and single-reference substitution allowed; native source payload unchanged."
+  },
+  "externalRawProofs": [
+    {
+      "kind": "school V3",
+      "sha256": "bdff4923a9834629a2082cf6b00be4ccff8e206ff56baa6fd630227026021b75",
+      "artifactRef": "83121cbead21d929cde19e61d3c5855aeaf94f0a",
+      "manifest": "development/artifacts/r1256-site-source-reports-secondary-v3/manifest.json"
+    },
+    {
+      "kind": "joint V3",
+      "sha256": "b83ccc17674e84569350aa2127875e5e1f8db0faa0ea613dcf0a7e0e885bb035",
+      "artifactRef": "83121cbead21d929cde19e61d3c5855aeaf94f0a",
+      "manifest": "development/artifacts/r1256-site-source-reports-secondary-v3/manifest.json"
+    },
+    {
+      "kind": "institution original",
+      "sha256": "9ce4db5282026fce427c63f9ea045f9377c4b21479226d102d31b9ed8289bc97",
+      "artifactBranch": "evidence/r1256-national-site-source-reports-20270102",
+      "artifactRefPrefix": "42df1f6",
+      "note": "Exact raw digest required. V4 school/joint are NOT substitutes."
+    }
+  ],
+  "formalWriteAuthorized": false,
+  "mayActivate": false
+}
