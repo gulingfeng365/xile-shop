@@ -1,0 +1,1856 @@
+{
+  "scope": "same-original-bakery-77-room-area-source-candidate",
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "pins": {
+    "site/city2d-grid.js": "0e557c0ef0b01c1e2603ff207a95dbedd1dcca157d4fc905ba22f7a7f99e46bb",
+    "site/city2d-rebuild-services.js": "1d0afa7cbb589b5f42239b22c0826599acb5a6cd25c2552ce39024cb0765468d",
+    "site/city2d-rebuild-area.js": "3e6bc7934963e2cb68311acb6a39b29f92152516f73c2b894ce6bdf459632fed",
+    "site/city2d-rebuild-physics.js": "da549375f6f5f247389088101fd3bd26faebe20db6011f3e09f197b320482744",
+    "development/map-versioning/rebuild/services.mjs": "28e462c5083ba250aec043a458f8f233e0bed12d48d3bc45da8324cd3af825d1",
+    "development/map-versioning/xl-map-02-d-specialized-programmes.mjs": "c69eca66d2ba0544a4f04db08f58cb00c5f25f91b37f364d0f32074ea03dca25",
+    "development/map-versioning/rebuild/artifact.mjs": "0a297dbbaeefef7ae83933d12893bfb581869ab3e45f076e342727a442a116bf"
+  },
+  "priorNationalReportSHA256": "ef299fefe5d40994fc9ea67df87077ee9f4ba779bd56b0402a3035cc0ca59e5d",
+  "sourceBuildings": 77,
+  "designVisitorPlaces": 616,
+  "candidates": [
+    {
+      "sourceProfileSHA": "d6c92053396544cfc033a8aa9d172bbd41d2b06ecf6ba3216b6432be5327e6c3",
+      "originalBuildingCount": 72,
+      "candidate": {
+        "spec": {
+          "kind": "service",
+          "type": "food-retail-production",
+          "label": "烘焙店",
+          "use": "retail",
+          "frontage": 460,
+          "depth": 368,
+          "levels": 2,
+          "programLevels": 1,
+          "capacity": {
+            "unit": "visitor-places",
+            "amount": 8,
+            "label": "顾客位"
+          },
+          "grossM2": 587.7777777777778,
+          "usableM2": 342,
+          "freeM2": 480.94270833333337,
+          "walkableM2": 325.703125,
+          "beds": null,
+          "workstations": 5,
+          "operatingCapacity": null
+        },
+        "oldFloorDigest": "75e8e84b9a38139cb38f0c6150ce79970db98b57591ce5582cbda72a485e5e4a",
+        "candidateFloorDigest": "24efbf0bdf3074341a24f5f2512f321d1cd1dd52177dee035157cd5a166ceece",
+        "candidateFloor": {
+          "entry": [
+            230,
+            344
+          ],
+          "core": [
+            230,
+            126
+          ],
+          "walls": [
+            [
+              0,
+              0,
+              460,
+              6
+            ],
+            [
+              0,
+              6,
+              6,
+              356
+            ],
+            [
+              454,
+              6,
+              6,
+              356
+            ],
+            [
+              0,
+              362,
+              206,
+              6
+            ],
+            [
+              254,
+              362,
+              206,
+              6
+            ],
+            [
+              178,
+              6,
+              4,
+              148
+            ],
+            [
+              6,
+              150,
+              68,
+              4
+            ],
+            [
+              110,
+              150,
+              68,
+              4
+            ],
+            [
+              278,
+              6,
+              4,
+              148
+            ],
+            [
+              282,
+              150,
+              24,
+              4
+            ],
+            [
+              390,
+              6,
+              4,
+              144
+            ],
+            [
+              342,
+              150,
+              52,
+              4
+            ],
+            [
+              430,
+              150,
+              24,
+              4
+            ],
+            [
+              178,
+              214,
+              4,
+              148
+            ],
+            [
+              6,
+              214,
+              68,
+              4
+            ],
+            [
+              110,
+              214,
+              68,
+              4
+            ],
+            [
+              278,
+              214,
+              4,
+              148
+            ],
+            [
+              282,
+              214,
+              24,
+              4
+            ],
+            [
+              390,
+              218,
+              4,
+              144
+            ],
+            [
+              342,
+              214,
+              52,
+              4
+            ],
+            [
+              430,
+              214,
+              24,
+              4
+            ]
+          ],
+          "fixtures": [
+            {
+              "kind": "stairs",
+              "rect": [
+                184,
+                6,
+                48,
+                96
+              ]
+            },
+            {
+              "kind": "lift",
+              "rect": [
+                236,
+                6,
+                40,
+                46
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-0-0",
+              "rect": [
+                29,
+                62,
+                23,
+                17
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-0-0",
+              "rect": [
+                132,
+                62,
+                23,
+                17
+              ]
+            },
+            {
+              "kind": "shelf",
+              "room": "1-1-0",
+              "rect": [
+                285,
+                26,
+                20,
+                88
+              ]
+            },
+            {
+              "kind": "shelf",
+              "room": "1-1-0",
+              "rect": [
+                343,
+                26,
+                20,
+                88
+              ]
+            },
+            {
+              "kind": "washbasin",
+              "room": "1-1-1",
+              "rect": [
+                430,
+                94,
+                22,
+                15
+              ]
+            },
+            {
+              "kind": "washbasin",
+              "room": "1-1-1",
+              "rect": [
+                430,
+                63,
+                22,
+                15
+              ]
+            },
+            {
+              "kind": "shelf",
+              "room": "1-2-0",
+              "rect": [
+                32,
+                256,
+                18,
+                84
+              ]
+            },
+            {
+              "kind": "shelf",
+              "room": "1-2-0",
+              "rect": [
+                134,
+                256,
+                18,
+                84
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-3-0",
+              "rect": [
+                283,
+                289,
+                23,
+                17
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-3-0",
+              "rect": [
+                342,
+                289,
+                23,
+                17
+              ]
+            },
+            {
+              "kind": "bench",
+              "room": "1-3-1",
+              "rect": [
+                428,
+                230,
+                26,
+                15
+              ]
+            },
+            {
+              "kind": "bench",
+              "room": "1-3-1",
+              "rect": [
+                428,
+                258,
+                26,
+                15
+              ]
+            },
+            {
+              "kind": "bench",
+              "room": "1-3-1",
+              "rect": [
+                428,
+                294,
+                26,
+                15
+              ]
+            },
+            {
+              "kind": "bench",
+              "room": "1-3-1",
+              "rect": [
+                428,
+                322,
+                26,
+                15
+              ]
+            }
+          ],
+          "rooms": [
+            {
+              "id": "1-0-0",
+              "kind": "bakery",
+              "label": "烘焙间",
+              "rect": [
+                6,
+                6,
+                172,
+                144
+              ],
+              "door": [
+                92,
+                152
+              ],
+              "point": [
+                92,
+                78
+              ]
+            },
+            {
+              "id": "1-1-0",
+              "kind": "stock",
+              "label": "备货间",
+              "rect": [
+                282,
+                6,
+                108,
+                144
+              ],
+              "door": [
+                324,
+                152
+              ],
+              "point": [
+                324,
+                78
+              ]
+            },
+            {
+              "id": "1-1-1",
+              "kind": "sanitary",
+              "label": "卫生间",
+              "rect": [
+                394,
+                6,
+                60,
+                144
+              ],
+              "door": [
+                412,
+                152
+              ],
+              "point": [
+                412,
+                78
+              ]
+            },
+            {
+              "id": "1-2-0",
+              "kind": "sales",
+              "label": "卖场",
+              "rect": [
+                6,
+                218,
+                172,
+                144
+              ],
+              "door": [
+                92,
+                216
+              ],
+              "point": [
+                92,
+                290
+              ],
+              "capacity": 8
+            },
+            {
+              "id": "1-3-0",
+              "kind": "till",
+              "label": "收银台",
+              "rect": [
+                282,
+                218,
+                108,
+                144
+              ],
+              "door": [
+                324,
+                216
+              ],
+              "point": [
+                324,
+                290
+              ]
+            },
+            {
+              "id": "1-3-1",
+              "kind": "seating",
+              "label": "用餐区",
+              "rect": [
+                394,
+                218,
+                60,
+                144
+              ],
+              "door": [
+                412,
+                216
+              ],
+              "point": [
+                412,
+                290
+              ]
+            }
+          ],
+          "corridor": [
+            230,
+            184
+          ]
+        },
+        "oldRoomPaths": {
+          "1-0-0": {
+            "points": [
+              [
+                230,
+                344
+              ],
+              [
+                230,
+                184
+              ],
+              [
+                92,
+                184
+              ],
+              [
+                92,
+                78
+              ]
+            ],
+            "distanceM": 16.833333333333336,
+            "reverseClear": true,
+            "actualTraversal": null
+          },
+          "1-1-0": {
+            "points": [
+              [
+                230,
+                344
+              ],
+              [
+                230,
+                184
+              ],
+              [
+                324,
+                184
+              ],
+              [
+                324,
+                78
+              ]
+            ],
+            "distanceM": 15,
+            "reverseClear": true,
+            "actualTraversal": null
+          },
+          "1-1-1": {
+            "points": [
+              [
+                230,
+                344
+              ],
+              [
+                230,
+                184
+              ],
+              [
+                412,
+                184
+              ],
+              [
+                412,
+                78
+              ]
+            ],
+            "distanceM": 18.666666666666668,
+            "reverseClear": true,
+            "actualTraversal": null
+          },
+          "1-2-0": {
+            "points": [
+              [
+                230,
+                344
+              ],
+              [
+                230,
+                184
+              ],
+              [
+                92,
+                184
+              ],
+              [
+                92,
+                290
+              ]
+            ],
+            "distanceM": 16.833333333333336,
+            "reverseClear": true,
+            "actualTraversal": null
+          },
+          "1-3-0": {
+            "points": [
+              [
+                230,
+                344
+              ],
+              [
+                230,
+                184
+              ],
+              [
+                324,
+                184
+              ],
+              [
+                324,
+                290
+              ]
+            ],
+            "distanceM": 15,
+            "reverseClear": true,
+            "actualTraversal": null
+          },
+          "1-3-1": {
+            "points": [
+              [
+                230,
+                344
+              ],
+              [
+                230,
+                184
+              ],
+              [
+                412,
+                184
+              ],
+              [
+                412,
+                290
+              ]
+            ],
+            "distanceM": 18.666666666666668,
+            "reverseClear": true,
+            "actualTraversal": null
+          },
+          "core": {
+            "points": [
+              [
+                230,
+                344
+              ],
+              [
+                230,
+                184
+              ],
+              [
+                230,
+                126
+              ]
+            ],
+            "distanceM": 9.083333333333334,
+            "reverseClear": true,
+            "actualTraversal": null
+          }
+        },
+        "newRoomPaths": {
+          "1-0-0": {
+            "points": [
+              [
+                230,
+                344
+              ],
+              [
+                230,
+                184
+              ],
+              [
+                92,
+                184
+              ],
+              [
+                92,
+                78
+              ]
+            ],
+            "distanceM": 16.833333333333336,
+            "reverseClear": true,
+            "actualTraversal": null
+          },
+          "1-1-0": {
+            "points": [
+              [
+                230,
+                344
+              ],
+              [
+                230,
+                184
+              ],
+              [
+                324,
+                184
+              ],
+              [
+                324,
+                78
+              ]
+            ],
+            "distanceM": 15,
+            "reverseClear": true,
+            "actualTraversal": null
+          },
+          "1-1-1": {
+            "points": [
+              [
+                230,
+                344
+              ],
+              [
+                230,
+                184
+              ],
+              [
+                412,
+                184
+              ],
+              [
+                412,
+                78
+              ]
+            ],
+            "distanceM": 18.666666666666668,
+            "reverseClear": true,
+            "actualTraversal": null
+          },
+          "1-2-0": {
+            "points": [
+              [
+                230,
+                344
+              ],
+              [
+                230,
+                184
+              ],
+              [
+                92,
+                184
+              ],
+              [
+                92,
+                290
+              ]
+            ],
+            "distanceM": 16.833333333333336,
+            "reverseClear": true,
+            "actualTraversal": null
+          },
+          "1-3-0": {
+            "points": [
+              [
+                230,
+                344
+              ],
+              [
+                230,
+                184
+              ],
+              [
+                324,
+                184
+              ],
+              [
+                324,
+                290
+              ]
+            ],
+            "distanceM": 15,
+            "reverseClear": true,
+            "actualTraversal": null
+          },
+          "1-3-1": {
+            "points": [
+              [
+                230,
+                344
+              ],
+              [
+                230,
+                184
+              ],
+              [
+                412,
+                184
+              ],
+              [
+                412,
+                290
+              ]
+            ],
+            "distanceM": 18.666666666666668,
+            "reverseClear": true,
+            "actualTraversal": null
+          },
+          "core": {
+            "points": [
+              [
+                230,
+                344
+              ],
+              [
+                230,
+                184
+              ],
+              [
+                230,
+                126
+              ]
+            ],
+            "distanceM": 9.083333333333334,
+            "reverseClear": true,
+            "actualTraversal": null
+          }
+        },
+        "moves": [
+          {
+            "fixtureIndex": 6,
+            "room": "1-1-1",
+            "kind": "washbasin",
+            "oldRect": [
+              372,
+              63,
+              22,
+              15
+            ],
+            "newRect": [
+              430,
+              94,
+              22,
+              15
+            ],
+            "actualAssetMoved": false
+          },
+          {
+            "fixtureIndex": 12,
+            "room": "1-3-1",
+            "kind": "bench",
+            "oldRect": [
+              370,
+              258,
+              26,
+              15
+            ],
+            "newRect": [
+              428,
+              230,
+              26,
+              15
+            ],
+            "actualAssetMoved": false
+          },
+          {
+            "fixtureIndex": 14,
+            "room": "1-3-1",
+            "kind": "bench",
+            "oldRect": [
+              370,
+              322,
+              26,
+              15
+            ],
+            "newRect": [
+              428,
+              294,
+              26,
+              15
+            ],
+            "actualAssetMoved": false
+          }
+        ],
+        "oldRoomIds": [
+          "1-0-0",
+          "1-1-0",
+          "1-1-1",
+          "1-2-0",
+          "1-3-0",
+          "1-3-1"
+        ],
+        "newFormalRoomIds": null,
+        "measuredBefore": {
+          "grossM2": 293.8888888888889,
+          "usableM2": 170,
+          "freeM2": 238.875,
+          "walkableM2": 162.14930555555554
+        },
+        "measuredCandidate": {
+          "grossM2": 293.8888888888889,
+          "usableM2": 170,
+          "freeM2": 238.875,
+          "walkableM2": 159.38020833333334
+        },
+        "reference": [
+          {
+            "purpose": "retail-counter",
+            "originalRoomKind": "till",
+            "referenceM2": 30,
+            "basis": "original-D-game-planning-assumption-not-legal-standard",
+            "beforeM2": 21,
+            "candidateM2": 27,
+            "remainingReferenceShortfallM2": 3
+          },
+          {
+            "purpose": "customer-area",
+            "originalRoomKind": "sales",
+            "referenceM2": 35,
+            "basis": "original-D-game-planning-assumption-not-legal-standard",
+            "beforeM2": 43,
+            "candidateM2": 43,
+            "remainingReferenceShortfallM2": 0
+          },
+          {
+            "purpose": "food-preparation",
+            "originalRoomKind": "bakery",
+            "referenceM2": 45,
+            "basis": "original-D-game-planning-assumption-not-legal-standard",
+            "beforeM2": 43,
+            "candidateM2": 43,
+            "remainingReferenceShortfallM2": 2
+          },
+          {
+            "purpose": "stock",
+            "originalRoomKind": "stock",
+            "referenceM2": 28,
+            "basis": "original-D-game-planning-assumption-not-legal-standard",
+            "beforeM2": 21,
+            "candidateM2": 27,
+            "remainingReferenceShortfallM2": 1
+          },
+          {
+            "purpose": "staff-sanitary",
+            "originalRoomKind": "sanitary",
+            "referenceM2": 12,
+            "basis": "original-D-game-planning-assumption-not-legal-standard",
+            "beforeM2": 21,
+            "candidateM2": 15,
+            "remainingReferenceShortfallM2": 0
+          }
+        ],
+        "designVisitorPlaces": 8,
+        "oldSeatingM2": 21,
+        "newSeatingM2": 15,
+        "existingBenchCount": 4,
+        "candidateBenchCount": 4,
+        "actualUpperFloorsChanged": false,
+        "sourceOnly": true,
+        "signedMapChanged": false,
+        "mayActivate": false,
+        "authorizesWrite": false,
+        "actualLandRights": null,
+        "actualConstructionApproval": null,
+        "actualSanitaryCompliance": null,
+        "actualFoodProductionEquipment": null,
+        "actualFoodProduction": null,
+        "actualStorageCapacity": null,
+        "actualOperatingCapacity": null,
+        "actualTransactions": null
+      }
+    },
+    {
+      "sourceProfileSHA": "fbf07622b6574a80d3c5e122980fd4c98e1d8695169285e086ff6cf680c61dda",
+      "originalBuildingCount": 5,
+      "candidate": {
+        "spec": {
+          "kind": "service",
+          "type": "food-retail-production",
+          "label": "烘焙店",
+          "use": "retail",
+          "frontage": 460,
+          "depth": 368,
+          "levels": 3,
+          "programLevels": 1,
+          "capacity": {
+            "unit": "visitor-places",
+            "amount": 8,
+            "label": "顾客位"
+          },
+          "grossM2": 881.6666666666667,
+          "usableM2": 514,
+          "freeM2": 723.0104166666667,
+          "walkableM2": 489.25694444444446,
+          "beds": null,
+          "workstations": 10,
+          "operatingCapacity": null
+        },
+        "oldFloorDigest": "75e8e84b9a38139cb38f0c6150ce79970db98b57591ce5582cbda72a485e5e4a",
+        "candidateFloorDigest": "24efbf0bdf3074341a24f5f2512f321d1cd1dd52177dee035157cd5a166ceece",
+        "candidateFloor": {
+          "entry": [
+            230,
+            344
+          ],
+          "core": [
+            230,
+            126
+          ],
+          "walls": [
+            [
+              0,
+              0,
+              460,
+              6
+            ],
+            [
+              0,
+              6,
+              6,
+              356
+            ],
+            [
+              454,
+              6,
+              6,
+              356
+            ],
+            [
+              0,
+              362,
+              206,
+              6
+            ],
+            [
+              254,
+              362,
+              206,
+              6
+            ],
+            [
+              178,
+              6,
+              4,
+              148
+            ],
+            [
+              6,
+              150,
+              68,
+              4
+            ],
+            [
+              110,
+              150,
+              68,
+              4
+            ],
+            [
+              278,
+              6,
+              4,
+              148
+            ],
+            [
+              282,
+              150,
+              24,
+              4
+            ],
+            [
+              390,
+              6,
+              4,
+              144
+            ],
+            [
+              342,
+              150,
+              52,
+              4
+            ],
+            [
+              430,
+              150,
+              24,
+              4
+            ],
+            [
+              178,
+              214,
+              4,
+              148
+            ],
+            [
+              6,
+              214,
+              68,
+              4
+            ],
+            [
+              110,
+              214,
+              68,
+              4
+            ],
+            [
+              278,
+              214,
+              4,
+              148
+            ],
+            [
+              282,
+              214,
+              24,
+              4
+            ],
+            [
+              390,
+              218,
+              4,
+              144
+            ],
+            [
+              342,
+              214,
+              52,
+              4
+            ],
+            [
+              430,
+              214,
+              24,
+              4
+            ]
+          ],
+          "fixtures": [
+            {
+              "kind": "stairs",
+              "rect": [
+                184,
+                6,
+                48,
+                96
+              ]
+            },
+            {
+              "kind": "lift",
+              "rect": [
+                236,
+                6,
+                40,
+                46
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-0-0",
+              "rect": [
+                29,
+                62,
+                23,
+                17
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-0-0",
+              "rect": [
+                132,
+                62,
+                23,
+                17
+              ]
+            },
+            {
+              "kind": "shelf",
+              "room": "1-1-0",
+              "rect": [
+                285,
+                26,
+                20,
+                88
+              ]
+            },
+            {
+              "kind": "shelf",
+              "room": "1-1-0",
+              "rect": [
+                343,
+                26,
+                20,
+                88
+              ]
+            },
+            {
+              "kind": "washbasin",
+              "room": "1-1-1",
+              "rect": [
+                430,
+                94,
+                22,
+                15
+              ]
+            },
+            {
+              "kind": "washbasin",
+              "room": "1-1-1",
+              "rect": [
+                430,
+                63,
+                22,
+                15
+              ]
+            },
+            {
+              "kind": "shelf",
+              "room": "1-2-0",
+              "rect": [
+                32,
+                256,
+                18,
+                84
+              ]
+            },
+            {
+              "kind": "shelf",
+              "room": "1-2-0",
+              "rect": [
+                134,
+                256,
+                18,
+                84
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-3-0",
+              "rect": [
+                283,
+                289,
+                23,
+                17
+              ]
+            },
+            {
+              "kind": "counter",
+              "room": "1-3-0",
+              "rect": [
+                342,
+                289,
+                23,
+                17
+              ]
+            },
+            {
+              "kind": "bench",
+              "room": "1-3-1",
+              "rect": [
+                428,
+                230,
+                26,
+                15
+              ]
+            },
+            {
+              "kind": "bench",
+              "room": "1-3-1",
+              "rect": [
+                428,
+                258,
+                26,
+                15
+              ]
+            },
+            {
+              "kind": "bench",
+              "room": "1-3-1",
+              "rect": [
+                428,
+                294,
+                26,
+                15
+              ]
+            },
+            {
+              "kind": "bench",
+              "room": "1-3-1",
+              "rect": [
+                428,
+                322,
+                26,
+                15
+              ]
+            }
+          ],
+          "rooms": [
+            {
+              "id": "1-0-0",
+              "kind": "bakery",
+              "label": "烘焙间",
+              "rect": [
+                6,
+                6,
+                172,
+                144
+              ],
+              "door": [
+                92,
+                152
+              ],
+              "point": [
+                92,
+                78
+              ]
+            },
+            {
+              "id": "1-1-0",
+              "kind": "stock",
+              "label": "备货间",
+              "rect": [
+                282,
+                6,
+                108,
+                144
+              ],
+              "door": [
+                324,
+                152
+              ],
+              "point": [
+                324,
+                78
+              ]
+            },
+            {
+              "id": "1-1-1",
+              "kind": "sanitary",
+              "label": "卫生间",
+              "rect": [
+                394,
+                6,
+                60,
+                144
+              ],
+              "door": [
+                412,
+                152
+              ],
+              "point": [
+                412,
+                78
+              ]
+            },
+            {
+              "id": "1-2-0",
+              "kind": "sales",
+              "label": "卖场",
+              "rect": [
+                6,
+                218,
+                172,
+                144
+              ],
+              "door": [
+                92,
+                216
+              ],
+              "point": [
+                92,
+                290
+              ],
+              "capacity": 8
+            },
+            {
+              "id": "1-3-0",
+              "kind": "till",
+              "label": "收银台",
+              "rect": [
+                282,
+                218,
+                108,
+                144
+              ],
+              "door": [
+                324,
+                216
+              ],
+              "point": [
+                324,
+                290
+              ]
+            },
+            {
+              "id": "1-3-1",
+              "kind": "seating",
+              "label": "用餐区",
+              "rect": [
+                394,
+                218,
+                60,
+                144
+              ],
+              "door": [
+                412,
+                216
+              ],
+              "point": [
+                412,
+                290
+              ]
+            }
+          ],
+          "corridor": [
+            230,
+            184
+          ]
+        },
+        "oldRoomPaths": {
+          "1-0-0": {
+            "points": [
+              [
+                230,
+                344
+              ],
+              [
+                230,
+                184
+              ],
+              [
+                92,
+                184
+              ],
+              [
+                92,
+                78
+              ]
+            ],
+            "distanceM": 16.833333333333336,
+            "reverseClear": true,
+            "actualTraversal": null
+          },
+          "1-1-0": {
+            "points": [
+              [
+                230,
+                344
+              ],
+              [
+                230,
+                184
+              ],
+              [
+                324,
+                184
+              ],
+              [
+                324,
+                78
+              ]
+            ],
+            "distanceM": 15,
+            "reverseClear": true,
+            "actualTraversal": null
+          },
+          "1-1-1": {
+            "points": [
+              [
+                230,
+                344
+              ],
+              [
+                230,
+                184
+              ],
+              [
+                412,
+                184
+              ],
+              [
+                412,
+                78
+              ]
+            ],
+            "distanceM": 18.666666666666668,
+            "reverseClear": true,
+            "actualTraversal": null
+          },
+          "1-2-0": {
+            "points": [
+              [
+                230,
+                344
+              ],
+              [
+                230,
+                184
+              ],
+              [
+                92,
+                184
+              ],
+              [
+                92,
+                290
+              ]
+            ],
+            "distanceM": 16.833333333333336,
+            "reverseClear": true,
+            "actualTraversal": null
+          },
+          "1-3-0": {
+            "points": [
+              [
+                230,
+                344
+              ],
+              [
+                230,
+                184
+              ],
+              [
+                324,
+                184
+              ],
+              [
+                324,
+                290
+              ]
+            ],
+            "distanceM": 15,
+            "reverseClear": true,
+            "actualTraversal": null
+          },
+          "1-3-1": {
+            "points": [
+              [
+                230,
+                344
+              ],
+              [
+                230,
+                184
+              ],
+              [
+                412,
+                184
+              ],
+              [
+                412,
+                290
+              ]
+            ],
+            "distanceM": 18.666666666666668,
+            "reverseClear": true,
+            "actualTraversal": null
+          },
+          "core": {
+            "points": [
+              [
+                230,
+                344
+              ],
+              [
+                230,
+                184
+              ],
+              [
+                230,
+                126
+              ]
+            ],
+            "distanceM": 9.083333333333334,
+            "reverseClear": true,
+            "actualTraversal": null
+          }
+        },
+        "newRoomPaths": {
+          "1-0-0": {
+            "points": [
+              [
+                230,
+                344
+              ],
+              [
+                230,
+                184
+              ],
+              [
+                92,
+                184
+              ],
+              [
+                92,
+                78
+              ]
+            ],
+            "distanceM": 16.833333333333336,
+            "reverseClear": true,
+            "actualTraversal": null
+          },
+          "1-1-0": {
+            "points": [
+              [
+                230,
+                344
+              ],
+              [
+                230,
+                184
+              ],
+              [
+                324,
+                184
+              ],
+              [
+                324,
+                78
+              ]
+            ],
+            "distanceM": 15,
+            "reverseClear": true,
+            "actualTraversal": null
+          },
+          "1-1-1": {
+            "points": [
+              [
+                230,
+                344
+              ],
+              [
+                230,
+                184
+              ],
+              [
+                412,
+                184
+              ],
+              [
+                412,
+                78
+              ]
+            ],
+            "distanceM": 18.666666666666668,
+            "reverseClear": true,
+            "actualTraversal": null
+          },
+          "1-2-0": {
+            "points": [
+              [
+                230,
+                344
+              ],
+              [
+                230,
+                184
+              ],
+              [
+                92,
+                184
+              ],
+              [
+                92,
+                290
+              ]
+            ],
+            "distanceM": 16.833333333333336,
+            "reverseClear": true,
+            "actualTraversal": null
+          },
+          "1-3-0": {
+            "points": [
+              [
+                230,
+                344
+              ],
+              [
+                230,
+                184
+              ],
+              [
+                324,
+                184
+              ],
+              [
+                324,
+                290
+              ]
+            ],
+            "distanceM": 15,
+            "reverseClear": true,
+            "actualTraversal": null
+          },
+          "1-3-1": {
+            "points": [
+              [
+                230,
+                344
+              ],
+              [
+                230,
+                184
+              ],
+              [
+                412,
+                184
+              ],
+              [
+                412,
+                290
+              ]
+            ],
+            "distanceM": 18.666666666666668,
+            "reverseClear": true,
+            "actualTraversal": null
+          },
+          "core": {
+            "points": [
+              [
+                230,
+                344
+              ],
+              [
+                230,
+                184
+              ],
+              [
+                230,
+                126
+              ]
+            ],
+            "distanceM": 9.083333333333334,
+            "reverseClear": true,
+            "actualTraversal": null
+          }
+        },
+        "moves": [
+          {
+            "fixtureIndex": 6,
+            "room": "1-1-1",
+            "kind": "washbasin",
+            "oldRect": [
+              372,
+              63,
+              22,
+              15
+            ],
+            "newRect": [
+              430,
+              94,
+              22,
+              15
+            ],
+            "actualAssetMoved": false
+          },
+          {
+            "fixtureIndex": 12,
+            "room": "1-3-1",
+            "kind": "bench",
+            "oldRect": [
+              370,
+              258,
+              26,
+              15
+            ],
+            "newRect": [
+              428,
+              230,
+              26,
+              15
+            ],
+            "actualAssetMoved": false
+          },
+          {
+            "fixtureIndex": 14,
+            "room": "1-3-1",
+            "kind": "bench",
+            "oldRect": [
+              370,
+              322,
+              26,
+              15
+            ],
+            "newRect": [
+              428,
+              294,
+              26,
+              15
+            ],
+            "actualAssetMoved": false
+          }
+        ],
+        "oldRoomIds": [
+          "1-0-0",
+          "1-1-0",
+          "1-1-1",
+          "1-2-0",
+          "1-3-0",
+          "1-3-1"
+        ],
+        "newFormalRoomIds": null,
+        "measuredBefore": {
+          "grossM2": 293.8888888888889,
+          "usableM2": 170,
+          "freeM2": 238.875,
+          "walkableM2": 162.14930555555554
+        },
+        "measuredCandidate": {
+          "grossM2": 293.8888888888889,
+          "usableM2": 170,
+          "freeM2": 238.875,
+          "walkableM2": 159.38020833333334
+        },
+        "reference": [
+          {
+            "purpose": "retail-counter",
+            "originalRoomKind": "till",
+            "referenceM2": 30,
+            "basis": "original-D-game-planning-assumption-not-legal-standard",
+            "beforeM2": 21,
+            "candidateM2": 27,
+            "remainingReferenceShortfallM2": 3
+          },
+          {
+            "purpose": "customer-area",
+            "originalRoomKind": "sales",
+            "referenceM2": 35,
+            "basis": "original-D-game-planning-assumption-not-legal-standard",
+            "beforeM2": 43,
+            "candidateM2": 43,
+            "remainingReferenceShortfallM2": 0
+          },
+          {
+            "purpose": "food-preparation",
+            "originalRoomKind": "bakery",
+            "referenceM2": 45,
+            "basis": "original-D-game-planning-assumption-not-legal-standard",
+            "beforeM2": 43,
+            "candidateM2": 43,
+            "remainingReferenceShortfallM2": 2
+          },
+          {
+            "purpose": "stock",
+            "originalRoomKind": "stock",
+            "referenceM2": 28,
+            "basis": "original-D-game-planning-assumption-not-legal-standard",
+            "beforeM2": 21,
+            "candidateM2": 27,
+            "remainingReferenceShortfallM2": 1
+          },
+          {
+            "purpose": "staff-sanitary",
+            "originalRoomKind": "sanitary",
+            "referenceM2": 12,
+            "basis": "original-D-game-planning-assumption-not-legal-standard",
+            "beforeM2": 21,
+            "candidateM2": 15,
+            "remainingReferenceShortfallM2": 0
+          }
+        ],
+        "designVisitorPlaces": 8,
+        "oldSeatingM2": 21,
+        "newSeatingM2": 15,
+        "existingBenchCount": 4,
+        "candidateBenchCount": 4,
+        "actualUpperFloorsChanged": false,
+        "sourceOnly": true,
+        "signedMapChanged": false,
+        "mayActivate": false,
+        "authorizesWrite": false,
+        "actualLandRights": null,
+        "actualConstructionApproval": null,
+        "actualSanitaryCompliance": null,
+        "actualFoodProductionEquipment": null,
+        "actualFoodProduction": null,
+        "actualStorageCapacity": null,
+        "actualOperatingCapacity": null,
+        "actualTransactions": null
+      }
+    }
+  ],
+  "sourceOnly": true,
+  "signedMapChanged": false,
+  "mayActivate": false,
+  "authorizesWrite": false,
+  "actualLandRights": null,
+  "actualConstructionApproval": null,
+  "actualSanitaryCompliance": null,
+  "actualFoodProductionEquipment": null,
+  "actualFoodProduction": null,
+  "actualStorageCapacity": null,
+  "actualOperatingCapacity": null,
+  "actualTransactions": null
+}
