@@ -22,11 +22,11 @@ function harness({snapshot,poses=[snapshot,snapshot,snapshot],local=[10.22,19.79
  const verifiedOrdinaryDrive=(s,sc)=>s?.scope===sc?s:null,clearDriveHull=()=>ready,tell=notes;
  const syncOfficialVehicleAction=()=>{},paintReviewedLawHud=()=>mark('paint'),queueMainFrame=()=>mark('queue');
  ${gap}
- return {begin:reviewedRegisteredDriveGap,review:()=>reviewRegisteredDriveGap(registeredDriveGap),frame:registeredDriveGapFrame,state:()=>({hold:registeredDriveGap,point:[x,y,bodyYaw],throttle,wheelTurn,yawRate})};`);
+ return {begin:reviewedRegisteredDriveGap,review:()=>reviewRegisteredDriveGap(registeredDriveGap),frame:registeredDriveGapFrame,localCar:value=>{car=value},state:()=>({hold:registeredDriveGap,point:[x,y,bodyYaw],throttle,wheelTurn,yawRate})};`);
  const r=run({scope:initialScope,cid:snapshot.cid,title:snapshot.title,key:snapshot.title.key,local,ready,read:async()=>{q=poses[reads]??poses.at(-1);reads++;duringRead?.(reads);return q},now:()=>t,get,changed:()=>false,notes:x=>notices.push(x),mark:x=>x==='paint'?paints++:queued++,anchor:async()=>{hearted++;return refresh},clear:()=>{cleared++;return true}});
- return {r,counts:()=>({reads,hearted,cleared,queued,paints}),notices,clock:ms=>t+=ms};
+ return {r,setSnapshot:value=>{q=value},counts:()=>({reads,hearted,cleared,queued,paints}),notices,clock:ms=>t+=ms};
 }
-const scope='a'.repeat(64),title={key:'owner title',model:'sedan'},snapshot={scope,cid:'source test',generation:1,revision:4,title,pose:{x:10,y:20,angle:.12},me:{cid:'source test',generation:1,caravan:{vehicleParking:{status:'driving',revision:4}}}};
+const scope='a'.repeat(64),title={key:'owner title',model:'sedan'},snapshot={scope,visualReturnScope:scope,cid:'source test',generation:1,revision:4,title,pose:{x:10,y:20,angle:.12},me:{cid:'source test',generation:1,caravan:{vehicleParking:{status:'driving',revision:4}}}};
 test('exact original and stacked source, strict original hashes, no old manual rollback',()=>{
  assert.ok(raw&&helper);assert.equal(sha(helper),'798699137d565acf6014ce37048ff662b935c2681624917ef574cab4ceedd3f9');
  const c=composeR1260RegisteredDriveGap(raw);assert.equal(sha(c),pins.candidate);assert.throws(()=>composeR1260RegisteredDriveGap(raw+' '));
@@ -42,4 +42,9 @@ test('old owner at a different position is never posted or assigned; newer owner
 });
 test('failed original heartbeat cannot clear the transport gap or mutate the pose',async()=>{
  const h=harness({snapshot,refresh:false});h.r.begin();assert.equal(await h.r.review(),false);assert.equal(h.counts().hearted,1);assert.equal(h.counts().cleared,0);assert.deepEqual(h.r.state().point,[10.22,19.79,.1234]);
+});
+
+test('a genuinely completed original park retires only the stale local hold, and an unverified later foot frame is not stranded',()=>{
+ const h=harness({snapshot});h.r.begin();h.r.localCar(false);assert.equal(h.r.frame(20),false);assert.ok(h.r.state().hold);assert.equal(h.counts().cleared,0);
+ h.setSnapshot({...snapshot,me:{...snapshot.me,caravan:{vehicleParking:{status:'parked',revision:5}}}});assert.equal(h.r.frame(21),false);assert.equal(h.r.state().hold,null);assert.equal(h.counts().cleared,0);assert.deepEqual(h.r.state().point,[10.22,19.79,.1234]);
 });

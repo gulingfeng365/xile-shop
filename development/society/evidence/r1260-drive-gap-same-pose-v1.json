@@ -20,9 +20,9 @@
   },
   "candidate": {
     "source": "acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156",
-    "candidate": "13e038e97ec0b76df0c005131d614ab2de0dc3ea42f7fe785301bd7fbf22775d",
+    "candidate": "569b498c4d212aaa4200c4b296aa21675b70d43363672f43c3b5f719ff87e8cf",
     "sourceLength": 915186,
-    "candidateLength": 914937,
+    "candidateLength": 917026,
     "edits": [
       {
         "start": 182852,
@@ -30,6 +30,62 @@
         "beforeSHA": "6316d8fc28402b3b264f4b591677be99026137c94dfca610160a99586db507fe",
         "afterSHA": "6ab7a06d8c07450e6d404ae6bf093f72021497ff0bd162874fc3eca5bedfbe6c",
         "label": "original physical update pump"
+      },
+      {
+        "start": 321142,
+        "end": 321218,
+        "beforeSHA": "143bf29afb55a2d30cc865c95a1d58faab922c9a13b2e31c123e9dfb37701ae4",
+        "afterSHA": "50a89bb4eeda5c4821bf979f281ae54c5a4ca18409620f31c7f1b61d43aa1bbf",
+        "label": "old presentation hold cannot hide another car exit"
+      },
+      {
+        "start": 372689,
+        "end": 372789,
+        "beforeSHA": "a7fb73a268cff39ab62e1048cd8cf37fe98bc23fa9a1a11873cf1c15d92989c8",
+        "afterSHA": "5466e9a53a899193586e70755877221dd310aa2fce4ffeea835b6ba1ef98c765",
+        "label": "old presentation hold cannot prevent later ordinary presence"
+      },
+      {
+        "start": 372836,
+        "end": 372920,
+        "beforeSHA": "d1597f4d5811ae05f89cf9bcf4ec01da7547674763945e4986f95b5b862a5ace",
+        "afterSHA": "7d5e31b68cdd0d7a523f5bda766349cbbb08b8cab7f0e12b07372be7658ad179",
+        "label": "ordinary presence rechecks only current hold"
+      },
+      {
+        "start": 404139,
+        "end": 404229,
+        "beforeSHA": "2c7c468bb6428872d647f138861bf859b25815c352dbad4adbc89b560dc58074",
+        "afterSHA": "d9d40fee321c8c902c9fb33ea877cb7d63c74acf3f44ef7c8b78a9820072a840",
+        "label": "old presentation hold cannot disable later proven foot directions"
+      },
+      {
+        "start": 405461,
+        "end": 405724,
+        "beforeSHA": "e5b312cba4976d769669d3ff5259940b3889c09dd0b33391bcc6753729f0f257",
+        "afterSHA": "d7158902ab7d39edacfadaf0e5ce004e1618bf66c5b4d154e001b8244fc07507",
+        "label": "transient same-scope mounted car has no loading curtain"
+      },
+      {
+        "start": 406124,
+        "end": 406174,
+        "beforeSHA": "4ae50a852ec0cd71434f1f9e5814f7ae8ea5886dce5b7e15c6a981a9ad786b06",
+        "afterSHA": "fa38dcaa05aed1958cfc7562fb1bf87a7bec8265bca7fdbee351977219039f91",
+        "label": "transient same-scope mounted car retains held direction"
+      },
+      {
+        "start": 406409,
+        "end": 406555,
+        "beforeSHA": "b9ceeddada2fa23ceaeca3f1e79848a9b8bbee926361331dd052fa30053a7ecb",
+        "afterSHA": "4d65f394881435f5e9e0805c64d9418a808fd5d90965597d0bdeebd389c70931",
+        "label": "resumed verified read does not clear same car control"
+      },
+      {
+        "start": 406635,
+        "end": 406696,
+        "beforeSHA": "1c1ccf91a7527ac2b3d414490718096fee9ee45b60839f0f4b55d17285e53631",
+        "afterSHA": "434b8b116d008368eeb89fce7d9c72eed9dca1be7ebae09657a3aba2d8dab523",
+        "label": "same car read recovery preserves local control"
       },
       {
         "start": 411534,
@@ -56,7 +112,7 @@
         "start": 528784,
         "end": 534148,
         "beforeSHA": "808cdaddf885af0b35de23a8e66ef42fde4cf80d85807ed7e876a23fbda67124",
-        "afterSHA": "443dfc442abf7b0537fc048a09a5e2cec39041f6c9e192060cb8ff86e707364d",
+        "afterSHA": "be69ab9763c075b4ed75c41bba22f249dba0c7a3e8b318ae669ddaeb972af445",
         "label": "automatic exact-stationary recovery without rollback"
       },
       {
@@ -77,7 +133,7 @@
         "start": 585457,
         "end": 585520,
         "beforeSHA": "734f972bc787a0e0b3ba553afa22197d4e5bcd25a60d54b63d33029b280e4404",
-        "afterSHA": "95695f2da8d9767293a71ddf3409fbf101a59e53bbf6cddcb70deb9d86a1f670",
+        "afterSHA": "64083ed5ed6ba4edc893e9240f84cfa9aca2dc47da5d3101912bebf08bee2c80",
         "label": "no manual recheck action"
       }
     ],
@@ -85,13 +141,14 @@
     "scope": "source only; dependent on genuine moving-path recovery before release: no pose mismatch relocation or fake current heartbeat"
   },
   "priorCoComposedLeafSha": "c0258c11be272948d974a16fc986b4341d30ef6c06e9199a8078fce7669a8167",
-  "combinedCandidateLeafSha": "015aabbadcee2dbfbec3fee7769f396f091951a5cf0e8e3b1fc5473e02d6603c",
+  "combinedCandidateLeafSha": "480a609794fc264c5de3fa3c24ecc5cb9dae1819e7b7bd0c0c7d8829bb687bf1",
   "static": {
     "fullOriginalAndCombinedNodeCheck": 0,
-    "pureSourceContractGroups": 4,
+    "pureSourceContractGroups": 5,
     "officialRuntimeStarted": false,
     "officialBrowserAcceptance": false,
-    "productionWrites": 0
+    "productionWrites": 0,
+    "allActualComposedLeafSyntax": 4
   },
   "dependency": {
     "existingOriginalPrivateRawPathClientPR": 2398,
@@ -100,5 +157,14 @@
     "doNotDeployUntilActualBoundedPathPrefixOwnerAndOfficialQA": true,
     "neverRollbackToOldOwnerPose": true,
     "formalNewWriteNeedsOwnerAndSpecificApproval": true
+  },
+  "combinedWithDisplayAndDormantLeafSha": "898000c3ba0325cf2433d9447d93c4bd30922123d8e93b2345c14bd75d8ee9f8",
+  "independentV2Correction": {
+    "retireStalePresentationOnlyOnPositiveOriginalParkOrDifferentVerifiedTitleOrLife": true,
+    "unverifiedLaterFootFrameNotStranded": true,
+    "transportReceiptNotClearedByRetirement": true,
+    "transientAlreadyMountedSameScopeViewNoCurtainPreserveInput": true,
+    "explicitIdentityDenialRemainsOriginal": true,
+    "movingPathStillRequired": true
   }
 }
