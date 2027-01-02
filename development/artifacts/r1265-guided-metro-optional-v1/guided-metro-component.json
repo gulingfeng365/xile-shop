@@ -1,0 +1,100 @@
+{
+  "id": "guided-metro",
+  "leaves": [
+    {
+      "name": "city2d-rebuild-guide.js",
+      "before": "3ece41563490507a3b85fa256fb3a1a3c5a2c4fd0cfef49f1e70198e9d1da94d",
+      "after": "f6e1a2dc3f7d33aaba16792e016f1bb64d74adddf83b44fc4765dd2f2e34f627",
+      "edits": [
+        [
+          "export function createDoorGuide(session,ui) {",
+          "// A route suggestion alone is not an admission or a train choice. A fresh\n// direct itinerary must bind the exact original entrance and first ride.\nexport function exactPlannedMetroStop(entry,plannedGate,ride,journey,targetGate){\n  if(!entry||entry.passage||entry.exitId!==plannedGate||!Array.isArray(journey))return null;\n  const first=journey.find(q=>q.kind==='ride'||q.kind==='passage');\n  const enter=journey.find(q=>q.kind==='enter');\n  if(!first||first!==ride||first.kind!=='ride'||!enter||\n    enter.exitId!==entry.exitId||enter.lineId!==entry.lineId||enter.stationId!==entry.stationId||\n    first.lineId!==entry.lineId||first.from!==entry.stationId||\n    typeof first.to!=='string'||!first.to||first.to===first.from||\n    targetGate?.stationId!==first.to||targetGate.lineId!==first.lineId||targetGate.passage)return null;\n  return first.to;\n}\nexport function createDoorGuide(session,ui) {"
+        ],
+        [
+          "  function suggestedStop(p){",
+          "  function plannedMetroDefault(g){\n    try{\n    if(!identity()||pending()||!goal()||session.walkOnlyGuide?.()||ride?.kind!=='ride'||typeof ride.to!=='string')return null;\n    const pinned=pinGate(g);\n    if(!pinned||!sameGate(pinned,pinGate(world.gate(pinned.gate))))return null;\n    const to=exactPlannedMetroStop(g,plannedGate,ride,journey,world.gate(ride?.to));\n    if(!to)return null;\n    return Object.freeze({scope:session.scope,life:session.guideLife(),revision:session.pin.revision,\n      manifestDigest:session.pin.manifestDigest,door:goal().id,serial,gate:pinned.gate,\n      station:pinned.station,line:pinned.line,to});\n    }catch{return null}\n  }\n  function plannedMetroDefaultCurrent(token){\n    try{\n      if(!token)return false;\n      const current=plannedMetroDefault(world.gate(token.gate));\n      return !!current&&Object.keys(current).every(k=>current[k]===token[k]);\n    }catch{return false}\n  }\n  function suggestedStop(p){"
+        ],
+        [
+          "goal,gateGoal,gatePending:",
+          "goal,plannedMetroDefault,plannedMetroDefaultCurrent,gateGoal,gatePending:"
+        ]
+      ],
+      "cache": []
+    },
+    {
+      "name": "city2d-rebuild-game.js",
+      "before": "494420b8c7841d9058e907c3b1bcb84e996d01abffc1ca647237bbc7fe390f7e",
+      "after": "531211fa899090697e0e343d8aa25c2587eefb9311e6fce3ea9cafa81ecea81c",
+      "edits": [
+        [
+          "function selector(id,label,choose){",
+          "// One local, non-payment default selection after a genuine fresh guided\n// entrance. Never restored from storage and never retried or used to wait.\nexport function createGuidedMetroDefault(){\n  let entrance=null,armed=null;\n  const proof=(intent,p)=>{\n    const q=p?.proof;\n    return q?.kind==='enter'&&q.lineId===intent.line&&q.stationId===intent.station&&q.exitId===intent.gate&&\n      q.revision===intent.revision&&q.manifestDigest===intent.manifestDigest&&\n      Number.isFinite(q.startedMs)&&Number.isFinite(q.readyMs)&&q.startedMs>=0&&q.readyMs>q.startedMs&&\n      p.lineId===intent.line&&p.stationId===intent.station;\n  };\n  function cancel(){entrance=null;armed=null}\n  function capture(intent){cancel();return entrance=intent?{intent}:null}\n  function accepted(request,owner,p,seq,current){\n    if(!request||request!==entrance)return false;\n    entrance=null;\n    if(!current||!owner||!Number.isSafeInteger(seq)||seq<1||!['enter','platform'].includes(p?.stage)||\n      !proof(request.intent,p)||p.runId!==null)return false;\n    armed={intent:request.intent,owner,seq,started:p.proof.startedMs,ready:p.proof.readyMs};\n    return true;\n  }\n  function take({owner,p,seq,actions,current,foreground,busy}){\n    if(!armed)return null;\n    const r=armed,i=r.intent;\n    let valid=false;try{valid=current(i)===true}catch{}\n    if(!valid||!foreground||owner!==r.owner||seq!==r.seq||!proof(i,p)||\n      p.proof.startedMs!==r.started||p.proof.readyMs!==r.ready||p.runId!==null||\n      !['enter','platform'].includes(p.stage)){cancel();return null}\n    if(p.stage==='enter')return null;\n    if(p.status!=='platform'||p.blocked){cancel();return null}\n    if(busy)return null;\n    cancel(); // single attempt, including refusal/timeout; user keeps control\n    if(p.toId===i.to)return null;\n    const id='choose:'+i.to;\n    return actions.some(a=>a.id===id&&!a.disabled)?id:null;\n  }\n  return Object.freeze({capture,accepted,take,cancel});\n}\nfunction selector(id,label,choose){"
+        ],
+        [
+          "  let pendingStreetMotion=null;",
+          "  let pendingStreetMotion=null;\n  const guidedMetroDefault=createGuidedMetroDefault();"
+        ],
+        [
+          "  function bind(ui){\n    context=ui;",
+          "  function bind(ui){\n    guidedMetroDefault.cancel();\n    context=ui;"
+        ],
+        [
+          "if(document.hidden){population.suspend();retailModels.clear();first?.clearRetailModels?.();void session.flush(true);}",
+          "if(document.hidden){guidedMetroDefault.cancel();population.suspend();retailModels.clear();first?.clearRetailModels?.();void session.flush(true);}"
+        ],
+        [
+          "addEventListener('pagehide',()=>{population.suspend();retailModels.clear();first?.clearRetailModels?.();void session.flush(true)});",
+          "addEventListener('pagehide',()=>{guidedMetroDefault.cancel();population.suspend();retailModels.clear();first?.clearRetailModels?.();void session.flush(true)});"
+        ],
+        [
+          "if(mode==='metro'&&!inside()){guide.exited();selectedGate=null}",
+          "if(mode==='metro'&&!inside()){guidedMetroDefault.cancel();guide.exited();selectedGate=null}"
+        ],
+        [
+          "openLinePanel(context.viewport,world.area().metro,current,session.metro().actions(),async id=>{",
+          "guidedMetroDefault.cancel();\n          openLinePanel(context.viewport,world.area().metro,current,session.metro().actions(),async id=>{"
+        ],
+        [
+          "      const stops=selector('xlMapStops','选择下车站',id=>{if(stops.isConnected)void run(id)});",
+          "      const stops=selector('xlMapStops','选择下车站',id=>{if(stops.isConnected)void run(id)});\n      stops.addEventListener('pointerdown',()=>guidedMetroDefault.cancel());\n      stops.addEventListener('focus',()=>guidedMetroDefault.cancel());"
+        ],
+        [
+          "  async function act(id){\n    if(session.locked())return;",
+          "  async function act(id){\n    guidedMetroDefault.cancel(); // any explicit interaction supersedes the default intent\n    if(session.locked())return;"
+        ],
+        [
+          "      const {lineId,stationId,exitId}=g;\n      void session.transition('metro',{lineId,stationId,exitId}).then(ok=>{\n        if(!ok)context.tell",
+          "      const {lineId,stationId,exitId}=g;\n      const request=guidedMetroDefault.capture(guide.plannedMetroDefault?.(g));\n      void session.transition('metro',{lineId,stationId,exitId}).then(ok=>{\n        if(request&&ok){const owner=session.metro();guidedMetroDefault.accepted(request,owner,owner.pose(),owner.sequence(),\n          frameCurrent()&&guide.plannedMetroDefaultCurrent?.(request.intent)===true)}\n        if(!ok)context.tell"
+        ],
+        [
+          "    const actions=metro.actions();\n    const change=guide.suggestedChange(p);",
+          "    const actions=metro.actions();\n    const choice=guidedMetroDefault.take({owner:metro,p,seq:metro.sequence(),actions,\n      current:token=>guide.plannedMetroDefaultCurrent?.(token)===true,foreground:frameCurrent(),\n      busy:session.locked()||metro.pending()});\n    if(choice)void session.transition('ride',{id:choice}); // choose only, no wait/board/payment\n    const change=guide.suggestedChange(p);"
+        ]
+      ],
+      "cache": [
+        {
+          "target": "city2d-rebuild-guide.js",
+          "count": 1,
+          "tags": [
+            "r1264-guided-metro-default-v1"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "city2d.js",
+      "before": "d63ce990b4809875a7c3fef9ca608f37293476893b789efd9f51a24a9e978a0a",
+      "after": "612177cfec6a1f83f95e71fe091f11ce60123a7fc09fbf250c8fdedfa881d39c",
+      "edits": [],
+      "cache": [
+        {
+          "target": "city2d-rebuild-game.js",
+          "count": 2,
+          "tags": [
+            "r1264-guided-metro-default-v1"
+          ]
+        }
+      ]
+    }
+  ]
+}
