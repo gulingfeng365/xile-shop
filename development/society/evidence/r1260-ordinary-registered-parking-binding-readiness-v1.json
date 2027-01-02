@@ -1,0 +1,69 @@
+{
+  "scope": "original registered ordinary driver reviewed-map take/park entry readiness; no approval or deployment",
+  "activeWorker": "xile-world63-official",
+  "activeVersion": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
+  "activeDeployment": "028236cb-d356-42a5-9323-7fffa6493ed9",
+  "activePercent": 100,
+  "activeDeploymentCreatedOn": "2027-01-01T23:40:31.944668Z",
+  "actualWorkerSHA": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+  "actualNativeParkingOwnerSHA": "651649fe98336be5f6d1fb426c64adb7973b8f9d85644098711dce681a25bc1a",
+  "actualNativeReviewedParkBridgeSHA": "3b82db957b13af72142a01cddef290fd0bbb06b8f74fae9804123d894fd47510",
+  "actualBindingNamesOnly": {
+    "count": 91,
+    "formalEncounterFlagPresent": true,
+    "formalEncounterScopePresent": true,
+    "ordinarySignedEgressBindingPresent": false
+  },
+  "doubleObservedActualVersionAndHeadSettings": true,
+  "readMethods": [
+    "GET current deployments",
+    "GET active version metadata resources.bindings name/type only",
+    "GET current content/v2 and extract/hash exact actual source modules",
+    "GET current settings name/type only"
+  ],
+  "history": [
+    {
+      "pr": 2058,
+      "url": "https://github.com/gulingfeng365/xile-shop/pull/2058",
+      "record": "closed historical proposal; R1150 exact source compatible owner 3b82db957b13, both specialized egress bindings not configured, official test unfinished"
+    },
+    {
+      "pr": 2082,
+      "url": "https://github.com/gulingfeng365/xile-shop/pull/2082",
+      "record": "closed historical proposal; R1098 default-disabled compatibility release only; v2 native ordinary mode / drain-existing forward retirement remain in actual source; no formal global activation or official QA"
+    }
+  ],
+  "sourceOnlyCandidates": [
+    {
+      "pr": 2586,
+      "head": "66795154484efa86fb38704d72f72dcc35aaf1f6",
+      "status": "actual Worker source candidate only; ordinary marker cannot be active on observed configuration"
+    }
+  ],
+  "qaNeeded": {
+    "existingDedicatedQA6": true,
+    "noNewIdentity": true,
+    "exactPrivateCurrentUidCidGenerationRequired": true,
+    "originalLegallyRegisteredVehicleInstanceRequired": true,
+    "noLegacyIdFabrication": true,
+    "activeNativeMapAndClockReceiptRequired": true,
+    "originalRoleAndLeaseInsurancePreserved": true,
+    "formalOwnerScopePrivate": true,
+    "stationApprovalAndReleaseQueueRequired": true,
+    "officialSteps": [
+      "actual same own vehicle obtained through existing authorized owner transaction if needed",
+      "approach same verified native car door in current map",
+      "same-pose heartbeat then original preparePickup",
+      "original depart and actual driving",
+      "actual park or original permitted roadside egress",
+      "actual post-exit foot navigation while original background receipts settle",
+      "refresh and reopen same current map; exact saved foot and same vehicle location, title unchanged; no manual sync",
+      "return and original same car pickup without duplicates; verify legal history and zero unexpected write"
+    ],
+    "fullActivation": "Only after genuine QA6 above and explicit ordinary full rollout approval; original v2 mode only; draining genuine existing trips cannot be replaced with fabricated old records."
+  },
+  "formalWrite": false,
+  "bindingChanged": false,
+  "officialQA": false,
+  "mayDeploy": false
+}
