@@ -11,15 +11,10 @@ import {settlementStreets,crossesWater} from './city2d-rebuild-links.js';
 import {airfieldShaft} from './city2d-rebuild-air-airport.js';
 import {section} from './city2d-corridors.js';
 import {coastPortFootway,coastCrossingTile} from './city2d-coast-port-access.js';
-import {requireOriginalStreetRetention} from './city2d-rebuild-road-retention.js';
 
-export function streetGround(view,original=null,originalRetention=null) {
-  const retention=originalRetention===null?null:requireOriginalStreetRetention(originalRetention,view,original);
-  // Source-only opt-in: overlay existing original edge IDs in memory only.
-  // The signed/current footways object is never mutated or implicitly trusted.
-  const declared=view.footways, footwaySource=retention?{...declared,roads:[...(declared?.roads??[]),...retention.edges]}:declared;
-  const local=settlementStreets(footwaySource);
-  const verifyBanks=!!(footwaySource?.roads?.length||footwaySource?.transfers?.length);
+export function streetGround(view,original=null) {
+  const local=settlementStreets(view.footways);
+  const verifyBanks=!!(view.footways?.roads?.length||view.footways?.transfers?.length);
   const shared=new Set(view.metro?.links?.map(e=>streetId(...e))??[]);
   const ties=new Set();
   for(const [i,j,axis] of view.metro?.links??[]){
@@ -473,15 +468,7 @@ export function streetGround(view,original=null,originalRetention=null) {
     if(!marker||tile.terminal?.name!==t.name||marker[0]!==p[0]||marker[1]!==p[1])return [];
     return t.anchors;
   }
-  const filter=retention?{
-    edgeAllowed:(...a)=>(typeof view.edgeAllowed!=='function'||view.edgeAllowed(...a)===true)&&retention.edgeAllowed(...a),
-    crossingAllowed:(...a)=>(typeof view.crossingAllowed!=='function'||view.crossingAllowed(...a)===true)&&retention.crossingAllowed(...a),
-    turnAllowed:(...a)=>(typeof view.turnAllowed!=='function'||view.turnAllowed(...a)===true)&&retention.turnAllowed(...a),
-    walkTransitionAllowed:(...a)=>(typeof view.walkTransitionAllowed!=='function'||view.walkTransitionAllowed(...a)===true)&&retention.walkTransitionAllowed(...a),
-    walkTransitionPath:(...a)=>retention.walkTransitionPath(...a),
-    rules:(id,...a)=>retention.rules(id,typeof view.rules==='function'?view.rules(id,...a):[])
-  }:{};
-  const network=createStreetNetwork({...view,...filter,external,groundClear,cornerPoint,walkEdge,preferredWalkEdge,driveLanePoint,driveLaneLine,drivePavement,
+  const network=createStreetNetwork({...view,external,groundClear,cornerPoint,walkEdge,preferredWalkEdge,driveLanePoint,driveLaneLine,drivePavement,
     footways,retainedFootwayContact});
   function walkwayTransitions(i,j){
     if(!lookup(i,j).changed)return [];
