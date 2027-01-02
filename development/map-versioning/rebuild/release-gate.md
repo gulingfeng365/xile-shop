@@ -13,7 +13,7 @@
 
 ## 新地图正式切换的位置连续性门槛（2027-01-02 源码候选）
 
-新增 `readPositionContinuity(ownerScope)` 只在正式新地图 activate 的两次观察中调用；不增加普通保存、移动、自动同步或已确认回退的门槛。`ownerScope` 为原有 scope、完整 before/after、两份制品及完整 rights inventory 的组合；`scopeDigest=artifact.hash(ownerScope)`。原始认证位置持有人在同一权利/恢复游标下核查全部存档，而非仅活跃位置头、公开几何或样本。不得把这些位置明细传给 Git、公共地图、浏览器或发布日志。
+新增 `readPositionContinuity(ownerScope)` 在正式新地图的 inspect 只读观察及 activate 的两次观察中调用；不增加普通保存、移动、自动同步或已确认回退的门槛。`ownerScope` 为原有 scope、完整 before/after、两份制品及完整 rights inventory 的组合；`scopeDigest=artifact.hash(ownerScope)`。原始认证位置持有人在同一权利/恢复游标下核查全部存档，而非仅活跃位置头、公开几何或样本。不得把这些位置明细传给 Git、公共地图、浏览器或发布日志。
 
 `release-gate-position-continuity.mjs` 约定回执 `world63-position-continuity-v1`。`counts.source/verified/coordinatesExact/sceneFloorAnchorExact/stateExact` 均须等于 `inventory.counts.poses.source`；`compatibleGeometry+safeDeferredGeometry` 同样等于总数，后者大于零须提供原持有人已核实、实际保留原几何及通行条件的 `deferredGeometryEvidenceDigest`。`relocated/reprojected/rejectedSaves/frozenMovement/manualRecovery/unverified/pending` 均须为零。真实原 owner 的完成、认证和非阻塞保存回执须齐，`ownerEvidenceDigest` 由该持有人独立核实，不由本库或游戏客户端生成。空库存仅在原持有人核实完整时可成立。缺项阻断新图切换而非玩家保存；调整建筑或延后冲突几何，不能移动人物来使数字通过。
 
