@@ -83,7 +83,8 @@ export function wrapNational(base,{bundle,bundleDigest,releaseDigest,authorize,r
     checked(bytes.byteLength===ref.bytes&&await sha(bytes)===ref.digest);
     return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
   }});
-  const openActor=liveActor({view,original,readClock,activeRelease:token?()=>token.active?activeRelease():null:activeRelease,redirects:rows});
+  const openActor=liveActor({view,original,readClock,activeRelease:token?()=>token.active?activeRelease():null:activeRelease,redirects:rows,
+    ...(lease?{reviewedRouteLease:lease,readReviewedRouteLease:async actorEnv=>(await freshLease(actorEnv)).lease}:{})});
   const host=createOwnerScene({view,original,index,openActor,read});
   const opened={host,original,view,openActor};
   return opened;
