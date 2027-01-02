@@ -56,7 +56,7 @@ test('current 8966 unsigned soft protection retains old projected q and resolves
 });
 test('actual CG-05-D01 latest school candidate search uses all current soft owners without issuing rights',{skip:hardMissing||softMissing?'requires all exact current source/owner inputs':false},()=>{
  const r=reviewSchoolMultiparcel({...files,districtIds:['YD-CG-05-D01']});
- assert.equal(r.observed,19);assert.deepEqual(r.softReservationProof.counts,{factory:7339,freight:70,shared:1557});
+ assert.equal(r.observed,19);assert.equal(r.complete,10);const replaced=r.districts[0].rows.find(x=>x.sourceId==='road-382021732');assert.deepEqual(replaced.components.map(x=>[x.kind,x.q]),[['field',[15289,4581,3,2]],['gym',[15289,4585,3,2]],['wing',[15289,4587,3,2]],['court',[15292,4576,2,2]]]);assert.deepEqual(replaced.softReservationConflicts,[]);assert.deepEqual(r.softReservationProof.counts,{factory:7339,freight:70,shared:1557});
  for(const row of r.districts[0].rows.filter(r=>r.components)){assert.equal(row.existingAcademicSeats,850);assert.equal(row.additionalAcademicSeats,0);assert.equal(row.mayActivate,false);assert.equal(row.actualPlacement,null);assert.equal(row.actualLandRights,null);if(row.activationBlockedByCompetingUnsignedGeometry){assert.equal(row.cleanAlternativesExhausted,true);assert.ok(row.softReservationConflicts.length>0&&row.softReservationConflicts.every(c=>c.ownerIdentity!==null&&c.actualLandRights===null));}}
 });
 test('exact original route lengths of the affected retained 156 components remain clear of every added soft owner rectangle',{skip:hardMissing||softMissing||!deltaRaw?'requires exact current owner proofs and previous 156 affected-component evidence':false},()=>{
@@ -66,5 +66,5 @@ test('exact original route lengths of the affected retained 156 components remai
 
 test('exact native original routes of selected affected components checked against newest 197 soft rectangles',{skip:hardMissing||softMissing||!railDeltaRaw?'requires exact current proof and previous affected component evidence':false},()=>{
  const r=auditPreviouslySelectedSoftDelta({...files,components:JSON.parse(railDeltaRaw),deltaScope:'rail197'});
- assert.equal(r.observed,360);assert.equal(r.reverified,360);assert.deepEqual(r.unverifiable,[]);assert.equal(r.mayActivate,false);
+ assert.equal(r.observed,360);assert.equal(r.reverified,360);assert.deepEqual(r.unverifiable,[]);assert.deepEqual(r.conflicts,[]);assert.equal(r.mayActivate,false);
 });
