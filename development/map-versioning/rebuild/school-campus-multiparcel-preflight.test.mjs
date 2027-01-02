@@ -120,3 +120,8 @@ test('mixed fully occupied cohort preserves exact original four priority compone
  assert.equal(r.districts[0].rows[0].sourceId,'xlb-yd-sy-01-town-0015-1');assert.equal(r.mayActivate,false);
  assert.throws(()=>reviewSchoolMultiparcelV73({...files,planningDeltaInputs:planningInputs,targetCohort:'whole-campus-fully-occupied-after-priority',priorityRetentionRaw:'{}',districtIds:['YD-SY-01-D03']}),/wrong exact prior priority retention receipt/);
 });
+
+test('mixed main districts remain explicitly blocked until current municipal/justice protection is bound',()=>{
+ assert.throws(()=>reviewSchoolMultiparcelV73({targetCohort:'whole-campus-fully-occupied-after-priority',districtIds:['YD-QL-02-D01']}),/mixed main district requires exact current municipal\/justice planning reservation proof/);
+ assert.throws(()=>reviewSchoolMultiparcelV73({targetCohort:'whole-campus-fully-occupied-after-priority',districtIds:['YD-XL-XLC-YX']}),/mixed main district requires exact current municipal\/justice planning reservation proof/);
+});
