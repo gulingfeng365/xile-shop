@@ -1,0 +1,52 @@
+{
+  "activeVersion": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
+  "actualAggregate": [
+    {
+      "rows": [
+        {
+          "worldVersion": 8422,
+          "event_type": "appointment",
+          "recordedEvents": 1,
+          "consumedOriginalEventProofs": 1
+        },
+        {
+          "worldVersion": 8422,
+          "event_type": "household",
+          "recordedEvents": 2,
+          "consumedOriginalEventProofs": 2
+        },
+        {
+          "worldVersion": 8422,
+          "event_type": "life-state",
+          "recordedEvents": 4,
+          "consumedOriginalEventProofs": 4
+        },
+        {
+          "worldVersion": 8422,
+          "event_type": "residence",
+          "recordedEvents": 2,
+          "consumedOriginalEventProofs": 2
+        }
+      ],
+      "read": 41,
+      "write": 0
+    }
+  ],
+  "actualExplain": [
+    {
+      "opcodes": 1623,
+      "read": 0,
+      "write": 0
+    }
+  ],
+  "originalSources": {
+    "eventDurable": "development/society/world63-pop-formal-durable.mjs",
+    "oldRoutineBehavior": "eb5b6443f105a839e6789943be21a0a2959725c5",
+    "privateNativeLink": "1e3a94508c14fdce53f9d76b984c94ef29c3040d",
+    "publicSceneSource": "a53cf830bcf189ee859a4c574c635b652269a160"
+  },
+  "formalDataWrites": 0,
+  "actualIndividualSelectExecuted": false,
+  "publicRouteInstalled": false,
+  "staticSyntax": 0
+}
