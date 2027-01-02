@@ -49,13 +49,13 @@ let native={verified:false,original:null,prospective:null,stage:'fixed-source-co
 try{
  const constraints=siteConstraints(hydro,transport);native.stage='actual original settlement certification';
  native.original=certifySettlementLinks(raw,{boundary},constraints);
- native.stage='prospective native settlement certification';
+ native.stage='old-map negative comparator native certification only';
  native.prospective=certifySettlementLinks(candidate,{boundary},constraints);
  assert.equal(native.prospective.settlementRoads,native.original.settlementRoads+1);
  assert.equal(native.prospective.settlementBridges,native.original.settlementBridges+1);
  assert.equal(native.prospective.settlementPairs,native.original.settlementPairs);
  assert.equal(native.prospective.settlementTransfers,native.original.settlementTransfers);
- native.verified=true;native.stage='native public survey passed, parking/river/rights still blocked';
+ native.verified=true;native.stage='old-map native comparator only, 30m policy remains unselected and blocked';
 }catch(e){native.detail=String(e?.message??e).slice(0,240);}
 console.log(JSON.stringify({...publicEvidence,nativeFullConstraintsVerified:native.verified,negativeCases:mutations.length,native,actualOwnerVerified:false,releaseGateReady:false,mayActivate:false,authorizesWrite:false,sourceOnly:true}));
 if(!native.verified)process.exitCode=2;
