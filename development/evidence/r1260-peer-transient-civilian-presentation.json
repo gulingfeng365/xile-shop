@@ -1,0 +1,87 @@
+{
+  "sourceRelease": "R1260",
+  "sourceOnly": true,
+  "actualOfficialGameplay": false,
+  "formalWrites": 0,
+  "plans": {
+    "online": {
+      "source": "c824c7fcd3946997b5424687713b3acb1aee2dab9e010d27f8018ebc3cb0cabd",
+      "candidate": "369cbe8e12e502f54dfb02d07faf592ec6ebe90ef2dc5be5b394f342397d1b9d",
+      "spans": [
+        {
+          "start": 3493,
+          "end": 3638,
+          "beforeSHA": "434de14f93ed9304c1c7f1737f776c85ea00074bbc428ec2f6800333be0c9d6d",
+          "afterSHA": "6e435a6435dba41e2623cd7c8505d18a64a9a385d4a86bcaf76cea4890587ef3"
+        },
+        {
+          "start": 4305,
+          "end": 4390,
+          "beforeSHA": "e26b7b1bd29dc41a1cf78bb7ef53b69b3ed312c982c0bea4198454954921ca24",
+          "afterSHA": "7738dfcbbafba975c76ca3c4f9b9617c985e2929758806f4413c27b9f4180224"
+        },
+        {
+          "start": 7749,
+          "end": 7942,
+          "beforeSHA": "0b64cf7f250b57b3de4f948976257b124c1a35804046171a3ab03e50c34bfe82",
+          "afterSHA": "25c45b3bdd18f3faf451069701cde68870fa3447476761d5ae9d81ded7e367b9"
+        },
+        {
+          "start": 9452,
+          "end": 9522,
+          "beforeSHA": "513bafaddbacda4134f71b8abc95b70ff70d837aa1e8b8afdf9fee3fe09a3f4a",
+          "afterSHA": "332902a35b13b80132330b6f531392e8689ff25d857e7a608875820aa6ac42d6"
+        },
+        {
+          "start": 9717,
+          "end": 9763,
+          "beforeSHA": "e6ba1f06d54c609542a0121145f73cc624e6abcfb596fab142b274ff17b2b002",
+          "afterSHA": "88708e7114e7a84ca8ac0605a9da769f76c5505b58441eb3b6308ed07347e8fe"
+        },
+        {
+          "start": 10714,
+          "end": 10900,
+          "beforeSHA": "a03ae6b775fe89bc56a5bca904d9db4f92562d061db6108f425edb2d9630b63d",
+          "afterSHA": "46ca855289ede9400edeeaef3cb8179cf6f0b93ac46d0b4f9ca157933f3caae0"
+        },
+        {
+          "start": 13231,
+          "end": 13288,
+          "beforeSHA": "2f69a2f82bd6e8c275a1996bcf368f0a3fe61406c9af563a4ca94ce1a608c5e3",
+          "afterSHA": "41d8ee2e4e9699ea05cb8b115d313be0a6f28c9c91c8092e61ff2a103a7b8a7b"
+        }
+      ]
+    },
+    "city2d": {
+      "source": "acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156",
+      "candidate": "00605dda03417c9a564f44063811b042d6294bdd124365c74965d2fd7733ebd1",
+      "spans": [
+        {
+          "start": 23140,
+          "end": 23244,
+          "beforeSHA": "55d134efa7f39fe4888dcf1923c48f4c63569c007b648c14b5f811dcb6951b63",
+          "afterSHA": "c58509df4c49c931b9fa7162c9016081237deb0023d61569389b554ff9944655"
+        },
+        {
+          "start": 293785,
+          "end": 293843,
+          "beforeSHA": "b1bf451332a4a7dc9d5b13cd4e5ddeac0a317864bd6f43a63700c809167e4fdc",
+          "afterSHA": "482e3805bb38d1d8362b39f6d7a5fa878453cbaafd5bf7b818161632c8878c5f"
+        }
+      ]
+    }
+  },
+  "proof": {
+    "online": {
+      "sha": "369cbe8e12e502f54dfb02d07faf592ec6ebe90ef2dc5be5b394f342397d1b9d",
+      "inverse": true,
+      "syntax": 0
+    },
+    "leaf": {
+      "sha": "00605dda03417c9a564f44063811b042d6294bdd124365c74965d2fd7733ebd1",
+      "inverse": true,
+      "syntax": 0
+    },
+    "pure": 10
+  }
+}
