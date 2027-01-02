@@ -11,7 +11,7 @@ const got=j.take(ctx,1,1);assert(Object.isFrozen(got)&&Object.isFrozen(got.pose)
 const next=j.begin(ctx,p,clock,1,1);assert.equal(next.frameSeq,2);assert.equal(j.accept(next,ack(2),ctx,1,1),false);neg++;
 for(const [reply,which,ticket,epoch]of [
  [null,ctx,1,1],[ack(2),ctx,1,1],[ack(1,{receiptDigest:'x'}),ctx,1,1],[ack(1,{seen:0}),ctx,1,1],
- [ack(1,{pose:{x:21,y:30,angle:1.23}}),ctx,1,1],[ack(1,{pose:{x:20,y:30,angle:1.24}}),ctx,1,1],
+ [ack(1,{pose:{x:21,y:30,angle:1.23}}),ctx,1,1],[ack(1,{pose:{x:20,y:30,angle:1.24}}),ctx,1,1],[ack(1,{pose:{x:20,y:30,angle:1.23+2*Math.PI}}),ctx,1,1],[ack(1,{pose:{x:20,y:30,angle:1.2300000000000002}}),ctx,1,1],
  [ack(1,{format:'other'}),ctx,1,1],[ack(1,{currentVerified:true}),ctx,1,1],
  [ack(1,{stationaryVerified:true}),ctx,1,1],[ack(1,{mayConsumeAsCurrent:true}),ctx,1,1],
  [ack(1,{dynamicCoverageVerified:true}),ctx,1,1],[ack(1,{committable:true}),ctx,1,1],
@@ -29,15 +29,15 @@ f=factory(()=>clock);r=f.begin(ctx,p,clock,1,1);const r2=f.begin(ctx,p,clock,1,1
 // Execute exact actual neighborhood source with pure response fixtures, no
 // game or web requests. All real network functions are replaced with stubs.
 function fixture(s,{mode='good',context=ctx}={}){
- let c=context,sample={...p},now=100,scopeNow=scope;const payloads=[],doc={hidden:false,getElementById:()=>null,addEventListener(){}};
+ let c=context,sample={...p},now=100,scopeNow=scope,enabledNow=true,enabledCalls=0;const payloads=[],doc={hidden:false,getElementById:()=>null,addEventListener(){}};
  const net=async(_path,o)=>{const wire=JSON.parse(o.body);payloads.push(wire);let response={alias:'fixture',nearby:[],paused:false};
-  if(mode==='good'||mode==='scope-change'||mode==='late'||mode==='moved'||mode==='title-change')response.ownRegisteredMotionObservation=ack(wire.registeredDriveFrameSeq,{receiptDigest:String(wire.registeredDriveFrameSeq).padStart(64,'0')});
+  if(mode==='good'||mode==='scope-change'||mode==='late'||mode==='moved'||mode==='title-change'||mode==='disable-after-response')response.ownRegisteredMotionObservation=ack(wire.registeredDriveFrameSeq,{receiptDigest:String(wire.registeredDriveFrameSeq).padStart(64,'0')});
   if(mode==='scope-change'){scopeNow='c'.repeat(64);c={...ctx,scope:scopeNow}}if(mode==='title-change')c={...ctx,stamp:'changed'};
-  if(mode==='late')now+=2001;if(mode==='moved'&&payloads.length===2)sample={...p,x:21};
+  if(mode==='late')now+=2001;if(mode==='disable-after-response')enabledNow=false;if(mode==='moved'&&payloads.length===2)sample={...p,x:21};
   return {ok:true,json:async()=>response}};
  const neighborhood=new Function('document','performance','fetch','addEventListener','setInterval',s.replace(/^export /gm,'')+'\nreturn neighborhood')(doc,{now:()=>now},net,()=>{},()=>0);
- const api=neighborhood(()=>sample,()=>true,()=>{},()=>{},()=>false,()=>scopeNow,()=>false,()=>null,()=>c);
- return {api,payloads};
+ const api=neighborhood(()=>sample,()=>{enabledCalls++;return enabledNow&&!(mode==='disable-before-begin'&&enabledCalls===3)},()=>{},()=>{},()=>false,()=>scopeNow,()=>false,()=>null,()=>c);
+ return {api,payloads,setEnabled:v=>enabledNow=v,setRoom:v=>sample={...sample,room:v},setHidden:v=>doc.hidden=v};
 }
 const old=fixture(rawOnline,{mode:'old'}),miss=fixture(q.source,{mode:'old'});assert(await old.api.refresh());assert(await miss.api.refresh());assert.equal(old.payloads[0].registeredDriveFrameSeq,undefined);assert.equal(miss.payloads[0].registeredDriveFrameSeq,1);
 const {registeredDriveFrameSeq,...wire}=miss.payloads[0];assert.deepEqual(wire,old.payloads[0]);assert.equal(miss.api.takeOwnRegisteredMotionObservation(),null);assert.equal(old.api.registeredVehicleTransportInterrupted(),miss.api.registeredVehicleTransportInterrupted());neg++;
@@ -72,6 +72,18 @@ for(const set of [
 for(const mutate of [q=>q.f.title.vehicleParking.revision++,q=>q.f.ground.seq++,q=>q.f.scopeEpoch++,q=>{q.f.snap.me.generation++;q.f.snap.life.generation++},q=>{q.f.key='other';q.env.drivingRegistered='other';q.env.registeredParkingReady='other'}]){
  const x=cityFixture(),old=x.read();mutate(x);const n=x.read();assert(n&&old.stamp!==n.stamp);const h=factory(()=>clock),r=h.begin(old,p,clock,1,1);assert.equal(h.accept(r,ack(),n,1,1),false);neg++;
 }
+// Canonical server angle equality, including JavaScript -0 equality.
+const zero=factory(()=>clock),rz=zero.begin(ctx,{...p,angle:-0},clock,1,1);
+assert.equal(zero.accept(rz,ack(1,{pose:{x:20,y:30,angle:0}}),ctx,1,1),true);
+assert.equal(zero.take(ctx,1,1).pose.angle,0);
+// No cached observation survives the real original enabled/visibility/room
+// predicate becoming blocked before any subsequent normal peer observation.
+for(const block of [v=>v.setEnabled(false),v=>v.setRoom('indoor'),v=>v.setHidden(true)]){
+ const v=fixture(q.source,{mode:'good'});await v.api.refresh();await v.api.refresh();block(v);
+ assert.equal(v.api.takeOwnRegisteredMotionObservation(),null);neg++;
+}
+const disabledBegin=fixture(q.source,{mode:'disable-before-begin'});await disabledBegin.api.refresh();assert.equal(disabledBegin.payloads[0].registeredDriveFrameSeq,undefined);assert.equal(disabledBegin.api.takeOwnRegisteredMotionObservation(),null);neg++;
+const disabledAccept=fixture(q.source,{mode:'disable-after-response'});await disabledAccept.api.refresh();assert.equal(disabledAccept.api.takeOwnRegisteredMotionObservation(),null);neg++;
 // Exact city callback exists only on current local ordinary owner; original
 // private instance is redacted, so projected key/context cannot be current authority.
 assert.ok(city.source.includes('not the\n // private vehicle-instance owner'));assert.ok(city.source.includes('own-motion-history-r1264-v1'));assert.ok(!q.source.includes('ownMotionHistory.take(motionContext(),sequence,peerEpoch)===true'));
