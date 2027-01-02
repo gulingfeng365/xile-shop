@@ -1,0 +1,80 @@
+{
+  "release": "R1260",
+  "officialRuntimeSource": "bfe1c8b48906de58c6fb66ba8af9b4d4e0bc6a7b6fe08406b57113b202609562",
+  "officialEntry": "50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724",
+  "sourceOnly": true,
+  "formalWrites": 0,
+  "officialGameplay": false,
+  "plans": {
+    "population": {
+      "source": "6a11b972e8f1abfe8e6f8b469e867be3b3d0c0a856f347dc1b3608c195963628",
+      "candidate": "94b56ef6a1d4e2f23f8959cbdc3edddb02a89ce8ce7d78fd0ef7f71eb9720f39",
+      "spans": [
+        {
+          "start": 773,
+          "end": 822,
+          "beforeSHA": "8f6891667a2c87d6cd6c20bda063d17b12e3d3958b76637c4c57b36767650f91",
+          "afterSHA": "708376a50d2ead00a0dd524220f5110c5a4154be5f4c2dcc04861a72ed491b51"
+        },
+        {
+          "start": 5367,
+          "end": 5423,
+          "beforeSHA": "2fe608e2162bd35aa6215c5a95dd5c575ee4372083969e2152aac35dd7184279",
+          "afterSHA": "60df0927f61720362d27f4dce0ca9e5693ba1a1d38ae175f5abf5824f20ef2f0"
+        },
+        {
+          "start": 5610,
+          "end": 5758,
+          "beforeSHA": "c99fd4f416a883644c10c3152be925f3b73a4ef444bf303de5f4a54531c6f597",
+          "afterSHA": "cb4d81ef42ee68e00b95bfcfbb90c9e20b7c6fb9d7cb71b99a81f0634decb2f0"
+        },
+        {
+          "start": 8055,
+          "end": 8117,
+          "beforeSHA": "8cc493ed423f509ff6a935c055105c5f3d49f7ba2436befbe74ea0084ab4f370",
+          "afterSHA": "5c10880318b64c8cd0acb5969801e664ab72eed317b028fc1d9672859dfc6a53"
+        },
+        {
+          "start": 8233,
+          "end": 8343,
+          "beforeSHA": "3b7421f525ab621b2be2bda3b9a7b0a91a7bba707b4b0d4a5fb4ed7044bc53ad",
+          "afterSHA": "bbd7e15398baaa50d6d722854128368e2210542d8fe8ecca103985ed4e4d5201"
+        },
+        {
+          "start": 10850,
+          "end": 11048,
+          "beforeSHA": "cea06e152e55e91cf423c37b5b4d800de282357c5bff1fccacd36d6ee8202592",
+          "afterSHA": "43c87258f34a5985f0f5afd46ce1cda6ed11835447fda577b9d03089239a508a"
+        },
+        {
+          "start": 11497,
+          "end": 11725,
+          "beforeSHA": "1ae6fe5415e9c9c1e32ca84f810270da3304c4397f490055c3995230bcd46b01",
+          "afterSHA": "205b3dba08f56ebf3b3126d920e9e42a95faabe73a95840ec3baf63dec6c481a"
+        }
+      ]
+    },
+    "game": {
+      "source": "8d21bc55d8717b7514c4202f2e4bfbaf771ae2ee0ac0a5bc25fe0021f6f5b6c7",
+      "candidate": "073843b1c693d8378547e7ba7f9ad41df2239babc9f9cc7db0a2391f2628c5dc",
+      "spans": [
+        {
+          "start": 1809,
+          "end": 1886,
+          "beforeSHA": "7097a0ae67a4bebf9d4c64fd2d6734b8e4f1c9b81b5f81ca4ffa0b42211c2240",
+          "afterSHA": "a74c9233539273c794d6ca1b8bb9728da14463a319a3076e949a082b72e922d5"
+        }
+      ]
+    }
+  },
+  "proof": {
+    "population": "94b56ef6a1d4e2f23f8959cbdc3edddb02a89ce8ce7d78fd0ef7f71eb9720f39",
+    "game": "073843b1c693d8378547e7ba7f9ad41df2239babc9f9cc7db0a2391f2628c5dc",
+    "inverse": true,
+    "syntax": 0,
+    "pureProjectionAssertions": 18,
+    "observedBefore": null,
+    "correctedVisualX": 31.25,
+    "clockUnchanged": true
+  }
+}
