@@ -1,0 +1,3955 @@
+{
+  "scope": "actual source-only V7 industrial soft priority initial historical snapshot and exact added hard reblocks; no activation",
+  "sourceCommit": "ff7ef02daf6ac61319bcf423b3ebc3d91ec22918",
+  "testCommit": "8c79e57d4abfcf88669e96bcad8114d029c7a20b",
+  "priorCurrent": {
+    "observed": 260,
+    "complete": 76,
+    "unresolved": 184,
+    "components": 304
+  },
+  "actualV7First": {
+    "observed": 18,
+    "complete": 1,
+    "geometryBlocked": 17,
+    "cleanComplete": 1,
+    "softConflictComplete": 0,
+    "softReservationProof": {
+      "counts": {
+        "factory": 7119,
+        "freight": 63,
+        "shared": 1537
+      },
+      "digests": {
+        "factory": "6e74b12b92d3e1b8831a9baedd73206adf7ed4c462b0b4ec58e455fe0eea46ca",
+        "freight": "6ee5b9b699d609195929e065039747733549d061a3a79ae7bb340354ff4d23ad",
+        "shared": "010e21f6fef6f57d50bbbc65830438a00829e237afddd52804f4bf5a537c5493"
+      },
+      "actualLandRights": null,
+      "mayActivate": false
+    },
+    "counts": {
+      "school": 1822,
+      "institution": 464,
+      "additionalInstitution": 148,
+      "stationInstitution": 21,
+      "stationAnnex": 11,
+      "stationAnnex6": 6,
+      "stationAnnexFinal": 1,
+      "total": 2473,
+      "airportRects": 4,
+      "jointOverrides": 111,
+      "blocked": 3392,
+      "priority": 2720
+    },
+    "districts": [
+      {
+        "id": "YD-YJ-04-D01",
+        "rows": [
+          {
+            "sourceId": "road-353887940",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "no disjoint four-component route-compatible allocation",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 1866,
+                "landRejected": 628,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 3,
+                "routeProved": 3,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 2,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 3,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 1866,
+                "landRejected": 628,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 3,
+                "routeProved": 3,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 2,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 3,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 1866,
+                "landRejected": 628,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 3,
+                "routeProved": 3,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 2,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 3,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 1708,
+                "landRejected": 756,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 24,
+                "routeProved": 12,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 5,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 9,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "road-353887996",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "no disjoint four-component route-compatible allocation",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 1832,
+                "landRejected": 662,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 3,
+                "routeProved": 3,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 2,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 3,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 1832,
+                "landRejected": 662,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 3,
+                "routeProved": 3,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 2,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 3,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 1832,
+                "landRejected": 662,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 3,
+                "routeProved": 3,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 2,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 3,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 1656,
+                "landRejected": 808,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 24,
+                "routeProved": 12,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 5,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 9,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "road-353388072",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 1614,
+                "landRejected": 866,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 20,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 1614,
+                "landRejected": 866,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 20,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 1614,
+                "landRejected": 866,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 20,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 1472,
+                "landRejected": 964,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 62,
+                "routeProved": 2,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 2,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 2,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "road-354971164",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "field no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 1130,
+                "landRejected": 1354,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 11,
+                "routeProved": 5,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 3,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 5,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 1130,
+                "landRejected": 1354,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 11,
+                "routeProved": 5,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 3,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 5,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 1240,
+                "landRejected": 1260,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 1012,
+                "landRejected": 1428,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 46,
+                "routeProved": 14,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 6,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 10,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "road-354970972",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 1442,
+                "landRejected": 1054,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 4,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 1442,
+                "landRejected": 1054,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 4,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 1422,
+                "landRejected": 1060,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 16,
+                "routeProved": 2,
+                "softConflictRouteProved": 2,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 1,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 1388,
+                "landRejected": 1076,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 33,
+                "routeProved": 3,
+                "softConflictRouteProved": 3,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 1,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "road-356887428",
+            "state": "complete-multiparcel-geometry-and-original-road-corner-candidate",
+            "cleanAlternativesExhausted": false,
+            "cleanSearchIncomplete": false,
+            "softReservationConflicts": [],
+            "activationBlockedByCompetingUnsignedGeometry": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 1276,
+                "landRejected": 1208,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 10,
+                "routeProved": 6,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 3,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 6,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 1276,
+                "landRejected": 1208,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 10,
+                "routeProved": 6,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 3,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 6,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 1276,
+                "landRejected": 1208,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 10,
+                "routeProved": 6,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 3,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 6,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 928,
+                "occupied": 332,
+                "landRejected": 556,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 15,
+                "routeProved": 25,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 8,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 16,
+                "searchExhausted": false
+              }
+            },
+            "components": [
+              {
+                "kind": "field",
+                "q": [
+                  1244,
+                  4280,
+                  3,
+                  2
+                ],
+                "door": [
+                  1046640,
+                  3083288
+                ],
+                "forward": 62.208333333333336,
+                "reverse": 62.208333333333336,
+                "connector": 47.5,
+                "softReservationConflicts": []
+              },
+              {
+                "kind": "gym",
+                "q": [
+                  1244,
+                  4284,
+                  3,
+                  2
+                ],
+                "door": [
+                  1046640,
+                  3085112
+                ],
+                "forward": 135.6302336799911,
+                "reverse": 135.6302336799911,
+                "connector": 48.0892556509888,
+                "softReservationConflicts": []
+              },
+              {
+                "kind": "wing",
+                "q": [
+                  1244,
+                  4272,
+                  3,
+                  2
+                ],
+                "door": [
+                  1046640,
+                  3077528
+                ],
+                "forward": 209.35460584350255,
+                "reverse": 209.35460584350258,
+                "connector": 47.5,
+                "softReservationConflicts": []
+              },
+              {
+                "kind": "court",
+                "q": [
+                  1249,
+                  4280,
+                  2,
+                  2
+                ],
+                "door": [
+                  1049772,
+                  3082760
+                ],
+                "forward": 119.20833333333333,
+                "reverse": 119.20833333333333,
+                "connector": 25,
+                "softReservationConflicts": []
+              }
+            ]
+          },
+          {
+            "sourceId": "road-355970716",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 1204,
+                "landRejected": 1288,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 8,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 1204,
+                "landRejected": 1288,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 8,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 1388,
+                "landRejected": 1112,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 1028,
+                "landRejected": 1420,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 40,
+                "routeProved": 12,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 5,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 10,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "road-358887012",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 1468,
+                "landRejected": 1008,
+                "protectedRejected": 14,
+                "layoutRejected": 0,
+                "walkRejected": 10,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 1468,
+                "landRejected": 1008,
+                "protectedRejected": 14,
+                "layoutRejected": 0,
+                "walkRejected": 10,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 1468,
+                "landRejected": 1008,
+                "protectedRejected": 14,
+                "layoutRejected": 0,
+                "walkRejected": 10,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 1236,
+                "landRejected": 1200,
+                "protectedRejected": 12,
+                "layoutRejected": 0,
+                "walkRejected": 46,
+                "routeProved": 6,
+                "softConflictRouteProved": 2,
+                "cleanDistinctParcelsRetained": 2,
+                "softDistinctParcelsRetained": 2,
+                "cleanOrientationOptionsRetained": 3,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "road-355970764",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 1144,
+                "landRejected": 1348,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 8,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 1144,
+                "landRejected": 1348,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 8,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 1336,
+                "landRejected": 1164,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 964,
+                "landRejected": 1484,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 39,
+                "routeProved": 13,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 5,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 10,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "road-354970924",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 1504,
+                "landRejected": 992,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 4,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 1504,
+                "landRejected": 992,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 4,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 1484,
+                "landRejected": 998,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 15,
+                "routeProved": 3,
+                "softConflictRouteProved": 3,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 2,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 1448,
+                "landRejected": 1016,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 32,
+                "routeProved": 4,
+                "softConflictRouteProved": 4,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 2,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "road-354971116",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "field no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 1136,
+                "landRejected": 1348,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 8,
+                "routeProved": 8,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 5,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 8,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 1136,
+                "landRejected": 1348,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 8,
+                "routeProved": 8,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 5,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 8,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 1250,
+                "landRejected": 1250,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 1604,
+                "occupied": 632,
+                "landRejected": 920,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 32,
+                "routeProved": 20,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 8,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 15,
+                "searchExhausted": false
+              }
+            }
+          },
+          {
+            "sourceId": "road-354971068",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "field no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 728,
+                "landRejected": 1746,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 16,
+                "routeProved": 10,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 6,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 10,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 728,
+                "landRejected": 1746,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 16,
+                "routeProved": 10,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 6,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 10,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 858,
+                "landRejected": 1642,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 1012,
+                "occupied": 192,
+                "landRejected": 788,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 11,
+                "routeProved": 21,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 8,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 14,
+                "searchExhausted": false
+              }
+            }
+          },
+          {
+            "sourceId": "road-354971020",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "no disjoint four-component route-compatible allocation",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 692,
+                "landRejected": 1780,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 26,
+                "routeProved": 2,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 1,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 2,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 692,
+                "landRejected": 1780,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 26,
+                "routeProved": 2,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 1,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 2,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 612,
+                "landRejected": 1842,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 40,
+                "routeProved": 6,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 4,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 6,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 560,
+                "landRejected": 1848,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 82,
+                "routeProved": 10,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 5,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 8,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "road-355970812",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "field no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 566,
+                "landRejected": 1916,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 5,
+                "routeProved": 13,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 7,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 13,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 566,
+                "landRejected": 1916,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 5,
+                "routeProved": 13,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 7,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 13,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 684,
+                "landRejected": 1816,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 1652,
+                "occupied": 180,
+                "landRejected": 1432,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 21,
+                "routeProved": 19,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 8,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 14,
+                "searchExhausted": false
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "YD-BC-01-D03",
+        "rows": [
+          {
+            "sourceId": "road-484589572",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site; court no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2296,
+                "landRejected": 194,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 10,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2296,
+                "landRejected": 194,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 10,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2296,
+                "landRejected": 194,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 10,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2224,
+                "landRejected": 252,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 24,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "xlb-yd-bc-01-town-0016-2c",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site; court no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2332,
+                "landRejected": 146,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 22,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2332,
+                "landRejected": 146,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 22,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2332,
+                "landRejected": 146,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 22,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2248,
+                "landRejected": 200,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 52,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "YD-CG-01-D02",
+        "rows": [
+          {
+            "sourceId": "road-301700404",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site; court no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2416,
+                "landRejected": 84,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2416,
+                "landRejected": 84,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2416,
+                "landRejected": 84,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2384,
+                "landRejected": 116,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "xlb-yd-cg-01-satellite-0003-3b",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site; court no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2404,
+                "landRejected": 70,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 26,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2404,
+                "landRejected": 70,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 26,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2404,
+                "landRejected": 70,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 26,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2364,
+                "landRejected": 96,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 40,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "actualV7Next": {
+    "observed": 37,
+    "complete": 0,
+    "geometryBlocked": 37,
+    "cleanComplete": 0,
+    "softConflictComplete": 0,
+    "softReservationProof": {
+      "counts": {
+        "factory": 7119,
+        "freight": 63,
+        "shared": 1537
+      },
+      "digests": {
+        "factory": "6e74b12b92d3e1b8831a9baedd73206adf7ed4c462b0b4ec58e455fe0eea46ca",
+        "freight": "6ee5b9b699d609195929e065039747733549d061a3a79ae7bb340354ff4d23ad",
+        "shared": "010e21f6fef6f57d50bbbc65830438a00829e237afddd52804f4bf5a537c5493"
+      },
+      "actualLandRights": null,
+      "mayActivate": false
+    },
+    "counts": {
+      "school": 1822,
+      "institution": 464,
+      "additionalInstitution": 148,
+      "stationInstitution": 21,
+      "stationAnnex": 11,
+      "stationAnnex6": 6,
+      "stationAnnexFinal": 1,
+      "total": 2473,
+      "airportRects": 4,
+      "jointOverrides": 111,
+      "blocked": 3392,
+      "priority": 2720
+    },
+    "districts": [
+      {
+        "id": "YD-HT-01-D04",
+        "rows": [
+          {
+            "sourceId": "xlb-yd-ht-01-satellite-0004-e0",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "no disjoint four-component route-compatible allocation",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2254,
+                "landRejected": 212,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 30,
+                "routeProved": 4,
+                "softConflictRouteProved": 1,
+                "cleanDistinctParcelsRetained": 3,
+                "softDistinctParcelsRetained": 1,
+                "cleanOrientationOptionsRetained": 3,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2254,
+                "landRejected": 212,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 30,
+                "routeProved": 4,
+                "softConflictRouteProved": 1,
+                "cleanDistinctParcelsRetained": 3,
+                "softDistinctParcelsRetained": 1,
+                "cleanOrientationOptionsRetained": 3,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2254,
+                "landRejected": 212,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 30,
+                "routeProved": 4,
+                "softConflictRouteProved": 1,
+                "cleanDistinctParcelsRetained": 3,
+                "softDistinctParcelsRetained": 1,
+                "cleanOrientationOptionsRetained": 3,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2200,
+                "landRejected": 224,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 55,
+                "routeProved": 21,
+                "softConflictRouteProved": 10,
+                "cleanDistinctParcelsRetained": 4,
+                "softDistinctParcelsRetained": 4,
+                "cleanOrientationOptionsRetained": 8,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "xlb-yd-ht-01-satellite-0004-k9",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "no disjoint four-component route-compatible allocation",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2242,
+                "landRejected": 224,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 28,
+                "routeProved": 6,
+                "softConflictRouteProved": 3,
+                "cleanDistinctParcelsRetained": 3,
+                "softDistinctParcelsRetained": 3,
+                "cleanOrientationOptionsRetained": 3,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2242,
+                "landRejected": 224,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 28,
+                "routeProved": 6,
+                "softConflictRouteProved": 3,
+                "cleanDistinctParcelsRetained": 3,
+                "softDistinctParcelsRetained": 3,
+                "cleanOrientationOptionsRetained": 3,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2242,
+                "landRejected": 224,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 28,
+                "routeProved": 6,
+                "softConflictRouteProved": 3,
+                "cleanDistinctParcelsRetained": 3,
+                "softDistinctParcelsRetained": 3,
+                "cleanOrientationOptionsRetained": 3,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2180,
+                "landRejected": 236,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 63,
+                "routeProved": 21,
+                "softConflictRouteProved": 14,
+                "cleanDistinctParcelsRetained": 3,
+                "softDistinctParcelsRetained": 6,
+                "cleanOrientationOptionsRetained": 6,
+                "searchExhausted": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "YD-QL-02-D04",
+        "rows": [
+          {
+            "sourceId": "road-622424612",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2380,
+                "landRejected": 120,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2380,
+                "landRejected": 120,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2380,
+                "landRejected": 120,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2336,
+                "landRejected": 156,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 2,
+                "routeProved": 6,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 2,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 4,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "xlb-yd-ql-02-satellite-0001-3d",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2418,
+                "landRejected": 82,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2418,
+                "landRejected": 82,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2418,
+                "landRejected": 82,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2380,
+                "landRejected": 112,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 5,
+                "routeProved": 3,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 1,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 2,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "xlb-yd-ql-02-satellite-0001-7a",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site; court no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2358,
+                "landRejected": 142,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2358,
+                "landRejected": 142,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2358,
+                "landRejected": 142,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2304,
+                "landRejected": 188,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 8,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "YD-XL-XLC-D06",
+        "rows": [
+          {
+            "sourceId": "road-1045775968",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "no disjoint four-component route-compatible allocation",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2408,
+                "landRejected": 82,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 6,
+                "routeProved": 4,
+                "softConflictRouteProved": 3,
+                "cleanDistinctParcelsRetained": 1,
+                "softDistinctParcelsRetained": 3,
+                "cleanOrientationOptionsRetained": 1,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2408,
+                "landRejected": 82,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 6,
+                "routeProved": 4,
+                "softConflictRouteProved": 3,
+                "cleanDistinctParcelsRetained": 1,
+                "softDistinctParcelsRetained": 3,
+                "cleanOrientationOptionsRetained": 1,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2408,
+                "landRejected": 82,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 6,
+                "routeProved": 4,
+                "softConflictRouteProved": 3,
+                "cleanDistinctParcelsRetained": 1,
+                "softDistinctParcelsRetained": 3,
+                "cleanOrientationOptionsRetained": 1,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2376,
+                "landRejected": 96,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 17,
+                "routeProved": 11,
+                "softConflictRouteProved": 5,
+                "cleanDistinctParcelsRetained": 2,
+                "softDistinctParcelsRetained": 3,
+                "cleanOrientationOptionsRetained": 4,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "xlb-yd-xl-xlc-satellite-0006-6p",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site; court no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2398,
+                "landRejected": 44,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 58,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2398,
+                "landRejected": 44,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 58,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2398,
+                "landRejected": 44,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 58,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2348,
+                "landRejected": 60,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 92,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "xlb-yd-xl-xlc-village-0369-1",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "no disjoint four-component route-compatible allocation",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 1540,
+                "landRejected": 780,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 178,
+                "routeProved": 2,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 2,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 2,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 1540,
+                "landRejected": 780,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 178,
+                "routeProved": 2,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 2,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 2,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 1540,
+                "landRejected": 780,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 178,
+                "routeProved": 2,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 2,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 2,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 1464,
+                "landRejected": 716,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 314,
+                "routeProved": 6,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 5,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 6,
+                "searchExhausted": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "YD-XL2-01-D03",
+        "rows": [
+          {
+            "sourceId": "xlb-yd-xl2-01-satellite-0001-bd",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site; court no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2346,
+                "landRejected": 8,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 146,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2346,
+                "landRejected": 8,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 146,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2346,
+                "landRejected": 8,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 146,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2324,
+                "landRejected": 16,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 160,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "road-1355121340",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "no disjoint four-component route-compatible allocation",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2350,
+                "landRejected": 146,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 1,
+                "routeProved": 3,
+                "softConflictRouteProved": 3,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 2,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2350,
+                "landRejected": 146,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 1,
+                "routeProved": 3,
+                "softConflictRouteProved": 3,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 2,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2350,
+                "landRejected": 146,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 1,
+                "routeProved": 3,
+                "softConflictRouteProved": 3,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 2,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2300,
+                "landRejected": 176,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 13,
+                "routeProved": 11,
+                "softConflictRouteProved": 11,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 5,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "xlb-yd-xl2-01-satellite-0001-2f",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "no disjoint four-component route-compatible allocation",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2388,
+                "landRejected": 108,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 2,
+                "routeProved": 2,
+                "softConflictRouteProved": 2,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 1,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2388,
+                "landRejected": 108,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 2,
+                "routeProved": 2,
+                "softConflictRouteProved": 2,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 1,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2388,
+                "landRejected": 108,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 2,
+                "routeProved": 2,
+                "softConflictRouteProved": 2,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 1,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2348,
+                "landRejected": 132,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 14,
+                "routeProved": 6,
+                "softConflictRouteProved": 6,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 3,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "YD-YJ-02-D04",
+        "rows": [
+          {
+            "sourceId": "road-292326568",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "no disjoint four-component route-compatible allocation",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2412,
+                "landRejected": 86,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 1,
+                "routeProved": 1,
+                "softConflictRouteProved": 1,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 1,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2412,
+                "landRejected": 86,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 1,
+                "routeProved": 1,
+                "softConflictRouteProved": 1,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 1,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2412,
+                "landRejected": 86,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 1,
+                "routeProved": 1,
+                "softConflictRouteProved": 1,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 1,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2384,
+                "landRejected": 104,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 10,
+                "routeProved": 2,
+                "softConflictRouteProved": 1,
+                "cleanDistinctParcelsRetained": 1,
+                "softDistinctParcelsRetained": 1,
+                "cleanOrientationOptionsRetained": 1,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "xlb-yd-yj-02-satellite-0001-5y",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site; court no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2406,
+                "landRejected": 92,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 2,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2406,
+                "landRejected": 92,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 2,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2406,
+                "landRejected": 92,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 2,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2376,
+                "landRejected": 112,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 12,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "xlb-yd-yj-02-satellite-0001-at",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "no disjoint four-component route-compatible allocation",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2188,
+                "landRejected": 258,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 52,
+                "routeProved": 2,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 2,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 2,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2188,
+                "landRejected": 258,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 52,
+                "routeProved": 2,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 2,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 2,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2188,
+                "landRejected": 258,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 52,
+                "routeProved": 2,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 2,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 2,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2156,
+                "landRejected": 232,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 110,
+                "routeProved": 2,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 2,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 2,
+                "searchExhausted": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "YD-XL-XLC-NW",
+        "rows": [
+          {
+            "sourceId": "xlb-yd-xl-xlc-satellite-0003-6g",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2406,
+                "landRejected": 94,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2406,
+                "landRejected": 94,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2406,
+                "landRejected": 94,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2364,
+                "landRejected": 132,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 1,
+                "routeProved": 3,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 1,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 2,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "xlb-yd-xl-xlc-satellite-0003-cm",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2344,
+                "landRejected": 152,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 4,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2344,
+                "landRejected": 152,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 4,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2344,
+                "landRejected": 152,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 4,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2280,
+                "landRejected": 200,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 17,
+                "routeProved": 3,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 1,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 2,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "road-989706860",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2350,
+                "landRejected": 150,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2350,
+                "landRejected": 150,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2350,
+                "landRejected": 150,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2292,
+                "landRejected": 200,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 3,
+                "routeProved": 5,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 2,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 4,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "xlb-yd-xl-xlc-satellite-0003-82",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2348,
+                "landRejected": 152,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2348,
+                "landRejected": 152,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2348,
+                "landRejected": 152,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2288,
+                "landRejected": 200,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 9,
+                "routeProved": 3,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 1,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 2,
+                "searchExhausted": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "YD-YL-01-D06",
+        "rows": [
+          {
+            "sourceId": "xlb-yd-yl-01-satellite-0001-1i",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2376,
+                "landRejected": 124,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2376,
+                "landRejected": 124,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2376,
+                "landRejected": 124,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2340,
+                "landRejected": 148,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 11,
+                "routeProved": 1,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 1,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 1,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "xlb-yd-yl-01-satellite-0001-29",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2328,
+                "landRejected": 168,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 4,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2328,
+                "landRejected": 168,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 4,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2328,
+                "landRejected": 168,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 4,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2280,
+                "landRejected": 196,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 23,
+                "routeProved": 1,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 1,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 1,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "road-532721028",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2270,
+                "landRejected": 224,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 6,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2270,
+                "landRejected": 224,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 6,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2270,
+                "landRejected": 224,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 6,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2208,
+                "landRejected": 260,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 28,
+                "routeProved": 4,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 3,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 4,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "xlb-yd-yl-01-satellite-0001-6t",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2068,
+                "landRejected": 420,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 12,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2068,
+                "landRejected": 420,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 12,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2068,
+                "landRejected": 420,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 12,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 1968,
+                "landRejected": 468,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 54,
+                "routeProved": 10,
+                "softConflictRouteProved": 1,
+                "cleanDistinctParcelsRetained": 3,
+                "softDistinctParcelsRetained": 1,
+                "cleanOrientationOptionsRetained": 6,
+                "searchExhausted": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "YD-XL-XLC-D05",
+        "rows": [
+          {
+            "sourceId": "xlb-yd-xl-xlc-satellite-0005-bi",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site; court no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2422,
+                "landRejected": 78,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2422,
+                "landRejected": 78,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2422,
+                "landRejected": 78,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2396,
+                "landRejected": 96,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 8,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "xlb-yd-xl-xlc-satellite-0005-d6",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2326,
+                "landRejected": 174,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2326,
+                "landRejected": 174,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2326,
+                "landRejected": 174,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2272,
+                "landRejected": 212,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 13,
+                "routeProved": 3,
+                "softConflictRouteProved": 1,
+                "cleanDistinctParcelsRetained": 1,
+                "softDistinctParcelsRetained": 1,
+                "cleanOrientationOptionsRetained": 2,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "road-1004033204",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2184,
+                "landRejected": 314,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 2,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2184,
+                "landRejected": 314,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 2,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2184,
+                "landRejected": 314,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 2,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2136,
+                "landRejected": 344,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 18,
+                "routeProved": 2,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 2,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 2,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "xlb-yd-xl-xlc-satellite-0005-9z",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2038,
+                "landRejected": 452,
+                "protectedRejected": 4,
+                "layoutRejected": 0,
+                "walkRejected": 6,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2038,
+                "landRejected": 452,
+                "protectedRejected": 4,
+                "layoutRejected": 0,
+                "walkRejected": 6,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2038,
+                "landRejected": 452,
+                "protectedRejected": 4,
+                "layoutRejected": 0,
+                "walkRejected": 6,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 1952,
+                "landRejected": 496,
+                "protectedRejected": 12,
+                "layoutRejected": 0,
+                "walkRejected": 36,
+                "routeProved": 4,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 2,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 4,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "xlb-yd-xl-xlc-satellite-0005-4z",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 1928,
+                "landRejected": 564,
+                "protectedRejected": 4,
+                "layoutRejected": 0,
+                "walkRejected": 4,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 1928,
+                "landRejected": 564,
+                "protectedRejected": 4,
+                "layoutRejected": 0,
+                "walkRejected": 4,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 1928,
+                "landRejected": 564,
+                "protectedRejected": 4,
+                "layoutRejected": 0,
+                "walkRejected": 4,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 1820,
+                "landRejected": 628,
+                "protectedRejected": 12,
+                "layoutRejected": 0,
+                "walkRejected": 37,
+                "routeProved": 3,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 2,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 3,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "xlb-yd-xl-xlc-satellite-0005-6p",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "no disjoint four-component route-compatible allocation",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 1870,
+                "landRejected": 622,
+                "protectedRejected": 4,
+                "layoutRejected": 0,
+                "walkRejected": 3,
+                "routeProved": 1,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 1,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 1,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 1870,
+                "landRejected": 622,
+                "protectedRejected": 4,
+                "layoutRejected": 0,
+                "walkRejected": 3,
+                "routeProved": 1,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 1,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 1,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 1870,
+                "landRejected": 622,
+                "protectedRejected": 4,
+                "layoutRejected": 0,
+                "walkRejected": 3,
+                "routeProved": 1,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 1,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 1,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 1748,
+                "landRejected": 692,
+                "protectedRejected": 12,
+                "layoutRejected": 0,
+                "walkRejected": 44,
+                "routeProved": 4,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 4,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 4,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "xlb-yd-xl-xlc-village-0300-1",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "no disjoint four-component route-compatible allocation",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 1588,
+                "landRejected": 588,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 317,
+                "routeProved": 7,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 6,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 7,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 1588,
+                "landRejected": 588,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 317,
+                "routeProved": 7,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 6,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 7,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 1588,
+                "landRejected": 588,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 317,
+                "routeProved": 7,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 6,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 7,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 1500,
+                "landRejected": 568,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 414,
+                "routeProved": 18,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 8,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 15,
+                "searchExhausted": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "YD-CG-03-D02",
+        "rows": [
+          {
+            "sourceId": "xlb-yd-cg-03-satellite-0001-29",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2410,
+                "landRejected": 90,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2410,
+                "landRejected": 90,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2410,
+                "landRejected": 90,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2364,
+                "landRejected": 124,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 4,
+                "routeProved": 8,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 3,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 6,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "xlb-yd-cg-03-satellite-0001-ai",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2434,
+                "landRejected": 66,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2434,
+                "landRejected": 66,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2434,
+                "landRejected": 66,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2404,
+                "landRejected": 84,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 11,
+                "routeProved": 1,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 1,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 1,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "xlb-yd-cg-03-satellite-0001-b8",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2448,
+                "landRejected": 52,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2448,
+                "landRejected": 52,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2448,
+                "landRejected": 52,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2420,
+                "landRejected": 72,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 6,
+                "routeProved": 2,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 1,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 2,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "xlb-yd-cg-03-satellite-0001-ey",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site; court no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2482,
+                "landRejected": 18,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2482,
+                "landRejected": 18,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2482,
+                "landRejected": 18,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2468,
+                "landRejected": 24,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 8,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "xlb-yd-cg-03-satellite-0001-fi",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site; court no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2406,
+                "landRejected": 94,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2406,
+                "landRejected": 94,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2406,
+                "landRejected": 94,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2356,
+                "landRejected": 132,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 12,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "road-286377716",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2410,
+                "landRejected": 90,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2410,
+                "landRejected": 90,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2410,
+                "landRejected": 90,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2364,
+                "landRejected": 124,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 4,
+                "routeProved": 8,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 3,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 6,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "xlb-yd-cg-03-satellite-0001-6r",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2380,
+                "landRejected": 120,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2380,
+                "landRejected": 120,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2380,
+                "landRejected": 120,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2328,
+                "landRejected": 160,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 8,
+                "routeProved": 4,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 2,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 3,
+                "searchExhausted": true
+              }
+            }
+          },
+          {
+            "sourceId": "xlb-yd-cg-03-satellite-0001-s1",
+            "state": "blocked-no-complete-connected-multiparcel-candidate",
+            "reason": "wing no qualified geometrically connected site; gym no qualified geometrically connected site; field no qualified geometrically connected site; court no qualified geometrically connected site",
+            "cleanAlternativesExhausted": true,
+            "cleanSearchIncomplete": false,
+            "componentSearch": {
+              "wing": {
+                "searched": 2500,
+                "occupied": 2314,
+                "landRejected": 186,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "gym": {
+                "searched": 2500,
+                "occupied": 2314,
+                "landRejected": 186,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "field": {
+                "searched": 2500,
+                "occupied": 2314,
+                "landRejected": 186,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 0,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              },
+              "court": {
+                "searched": 2500,
+                "occupied": 2248,
+                "landRejected": 240,
+                "protectedRejected": 0,
+                "layoutRejected": 0,
+                "walkRejected": 12,
+                "routeProved": 0,
+                "softConflictRouteProved": 0,
+                "cleanDistinctParcelsRetained": 0,
+                "softDistinctParcelsRetained": 0,
+                "cleanOrientationOptionsRetained": 0,
+                "searchExhausted": true
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "ownerLookupActual": {
+    "factory": {
+      "id": "factory:YD-YJ-03-D01:1571,5681,1,2",
+      "category": "factory",
+      "district": "YD-YJ-03-D01",
+      "q": [
+        1571,
+        5681,
+        1,
+        2
+      ],
+      "rect": [
+        1320060,
+        4090760,
+        840,
+        1440
+      ],
+      "sourceDigest": "685b1f66936ef86183a8767a5ca9c7d21e9bc34838bd1c533f757c2359b54394",
+      "proofSha256": "6e74b12b92d3e1b8831a9baedd73206adf7ed4c462b0b4ec58e455fe0eea46ca",
+      "ownerIdentity": "xlb-yd-yj-03-main-0001-266",
+      "ownerLookupKey": null,
+      "actualLandRights": null,
+      "mayActivate": false,
+      "originalOwnerQ": [
+        1568,
+        5675,
+        3,
+        2
+      ],
+      "originalOwnerDoor": [
+        1318313,
+        4087688
+      ],
+      "ownerIndexSHA": "f1edbbc2620d50f9e1b82d22cbb2ce57880dc2822c11f3183c65a525dc65321c"
+    },
+    "freight": {
+      "id": "freight:YD-YJ-03-D01:1525,5691,1,2",
+      "category": "freight",
+      "district": "YD-YJ-03-D01",
+      "q": [
+        1525,
+        5691,
+        1,
+        2
+      ],
+      "rect": [
+        1281420,
+        4097960,
+        840,
+        1440
+      ],
+      "sourceDigest": "685b1f66936ef86183a8767a5ca9c7d21e9bc34838bd1c533f757c2359b54394",
+      "proofSha256": "6ee5b9b699d609195929e065039747733549d061a3a79ae7bb340354ff4d23ad",
+      "ownerIdentity": "district-49-8",
+      "ownerLookupKey": null,
+      "actualLandRights": null,
+      "mayActivate": false
+    },
+    "shared": {
+      "id": "shared:YD-YJ-01-D01:2519,4328,1,2",
+      "category": "shared",
+      "district": "YD-YJ-01-D01",
+      "q": [
+        2519,
+        4328,
+        1,
+        2
+      ],
+      "rect": [
+        2116380,
+        3116600,
+        840,
+        1440
+      ],
+      "sourceDigest": "7603e2e57fe2ebbb124ffc44c5fab66c40243d48b2493bd52d86d8932eee6fcc",
+      "proofSha256": "010e21f6fef6f57d50bbbc65830438a00829e237afddd52804f4bf5a537c5493",
+      "ownerIdentity": [
+        "xlb-yd-yj-01-main-0001-5nc"
+      ],
+      "ownerLookupKey": null,
+      "actualLandRights": null,
+      "mayActivate": false,
+      "originalMemberDoors": [
+        {
+          "factoryId": "xlb-yd-yj-01-main-0001-5nc",
+          "door": [
+            2124705,
+            3112088
+          ]
+        }
+      ],
+      "ownerIndexSHA": "f1edbbc2620d50f9e1b82d22cbb2ce57880dc2822c11f3183c65a525dc65321c"
+    },
+    "rejected": 2,
+    "softCounts": {
+      "factory": 7119,
+      "freight": 63,
+      "shared": 1537
+    }
+  },
+  "hardRetargetCross": {
+    "digests": {
+      "annex": "08fffc04832adc8c495bbe041d0483f00bb6b913c5a941cf21cab1169c514918"
+    },
+    "count": 2,
+    "counts": {
+      "institutionReblock2": [
+        {
+          "type": "institutionReblock2",
+          "id": "YD-XL-03/town/0010/67",
+          "district": "YD-XL-03-D02",
+          "sourceDigest": "6ff2902bec06e228c44ca491ab8184c9c2addd4f3bbc515cbe52d68bdaded297",
+          "q": [
+            8506,
+            8956,
+            4,
+            3
+          ],
+          "rect": [
+            7145460,
+            6448760,
+            3360,
+            2160
+          ]
+        },
+        {
+          "type": "institutionReblock2",
+          "id": "YD-FY-01/main/0001/266",
+          "district": "YD-FY-01-D01",
+          "sourceDigest": "e1c731dd449b27735e5c85d2054ce2e7a19356ca2121f4fe386d2d5593593cae",
+          "q": [
+            12139,
+            17860,
+            4,
+            3
+          ],
+          "rect": [
+            10197180,
+            12859480,
+            3360,
+            2160
+          ]
+        }
+      ]
+    },
+    "errors": [],
+    "overlap": [],
+    "surfaceHits": [],
+    "ownerOverlap": [],
+    "reviewedDistricts": 56,
+    "schoolComponentCount": 308,
+    "tests": 112
+  },
+  "finalFixed": {
+    "grid": 2475,
+    "airportRects": 4
+  },
+  "aggregate": {
+    "observed": 315,
+    "complete": 77,
+    "unresolved": 238,
+    "components": 308
+  },
+  "notes": "First actual 18 school reviews used exact soft baseline 7119+63+1537; one complete clean. Subsequent actual 37 reviewed under owner-index code, none complete. All previous 260 protected, and exact added two reblocks did not intersect any of the 56 reviewed signed districts or 308 proposed component grids (112 checks), so do not rerun. Dedicated V7 suite initial 4/4 and final hard-receipt/200 retained connector focused test 1/1. Soft fallback permitted only if at least one clean option list is proven empty by exhausted bounded search or every clean search is exhausted and complete combination search did not cap; actual fallback requires exact original owner and lists geometry conflict reasons; remains never eligible for activation. Latest industrial source overlay #2481 is a subsequent continuation; old exact snapshot here is historical."
+}
