@@ -1,0 +1,647 @@
+{
+ "schema": "school-v73-xlc-actual-completed-source-coverage-recovery",
+ "sourceOnly": true,
+ "originalTargetsProofSHA": "bdff4923a9834629a2082cf6b00be4ccff8e206ff56baa6fd630227026021b75",
+ "sourceOutputProofRef": "d88d870810f1fe6713e83981fa6a15a5002e5245",
+ "sourceOutputProofBlob": "d5e0c7d7451156db59562eb614c4811cc8522587",
+ "actualDistrictSourceComplete": true,
+ "originalTargetCount": 335,
+ "actualCompleteCount": 10,
+ "allCompleteSourceIds": [
+  "xlb-yd-xl-xlc-main-0001-2dj",
+  "xlb-yd-xl-xlc-main-0001-2d9",
+  "road-964043976",
+  "road-965043624",
+  "xlb-yd-xl-xlc-main-0001-3uo",
+  "xlb-yd-xl-xlc-main-0001-2l2",
+  "plot-ginkgo-2128",
+  "xlb-yd-xl-xlc-main-0001-5lw",
+  "road-964043736",
+  "plot-ginkgo-2766"
+ ],
+ "retainedDetailedRowCount": 232,
+ "missingDetailedRows": [
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-xs",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-10x",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-1b7",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-1bx",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-1dq",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-1e2",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-1eg",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-1es",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-1g5",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-1hy",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-1kt",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-1mo",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-1nd",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-1o0",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-1p3",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-1pf",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-1pt",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-1rv",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-1s7",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-1so",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-1te",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-1u5",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-1ui",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-1v4",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-1x6",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-206",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-26v",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-277",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-27l",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-27u",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-290",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-29e",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-2cw",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-2em",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-2h5",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-2hr",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-2ld",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-2me",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-2ok",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-2p9",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-2pn",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-2pw",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-2tg",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-2yv",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-32s",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-33e",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-33q",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-35l",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-36p",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-371",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-396",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-3at",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-3g5",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-3hx",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-3ir",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-3ke",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-3mz",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-3nz",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-3ve",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-3vv",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-400",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-4aa",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-4h5",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-4ko",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-4nv",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-4q0",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-4qd",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-4uu",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-4y1",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-4z4",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-4zl",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-54s",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-58g",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-5da",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-5gv",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-5iq",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-5jc",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-5m9",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-5sw",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-5vv",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-64p",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-66d",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-6cr",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-6fp",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-6fy",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-6lq",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-6nh",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-6nv",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-6pm",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-6sd",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-6x2",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-6zt",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-75k",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-7ak",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-7gw",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-7jf",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-7kg",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-7kq",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-main-0001-7l6",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-satellite-0001-x",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-satellite-0001-1m",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-satellite-0001-38",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  },
+  {
+   "sourceId": "xlb-yd-xl-xlc-satellite-0001-b5",
+   "state": "blocked-aggregate-exact-no-complete-geometry",
+   "reason": null,
+   "detailRetained": false
+  }
+ ],
+ "derivation": "Actual isolated static child exit=0, source completed exact 335 targets and reported 10 complete; all ten distinct complete rows with four q/doors/route metrics are present. Remaining exact original target IDs not in retained detail therefore have no complete four-component candidate. Individual reason or component search metrics are not claimed.",
+ "formalWriteAuthorized": false,
+ "actualLandRights": null,
+ "mayActivate": false
+}
