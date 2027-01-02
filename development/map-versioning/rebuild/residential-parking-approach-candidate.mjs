@@ -27,8 +27,8 @@ export function findExistingParcelParkingApproach(block,lot,{metre=24,lane=72,ve
    if(walks.length!==1)continue;
    // Intersection is explicit: no assertion of existing vehicle entrance or permission to remove footway.
    const existingRoadLane=world([au+(turn-span)/2,0,span,lane]);
-   if(!(block.roads??[]).some(r=>contains(existingRoadLane,r)))continue;
-   const footway=walks[0],candidate={face,drive,turn:turnRect,stall,footway,proposedControlledCrossing:true,existingRoadLane,actualVehicleAccess:null,actualDrivingSweptPath:null,actualFootwayCrossingApproval:null,actualNewParkingRights:null,actualFull3DIntersection:null,mayActivate:false};
+   if(!(block.roads??[]).some(r=>contains(existingRoadLane,r))||(block.crossings??[]).some(r=>overlap(existingRoadLane,r)))continue;
+   const footway=walks[0];if(![drive,turnRect,...stall,footway,existingRoadLane].every(r=>contains(r,block.envelope)))continue;const candidate={face,drive,turn:turnRect,stall,footway,proposedControlledCrossing:true,existingRoadLane,actualVehicleAccess:null,actualDrivingSweptPath:null,actualFootwayCrossingApproval:null,actualNewParkingRights:null,actualFull3DIntersection:null,mayActivate:false};
    if(!best||stall.length>best.stall.length)best=candidate;
   }
  }
