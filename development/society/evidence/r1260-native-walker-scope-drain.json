@@ -1,0 +1,79 @@
+{
+  "scope": "actual-official-r1260-source-and-anonymous-aggregate-read-only",
+  "officialVersion": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
+  "mapManifest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+  "observed": {
+    "epochCount": 1,
+    "generatedRangeRows": 296,
+    "generatedRangePopulation": 25000000,
+    "initializedPartitions": 1322,
+    "initializedSum": 599999,
+    "adultSum": 460601,
+    "reservedSum": 1,
+    "currentHistoricalTickHeads": 1291,
+    "currentHistoricalActiveSum": 585570,
+    "currentHistoricalOverlaySum": 1,
+    "minProcessedWorldMs": 1805053434355,
+    "maxProcessedWorldMs": 1805056278796,
+    "currentActivityScopes": 2,
+    "unexpiredCurrentActivityScopes": 0,
+    "formalMaterializedMembers": 4,
+    "generatedFormalMotionHeads": 1,
+    "playerFormalMotionHeads": 1,
+    "anonymousModelLastSealedSequence": 41,
+    "anonymousModelQueueStopped": true,
+    "aggregateRowsWritten": 0
+  },
+  "meaning": {
+    "rangePopulationIsNotActualRenderedPopulation": true,
+    "initializedCountsAreNotStreetPresence": true,
+    "expiredScopeMayNotBeRestarted": true,
+    "actualOnScreenPresence": null,
+    "actualCurrentTravel": null
+  },
+  "nativeSource": {
+    "streetPopulationSHA": "6a11b972e8f1abfe8e6f8b469e867be3b3d0c0a856f347dc1b3608c195963628",
+    "originalSceneReadoutSHA": "5384f46f7c1e33dfe539657a8944bb1b9ffdfcaa7006a28ee24eff19e2234386",
+    "legacySceneViewportSHA": "568f2bc297ed72c471f320a2c0914d1baf818746b04bda90efb41f13267e414a",
+    "nativeWalkerSourceSHA": "f7b613bc107b4476a93331b7ec5884b97e14d36ca0e3a7372db6c33a94a69a56"
+  },
+  "sourceBug": "Anonymous query becomes suspended when its separate read scope briefly differs. Existing local signed artwork sampler then takes suspend, removing already-admitted walkers even though the live authenticated street and map scope remain unchanged.",
+  "candidate": "Only during explicit same authenticated street scope read drift: original native artwork trips drain, no new admission or roster request; no retained anonymous packet; different actor/map/scene/off/hidden remains blocked.",
+  "sourceCandidate": {
+    "originalSHA": "50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724",
+    "originalLen": 2909880,
+    "candidateSHA": "64307afd96eed17bf9cbec3433bfe554ad95f1a7708addea85b0ee290c60a079",
+    "candidateLen": 2910144,
+    "candidateBytes": 2910144,
+    "slots": [
+      {
+        "path": "city2d-rebuild-game.js",
+        "kind": "game",
+        "start": 1016883,
+        "end": 1043619,
+        "oldEncodedSHA": "0ccf4bb772f014366c76dab4f4fd38eea1976095b2cab1a39ba7a94feba754f3",
+        "newEncodedSHA": "57cf3f8b2c984371025f4f03cbc1776341ba9f6d22bc23d2daccf9be6a25f85f"
+      },
+      {
+        "path": "city2d.js",
+        "kind": "city2d",
+        "start": 1966754,
+        "end": 2381490,
+        "oldEncodedSHA": "45cdd215f60f6628bbf1c645e568252b16613513d1a8473b8a0e64e07584cb82",
+        "newEncodedSHA": "2f8d0b85071d0d24466b1b624e2cdb61ea1f4a7b9a6d92724b9032c22e0470ff"
+      }
+    ]
+  },
+  "staticChecks": {
+    "testGroups": 3,
+    "allPassed": true,
+    "syntaxOfChangedLeafAndCompleteEntry": true,
+    "inverseVerified": true,
+    "noGameRuntimeStarted": true
+  },
+  "requiresFormalOwnerForRealNpcMovement": true,
+  "actualOfficialAcceptance": null,
+  "formalWrites": 0,
+  "authorizesWrite": false,
+  "mayDeploy": false
+}
