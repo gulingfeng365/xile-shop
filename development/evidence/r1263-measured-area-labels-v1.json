@@ -1,0 +1,293 @@
+{
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "immutable": {
+    "id": "4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf",
+    "main": "world63-map296-entry.mjs",
+    "bindings": 91,
+    "modules": 72
+  },
+  "actualFormalMapChanged": false,
+  "roadGeometryChanged": false,
+  "parkingRightsChanged": false,
+  "allA8Preserved": true,
+  "measurementMathChanged": false,
+  "publicDoorOnly": true,
+  "positionAuthorityChanged": false,
+  "originalEntry": "966e99f1a78de84164177093fc330a9c35dd4b3dfe7743fa3710810f727e8a6d",
+  "candidateEntry": "f4a272ff05a73e306895464d4e6af4c9cda1051d58c5fec3223cbee230a752aa",
+  "candidateEntryBytes": 2918812,
+  "tag": "r1263-area-labels-a6c3bceb5499",
+  "packedInverse": true,
+  "assets": [
+    {
+      "name": "city2d.js",
+      "start": 1967550,
+      "end": 2382394,
+      "originalSHA": "02dd2e8a3ebf209637fd3c46b90d58193a3c058d77b45a9bf2f1ecd92c8d7e72",
+      "candidateSHA": "5a5d0bf0f086070ca1770cb534739711525302baeb5197a5f36554a7b738f833",
+      "packedSHA": "49c7d918948c87bdd16e420ce67260f5f0d9e8b3207afb125ee635c0fb6f5da3"
+    },
+    {
+      "name": "city2d-rebuild-game.js",
+      "start": 1017363,
+      "end": 1044175,
+      "originalSHA": "83cbdab21d525d946aaac36b752a3dd55779897c3cde37277b28381f4a901f3b",
+      "candidateSHA": "e1ec02bd104f8dfece9c3731dccab1cdf866985a1b8bef1b40e870dd345e831c",
+      "packedSHA": "146a58cef1790697184e44ceb679b02fffce1f8ba76ca335a68910762de07c76"
+    },
+    {
+      "name": "city2d-rebuild-access.js",
+      "start": 733693,
+      "end": 744541,
+      "originalSHA": "4b55a8862252392c7cd6f2ec09e73fe1b182d4c5a52ad6bced5ae4c96cd8f0c5",
+      "candidateSHA": "a6c3bceb5499ab2bc145bfb6afe08bca00ef3ad53239326eef34116c544844e5",
+      "packedSHA": "e95d46602c188f7098bcaa98181453c7a96896e9aa36f323176c13f311329107"
+    }
+  ],
+  "originalFrame": {
+    "sha": "0843209e075692f6a96fe5f8f8e969cea3edea4022af8ca88448997867d180b8",
+    "bytes": 36913936
+  },
+  "candidateRosterSHA": "7a47d1c3148e075b9a4c929459e1aeb36f45df38af42c536c9030ab2d8193155",
+  "candidateFrame": {
+    "sha": "084f9f2dda9abb72f037d8cf9203029051dc95a21d37f4d017c86b3db0828555",
+    "bytes": 36914792
+  },
+  "changed": [
+    {
+      "name": "world63-map296-entry.mjs",
+      "bytes": 2918812,
+      "sha": "f4a272ff05a73e306895464d4e6af4c9cda1051d58c5fec3223cbee230a752aa"
+    }
+  ],
+  "originalSignedArchive": "c8fab364ad3578ce7b1b39015c719ab1da1a7d11",
+  "rawMapPins": [
+    {
+      "path": "manifest.json",
+      "blob": "41296f0510a4b977eaa49516deee011c320e8ab1",
+      "bytesSHA": [
+        3619885,
+        "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+      ]
+    },
+    {
+      "path": "districts/YD-XL-XLC-YX.json",
+      "blob": "cbc9c02ff8d2277e121fac2c047f41e82fa23de3",
+      "bytesSHA": [
+        1431961,
+        "6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7"
+      ]
+    },
+    {
+      "path": "districts/YD-CG-02-D04.json",
+      "blob": "45b86cb636c0e7d9b877b470d9811af4d7a59188",
+      "bytesSHA": [
+        313495,
+        "dcd4ff8a6b4a74a7badea446be9c785aa95c1ca7c1db3311d4856db2a9e00984"
+      ]
+    }
+  ],
+  "displayAudit": {
+    "signedXlcHospitalNamedRecords": 29,
+    "hospitalProgramme": 2,
+    "clinicProgramme": 27,
+    "actualNumericalScale": 24,
+    "displayAreaMathCorrect": true,
+    "buildingProgrammeSignoffPending": true,
+    "parcelAreaOrTitleNotAsserted": true
+  },
+  "actualStaticTest": {
+    "sourceOnly": true,
+    "actualSignedBuildings": [
+      {
+        "id": "home",
+        "name": "家",
+        "design": "detached",
+        "rect": [
+          7924356,
+          8371268,
+          216,
+          176
+        ],
+        "parcel": [
+          7924320,
+          8371196,
+          688,
+          320
+        ],
+        "levels": 1,
+        "footprint": 66,
+        "gross": 66,
+        "usable": 51.833333333333336,
+        "walkable": 30.02777777777778,
+        "old": "占地 66.0 ㎡ · 1 层 · 总楼面 66.0 ㎡ · 整栋净房间 51.8 ㎡ · 几何可步行 30.0 ㎡（按地图固定障碍及行人半径，非公共通行或产权面积）",
+        "next": "建筑基底面积 66.0 ㎡（非用地或产权面积） · 外轮廓东西×南北 约 9.00 × 7.33 米 · 当前地图设计类型 独立住宅 · 1 层 · 总楼面 66.0 ㎡ · 整栋净房间 51.8 ㎡ · 几何可步行 30.0 ㎡（按地图固定障碍及行人半径，非公共通行或产权面积）"
+      },
+      {
+        "id": "bank",
+        "name": "原耽银行",
+        "design": "finance-service",
+        "rect": [
+          7955476,
+          8347128,
+          368,
+          604
+        ],
+        "parcel": [
+          7955154,
+          8347104,
+          726,
+          652
+        ],
+        "levels": 2,
+        "footprint": 385.8888888888889,
+        "gross": 771.7777777777778,
+        "usable": 486,
+        "walkable": 459.56597222222223,
+        "old": "占地 385.9 ㎡ · 2 层 · 总楼面 771.8 ㎡ · 整栋净房间 486.0 ㎡ · 几何可步行 459.6 ㎡（按地图固定障碍及行人半径，非公共通行或产权面积）",
+        "next": "建筑基底面积 385.9 ㎡（非用地或产权面积） · 外轮廓东西×南北 约 15.33 × 25.17 米 · 当前地图设计类型 银行 · 2 层 · 总楼面 771.8 ㎡ · 整栋净房间 486.0 ㎡ · 几何可步行 459.6 ㎡（按地图固定障碍及行人半径，非公共通行或产权面积）"
+      },
+      {
+        "id": "plot-ginkgo-008",
+        "name": "仁心医院",
+        "design": "hospital-outpatient-and-ward",
+        "rect": [
+          7893208,
+          8337536,
+          476,
+          1348
+        ],
+        "parcel": [
+          7893060,
+          8337524,
+          660,
+          1372
+        ],
+        "levels": 9,
+        "footprint": 1113.9722222222222,
+        "gross": 10025.750000000002,
+        "usable": 7216,
+        "walkable": 5930.173611111111,
+        "old": "占地 1114.0 ㎡ · 9 层 · 总楼面 10025.8 ㎡ · 整栋净房间 7216.0 ㎡ · 几何可步行 5930.2 ㎡（按地图固定障碍及行人半径，非公共通行或产权面积）",
+        "next": "建筑基底面积 1114.0 ㎡（非用地或产权面积） · 外轮廓东西×南北 约 19.83 × 56.17 米 · 当前地图设计类型 综合医院 · 9 层 · 总楼面 10025.8 ㎡ · 整栋净房间 7216.0 ㎡ · 几何可步行 5930.2 ㎡（按地图固定障碍及行人半径，非公共通行或产权面积）"
+      },
+      {
+        "id": "plot-ginkgo-020",
+        "name": "仁心医院",
+        "design": "clinic",
+        "rect": [
+          7925332,
+          8379626,
+          272,
+          508
+        ],
+        "parcel": [
+          7924932,
+          8379604,
+          708,
+          552
+        ],
+        "levels": 3,
+        "footprint": 239.88888888888889,
+        "gross": 719.6666666666666,
+        "usable": 390,
+        "walkable": 382.69097222222223,
+        "old": "占地 239.9 ㎡ · 3 层 · 总楼面 719.7 ㎡ · 整栋净房间 390.0 ㎡ · 几何可步行 382.7 ㎡（按地图固定障碍及行人半径，非公共通行或产权面积）",
+        "next": "建筑基底面积 239.9 ㎡（非用地或产权面积） · 外轮廓东西×南北 约 11.33 × 21.17 米 · 当前地图设计类型 社区诊所 · 3 层 · 总楼面 719.7 ㎡ · 整栋净房间 390.0 ㎡ · 几何可步行 382.7 ㎡（按地图固定障碍及行人半径，非公共通行或产权面积）"
+      },
+      {
+        "id": "district-0-4",
+        "name": "喜乐城中心医院",
+        "design": "hospital-outpatient-and-ward",
+        "rect": [
+          7892436,
+          8337536,
+          476,
+          1348
+        ],
+        "parcel": [
+          7892400,
+          8337524,
+          660,
+          1372
+        ],
+        "levels": 9,
+        "footprint": 1113.9722222222222,
+        "gross": 10025.750000000002,
+        "usable": 7216,
+        "walkable": 5930.173611111111,
+        "old": "占地 1114.0 ㎡ · 9 层 · 总楼面 10025.8 ㎡ · 整栋净房间 7216.0 ㎡ · 几何可步行 5930.2 ㎡（按地图固定障碍及行人半径，非公共通行或产权面积）",
+        "next": "建筑基底面积 1114.0 ㎡（非用地或产权面积） · 外轮廓东西×南北 约 19.83 × 56.17 米 · 当前地图设计类型 综合医院 · 9 层 · 总楼面 10025.8 ㎡ · 整栋净房间 7216.0 ㎡ · 几何可步行 5930.2 ㎡（按地图固定障碍及行人半径，非公共通行或产权面积）"
+      },
+      {
+        "id": "road-203880457",
+        "name": "潮市区新村31·地籍50970114-2号民居",
+        "design": "detached",
+        "rect": [
+          10398996,
+          1762536,
+          284,
+          328
+        ],
+        "parcel": [
+          10398960,
+          1762484,
+          642,
+          432
+        ],
+        "levels": 2,
+        "footprint": 161.72222222222223,
+        "gross": 323.44444444444446,
+        "usable": 225,
+        "walkable": 147.88888888888889,
+        "old": "占地 161.7 ㎡ · 2 层 · 总楼面 323.4 ㎡ · 整栋净房间 225.0 ㎡ · 几何可步行 147.9 ㎡（按地图固定障碍及行人半径，非公共通行或产权面积）",
+        "next": "建筑基底面积 161.7 ㎡（非用地或产权面积） · 外轮廓东西×南北 约 11.83 × 13.67 米 · 当前地图设计类型 独立住宅 · 2 层 · 总楼面 323.4 ㎡ · 整栋净房间 225.0 ㎡ · 几何可步行 147.9 ㎡（按地图固定障碍及行人半径，非公共通行或产权面积）"
+      }
+    ],
+    "negativeScope": 12,
+    "unknownChecks": 3,
+    "ruralUnknown": true,
+    "officialAcceptance": false,
+    "sourceModules": 5
+  },
+  "nodeTest": {
+    "pass": 1,
+    "fail": 0,
+    "skip": 0
+  },
+  "nodeSyntax": [
+    {
+      "name": "city2d-rebuild-access.js",
+      "sha": "a6c3bceb5499ab2bc145bfb6afe08bca00ef3ad53239326eef34116c544844e5",
+      "size": 21014,
+      "status": 0
+    },
+    {
+      "name": "city2d-rebuild-game.js",
+      "sha": "e1ec02bd104f8dfece9c3731dccab1cdf866985a1b8bef1b40e870dd345e831c",
+      "size": 61833,
+      "status": 0
+    },
+    {
+      "name": "city2d.js",
+      "sha": "5a5d0bf0f086070ca1770cb534739711525302baeb5197a5f36554a7b738f833",
+      "size": 962171,
+      "status": 0
+    },
+    {
+      "name": "entry",
+      "sha": "f4a272ff05a73e306895464d4e6af4c9cda1051d58c5fec3223cbee230a752aa",
+      "size": 2918812,
+      "status": 0
+    },
+    {
+      "name": "composer",
+      "sha": "245354397b3c9e98d9fd6db6140a030a9fcbfb4d6189428d7fbc03b3fea0ffde",
+      "size": 12994,
+      "status": 0
+    }
+  ],
+  "untouchedRawModules": 71
+}
