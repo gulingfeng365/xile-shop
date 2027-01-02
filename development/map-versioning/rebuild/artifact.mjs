@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {mkdirSync,readFileSync,writeFileSync,renameSync} from 'node:fs';
 import {resolve,join} from 'node:path';
 import {mapFormat,requirePin,requireId,expectRevision} from '../../../site/city2d-map-contract.js';
+import {rejectLegacyRiverReachManifest,rejectLegacyRiverReachDistrict} from './river-reach-format-guard.mjs';
 
 export const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 export const encode=data=>Buffer.from(JSON.stringify(data)+'\n');
@@ -93,8 +94,9 @@ export function sumDistricts(rows,review=null) {
 // All districts and the door directory must exist before a readable pin
 // can be produced. A failed job leaves only an unpinned staging directory.
 export function seal(root,body) {
+  rejectLegacyRiverReachManifest(body);
   const summary=sumDistricts(body.districts,railSurvey(body));
-  for(const row of body.districts)load(districtPath(root,row.id),row);
+  for(const row of body.districts)rejectLegacyRiverReachDistrict(load(districtPath(root,row.id),row));
   load(join(root,'directory.json'),body.directory);
   const data={format:mapFormat,status:'candidate',...body,summary};
   const revision='xl-map-02-'+hash(data).slice(0,24);
@@ -113,12 +115,14 @@ export function readArtifact(root,expected=null) {
   if(sha(bytes)!==pin.manifestDigest)throw Error('unverified national manifest');
   const manifest=JSON.parse(bytes);
   expectRevision(pin,{...manifest.format,revision:manifest.revision,manifestDigest:sha(bytes)});
+  rejectLegacyRiverReachManifest(manifest);
   if(manifest.status!=='candidate'||hash(sumDistricts(manifest.districts,railSurvey(manifest)))!==hash(manifest.summary))
     throw Error('invalid candidate');
   const byId=new Map(manifest.districts.map(d=>[d.id,d]));
   function district(id){
     const row=byId.get(id),shard=load(districtPath(root,id),row);
     if(shard.district!==id||shard.city!==row.city||shard.state!==row.state)throw Error('district identity mismatch');
+    rejectLegacyRiverReachDistrict(shard);
     return shard;
   }
   return {pin,manifest,district,directory:()=>load(join(root,'directory.json'),manifest.directory)};
