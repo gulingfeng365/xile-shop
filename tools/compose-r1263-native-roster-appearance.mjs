@@ -4,24 +4,24 @@ import {gunzipSync} from 'node:zlib';
 const H=x=>createHash('sha256').update(x).digest('hex'),ck=(x,m)=>{if(!x)throw Error(m)},tag='native-roster-appearance-v1';
 export const nativeAppearancePlan=Object.freeze({
   "source": "966e99f1a78de84164177093fc330a9c35dd4b3dfe7743fa3710810f727e8a6d",
-  "candidate": "8d0863f858d5a9913b58a7b738ded8123d02e911ddc8738af7cc6ebe19c7c715",
+  "candidate": "17d9fd5a60a57921a20a523c82501471347866c66ffff38c15da1ec654c9dfc6",
   "sourceLen": 2917956,
-  "candidateLen": 2919548,
-  "candidateBytes": 2919548,
+  "candidateLen": 2920676,
+  "candidateBytes": 2920676,
   "leaves": {
     "city2d-rebuild-walkers.js": {
       "sourceSHA": "f7b613bc107b4476a93331b7ec5884b97e14d36ca0e3a7372db6c33a94a69a56",
-      "candidateSHA": "98a484ec995e1edc1db10cbde80aa076d267f202fc69bbd9628aa6976df00179",
+      "candidateSHA": "4e2fae2cf26c99112c94213d7241d97263f4c207884c396833fb33cac33e5575",
       "sourceLen": 17183,
-      "candidateLen": 20500,
+      "candidateLen": 21416,
       "edits": [
         {
           "start": 6751,
           "end": 6813,
           "beforeSHA": "f98e4562ee39e6daf668dc7d6bcab352cccb285f870d5739089b0f305751f412",
-          "afterSHA": "c16c925833b302c0e0437c29e0e2f56cab74acc3077ea408da152543b8766d5c",
+          "afterSHA": "ae21f48d3f743f76406cccbe602de901468dfdbe524e48ef6b34350e56dbb1bb",
           "beforeLen": 62,
-          "afterLen": 2742
+          "afterLen": 3545
         },
         {
           "start": 9024,
@@ -131,23 +131,23 @@ export const nativeAppearancePlan=Object.freeze({
           "start": 17091,
           "end": 17180,
           "beforeSHA": "26be9942f53c2d8381e4c21238f13c834ad39512c5503a8cad03099f8c760373",
-          "afterSHA": "1d9ab8963d6f5f4ce898d6b0b8b473ec2b2a94a79972fc3f5c86ee1cb601e666",
+          "afterSHA": "4fd88a66fd39d07cea2cf32a2ac2e391e7f0d18fe34298ef0db00460f11ded87",
           "beforeLen": 89,
-          "afterLen": 226
+          "afterLen": 339
         }
       ],
       "slot": {
         "start": 1408205,
         "end": 1417121,
         "originalEncodedSHA": "e637de27bacb212828d4f379ba7297c6e519365350c632555a76bc83bf340e19",
-        "candidateEncodedSHA": "ec7e9cd158735d3a39165892e0507f2da1ec86152b71c6afa6369b6cd806c1bb"
+        "candidateEncodedSHA": "51003cb1cdf7bd725e72103ef49b4bfbc6225fd960955cb356a4dbca76ac900b"
       }
     },
     "city2d-rebuild-game.js": {
       "sourceSHA": "83cbdab21d525d946aaac36b752a3dd55779897c3cde37277b28381f4a901f3b",
-      "candidateSHA": "b37bb33750689cf029500b5e71ff2acb03393c661562601658d287c753adcf4c",
+      "candidateSHA": "8929e8b8a4623d78ae6af8955f5e89c76fffd99f1db91eecb9eaa0bff2696e2f",
       "sourceLen": 59768,
-      "candidateLen": 60592,
+      "candidateLen": 62031,
       "edits": [
         {
           "start": 2241,
@@ -262,6 +262,14 @@ export const nativeAppearancePlan=Object.freeze({
           "afterLen": 53
         },
         {
+          "start": 11665,
+          "end": 11684,
+          "beforeSHA": "bdd96c2c9d85131b8df3b8d0ffbe5c3f9249f23fe16c34035014bdaebde31712",
+          "afterSHA": "dd5a7c6bb72ff913ac6f0aeeead822a3bbbef95a8f9c4f1a805db1e79e943715",
+          "beforeLen": 19,
+          "afterLen": 1435
+        },
+        {
           "start": 12461,
           "end": 12498,
           "beforeSHA": "7b6a8b0164632cea2d6199de9e08b515cb2238448fc2cf5de29df2dd1d27fff7",
@@ -292,20 +300,28 @@ export const nativeAppearancePlan=Object.freeze({
           "afterSHA": "5615e49c79173cd722d1ad4cd01e52c48d9443c6b024278833b65cd5f9bf62a6",
           "beforeLen": 49,
           "afterLen": 64
+        },
+        {
+          "start": 58662,
+          "end": 58787,
+          "beforeSHA": "45ce253750752b7dd47ce9f46296a56ae025f53db0d335d31b58575afa82d9d6",
+          "afterSHA": "8c79bc67843ddf7866bf1195b3aefbf9ce98a19f920d5352be145655225fb806",
+          "beforeLen": 125,
+          "afterLen": 148
         }
       ],
       "slot": {
         "start": 1017363,
         "end": 1044175,
         "originalEncodedSHA": "2c2c12d2eddf606b31d56b5c6d9a6920a0138ab9933b1a722dc0f1560d9a07fb",
-        "candidateEncodedSHA": "85df650403f246c5c708ff1ab3649b758078b061dd41fbe455088a57276778ab"
+        "candidateEncodedSHA": "72df0b64d688d890a02ea8a948617d16a657d969411e4d80172d14479c4280d5"
       }
     },
     "city2d.js": {
       "sourceSHA": "02dd2e8a3ebf209637fd3c46b90d58193a3c058d77b45a9bf2f1ecd92c8d7e72",
-      "candidateSHA": "8b9a15a6fe0f9cb76f2a155ec5e3aa7410f60fb3945c789f6052717ccd288bd7",
+      "candidateSHA": "625edc4c2a15bca19bab8198fdacf1769631a31ab73dc6f29f79bfc1a5971e03",
       "sourceLen": 915465,
-      "candidateLen": 915603,
+      "candidateLen": 916212,
       "edits": [
         {
           "start": 30280,
@@ -325,18 +341,18 @@ export const nativeAppearancePlan=Object.freeze({
         },
         {
           "start": 338297,
-          "end": 338401,
-          "beforeSHA": "d5c0f1fa5a7a69dc973b2b01c59a6e1fa284f862691dc5972f2571a3c1aedb4a",
-          "afterSHA": "887d71cc741cd691d4df4761f3a6f996f416970074e8ebadcc5139b3880c3f03",
-          "beforeLen": 104,
-          "afterLen": 186
+          "end": 338714,
+          "beforeSHA": "42c1122806798221bd1d890298ba51f2a6a77ee761099c742448e275083e028d",
+          "afterSHA": "dafaf0992d3319734df114a8470c8117f575693ade8038f076fa599215aa37a7",
+          "beforeLen": 417,
+          "afterLen": 1108
         }
       ],
       "slot": {
         "start": 1967550,
         "end": 2382394,
         "originalEncodedSHA": "e31da5a4a535b2f852cfcc69ec066cf3c53ab0a0be51cf5689f0769de1e69e6d",
-        "candidateEncodedSHA": "58b4035798647084da9737fe1e115cc119fbfb81e77d40c404d8c41aa6371857"
+        "candidateEncodedSHA": "25d89d1214cf06995b03512e57569201faf1bca0a5f5f0dcd8d3ca8b3a83d82a"
       }
     }
   },
@@ -364,7 +380,7 @@ export const nativeAppearancePairs=Object.freeze({
   "city2d-rebuild-walkers.js": [
     [
       "export function createRebuildWalkers({ground,person,pin}={}) {",
-      "// A local model trip has one visual admission, not a durable resident\n// identity. Keep its first anonymous/verified appearance choice only on\n// that already admitted route row. Revocation strips every private value\n// from the current rendered object and makes this trip anonymous thereafter.\nfunction createRosterAppearanceLedger(person,isCurrent){\n  const outputs=new WeakMap(),visuals=new Map(),residentRows=new Set();\n  const currentCode=(row,cards)=>{\n    if(!(cards instanceof Map))return null;\n    const a=cards.get(row.doorA),b=cards.get(row.doorB);\n    return a&&a===b&&row.doorA!==row.doorB&&typeof a.code==='string'&&/^[a-f0-9]{24}$/.test(a.code)?a.code:null;\n  };\n  function eraseVisual(row){\n    const held=visuals.get(row);\n    if(!held)return;\n    // Only a current, already painted local object is referenced. Its\n    // deterministic anonymous fields predate the private decoration.\n    Object.assign(held.p,held.anonymous);\n    delete held.p.residentKey;delete held.p.avatar;\n    visuals.delete(row);\n  }\n  function revoke(row){\n    eraseVisual(row);residentRows.delete(row);delete row.rosterAppearanceCode;\n    row.rosterAppearance='anonymous';\n  }\n  function revalidate(cards=null){\n    // Only rows holding a current private decoration need scanning. Empty\n    // or anonymous street frames do not rescan every admitted model trip.\n    for(const row of residentRows)\n      if(!isCurrent(row)||!cards||row.invalid||currentCode(row,cards)!==row.rosterAppearanceCode)revoke(row);\n  }\n  function releaseVisuals(){for(const row of visuals.keys())eraseVisual(row)}\n  function link(p,row){outputs.set(p,row);return p}\n  function project(people,cards){\n    for(const p of people){\n      const row=outputs.get(p);\n      if(!row||!isCurrent(row))continue;\n      if(row.invalid){revoke(row);continue}\n      const code=currentCode(row,cards);\n      if(row.rosterAppearance===undefined){\n        row.rosterAppearance=code&&typeof person==='function'?'resident':'anonymous';\n        if(row.rosterAppearance==='resident'){row.rosterAppearanceCode=code;residentRows.add(row)}\n      }\n      if(row.rosterAppearance!=='resident'||!code||code!==row.rosterAppearanceCode){revoke(row);continue}\n      const art=person(parseInt(code.slice(0,8),16),0,'stroll',p.x,p.y,p.dir,p.step);\n      if(!art){revoke(row);continue}\n      if(visuals.get(row)?.p!==p){\n        eraseVisual(row);\n        visuals.set(row,{p,anonymous:{color:p.color,hat:p.hat,hair:p.hair,bag:p.bag}});\n      }\n      Object.assign(p,{residentKey:code,color:art.color,hat:art.hat,hair:art.hair,bag:art.bag});\n    }\n    return people;\n  }\n  return Object.freeze({link,revalidate,revoke,releaseVisuals,project});\n}\n\nexport function createRebuildWalkers({ground,person,pin}={}) {"
+      "// A local model trip has one visual admission, not a durable resident\n// identity. Keep its first anonymous/verified appearance choice only on\n// that already admitted route row. Revocation strips every private value\n// from the current rendered object and makes this trip anonymous thereafter.\nfunction createRosterAppearanceLedger(person,isCurrent){\n  const outputs=new WeakMap(),visuals=new Map(),residentRows=new Set();\n  const currentCode=(row,cards)=>{\n    if(!(cards instanceof Map))return null;\n    const a=cards.get(row.doorA),b=cards.get(row.doorB);\n    return a&&a===b&&row.doorA!==row.doorB&&typeof a.code==='string'&&/^[a-f0-9]{24}$/.test(a.code)?a.code:null;\n  };\n  function eraseVisual(row){\n    const held=visuals.get(row);\n    if(!held)return;\n    // Only a current, already painted local object is referenced. Its\n    // deterministic anonymous fields predate the private decoration.\n    Object.assign(held.p,held.anonymous);\n    delete held.p.residentKey;delete held.p.avatar;\n    visuals.delete(row);\n  }\n  function revoke(row){\n    eraseVisual(row);residentRows.delete(row);delete row.rosterAppearanceCode;\n    row.rosterAppearance='anonymous';\n  }\n  function revalidate(cards=null){\n    // Only rows holding a current private decoration need scanning. Empty\n    // or anonymous street frames do not rescan every admitted model trip.\n    for(const row of residentRows)\n      if(!isCurrent(row)||!cards||row.invalid||currentCode(row,cards)!==row.rosterAppearanceCode)revoke(row);\n  }\n  function releaseVisuals(){for(const row of visuals.keys())eraseVisual(row)}\n  function link(p,row){outputs.set(p,row);return p}\n  function project(people,cards){\n    for(const p of people){\n      const row=outputs.get(p);\n      if(!row||!isCurrent(row))continue;\n      if(row.invalid){revoke(row);continue}\n      const code=currentCode(row,cards);\n      if(row.rosterAppearance===undefined){\n        row.rosterAppearance=code&&typeof person==='function'?'resident':'anonymous';\n        if(row.rosterAppearance==='resident'){row.rosterAppearanceCode=code;residentRows.add(row)}\n      }\n      if(row.rosterAppearance!=='resident'||!code||code!==row.rosterAppearanceCode){revoke(row);continue}\n      const art=person(parseInt(code.slice(0,8),16),0,'stroll',p.x,p.y,p.dir,p.step);\n      if(!art){revoke(row);continue}\n      if(visuals.get(row)?.p!==p){\n        eraseVisual(row);\n        visuals.set(row,{p,anonymous:{color:p.color,hat:p.hat,hair:p.hair,bag:p.bag}});\n      }\n      Object.assign(p,{residentKey:code,color:art.color,hat:art.hat,hair:art.hair,bag:art.bag});\n    }\n    return people;\n  }\n  function canRead(p,cards){\n    const row=outputs.get(p);\n    if(!row||!isCurrent(row)||row.invalid||row.rosterAppearance!=='resident'||visuals.get(row)?.p!==p)return false;\n    const code=currentCode(row,cards);\n    return !!code&&code===row.rosterAppearanceCode&&p.residentKey===code;\n  }\n  function rejectOutput(p){\n    const row=outputs.get(p);\n    if(row&&visuals.get(row)?.p===p){revoke(row);return}\n    // An unowned or older object must never disclose a private code. If\n    // its anonymous provenance is unavailable, do not retain a possibly\n    // private palette. Known older outputs were already restored by erase.\n    if(p&&typeof p.residentKey==='string'){\n      delete p.residentKey;delete p.avatar;delete p.color;delete p.hat;delete p.hair;delete p.bag;\n    }\n  }\n  return Object.freeze({link,revalidate,revoke,releaseVisuals,project,canRead,rejectOutput});\n}\n\nexport function createRebuildWalkers({ground,person,pin}={}) {"
     ],
     [
       "      for(const row of recheck)if(!verified.has(row.proof))row.invalid=true;",
@@ -412,7 +428,7 @@ export const nativeAppearancePairs=Object.freeze({
     ],
     [
       "  return Object.freeze({sample,suspend,rebindGround,invalidate(){clearPlans();reset()}});",
-      "  return Object.freeze({sample,suspend,rebindGround,invalidate(){clearPlans();reset()},\n    projectRosterAppearance:rosterAppearance.project,\n    revalidateRosterAppearance(cards=null){rosterAppearance.revalidate(cards)}\n  });"
+      "  return Object.freeze({sample,suspend,rebindGround,invalidate(){clearPlans();reset()},\n    projectRosterAppearance:rosterAppearance.project,\n    canReadRosterAppearance:rosterAppearance.canRead,rejectRosterAppearanceOutput:rosterAppearance.rejectOutput,\n    revalidateRosterAppearance(cards=null){rosterAppearance.revalidate(cards)}\n  });"
     ],
     [
       "       !Array.isArray(view.bounds)||view.bounds.length!==4||!view.bounds.every(Number.isFinite))return [];",
@@ -491,12 +507,20 @@ export const nativeAppearancePairs=Object.freeze({
     [
       "        if(!options.outdoor)population.suspend();",
       "        if(!options.outdoor){clearRoster();population.suspend()}"
+    ],
+    [
+      "  function walkers(",
+      "  // A previously painted card's 250ms hit-test window does not renew\n  // private authority. Recheck the original live on-foot owner and exact\n  // existing card before the click reads even a shortened resident key.\n  function canReadResidentArtwork(p,cardScope,currentScope){\n    let currentCard=false,sameClickedScope=false;\n    try{\n      const scope=session.scope,pin=session.pin,view=session.map.view(),point=context?.point?.(),now=performance.now();\n      const district=Array.isArray(point)&&point.length===2&&point.every(Number.isFinite)?view?.districtAt(...point):null;\n      sameClickedScope=cardScope===scope;\n      currentCard=binding.mode==='approved'&&!document.hidden&&current()==='street'&&\n        !!scope&&currentScope===scope&&!!district&&!!pin&&!!view?.pin&&sameRevision(pin,view.pin)&&\n        !!world.pin()&&sameRevision(pin,world.pin())&&population.snapshot().mode==='live-v1'&&\n        streetMode===false&&!!roster&&roster.driving===false&&roster.scope===scope&&roster.district===district&&\n        sameRevision(pin,roster.pin)&&closeTo(roster.point,point)&&Number.isFinite(roster.at)&&now>=roster.at&&now-roster.at<30000;\n    }catch{}\n    if(!currentCard){clearRoster();sampler?.rejectRosterAppearanceOutput?.(p);return false}\n    if(!sameClickedScope||sampler?.canReadRosterAppearance?.(p,roster.cards)!==true){sampler?.rejectRosterAppearanceOutput?.(p);return false}\n    return true;\n  }\n  function walkers("
+    ],
+    [
+      "session,world,population,bind,frame,active,inside,interact,walkers,hit,canvasClick,beginNativeAlight,nativeArrivalViewActive,",
+      "session,world,population,bind,frame,active,inside,interact,walkers,canReadResidentArtwork,hit,canvasClick,beginNativeAlight,nativeArrivalViewActive,"
     ]
   ],
   "city2d.js": [
     [
-      "    const match=streetCards.filter(c=>c.world===world&&c.scope&&c.scope===society?.visualReturnScope()&&",
-      "    const match=streetCards.filter(c=>c.world===world&&c.scope&&c.scope===society?.visualReturnScope()&&\n     typeof c.p?.residentKey==='string'&&/^[a-f0-9]{24}$/.test(c.p.residentKey)&&"
+      "    const match=streetCards.filter(c=>c.world===world&&c.scope&&c.scope===society?.visualReturnScope()&&\n     performance.now()-c.at>=0&&performance.now()-c.at<250&&Math.abs(i-c.screenX)<12*c.scale&&j<=c.screenY+4*c.scale&&j>=c.screenY-46*c.scale);\n    if(match.length===1){\n     const {p}=match[0];\n     tell('关联居民 '+p.residentKey.slice(0,10).toUpperCase()+' · 模型路线 '+p.origin+' → '+p.destination);\n     return\n    }",
+      "    const match=streetCards.filter(c=>c.world===world&&c.scope&&\n     typeof c.p?.residentKey==='string'&&/^[a-f0-9]{24}$/.test(c.p.residentKey)&&\n     performance.now()-c.at>=0&&performance.now()-c.at<250&&Math.abs(i-c.screenX)<12*c.scale&&j<=c.screenY+4*c.scale&&j>=c.screenY-46*c.scale);\n    if(match.length===1){\n     const {p,scope:cardScope}=match[0],currentScope=society?.visualReturnScope();\n     if(rebuilt.canReadResidentArtwork?.(p,cardScope,currentScope)===true&&cardScope===currentScope&&\n        typeof p.residentKey==='string'&&/^[a-f0-9]{24}$/.test(p.residentKey)){\n      tell('关联居民 '+p.residentKey.slice(0,10).toUpperCase()+' · 模型路线 '+p.origin+' → '+p.destination);\n      return\n     }\n     // A mixed or obsolete host without a current proof must not disclose\n     // its key or retain a possibly private appearance. The next ordinary\n     // frame supplies the original anonymous model.\n     if(typeof p.residentKey==='string'){\n      delete p.residentKey;delete p.avatar;delete p.color;delete p.hat;delete p.hair;delete p.bag;\n     }\n     streetCards=streetCards.filter(c=>c.p!==p);\n    }"
     ]
   ]
 });
