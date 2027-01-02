@@ -1,0 +1,1358 @@
+{
+  "format": "xile-static-source-proof-gzip-parts-v1",
+  "sourceOnly": true,
+  "mayActivate": false,
+  "sourceFile": "development/map-versioning/rebuild/reviewed-indoor-four-source-increment.mjs",
+  "sourceSHA": "050b70e808963ea4d4d726797b4dfa363788f62f36c58a6e9ce46329aa9c84d9",
+  "rawSHA256": "a083409a37454e8ca68bd115948d86e15243cf6f28ae67a7dfab9298cc1c58ad",
+  "rawBytes": 3665907,
+  "gzipSHA256": "188e6909c4a58cce2c9e4807f5e23ef7c4301bc18a85f913cdb939ae1706cb67",
+  "gzipBytes": 1496783,
+  "base64Bytes": 1995712,
+  "parts": [
+    {
+      "path": "part-00.gzip.b64",
+      "offset": 0,
+      "decodedBytes": 60000,
+      "decodedSHA256": "c1ec62ad2557a52258005803c261e6841166525ffee0c23bb5b20a72ea60427e",
+      "base64SHA256": "c63d58917cc3604c51360ac42dec7cf202868c4602ab6bcc9233fcc6cc07c23b"
+    },
+    {
+      "path": "part-01.gzip.b64",
+      "offset": 60000,
+      "decodedBytes": 60000,
+      "decodedSHA256": "c83cbea12aa82b9dd755bf821a833ec37ecc9aa5b1fdddc3a8fb43ab938e4658",
+      "base64SHA256": "cd03d887a1c5a1be0cf09faf443bc6c00e6afd7346988557a2d1aed27b568f35"
+    },
+    {
+      "path": "part-02.gzip.b64",
+      "offset": 120000,
+      "decodedBytes": 60000,
+      "decodedSHA256": "04e1a6695535916a09fba82617842414061b4c807bee3138fbf87d606f484390",
+      "base64SHA256": "1aae2f565e3a40e2cd14bb532f5c46e0c9d5770e0300c7fec4c17be04ff7065a"
+    },
+    {
+      "path": "part-03.gzip.b64",
+      "offset": 180000,
+      "decodedBytes": 60000,
+      "decodedSHA256": "244f7ee81af183635b3de49e52328050419ff133045d244537bfb82dd3c7d97f",
+      "base64SHA256": "331229fc9302b15d27c78fe3dbff53aaa55ec8fbef18f30b21653ce61f294c29"
+    },
+    {
+      "path": "part-04.gzip.b64",
+      "offset": 240000,
+      "decodedBytes": 60000,
+      "decodedSHA256": "5cea1497f565bcbf044eb6a4eab9f74afcae451dc12b1cda30ae96f99899de06",
+      "base64SHA256": "080e900c4d070cf52cc91930a25c6440bb57ee41061b879545a616ffad6fd1af"
+    },
+    {
+      "path": "part-05.gzip.b64",
+      "offset": 300000,
+      "decodedBytes": 60000,
+      "decodedSHA256": "2fef6d8e444c7db0f645a8cc65293b7811d6241ad88068a671a209c83de3eafb",
+      "base64SHA256": "167bd79722447562a235771b570b9c5b0eb00f94850d2f169ea97ce0f0ad2683"
+    },
+    {
+      "path": "part-06.gzip.b64",
+      "offset": 360000,
+      "decodedBytes": 60000,
+      "decodedSHA256": "2e03d9599117f35476f0d6f58359749ecc158114ecb078e6f3945244df230e67",
+      "base64SHA256": "5b1abe974220e959bd7c9349abf44303967ff0c5c5183c2076cbf3f6ef230428"
+    },
+    {
+      "path": "part-07.gzip.b64",
+      "offset": 420000,
+      "decodedBytes": 60000,
+      "decodedSHA256": "74b7f15e21292e47a088ce8f543f17aea524bfd4521f85106e6ce1f4b82b2589",
+      "base64SHA256": "0233e85d7ea268af9926b93fdc9f3ec94b50a13f986d4e81eccb5850ad7bc4cb"
+    },
+    {
+      "path": "part-08.gzip.b64",
+      "offset": 480000,
+      "decodedBytes": 60000,
+      "decodedSHA256": "ea74af105690d92b1251badf57e5c0c362631d79c033fab836cce112ff3e4dbd",
+      "base64SHA256": "4ad0fea605d4def146c3faabfd8cb6b4a3387c4614117a18e2396de793625dd6"
+    },
+    {
+      "path": "part-09.gzip.b64",
+      "offset": 540000,
+      "decodedBytes": 60000,
+      "decodedSHA256": "ea0884b6a32ff8018bd4c1476bb349bdb8ec0f8f8f79fd42c20c09c76cc727db",
+      "base64SHA256": "b9f7588b585cd4b931a4beb845e77a9b1ddf8ee16ed1c3bad2830d6fd70de365"
+    },
+    {
+      "path": "part-10.gzip.b64",
+      "offset": 600000,
+      "decodedBytes": 60000,
+      "decodedSHA256": "0eef7b7ec6f0ffd4de82f19bd72996b106417375996e609a718a3dfe46a69dce",
+      "base64SHA256": "796e4202ffc2436bd72fc3968acfc60592a0674605ff08409315184312d47538"
+    },
+    {
+      "path": "part-11.gzip.b64",
+      "offset": 660000,
+      "decodedBytes": 60000,
+      "decodedSHA256": "1c6181ad63395cead004b0b8f1e68c7dde21d679e7d8d15732838b14322d2ef8",
+      "base64SHA256": "35bb8119fff0bf5006cd4ed7663d7f0517ba4653ff2205717315ca6031e62a38"
+    },
+    {
+      "path": "part-12.gzip.b64",
+      "offset": 720000,
+      "decodedBytes": 60000,
+      "decodedSHA256": "719cb77914a4382a13442a198084481a0e845d2990154dba49e92df4b6512c31",
+      "base64SHA256": "e4774633a3b00fb9eca78f349a25f873df72fac1e57d5ac17570f88a0ca72ece"
+    },
+    {
+      "path": "part-13.gzip.b64",
+      "offset": 780000,
+      "decodedBytes": 60000,
+      "decodedSHA256": "4e521b13e9e1a5e78f24bfafe46d259dd7afa4f45cdf18f08060b46ccc38095a",
+      "base64SHA256": "e603666fc1c36cd3d4c074d88e1aaa90f9e11abd3ad26b5ae26f712589ddc5a1"
+    },
+    {
+      "path": "part-14.gzip.b64",
+      "offset": 840000,
+      "decodedBytes": 60000,
+      "decodedSHA256": "97aacd8daeef870d5efa890ace97ba42e177200245f2ecb1b24495066aa876a1",
+      "base64SHA256": "6a09688583e3b9ab015bd5a518001cbcac8862d876a26ff95f67190dfc22f72e"
+    },
+    {
+      "path": "part-15.gzip.b64",
+      "offset": 900000,
+      "decodedBytes": 60000,
+      "decodedSHA256": "5a42a4874d1ba35abfa123e862b66c4cd99fd852d168c8897b6464c4a7aa0caa",
+      "base64SHA256": "d569ee6b4910ed3fdcad17bb76f346b0473039e2030e5df8c63fa7e659bb343a"
+    },
+    {
+      "path": "part-16.gzip.b64",
+      "offset": 960000,
+      "decodedBytes": 60000,
+      "decodedSHA256": "92c7f3e90aa0d8a31bb508901a6f507c5db5f173b5d67d1082e5243c3d835de7",
+      "base64SHA256": "85873ab06e753edc9c464d39f4da71d5771aa9e8ba51a3c1b6d4fa1fb72699d5"
+    },
+    {
+      "path": "part-17.gzip.b64",
+      "offset": 1020000,
+      "decodedBytes": 60000,
+      "decodedSHA256": "63ead6c2dbe5307a2e72eb6b86d6fa4260cde27a47677fce06e20906d6b34b98",
+      "base64SHA256": "dc4d67c24cc9ff352c60ddedc0cf7085e70da85be0558473bd1d11f9f324c8fd"
+    },
+    {
+      "path": "part-18.gzip.b64",
+      "offset": 1080000,
+      "decodedBytes": 60000,
+      "decodedSHA256": "24f628f25e745ea6b3b508268641eeaa9caa87a193f96a2a24bccbd92822fd4f",
+      "base64SHA256": "0fb31d0bc13d8ba04a0f0c75fade7ca422f85e2f526b563b6c2899185a75bbc2"
+    },
+    {
+      "path": "part-19.gzip.b64",
+      "offset": 1140000,
+      "decodedBytes": 60000,
+      "decodedSHA256": "e66e9f71dbd16aac519dee0c310bb4c5b38187ec66d12ce8614b8977146b7726",
+      "base64SHA256": "fb14ced66a3f9040d753ef6cfeaa09c3bb1671ace28b8bc24394123aa3e0e726"
+    },
+    {
+      "path": "part-20.gzip.b64",
+      "offset": 1200000,
+      "decodedBytes": 60000,
+      "decodedSHA256": "f755e5342cbaf48bd1a3a8a9e6b1987c9a154e52317a25b06235afdea4060ad8",
+      "base64SHA256": "5d13c5da2c7e5b99a6998db89156268c7d78cea17e66239857ed3a8de6e5a61b"
+    },
+    {
+      "path": "part-21.gzip.b64",
+      "offset": 1260000,
+      "decodedBytes": 60000,
+      "decodedSHA256": "dd23e3d29d781ce07928c4e163e3b00bdc258ac26244ccaf2272443345e36753",
+      "base64SHA256": "d4d8758e93ae152f6c733a430fda7d55b8a4bfcd2ab14730df66d7a0d1503c63"
+    },
+    {
+      "path": "part-22.gzip.b64",
+      "offset": 1320000,
+      "decodedBytes": 60000,
+      "decodedSHA256": "05e9ca266cfa3f8184978af0a08109c104faea2a9ee3a8a03d6683f49bfefbc0",
+      "base64SHA256": "c8ce37ead0e749fb2eeab3c8f6b0cf6c89dcda12cf2c5c7ee5385924e37907ce"
+    },
+    {
+      "path": "part-23.gzip.b64",
+      "offset": 1380000,
+      "decodedBytes": 60000,
+      "decodedSHA256": "e13990a97a85ed6e30456cda1db643cdcfe3e241943bd28382a75a09d37b6416",
+      "base64SHA256": "5ef00c619ccaf13aca499a62b447007939938ef1981855c5b27987003e068405"
+    },
+    {
+      "path": "part-24.gzip.b64",
+      "offset": 1440000,
+      "decodedBytes": 56783,
+      "decodedSHA256": "9fe275cc79e4c92bfca3607fc7e198bcd8b8824e2a30fd6627da099c93d531cd",
+      "base64SHA256": "c1dd3b4ec064e51457db75d7baa0984decba4c8983ad0d36270014b7285dcc8b"
+    }
+  ],
+  "summary": {
+    "scope": "independent-four-reviewed-source-indoor-binding-increment-only",
+    "originalPin": {
+      "world": "YD",
+      "major": 1,
+      "minor": 0,
+      "frame": "XL-KM-SE-1",
+      "unitsPerMetre": 24,
+      "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+      "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+    },
+    "sourcePins": {
+      "site/city2d-grid.js": "0e557c0ef0b01c1e2603ff207a95dbedd1dcca157d4fc905ba22f7a7f99e46bb",
+      "site/city2d-rebuild-district.js": "006267b3f879071579fecc55171f2b9b16a64b5b0a07ef5149b7cc95f4c8a942",
+      "site/city2d-rebuild-block.js": "8dff50fb2c198b468118f01e7bc55abb241b9e2f51af06f3f70037d5a0559c98",
+      "site/city2d-rebuild-services.js": "1d0afa7cbb589b5f42239b22c0826599acb5a6cd25c2552ce39024cb0765468d",
+      "site/city2d-rebuild-area.js": "3e6bc7934963e2cb68311acb6a39b29f92152516f73c2b894ce6bdf459632fed",
+      "site/city2d-rebuild-physics.js": "da549375f6f5f247389088101fd3bd26faebe20db6011f3e09f197b320482744",
+      "development/map-versioning/rebuild/artifact.mjs": "0a297dbbaeefef7ae83933d12893bfb581869ab3e45f076e342727a442a116bf"
+    },
+    "unchangedPrior": {
+      "pr": 2540,
+      "head": "5ff8bcf8353ced5cebd1a260d4e6ad08288d0b2b",
+      "sourceMerge": "d0384730a25a68ea9caf4d09a9e054f79b2e9a22",
+      "rawSHA": "47939643414beca3e76fda43a7a2ca5c11167f4dbf8f5432f11808f8b266abd0",
+      "count": 2448,
+      "types": [
+        "supermarket",
+        "food-retail-production"
+      ],
+      "notRewritten": true
+    },
+    "accepted": {
+      "vocational": {
+        "pr": 2531,
+        "head": "6c7b25ea98749df96d84135958ea28bb20d955ac",
+        "merge": "546921d5018337294ff25f2fb3d9993e5f39dbf9",
+        "path": "development/map-versioning/rebuild/evidence/vocational-native-programme-fit-v1.json",
+        "rawSHA": "88ddcee4ae458947050562c09f9351fed3264579f86f36fe53eeb39e87796425",
+        "count": 315,
+        "type": "vocational-school"
+      },
+      "clinic": {
+        "pr": 2536,
+        "head": "913ab8f540a290c50b99526e82ca8ef0eec24864",
+        "merge": "411fd5202a9958c49d64eebdc5e8e5c2bec2a1e0",
+        "path": "development/map-versioning/rebuild/evidence/clinic-treatment-native-marker-v1.json.gzip.b64",
+        "asciiSHA": "6c6c54ad86c555d4aa67c2fad9830b8e5f9e9a6864b447ddec2d8151f9beede6",
+        "gzipSHA": "4a324293974d8b01edd7eaad60fd69e26840e6975315955352ae5471f149c343",
+        "rawSHA": "6963b5926bc25f48ba7c735e5459a22937f4ba5fb1e8748bd5cf94c81a96809e",
+        "count": 9377,
+        "type": "clinic"
+      },
+      "market": {
+        "pr": 2537,
+        "head": "0fcaddeb2cc7ee69b40b8511f67a694b8ad40ab2",
+        "merge": "8e67b35449aa12d1519b05cb7fd50f3620293104",
+        "path": "development/map-versioning/rebuild/evidence/produce-market-native-support-room-v1.json",
+        "rawSHA": "7303e9bc9ac818993aac01bf226ec6ae7cadf80db768ce6c365cdd394e113b64",
+        "count": 118,
+        "type": "produce-market-agricultural-service"
+      },
+      "finance": {
+        "pr": 2539,
+        "head": "2d42f1810806ca44e9750cb8c6ece188723173a7",
+        "merge": "688aacab9b9252b06b75df039d77b18ec40c3313",
+        "path": "development/map-versioning/rebuild/evidence/finance-native-customer-space-v1.json",
+        "rawSHA": "8606ca206e0112452507e527e2bbfe6878a0a545f9ae9099ed8a1728ba69a99a",
+        "count": 83,
+        "type": "finance-service"
+      }
+    },
+    "held": {
+      "pr": 2533,
+      "head": "69c5f8cb60aa2d93c8902c4506a11f331c77ed8a",
+      "sourceMerge": "ff18d84e961bee4bca5c01d2c1efcd5c1074fcfd",
+      "reason": "not-same-original-storey-structure",
+      "bound": false
+    },
+    "additionalLots": 9893,
+    "combinedOriginalLots": 12341,
+    "profileCount": 34,
+    "aggregateCandidateMetrics": {
+      "grossM2": {
+        "original": 4608436.555555555,
+        "candidate": 4608436.555555555
+      },
+      "usableM2": {
+        "original": 2643428.3333333326,
+        "candidate": 2643168.3333333326
+      },
+      "freeM2": {
+        "original": 3863302.9166666656,
+        "candidate": 3840438.5868055555
+      },
+      "walkableM2": {
+        "original": 2573723.904513888,
+        "candidate": 2545235.286458334
+      }
+    },
+    "nonempty": 296,
+    "profiles": [
+      {
+        "profileSHA": "224f2e02cc4026ac1c1f2de701a4799d80ae8e0c33f1a81fe45fc28e2177f100",
+        "type": "vocational-school",
+        "count": 315,
+        "sourceMerge": "546921d5018337294ff25f2fb3d9993e5f39dbf9",
+        "oldMetrics": {
+          "grossM2": 2155.6666666666665,
+          "usableM2": 1548,
+          "freeM2": 1865.0503472222224,
+          "walkableM2": 1381.9618055555557
+        },
+        "candidateMetrics": {
+          "grossM2": 2155.6666666666665,
+          "usableM2": 1548,
+          "freeM2": 1853.0434027777778,
+          "walkableM2": 1356.0659722222222
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "011c2aac58b38bf54959604b1948d9414b0271719d7b828df859a97dd5e5ee4e",
+            "candidateFloorSHA": "208b61eb73d542549436f06a63b96edeb32509f2c95ca849fb2fba3f49db820d",
+            "oldPathCount": 26,
+            "newPathCount": 28,
+            "oldRoomCount": 5,
+            "unassigned": 0,
+            "newLocalMarkerCount": 2,
+            "moved": 0
+          },
+          {
+            "level": 2,
+            "originalFloorSHA": "a59f5baf105e114c0546f2a293066b9559cb66eef909faaa6fe6d72ff458916e",
+            "candidateFloorSHA": "37d0cfdfd1ab97e47579036d465bda8eec4a8228be48155cbf3aa99b81000f11",
+            "oldPathCount": 7,
+            "newPathCount": 11,
+            "oldRoomCount": 5,
+            "unassigned": 0,
+            "newLocalMarkerCount": 4,
+            "moved": 0
+          }
+        ]
+      },
+      {
+        "profileSHA": "0a1983b42b4a99c9cbf946c67a4d07bb5ce38ad7ccee43d0710e5a9b14d5ceae",
+        "type": "clinic",
+        "count": 6,
+        "sourceMerge": "411fd5202a9958c49d64eebdc5e8e5c2bec2a1e0",
+        "oldMetrics": {
+          "grossM2": 7676.44444444444,
+          "usableM2": 4179.333333333331,
+          "freeM2": 6339.607638888893,
+          "walkableM2": 4136.881944444447
+        },
+        "candidateMetrics": {
+          "grossM2": 7676.44444444444,
+          "usableM2": 4179.333333333331,
+          "freeM2": 6337.621527777782,
+          "walkableM2": 4134.82291666667
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+            "candidateFloorSHA": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+            "oldPathCount": 10,
+            "newPathCount": 11,
+            "oldRoomCount": 7,
+            "unassigned": 0,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "0d8ea2dd8e48d5b75f8d38a1e43d67698750a3dff5a72d601961934bfeddb8f3",
+        "type": "clinic",
+        "count": 7961,
+        "sourceMerge": "411fd5202a9958c49d64eebdc5e8e5c2bec2a1e0",
+        "oldMetrics": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 201.91319444444446,
+          "walkableM2": 130.34375
+        },
+        "candidateMetrics": {
+          "grossM2": 239.88888888888889,
+          "usableM2": 128.66666666666666,
+          "freeM2": 199.92708333333334,
+          "walkableM2": 128.28472222222223
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "c2b3db6d90b6368b8a1a6c2760256d0e29bffdfa422ebe314e5196e0ffe389fa",
+            "candidateFloorSHA": "085c6feec1f52c1e0b57a47b801300773679f68846d4525abbc1c65e032cbf6e",
+            "oldPathCount": 9,
+            "newPathCount": 10,
+            "oldRoomCount": 7,
+            "unassigned": 0,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "169b76a1c7aa0cfe4690ff8fde164617a8bd5602fa2892951265096b85f995b0",
+        "type": "clinic",
+        "count": 6,
+        "sourceMerge": "411fd5202a9958c49d64eebdc5e8e5c2bec2a1e0",
+        "oldMetrics": {
+          "grossM2": 5757.33333333333,
+          "usableM2": 3133.999999999999,
+          "freeM2": 4753.829861111112,
+          "walkableM2": 3101.243055555557
+        },
+        "candidateMetrics": {
+          "grossM2": 5757.33333333333,
+          "usableM2": 3133.999999999999,
+          "freeM2": 4751.843750000001,
+          "walkableM2": 3099.184027777779
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+            "candidateFloorSHA": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+            "oldPathCount": 10,
+            "newPathCount": 11,
+            "oldRoomCount": 7,
+            "unassigned": 0,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "293fa81cd54010197e94196e17bb4f1d851f8fbb1d87b5ad5d16ba130e4b9f5b",
+        "type": "clinic",
+        "count": 6,
+        "sourceMerge": "411fd5202a9958c49d64eebdc5e8e5c2bec2a1e0",
+        "oldMetrics": {
+          "grossM2": 5277.555555555553,
+          "usableM2": 2872.666666666666,
+          "freeM2": 4357.385416666667,
+          "walkableM2": 2842.3333333333344
+        },
+        "candidateMetrics": {
+          "grossM2": 5277.555555555553,
+          "usableM2": 2872.666666666666,
+          "freeM2": 4355.399305555556,
+          "walkableM2": 2840.2743055555566
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+            "candidateFloorSHA": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+            "oldPathCount": 10,
+            "newPathCount": 11,
+            "oldRoomCount": 7,
+            "unassigned": 0,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "30097469c4fb29921dd4b4afcf9d701343e1bf452bf909ae10063923e2d9b691",
+        "type": "clinic",
+        "count": 10,
+        "sourceMerge": "411fd5202a9958c49d64eebdc5e8e5c2bec2a1e0",
+        "oldMetrics": {
+          "grossM2": 6237.111111111108,
+          "usableM2": 3395.333333333332,
+          "freeM2": 5150.2743055555575,
+          "walkableM2": 3360.1527777777796
+        },
+        "candidateMetrics": {
+          "grossM2": 6237.111111111108,
+          "usableM2": 3395.333333333332,
+          "freeM2": 5148.288194444446,
+          "walkableM2": 3358.093750000002
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+            "candidateFloorSHA": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+            "oldPathCount": 10,
+            "newPathCount": 11,
+            "oldRoomCount": 7,
+            "unassigned": 0,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "33ac9f9e09990dd5a4d130b76edec5402b9d09179dc9c80ba5923c09f990ef31",
+        "type": "clinic",
+        "count": 5,
+        "sourceMerge": "411fd5202a9958c49d64eebdc5e8e5c2bec2a1e0",
+        "oldMetrics": {
+          "grossM2": 6956.777777777774,
+          "usableM2": 3787.3333333333317,
+          "freeM2": 5744.940972222225,
+          "walkableM2": 3748.5173611111136
+        },
+        "candidateMetrics": {
+          "grossM2": 6956.777777777774,
+          "usableM2": 3787.3333333333317,
+          "freeM2": 5742.954861111114,
+          "walkableM2": 3746.4583333333358
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+            "candidateFloorSHA": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+            "oldPathCount": 10,
+            "newPathCount": 11,
+            "oldRoomCount": 7,
+            "unassigned": 0,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "41b37a742c644174d960270eb7ed5c7454172b27ec229650cbe4d4f1ea07a1c0",
+        "type": "clinic",
+        "count": 1012,
+        "sourceMerge": "411fd5202a9958c49d64eebdc5e8e5c2bec2a1e0",
+        "oldMetrics": {
+          "grossM2": 719.6666666666666,
+          "usableM2": 390,
+          "freeM2": 591.1631944444445,
+          "walkableM2": 382.69097222222223
+        },
+        "candidateMetrics": {
+          "grossM2": 719.6666666666666,
+          "usableM2": 390,
+          "freeM2": 589.1770833333334,
+          "walkableM2": 380.63194444444446
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+            "candidateFloorSHA": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+            "oldPathCount": 10,
+            "newPathCount": 11,
+            "oldRoomCount": 7,
+            "unassigned": 0,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "4f3433968c9c21df6fcae02a88585a68e6a04886c71c4b083dd33c3d33145495",
+        "type": "clinic",
+        "count": 11,
+        "sourceMerge": "411fd5202a9958c49d64eebdc5e8e5c2bec2a1e0",
+        "oldMetrics": {
+          "grossM2": 6716.888888888885,
+          "usableM2": 3656.666666666665,
+          "freeM2": 5546.718750000003,
+          "walkableM2": 3619.0625000000023
+        },
+        "candidateMetrics": {
+          "grossM2": 6716.888888888885,
+          "usableM2": 3656.666666666665,
+          "freeM2": 5544.732638888891,
+          "walkableM2": 3617.0034722222244
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+            "candidateFloorSHA": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+            "oldPathCount": 10,
+            "newPathCount": 11,
+            "oldRoomCount": 7,
+            "unassigned": 0,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "5d85939138d8430aac851e9f16bc2c19ed0e380fe7fc7e4b6c11b32b256c9289",
+        "type": "clinic",
+        "count": 8,
+        "sourceMerge": "411fd5202a9958c49d64eebdc5e8e5c2bec2a1e0",
+        "oldMetrics": {
+          "grossM2": 6476.999999999996,
+          "usableM2": 3525.9999999999986,
+          "freeM2": 5348.49652777778,
+          "walkableM2": 3489.607638888891
+        },
+        "candidateMetrics": {
+          "grossM2": 6476.999999999996,
+          "usableM2": 3525.9999999999986,
+          "freeM2": 5346.510416666669,
+          "walkableM2": 3487.548611111113
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+            "candidateFloorSHA": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+            "oldPathCount": 10,
+            "newPathCount": 11,
+            "oldRoomCount": 7,
+            "unassigned": 0,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "5fcbbbfca3f95a35305983713d956748de927a09b73bd0566716cdf15c3ee7e6",
+        "type": "clinic",
+        "count": 9,
+        "sourceMerge": "411fd5202a9958c49d64eebdc5e8e5c2bec2a1e0",
+        "oldMetrics": {
+          "grossM2": 3358.4444444444434,
+          "usableM2": 1827.3333333333337,
+          "freeM2": 2771.6076388888887,
+          "walkableM2": 1806.6944444444443
+        },
+        "candidateMetrics": {
+          "grossM2": 3358.4444444444434,
+          "usableM2": 1827.3333333333337,
+          "freeM2": 2769.6215277777774,
+          "walkableM2": 1804.6354166666665
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+            "candidateFloorSHA": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+            "oldPathCount": 10,
+            "newPathCount": 11,
+            "oldRoomCount": 7,
+            "unassigned": 0,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "64b8d1a72dbed071b438605400f7c6d574d81ebb89ed4cd4491580c3eb7889d9",
+        "type": "clinic",
+        "count": 8,
+        "sourceMerge": "411fd5202a9958c49d64eebdc5e8e5c2bec2a1e0",
+        "oldMetrics": {
+          "grossM2": 4317.999999999998,
+          "usableM2": 2350,
+          "freeM2": 3564.4965277777774,
+          "walkableM2": 2324.513888888889
+        },
+        "candidateMetrics": {
+          "grossM2": 4317.999999999998,
+          "usableM2": 2350,
+          "freeM2": 3562.510416666666,
+          "walkableM2": 2322.4548611111113
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+            "candidateFloorSHA": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+            "oldPathCount": 10,
+            "newPathCount": 11,
+            "oldRoomCount": 7,
+            "unassigned": 0,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "661e34617857676c3639f2fba288422b0038698bd1dbb6b0c424565dd0d23d3a",
+        "type": "clinic",
+        "count": 12,
+        "sourceMerge": "411fd5202a9958c49d64eebdc5e8e5c2bec2a1e0",
+        "oldMetrics": {
+          "grossM2": 4557.888888888887,
+          "usableM2": 2480.6666666666665,
+          "freeM2": 3762.7187499999995,
+          "walkableM2": 2453.9687500000005
+        },
+        "candidateMetrics": {
+          "grossM2": 4557.888888888887,
+          "usableM2": 2480.6666666666665,
+          "freeM2": 3760.7326388888882,
+          "walkableM2": 2451.9097222222226
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+            "candidateFloorSHA": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+            "oldPathCount": 10,
+            "newPathCount": 11,
+            "oldRoomCount": 7,
+            "unassigned": 0,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "734d046ce27c526046e8f5ec2b4002d7a3427fdd58866fbc7ec87958688a087d",
+        "type": "clinic",
+        "count": 2,
+        "sourceMerge": "411fd5202a9958c49d64eebdc5e8e5c2bec2a1e0",
+        "oldMetrics": {
+          "grossM2": 1199.4444444444443,
+          "usableM2": 651.3333333333333,
+          "freeM2": 987.6076388888889,
+          "walkableM2": 641.6006944444445
+        },
+        "candidateMetrics": {
+          "grossM2": 1199.4444444444443,
+          "usableM2": 651.3333333333333,
+          "freeM2": 985.6215277777778,
+          "walkableM2": 639.5416666666667
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+            "candidateFloorSHA": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+            "oldPathCount": 10,
+            "newPathCount": 11,
+            "oldRoomCount": 7,
+            "unassigned": 0,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "776dcce0fa8d1a2e59c941a66d8b589cc5921f02a04672dc899c2255dd1badc1",
+        "type": "clinic",
+        "count": 5,
+        "sourceMerge": "411fd5202a9958c49d64eebdc5e8e5c2bec2a1e0",
+        "oldMetrics": {
+          "grossM2": 5037.666666666664,
+          "usableM2": 2741.9999999999995,
+          "freeM2": 4159.163194444444,
+          "walkableM2": 2712.878472222223
+        },
+        "candidateMetrics": {
+          "grossM2": 5037.666666666664,
+          "usableM2": 2741.9999999999995,
+          "freeM2": 4157.177083333333,
+          "walkableM2": 2710.8194444444453
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+            "candidateFloorSHA": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+            "oldPathCount": 10,
+            "newPathCount": 11,
+            "oldRoomCount": 7,
+            "unassigned": 0,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "79f590f5450cfdfe641dcd3009bb928699f5a9470ac30ce18b4c48f3ea67e671",
+        "type": "clinic",
+        "count": 7,
+        "sourceMerge": "411fd5202a9958c49d64eebdc5e8e5c2bec2a1e0",
+        "oldMetrics": {
+          "grossM2": 5517.444444444442,
+          "usableM2": 3003.3333333333326,
+          "freeM2": 4555.60763888889,
+          "walkableM2": 2971.7881944444457
+        },
+        "candidateMetrics": {
+          "grossM2": 5517.444444444442,
+          "usableM2": 3003.3333333333326,
+          "freeM2": 4553.621527777778,
+          "walkableM2": 2969.729166666668
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+            "candidateFloorSHA": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+            "oldPathCount": 10,
+            "newPathCount": 11,
+            "oldRoomCount": 7,
+            "unassigned": 0,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "8cc796ff2b920968597694f97658676107bc715a419a9e9260032a7042212fd2",
+        "type": "clinic",
+        "count": 1,
+        "sourceMerge": "411fd5202a9958c49d64eebdc5e8e5c2bec2a1e0",
+        "oldMetrics": {
+          "grossM2": 959.5555555555555,
+          "usableM2": 520.6666666666666,
+          "freeM2": 789.3854166666667,
+          "walkableM2": 512.1458333333334
+        },
+        "candidateMetrics": {
+          "grossM2": 959.5555555555555,
+          "usableM2": 520.6666666666666,
+          "freeM2": 787.3993055555557,
+          "walkableM2": 510.0868055555556
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+            "candidateFloorSHA": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+            "oldPathCount": 10,
+            "newPathCount": 11,
+            "oldRoomCount": 7,
+            "unassigned": 0,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "9c3eaf3f1a512b07f2390f2d1b9366b42dc8741abe4c2f451dd3879c5eab0591",
+        "type": "clinic",
+        "count": 5,
+        "sourceMerge": "411fd5202a9958c49d64eebdc5e8e5c2bec2a1e0",
+        "oldMetrics": {
+          "grossM2": 7196.666666666662,
+          "usableM2": 3917.999999999998,
+          "freeM2": 5943.163194444448,
+          "walkableM2": 3877.972222222225
+        },
+        "candidateMetrics": {
+          "grossM2": 7196.666666666662,
+          "usableM2": 3917.999999999998,
+          "freeM2": 5941.177083333337,
+          "walkableM2": 3875.913194444447
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+            "candidateFloorSHA": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+            "oldPathCount": 10,
+            "newPathCount": 11,
+            "oldRoomCount": 7,
+            "unassigned": 0,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "a2dfb27de53b25844224cd8dc9f35ea9210cacd8c9ab14c79d68429aa0c71580",
+        "type": "clinic",
+        "count": 2,
+        "sourceMerge": "411fd5202a9958c49d64eebdc5e8e5c2bec2a1e0",
+        "oldMetrics": {
+          "grossM2": 2878.666666666666,
+          "usableM2": 1566.0000000000002,
+          "freeM2": 2375.1631944444443,
+          "walkableM2": 1547.7847222222222
+        },
+        "candidateMetrics": {
+          "grossM2": 2878.666666666666,
+          "usableM2": 1566.0000000000002,
+          "freeM2": 2373.177083333333,
+          "walkableM2": 1545.7256944444443
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+            "candidateFloorSHA": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+            "oldPathCount": 10,
+            "newPathCount": 11,
+            "oldRoomCount": 7,
+            "unassigned": 0,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "bb6892a2251a6ccf9e47686cbb53b90cd7ca9334a3e1e75691aaaaf34a80edbf",
+        "type": "clinic",
+        "count": 10,
+        "sourceMerge": "411fd5202a9958c49d64eebdc5e8e5c2bec2a1e0",
+        "oldMetrics": {
+          "grossM2": 5997.222222222219,
+          "usableM2": 3264.6666666666656,
+          "freeM2": 4952.052083333335,
+          "walkableM2": 3230.6979166666683
+        },
+        "candidateMetrics": {
+          "grossM2": 5997.222222222219,
+          "usableM2": 3264.6666666666656,
+          "freeM2": 4950.0659722222235,
+          "walkableM2": 3228.6388888888905
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+            "candidateFloorSHA": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+            "oldPathCount": 10,
+            "newPathCount": 11,
+            "oldRoomCount": 7,
+            "unassigned": 0,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "c6634f3d6e43673e77ccbeb753daf00733c47a36787a83d55803d3882e9e6b03",
+        "type": "clinic",
+        "count": 6,
+        "sourceMerge": "411fd5202a9958c49d64eebdc5e8e5c2bec2a1e0",
+        "oldMetrics": {
+          "grossM2": 4797.777777777776,
+          "usableM2": 2611.333333333333,
+          "freeM2": 3960.9409722222217,
+          "walkableM2": 2583.4236111111118
+        },
+        "candidateMetrics": {
+          "grossM2": 4797.777777777776,
+          "usableM2": 2611.333333333333,
+          "freeM2": 3958.9548611111104,
+          "walkableM2": 2581.364583333334
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+            "candidateFloorSHA": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+            "oldPathCount": 10,
+            "newPathCount": 11,
+            "oldRoomCount": 7,
+            "unassigned": 0,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "dbcc6bb1d0bd2cc691e3b0b230edb959ce993010f434ff7d8215ce2b2c078a0e",
+        "type": "clinic",
+        "count": 9,
+        "sourceMerge": "411fd5202a9958c49d64eebdc5e8e5c2bec2a1e0",
+        "oldMetrics": {
+          "grossM2": 4078.1111111111095,
+          "usableM2": 2219.3333333333335,
+          "freeM2": 3366.274305555555,
+          "walkableM2": 2195.059027777778
+        },
+        "candidateMetrics": {
+          "grossM2": 4078.1111111111095,
+          "usableM2": 2219.3333333333335,
+          "freeM2": 3364.288194444444,
+          "walkableM2": 2193
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+            "candidateFloorSHA": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+            "oldPathCount": 10,
+            "newPathCount": 11,
+            "oldRoomCount": 7,
+            "unassigned": 0,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "dda6baf21c6c18ef8407d0d4fb5184651096173f0e746c80c7175f6b85953e91",
+        "type": "clinic",
+        "count": 235,
+        "sourceMerge": "411fd5202a9958c49d64eebdc5e8e5c2bec2a1e0",
+        "oldMetrics": {
+          "grossM2": 479.77777777777777,
+          "usableM2": 259.3333333333333,
+          "freeM2": 392.94097222222223,
+          "walkableM2": 253.23611111111111
+        },
+        "candidateMetrics": {
+          "grossM2": 479.77777777777777,
+          "usableM2": 259.3333333333333,
+          "freeM2": 390.9548611111111,
+          "walkableM2": 251.17708333333334
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+            "candidateFloorSHA": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+            "oldPathCount": 10,
+            "newPathCount": 11,
+            "oldRoomCount": 7,
+            "unassigned": 0,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "df7a868612b9d7ee2ae0262e2da43798bf36b8719f8c00f7c31f86150a0cacbb",
+        "type": "clinic",
+        "count": 13,
+        "sourceMerge": "411fd5202a9958c49d64eebdc5e8e5c2bec2a1e0",
+        "oldMetrics": {
+          "grossM2": 3838.222222222221,
+          "usableM2": 2088.666666666667,
+          "freeM2": 3168.052083333333,
+          "walkableM2": 2065.6041666666665
+        },
+        "candidateMetrics": {
+          "grossM2": 3838.222222222221,
+          "usableM2": 2088.666666666667,
+          "freeM2": 3166.0659722222217,
+          "walkableM2": 2063.5451388888887
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+            "candidateFloorSHA": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+            "oldPathCount": 10,
+            "newPathCount": 11,
+            "oldRoomCount": 7,
+            "unassigned": 0,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "ef55e758f46cd4b8226bd177faf6439cbfe91f9f1c54f1cc8e0727abb55c4a55",
+        "type": "clinic",
+        "count": 7,
+        "sourceMerge": "411fd5202a9958c49d64eebdc5e8e5c2bec2a1e0",
+        "oldMetrics": {
+          "grossM2": 3118.5555555555547,
+          "usableM2": 1696.666666666667,
+          "freeM2": 2573.3854166666665,
+          "walkableM2": 1677.2395833333333
+        },
+        "candidateMetrics": {
+          "grossM2": 3118.5555555555547,
+          "usableM2": 1696.666666666667,
+          "freeM2": 2571.399305555555,
+          "walkableM2": 1675.1805555555554
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+            "candidateFloorSHA": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+            "oldPathCount": 10,
+            "newPathCount": 11,
+            "oldRoomCount": 7,
+            "unassigned": 0,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "f94d07ed22f637e79e88642b962f4de23eee1d30ffd0c3c38fe5454f1a42ea34",
+        "type": "clinic",
+        "count": 15,
+        "sourceMerge": "411fd5202a9958c49d64eebdc5e8e5c2bec2a1e0",
+        "oldMetrics": {
+          "grossM2": 7436.555555555551,
+          "usableM2": 4048.6666666666647,
+          "freeM2": 6141.385416666671,
+          "walkableM2": 4007.427083333336
+        },
+        "candidateMetrics": {
+          "grossM2": 7436.555555555551,
+          "usableM2": 4048.6666666666647,
+          "freeM2": 6139.399305555559,
+          "walkableM2": 4005.3680555555584
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+            "candidateFloorSHA": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+            "oldPathCount": 10,
+            "newPathCount": 11,
+            "oldRoomCount": 7,
+            "unassigned": 0,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "fd0e54989d75035fef0096c0fe78e19b12dc7320804b800fe8e53cf5159d1fb3",
+        "type": "clinic",
+        "count": 2,
+        "sourceMerge": "411fd5202a9958c49d64eebdc5e8e5c2bec2a1e0",
+        "oldMetrics": {
+          "grossM2": 1919.111111111111,
+          "usableM2": 1043.3333333333333,
+          "freeM2": 1582.2743055555554,
+          "walkableM2": 1029.9652777777778
+        },
+        "candidateMetrics": {
+          "grossM2": 1919.111111111111,
+          "usableM2": 1043.3333333333333,
+          "freeM2": 1580.2881944444443,
+          "walkableM2": 1027.90625
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+            "candidateFloorSHA": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+            "oldPathCount": 10,
+            "newPathCount": 11,
+            "oldRoomCount": 7,
+            "unassigned": 0,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "fd14d79b99c2ff9c9cb21be2c774f36307d462ce5d40967da1079ff2d555e877",
+        "type": "clinic",
+        "count": 4,
+        "sourceMerge": "411fd5202a9958c49d64eebdc5e8e5c2bec2a1e0",
+        "oldMetrics": {
+          "grossM2": 3598.333333333332,
+          "usableM2": 1958.0000000000005,
+          "freeM2": 2969.829861111111,
+          "walkableM2": 1936.1493055555554
+        },
+        "candidateMetrics": {
+          "grossM2": 3598.333333333332,
+          "usableM2": 1958.0000000000005,
+          "freeM2": 2967.8437499999995,
+          "walkableM2": 1934.0902777777776
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "e584e2dc84cf5396f29596ad591c6129f2317fcd930fac3ca69c2c8dd576a3a8",
+            "candidateFloorSHA": "9ba54934c88189d819fdee1a603c35971ec21150f73e8dcb5a715fe470f3ac9f",
+            "oldPathCount": 10,
+            "newPathCount": 11,
+            "oldRoomCount": 7,
+            "unassigned": 0,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "52bfde99171fd6e736320557ff4bc6a0b8343c1867a6bba1214aede7c80ed7e1",
+        "type": "produce-market-agricultural-service",
+        "count": 14,
+        "sourceMerge": "8e67b35449aa12d1519b05cb7fd50f3620293104",
+        "oldMetrics": {
+          "grossM2": 1910.4166666666665,
+          "usableM2": 1312.5,
+          "freeM2": 1613.625,
+          "walkableM2": 1184.6041666666665
+        },
+        "candidateMetrics": {
+          "grossM2": 1910.4166666666665,
+          "usableM2": 1311,
+          "freeM2": 1611.220486111111,
+          "walkableM2": 1180.6649305555554
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "870ae0805cbdb83a954260b60313aac1e557547eefe296e0026e37bcb4fcefec",
+            "candidateFloorSHA": "5ac35806de0eca92be417b83e46a4a87183d275b5dce43fbacc9ba582a405186",
+            "oldPathCount": 14,
+            "newPathCount": 13,
+            "oldRoomCount": 5,
+            "unassigned": 1,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "867320a9c7ace84e34eb6d69922ed1a564ffd8450c7cdf76420efbf4bab445c9",
+        "type": "produce-market-agricultural-service",
+        "count": 103,
+        "sourceMerge": "8e67b35449aa12d1519b05cb7fd50f3620293104",
+        "oldMetrics": {
+          "grossM2": 1273.611111111111,
+          "usableM2": 874.5,
+          "freeM2": 1066.6440972222222,
+          "walkableM2": 767.8524305555555
+        },
+        "candidateMetrics": {
+          "grossM2": 1273.611111111111,
+          "usableM2": 873,
+          "freeM2": 1064.2395833333333,
+          "walkableM2": 763.9131944444443
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "870ae0805cbdb83a954260b60313aac1e557547eefe296e0026e37bcb4fcefec",
+            "candidateFloorSHA": "5ac35806de0eca92be417b83e46a4a87183d275b5dce43fbacc9ba582a405186",
+            "oldPathCount": 14,
+            "newPathCount": 13,
+            "oldRoomCount": 5,
+            "unassigned": 1,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "c5148499030a29ac4a2f6250c57d6894b88747bb7760903bfbb223e7b60804d6",
+        "type": "produce-market-agricultural-service",
+        "count": 1,
+        "sourceMerge": "8e67b35449aa12d1519b05cb7fd50f3620293104",
+        "oldMetrics": {
+          "grossM2": 10188.888888888887,
+          "usableM2": 7006.5,
+          "freeM2": 8724.376736111108,
+          "walkableM2": 6602.376736111113
+        },
+        "candidateMetrics": {
+          "grossM2": 10188.888888888887,
+          "usableM2": 7005,
+          "freeM2": 8721.972222222219,
+          "walkableM2": 6598.437500000002
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "870ae0805cbdb83a954260b60313aac1e557547eefe296e0026e37bcb4fcefec",
+            "candidateFloorSHA": "5ac35806de0eca92be417b83e46a4a87183d275b5dce43fbacc9ba582a405186",
+            "oldPathCount": 14,
+            "newPathCount": 13,
+            "oldRoomCount": 5,
+            "unassigned": 1,
+            "newLocalMarkerCount": 1,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "2caa99be51806eb4dede91c3f32ac9d6255abbd4ba347c7abc6a2e5a628642e2",
+        "type": "finance-service",
+        "count": 19,
+        "sourceMerge": "688aacab9b9252b06b75df039d77b18ec40c3313",
+        "oldMetrics": {
+          "grossM2": 1157.6666666666667,
+          "usableM2": 730,
+          "freeM2": 977.5364583333334,
+          "walkableM2": 693.6927083333334
+        },
+        "candidateMetrics": {
+          "grossM2": 1157.6666666666667,
+          "usableM2": 729,
+          "freeM2": 975.4322916666667,
+          "walkableM2": 686.9565972222223
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "5d7151d97adf3229b6cb01fa50091609e378be61db2debdc7e920d2a73b52a9b",
+            "candidateFloorSHA": "11eb49fa78e488f57c07dde482f4bab7bb39fdf61194aa17ddebda76fc4bed51",
+            "oldPathCount": 9,
+            "newPathCount": 12,
+            "oldRoomCount": 6,
+            "unassigned": 1,
+            "newLocalMarkerCount": 2,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "73f6ba15c92a656badba577bf228256186bed3c1879733c21c0423af3f6267d7",
+        "type": "finance-service",
+        "count": 63,
+        "sourceMerge": "688aacab9b9252b06b75df039d77b18ec40c3313",
+        "oldMetrics": {
+          "grossM2": 1543.5555555555557,
+          "usableM2": 974,
+          "freeM2": 1304.295138888889,
+          "walkableM2": 927.8194444444445
+        },
+        "candidateMetrics": {
+          "grossM2": 1543.5555555555557,
+          "usableM2": 973,
+          "freeM2": 1302.1909722222222,
+          "walkableM2": 921.0833333333334
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "5d7151d97adf3229b6cb01fa50091609e378be61db2debdc7e920d2a73b52a9b",
+            "candidateFloorSHA": "11eb49fa78e488f57c07dde482f4bab7bb39fdf61194aa17ddebda76fc4bed51",
+            "oldPathCount": 9,
+            "newPathCount": 12,
+            "oldRoomCount": 6,
+            "unassigned": 1,
+            "newLocalMarkerCount": 2,
+            "moved": 1
+          }
+        ]
+      },
+      {
+        "profileSHA": "b94e82f2b39e530a83a37af064a4a3cc4e775e1c7b555451015ae3a910bebc00",
+        "type": "finance-service",
+        "count": 1,
+        "sourceMerge": "688aacab9b9252b06b75df039d77b18ec40c3313",
+        "oldMetrics": {
+          "grossM2": 771.7777777777778,
+          "usableM2": 486,
+          "freeM2": 650.7777777777778,
+          "walkableM2": 459.56597222222223
+        },
+        "candidateMetrics": {
+          "grossM2": 771.7777777777778,
+          "usableM2": 485,
+          "freeM2": 648.6736111111111,
+          "walkableM2": 452.8298611111111
+        },
+        "floors": [
+          {
+            "level": 1,
+            "originalFloorSHA": "5d7151d97adf3229b6cb01fa50091609e378be61db2debdc7e920d2a73b52a9b",
+            "candidateFloorSHA": "11eb49fa78e488f57c07dde482f4bab7bb39fdf61194aa17ddebda76fc4bed51",
+            "oldPathCount": 9,
+            "newPathCount": 12,
+            "oldRoomCount": 6,
+            "unassigned": 1,
+            "newLocalMarkerCount": 2,
+            "moved": 1
+          }
+        ]
+      }
+    ]
+  }
+}
