@@ -62,7 +62,7 @@ async function verifiedFormalOriginalMap(current,pin,bundleDigest,q){
     integer(p.worldVersion,1)&&integer(p.worldMs,p.epochAt)&&integer(h.effectiveVersion,1)&&h.effectiveVersion<=p.worldVersion&&
     integer(h.effectiveWorldMs,p.epochAt)&&h.effectiveWorldMs<=p.worldMs&&integer(h.expiresRealMs,Date.now()+1)&&integer(h.expiresWorldMs,p.worldMs+1)&&
     h.mapRevision===pin.revision&&h.manifestHash===pin.manifestDigest&&h.bundleHash===bundleDigest&&key(h.releaseId)&&
-    q.originalMapReleaseId===h.releaseId&&q.originalMapReceiptHash===h.receiptHash&&
+    q.originalMapAuthorityActor===p.originalMapAuthorityActor&&q.originalMapReleaseId===h.releaseId&&q.originalMapReceiptHash===h.receiptHash&&
     r?.actor===h.receiptActor&&r.requestId===h.receiptId&&r.delta===0&&r.version===h.effectiveVersion&&r.worldMs===h.effectiveWorldMs&&typeof r.command==='string'&&r.command.length<=65536);
   const v=p.revocationScope;
   check(v?.source==='original-signed-map-revocation-v1'&&v.type==='formalSignedMapReleaseRevocation'&&v.authorityDomain==='formal-official-signed-map'&&
@@ -81,29 +81,35 @@ async function activeRecord(pin,bundleDigest,current,origin){
   // Exact original approved bundle, release and the actual #32 position
   // fence are separate from the independently verified map authority.
   check(current?.status==='verified-active'&&current.bundleDigest===bundleDigest&&sha(current.releaseDigest)&&
-    equalPin(current.pin,r.pin)&&q?.status==='formal-acceptance-verified'&&q.queue===32&&q.positionContinuityFenceVerified===true&&
+    equalPin(current.pin,r.pin)&&q?.status==='formal-acceptance-verified'&&q.queue===32&&q.direction==='activate'&&q.service==='xile-world63-official'&&q.positionContinuityFenceVerified===true&&
     q.descriptorDigest===r.descriptorDigest&&sha(q.positionContinuityDigest)&&sha(q.scopePinDigest)&&sha(q.slotDigest)&&sha(q.receiptDigest)&&
     q.bundleDigest===bundleDigest&&q.releaseDigest===current.releaseDigest&&equalPin(q.pin,r.pin)&&
     key(current.workerVersion)&&confirmed?.confirmed===true&&confirmed.operationId===q.scopePinDigest&&confirmed.version===current.workerVersion&&
-    confirmed.positionContinuityFenceVerified===true&&confirmed.positionContinuityDigest===q.positionContinuityDigest);
+    confirmed.positionContinuityFenceVerified===true&&confirmed.positionContinuityDigest===q.positionContinuityDigest&&
+    confirmed.originalMapAuthorityActor===q.originalMapAuthorityActor&&confirmed.originalMapReleaseId===q.originalMapReleaseId&&
+    confirmed.originalMapReceiptHash===q.originalMapReceiptHash);
   const witness=await verifiedFormalOriginalMap(current,pin,bundleDigest,q);
   const formalMapAuthorityReceiptHash=witness.head.receiptHash;
+  // Public digest only: bind the actual typed identity, raw head and
+  // receipt without exposing the private actor or receipt body. World
+  // progress alone does not churn the geometry cache.
+  const formalMapAuthorityIdentityDigest=await digest(bytes.encode(JSON.stringify(canon({head:witness.head,headRaw:witness.headRaw,receiptCommand:witness.receiptCommand}))));
   const record=Object.freeze({...r,bundleDigest,releaseDigest:current.releaseDigest,
-    positionContinuityDigest:q.positionContinuityDigest,scopePinDigest:q.scopePinDigest,formalMapAuthorityReceiptHash,
+    positionContinuityDigest:q.positionContinuityDigest,scopePinDigest:q.scopePinDigest,formalMapAuthorityReceiptHash,formalMapAuthorityIdentityDigest,
     workerVersion:current.workerVersion,slotDigest:q.slotDigest,receiptDigest:q.receiptDigest,operationId:confirmed.operationId});
   verifiedRouteWitnesses.set(record,witness);
   return record;
 }
 function ownerMarker(r){
   return {format:r.format,bundleDigest:r.bundleDigest,releaseDigest:r.releaseDigest,
-    descriptorDigest:r.descriptorDigest,positionContinuityDigest:r.positionContinuityDigest,scopePinDigest:r.scopePinDigest,formalMapAuthorityReceiptHash:r.formalMapAuthorityReceiptHash,
+    descriptorDigest:r.descriptorDigest,positionContinuityDigest:r.positionContinuityDigest,scopePinDigest:r.scopePinDigest,formalMapAuthorityReceiptHash:r.formalMapAuthorityReceiptHash,formalMapAuthorityIdentityDigest:r.formalMapAuthorityIdentityDigest,
     workerVersion:r.workerVersion,slotDigest:r.slotDigest,receiptDigest:r.receiptDigest,operationId:r.operationId};
 }
 function ownerHeaders(r){
   const h=ownerMarker(r);
   return {'X-Xile-Reviewed-Map-Bundle':h.bundleDigest,'X-Xile-Reviewed-Map-Release':h.releaseDigest,
     'X-Xile-Reviewed-Street-Retention':h.descriptorDigest,'X-Xile-Position-Continuity-Receipt':h.positionContinuityDigest,
-    'X-Xile-Reviewed-Map-Scope':h.scopePinDigest,'X-Xile-Formal-Map-Receipt':h.formalMapAuthorityReceiptHash,
+    'X-Xile-Reviewed-Map-Scope':h.scopePinDigest,'X-Xile-Formal-Map-Receipt':h.formalMapAuthorityReceiptHash,'X-Xile-Formal-Map-Identity':h.formalMapAuthorityIdentityDigest,
     'X-Xile-Reviewed-Worker-Version':h.workerVersion,'X-Xile-Reviewed-Slot':h.slotDigest,
     'X-Xile-Reviewed-Receipt':h.receiptDigest,'X-Xile-Reviewed-Operation':h.operationId};
 }
@@ -141,11 +147,11 @@ export function reviewedBrowserRetentionLease(){
   let page;try{page=JSON.parse(node.textContent);}catch{return null;}
   const mark=page?.reviewedStreetRetention;
   if(page?.mode!=='approved'||!equalPin(page.pin,config.pin)||page.reviewedManifestDigest!==config.pin.manifestDigest||
-    !exactKeys(mark,['format','bundleDigest','releaseDigest','descriptorDigest','positionContinuityDigest','scopePinDigest','formalMapAuthorityReceiptHash','workerVersion','slotDigest','receiptDigest','operationId'])||
+    !exactKeys(mark,['format','bundleDigest','releaseDigest','descriptorDigest','positionContinuityDigest','scopePinDigest','formalMapAuthorityReceiptHash','formalMapAuthorityIdentityDigest','workerVersion','slotDigest','receiptDigest','operationId'])||
     mark.format!==config.format||mark.descriptorDigest!==config.descriptorDigest||
-    ![mark.bundleDigest,mark.releaseDigest,mark.positionContinuityDigest,mark.scopePinDigest,mark.formalMapAuthorityReceiptHash,mark.slotDigest,mark.receiptDigest,mark.operationId].every(sha)||!key(mark.workerVersion)||mark.operationId!==mark.scopePinDigest)return null;
+    ![mark.bundleDigest,mark.releaseDigest,mark.positionContinuityDigest,mark.scopePinDigest,mark.formalMapAuthorityReceiptHash,mark.formalMapAuthorityIdentityDigest,mark.slotDigest,mark.receiptDigest,mark.operationId].every(sha)||!key(mark.workerVersion)||mark.operationId!==mark.scopePinDigest)return null;
   const record=Object.freeze({...config,bundleDigest:mark.bundleDigest,releaseDigest:mark.releaseDigest,
-    positionContinuityDigest:mark.positionContinuityDigest,scopePinDigest:mark.scopePinDigest,formalMapAuthorityReceiptHash:mark.formalMapAuthorityReceiptHash,
+    positionContinuityDigest:mark.positionContinuityDigest,scopePinDigest:mark.scopePinDigest,formalMapAuthorityReceiptHash:mark.formalMapAuthorityReceiptHash,formalMapAuthorityIdentityDigest:mark.formalMapAuthorityIdentityDigest,
     workerVersion:mark.workerVersion,slotDigest:mark.slotDigest,receiptDigest:mark.receiptDigest,operationId:mark.operationId});
   const lease=Object.freeze({});
   reviewedLeases.set(lease,{record,async read(path){
