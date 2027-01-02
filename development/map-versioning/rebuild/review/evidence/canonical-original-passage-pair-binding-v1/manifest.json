@@ -1,0 +1,116 @@
+{
+  "format": "canonical-original-passage-locator-pair-source-v1",
+  "sourceOnly": true,
+  "signedMap": false,
+  "mayActivate": false,
+  "authorizesWrite": false,
+  "actualPassageAuthority": null,
+  "actualOfficialTravel": null,
+  "fullGeneralPassageClearance": null,
+  "fullPublisherRouteLedger": null,
+  "rawSHA": "ed7713bf763d0cb982cb06daa4f07e3d30b273d18695c2cf69ad8c1e23b72bbc",
+  "rawBytes": 60883,
+  "gzipSHA": "7f8b485aba43e13fd966e97a73873ce07b01a56130e46f8f68178b5d918a3c80",
+  "base64Length": 26112,
+  "counts": {
+    "districts": 15,
+    "locators": 18,
+    "exactUnmasked": 7,
+    "exactMasked": 4,
+    "remainingPending": 7,
+    "actualOriginalPairUses": 64,
+    "distinctOriginalPairs": 64
+  },
+  "sourceRefs": {
+    "canonicalRouteImpact": "0b4d6b95ac81e90589fceb97eb73df13593e55dc",
+    "historicalPair": "8db0fc17544c6340d7c42303db855c3c38760375",
+    "currentPair": "b2540642594fa6dde6c00c3570226192b4b8b307",
+    "maskedPair": "32dbc2cfc6ca319f657c1b45c01d3fdd31d4c2a3",
+    "originalSignedDistricts": "3f8337f05e92cbd448813c92dc3ef54f8463a970"
+  },
+  "originalDistrictGitBlobs": [
+    {
+      "district": "YD-BC-02-D04",
+      "blob": "e3be1da84dda6b5e2ef320d93820f0127af8ffe4"
+    },
+    {
+      "district": "YD-CG-01-D03",
+      "blob": "90ec08fb60af032b29ea7e5e9a96e5d66d4880f9"
+    },
+    {
+      "district": "YD-CG-01-D06",
+      "blob": "fd9752323ea3815ac4011954c19808083f51ccdc"
+    },
+    {
+      "district": "YD-CG-05-D04",
+      "blob": "4438632e09bac1a7ac5cc2df52b18b34d118475e"
+    },
+    {
+      "district": "YD-HT-01-D05",
+      "blob": "6998ff6db091d75f98ecc695a490676fe032bc5b"
+    },
+    {
+      "district": "YD-HT-03-D01",
+      "blob": "572388a2d641180c0d567a732e92fad287d56f7e"
+    },
+    {
+      "district": "YD-HT-05-D01",
+      "blob": "ad6b171cf16e8930b31044d6697413603d64fe27"
+    },
+    {
+      "district": "YD-JH-01-D03",
+      "blob": "3ab45f1d870b7d321b6ef3aa9c17b34b2d310ac6"
+    },
+    {
+      "district": "YD-SY-05-D01",
+      "blob": "fd17f233f93e6148b63637e45351f78a68b4d3a6"
+    },
+    {
+      "district": "YD-XL-04-D01",
+      "blob": "61ab3d203db91b9f362fb82417e9d8b9dc46b66a"
+    },
+    {
+      "district": "YD-XL-05-D01",
+      "blob": "0e97d1c3325cb913c1f14ad24d35d05f132b4910"
+    },
+    {
+      "district": "YD-XL-XLC-D05",
+      "blob": "7c1450bc8f5b3879251b91eec01a3352c2a29c46"
+    },
+    {
+      "district": "YD-XL2-04-D03",
+      "blob": "e2594aa517911dffedcb0284cfdea395ddb2497e"
+    },
+    {
+      "district": "YD-YJ-02-D01",
+      "blob": "6c578381734400bdde18ed2bdf0c0d763b8212ee"
+    },
+    {
+      "district": "YD-YL-02-D01",
+      "blob": "d0e03644a83558c3c13c00f8159e9e08afb797c5"
+    }
+  ],
+  "targetedActualNegatives": {
+    "district": "YD-BC-02-D04",
+    "positiveSHA": "8a6db86ab6ad712127b0e2d60ce5d2b9cf81736f53cd60b57f7d85a6fa55cca3",
+    "negativeCases": [
+      {
+        "name": "changed original signed district",
+        "refused": true
+      },
+      {
+        "name": "wrong original district",
+        "refused": true
+      },
+      {
+        "name": "forged masked actual travel",
+        "refused": true
+      },
+      {
+        "name": "swapped prior route component state",
+        "refused": true
+      }
+    ]
+  },
+  "actualExecution": "All actual 15 original signed raw district source reads, raw SHA and selected native record SHA matched. Applied exact source function individually per district, independently re-read gzip/raw SHA of all 15 output segments, and called the same private finishNational source function for national 18-row actual proof. No gameplay or formal route authority."
+}
