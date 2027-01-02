@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {stageR1263MetroControlStability} from './stage-r1263-metro-control-stability.mjs';
+const raw=readFileSync(process.argv[2],'utf8'),r=stageR1263MetroControlStability(raw);
+const part=(s,from,to)=>s.slice(s.indexOf(from),s.indexOf(to,s.indexOf(from)));
+assert.equal(part(raw,'  function metroControlKey','  function offer'),part(r.source,'  function metroControlKey','  function offer'));
+assert.equal(part(raw,'  async function act(id)','    if(id===\'board\'&&metro.metered())'),part(r.source,'  async function act(id)','    if(id===\'board\'&&metro.metered())'));
+assert.throws(()=>stageR1263MetroControlStability(raw+' '));assert.throws(()=>stageR1263MetroControlStability(r.source));
+assert.equal(r.formalWrites,0);assert.equal(r.mayDeploy,false);
+if(process.argv[3])writeFileSync(process.argv[3],r.source);
+console.log(JSON.stringify({...r,source:undefined},null,2));
