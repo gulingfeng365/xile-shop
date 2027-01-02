@@ -1,0 +1,90 @@
+{
+  "name": "Optional R1263 C + independently reviewed road shoulder #2745. Excludes B #2743 and #2755.",
+  "sourceOnly": true,
+  "officialAcceptance": false,
+  "parentVersion": "4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf",
+  "bindingCount": 91,
+  "mainModule": "world63-map296-entry.mjs",
+  "originalRosterSHA": "db7a96fab6c53d1f5af8e9b3bd9b5913ecac8d0fbda40cbd89716934363ea158",
+  "originalFrame": {
+    "sha": "0843209e075692f6a96fe5f8f8e969cea3edea4022af8ca88448997867d180b8",
+    "bytes": 36913936
+  },
+  "cMaterial": {
+    "ref": "9be2565bd43e9add9916a6583eb9df56198c0589",
+    "path": "development/releases/r1263-b-daily-workforce-readonly-material.json",
+    "blob": "01e3d7dd4f56933edb13fb29677de44943f34ad4"
+  },
+  "cReviewedSource": {
+    "pr": 2756,
+    "head": "9a06be93bd831d166eae71c953b21b37e800fd2a"
+  },
+  "shoulderSource": {
+    "pr": 2745,
+    "ref": "0f4fcd6d442ce1cc2e7781d08c990814dc54904e",
+    "path": "tools/compose-r1263-signed-shoulder-material.mjs",
+    "blob": "dd1c373b125c0083134ad0c73c4667f4c7afda18"
+  },
+  "c": {
+    "rosterSHA": "ea2e023b23c716f15c05759a8883bd8978a942ff3611dcba8d2031b4ebb606f3",
+    "frame": {
+      "sha": "d320aa5d73a64f2b3cb9fb2efd7fd61cee47a2d2292e5003a6c985f045b22f14",
+      "bytes": 36914410
+    },
+    "originalFrame": {
+      "sha": "0843209e075692f6a96fe5f8f8e969cea3edea4022af8ca88448997867d180b8",
+      "bytes": 36913936
+    }
+  },
+  "combined": {
+    "entrySHA": "7d9db0cec75fc75ef687b79c9b9b5f58128faf9040eb207a0b76f49d91d93d1d",
+    "bytes": 2918560,
+    "citySHA": "63b72a9010fa240dbd4deeb9d5fcf761ceedc8b4adcd132e14b8b2025c625f6a",
+    "cityGzipSHA": "5b2bf9dc219bd0bab85f03d07e799a0b99b4bba4f848fe93b651a78d413f12a4",
+    "rosterSHA": "98523bcdfc60555bd8562640a0eccf967e415a46781698e771f70da89e95d9fe",
+    "frame": {
+      "sha": "1b4d93bcfc8eb3c86e25164e95db64551064da85bf0182936402ce8c5709ba0e",
+      "bytes": 36914642
+    },
+    "changedModules": [
+      {
+        "name": "pop-formal-workforce-capacity-runtime.mjs",
+        "bytes": 33712,
+        "sha": "fc021247064a102b1d702dbc4cc2bd14b6b0ec0080a0ac9fe6ca4c53e8fefe16"
+      },
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2918560,
+        "sha": "7d9db0cec75fc75ef687b79c9b9b5f58128faf9040eb207a0b76f49d91d93d1d"
+      }
+    ],
+    "allIntermediateInverses": true,
+    "shoulderParent": "810c601ae3edb595114360bf4a8afcd5f73d9daa622d40cea12b94334956779d",
+    "originalFrame": {
+      "sha": "0843209e075692f6a96fe5f8f8e969cea3edea4022af8ca88448997867d180b8",
+      "bytes": 36913936
+    },
+    "originalRosterSHA": "db7a96fab6c53d1f5af8e9b3bd9b5913ecac8d0fbda40cbd89716934363ea158"
+  },
+  "unchangedOtherModules": 70,
+  "collision": "shared city2d.js only; C modifies two separate exact imports, #2745 modifies two rebuild-game normal/retry import tags; all other entries disjoint. Combined reverse restores shoulder then exact original; other 4 shoulder and 2 C independent packs remain unchanged.",
+  "nodeChecks": {
+    "combinedCity": {
+      "sha": "63b72a9010fa240dbd4deeb9d5fcf761ceedc8b4adcd132e14b8b2025c625f6a",
+      "bytes": 961789,
+      "exit": 0
+    },
+    "combinedEntry": {
+      "sha": "7d9db0cec75fc75ef687b79c9b9b5f58128faf9040eb207a0b76f49d91d93d1d",
+      "bytes": 2918560,
+      "exit": 0
+    },
+    "otherChangedLeavesAndWorkforce": "reuse exact pins of #2745 and C independently verified complete Node checks; byte identical to their candidates"
+  },
+  "actualComposerRerun": {
+    "combinedSHA": "7d9db0cec75fc75ef687b79c9b9b5f58128faf9040eb207a0b76f49d91d93d1d",
+    "bytes": 2918560,
+    "tamperRejected": true
+  },
+  "signedFrameUnchanged": true
+}
