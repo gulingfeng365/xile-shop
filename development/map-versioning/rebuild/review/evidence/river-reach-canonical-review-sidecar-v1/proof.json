@@ -1,0 +1,75 @@
+{
+  "pins": {
+    "archive": "c8fab364ad3578ce7b1b39015c719ab1da1a7d11",
+    "originalManifestGitBlob": "41296f0510a4b977eaa49516deee011c320e8ab1",
+    "originalDistrictGitBlob": "cbc9c02ff8d2277e121fac2c047f41e82fa23de3",
+    "originalManifestBytes": 3619885,
+    "originalDistrictBytes": 1431961,
+    "sourceFiles": {
+      "design/world/hydrology.json": "8374371304adf501e50b0afcd20ce9f7cb36a301",
+      "design/world/administrative-boundaries.geojson": "76a6775e60b72685b492929bee2d100516d9d8c0",
+      "design/world/regions.json": "55c96853a7944d40389a8454f7865b5970b4b9a4",
+      "design/world/spatial-index.json": "0fc2adaeddefc8eebac34b35ffbd1abc86b8e891",
+      "site/city2d-rural-shard-index.js": "2b0d2b4a392ac406b65ce399e8a44816d5209e47",
+      "development/map-versioning/xl-map-02-a-manifest.mjs": "1a5c66cb785c15b33fd2ffc9bff3abcbb7b6efa7",
+      "development/map-versioning/rebuild/land.mjs": "be81f6fe8e48e2a28406b4cd0070d0001243c286",
+      "site/city2d-rebuild-block.js": "1abda6743b78cc5a0a1c58754abd95cfe88b81a8"
+    },
+    "currentPublisherRef": "f9cfd3aee1d95d5e348972317e615ab5fc84e058",
+    "currentPublisherFiles": {
+      "development/map-versioning/rebuild/artifact.mjs": "859e3018c19dd8f6ac2092ab25de10d55d1941bd",
+      "development/map-versioning/rebuild/build.mjs": "0480ed35c9678bc179f5ddadc16addb5ea9ec273",
+      "development/map-versioning/rebuild/release-gate.mjs": "2597e32a78729365dd9768da56ba676447a47a2f",
+      "site/city2d-map-contract.js": "2ff5b9053a114a3d6d6f7736ae8fe73f1ba37a65",
+      "development/map-versioning/rebuild/land.mjs": "be81f6fe8e48e2a28406b4cd0070d0001243c286",
+      "site/city2d-rebuild-block.js": "1abda6743b78cc5a0a1c58754abd95cfe88b81a8",
+      "site/city2d-grid.js": "cddbf6363768f7f649f90759a3458a46eca63b5e"
+    },
+    "priorCompilerAndAssemblyFiles": {
+      "development/map-versioning/rebuild/river-reach-compiler.mjs": "f6ef717d3fdf79c049f5106faa444c778c1ea227",
+      "development/map-versioning/rebuild/review/evidence/dormant-typed-river-reach-compiler-v1/profile.json": "feee31ed91887ef96c3138f76935b86c0ca2aa1d",
+      "development/map-versioning/rebuild/review/evidence/dormant-typed-river-reach-compiler-v1/proof.json": "3795ee4bef1d3988630ce6f85ebbeb60149168bf",
+      "development/map-versioning/rebuild/river-reach-assembly.mjs": "d787dc12e89a9f9fc0916836e7be31baddedacdd"
+    }
+  },
+  "proof": {
+    "format": "river-reach-cover-sidecar-proof-v1",
+    "predecessor": {
+      "manifestSha": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+      "districtSha": "6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7",
+      "sourceWaterDigest": "335921f0351490b01f432ad2f046cddcc079b4c0998298341d24541334fa2fc2",
+      "originalAdminIndexDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+      "originalAdminSeams": 405,
+      "originalAdminPayloads": 296
+    },
+    "reference": {
+      "format": "river-reach-review-sidecar-v1",
+      "status": "review-only-not-admitted",
+      "path": "review/river-reach-widths-v1.json",
+      "digest": "2df922ef5870971c543a8b6c5b24d57e8ca36766661b18f32f764ed4d047a2f8",
+      "bytes": 8356,
+      "parentRevision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+      "parentManifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+      "requiredReaderFormat": {
+        "world": "YD",
+        "major": 1,
+        "minor": 1,
+        "frame": "XL-KM-SE-1",
+        "unitsPerMetre": 24
+      },
+      "actualAuthority": null,
+      "formalWriteAuthorized": false,
+      "mayActivate": false
+    },
+    "roundTripExact": true,
+    "legacyFormat": {
+      "legacyExact": true,
+      "reachActive": false,
+      "reason": "no-admitted-river-reach-geometry"
+    },
+    "negativeTests": 22,
+    "nativeBoundarySnapshotReads": 1,
+    "actualAuthority": null,
+    "mayActivate": false
+  }
+}
