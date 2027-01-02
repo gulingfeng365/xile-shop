@@ -29,13 +29,39 @@ const authority=Object.freeze({sourceOnly:true,signedMap:false,mayActivate:false
 const exact=(value,digest,label)=>{check(value instanceof Uint8Array&&sha(value)===digest,'wrong original '+label+' bytes');return JSON.parse(value)};
 const grid=q=>Array.isArray(q)&&q.length>=4&&q.slice(0,4).every(Number.isSafeInteger)&&q[2]>0&&q[3]>0;
 function cells(q){check(grid(q),'invalid reservation grid');const a=[];for(let x=q[0];x<q[0]+q[2];x++)for(let y=q[1];y<q[1]+q[3];y++)a.push(x+':'+y);return a;}
-function projectAnnex(r,id){return r.rows.filter(x=>x.district===id).flatMap(x=>[x.proposal?.q,...(x.splitProposal?.components??[]).map(v=>v.q)].filter(Boolean));}
+function districtKey(row,label){
+ check(row&&typeof row==='object'&&!Array.isArray(row),'invalid '+label+' district row');
+ const id=row.id??row.district;
+ check(typeof id==='string'&&/^YD-[A-Z0-9]+-[A-Z0-9]+-[A-Z0-9]+$/.test(id)&&
+  (row.id==null||row.district==null||row.id===row.district),'missing or conflicting '+label+' district identity');
+ return id;
+}
+function reservationGrid(q){check(grid(q)&&q.length===4&&q[0]>=0&&q[1]>=0,'invalid exact station reservation q');return q;}
+function splitGrids(split){
+ if(split==null)return [];
+ check(split&&typeof split==='object'&&!Array.isArray(split),'invalid station split geometry');
+ const modern=split.componentShapes,legacy=split.components;
+ function decode(rows){check(Array.isArray(rows)&&rows.length>0,'missing station split component geometry');return rows.map(v=>reservationGrid(v?.q));}
+ const a=modern==null?null:decode(modern),b=legacy==null?null:decode(legacy);
+ check((a||b)&&(!a||!b||same(a,b)),'missing or conflicting station split components');
+ return a??b;
+}
+function projectAnnex(r,id){
+ check(Array.isArray(r.rows),'missing station annex rows');
+ const selected=[];
+ for(const row of r.rows){const owner=districtKey(row,'station annex');
+  const single=row.proposal==null?[]:[reservationGrid(row.proposal.q)],split=splitGrids(row.splitProposal);
+  check(!(single.length&&split.length),'conflicting single and split station reservations');
+  if(owner===id)selected.push(...single,...split);
+ }
+ return selected;
+}
 // Independent raw-source verification. The checked-in compact projection is
 // an exact, reproducible witness, not authority or a new land allocation.
 export function projectRailRetargetReservations(rawReports){
  const reports=Object.fromEntries(Object.entries(sourceProofSHA256).map(([k,v])=>[k,exact(rawReports[k],v,k)]));
  const f=JSON.parse(gunzipSync(Buffer.from(reports.factory.compressedReservations,'base64'))),s=JSON.parse(gunzipSync(Buffer.from(reports.shared.compressedReservations,'base64')));
- function schoolDistricts(x,out=[]){if(x&&typeof x==='object'){if(Array.isArray(x.districts))out.push(...x.districts.map(d=>d.district));for(const v of Object.values(x))schoolDistricts(v,out);}return out;}
+ function schoolDistricts(x,out=[]){if(x&&typeof x==='object'){if(Array.isArray(x.districts))out.push(...x.districts.map(d=>districtKey(d,'school')));for(const v of Object.values(x))schoolDistricts(v,out);}return out;}
  const newerSchool=['school4','school5','school6a','school6b'].flatMap(k=>schoolDistricts(reports[k]));
  const districts={};
  for(const t of targets){
