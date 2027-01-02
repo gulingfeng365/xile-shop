@@ -1,0 +1,88 @@
+{
+  "actualVersion": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
+  "actualModule": "vehicle-parking-runtime.mjs",
+  "actualModuleSourceProof": {
+    "source": "651649fe98336be5f6d1fb426c64adb7973b8f9d85644098711dce681a25bc1a",
+    "candidate": "25e2763ab8d68c100d9c7769d7fc61f0d00ad0f5bd904bf8c3782ab6922e7a5b",
+    "sourceLen": 989989,
+    "candidateLen": 990288,
+    "start": 979408,
+    "end": 979660,
+    "beforeSHA": "b4edc4fabf5e956b11fd1ff526b23bd2f78b0ed1269518c5ee948dabbe71cc7f",
+    "afterSHA": "099ef2b31602ac50ac14ec96f4b7fb2b5e86568c45757858760e8b81ab2d824b",
+    "inverse": true
+  },
+  "composerSHA256": "5e04fafbf6a58e4697aa1d25789199067d0352067727cad1541d57cbfad147b1",
+  "testSHA256": "207ece7caaa88524a8b7f70ea4b1aa98bd27861fbde5e3f266862a1db07fbc90",
+  "actualWholeModuleNodeSyntaxExitCode": 0,
+  "pureSourceContract": {
+    "count": 15,
+    "cases": [
+      {
+        "label": "expired exact stationary original",
+        "expect": "renew"
+      },
+      {
+        "label": "expired original roadside stopped",
+        "expect": "renew"
+      },
+      {
+        "label": "unexpired original same",
+        "expect": "unchanged"
+      },
+      {
+        "label": "exact expiry original same",
+        "expect": "unchanged"
+      },
+      {
+        "label": "consumed original proof",
+        "expect": "unchanged"
+      },
+      {
+        "label": "no current true foot",
+        "expect": "unchanged"
+      },
+      {
+        "label": "fresh distinct current proof",
+        "expect": "unchanged"
+      },
+      {
+        "label": "not stationary",
+        "expect": "reject"
+      },
+      {
+        "label": "wrong old UUID",
+        "expect": "reject"
+      },
+      {
+        "label": "wrong old title",
+        "expect": "reject"
+      },
+      {
+        "label": "wrong old revision",
+        "expect": "reject"
+      },
+      {
+        "label": "wrong original pose",
+        "expect": "reject"
+      },
+      {
+        "label": "wrong old authority source",
+        "expect": "reject"
+      },
+      {
+        "label": "malformed expiry",
+        "expect": "reject"
+      },
+      {
+        "label": "zero expiry",
+        "expect": "reject"
+      }
+    ],
+    "pureSourceOnly": true
+  },
+  "sourceOnly": true,
+  "officialQA": false,
+  "actualFormalAction": false,
+  "mayDeploy": false
+}
