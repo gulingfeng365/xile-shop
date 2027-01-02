@@ -9,7 +9,14 @@ const K=v=>typeof v==='string'&&/^[A-Za-z0-9:_./-]{1,128}$/.test(v);
 const N=(v,min=0)=>Number.isSafeInteger(v)&&v>=min;
 const rootFields=['stationUid','formalDatabaseHash','epochId','epochAt','rootKeyId','rootKeyHash','rootGeneration','rootRevocationHeadHash','rootRevoked'];
 const grantFields=['grantId','grantHash','grantGeneration','grantRevocationHeadHash','grantRevoked','originalStationScopeApprovalId','originalStationScopeApprovalHash','scopeHash','expiresRealMs','expiresWorldMs'];
-const exact=(x,fields)=>x&&Object.getPrototypeOf(x)===Object.prototype&&Object.keys(x).length===fields.length&&fields.every(k=>Object.hasOwn(x,k));
+const primitiveSnapshot=(x,fields)=>{
+ if(!x||Object.getPrototypeOf(x)!==Object.prototype)return null;
+ const keys=Reflect.ownKeys(x);
+ if(keys.length!==fields.length||keys.some(k=>typeof k!=='string'||!fields.includes(k)))return null;
+ const d=Object.getOwnPropertyDescriptors(x);
+ if(fields.some(k=>!Object.hasOwn(d,k)||!Object.hasOwn(d[k],'value')||!['string','number','boolean'].includes(typeof d[k].value)))return null;
+ return Object.freeze(Object.fromEntries(fields.map(k=>[k,d[k].value])));
+};
 export const requiredOriginalProviders=Object.freeze([
  'actual original A2 same-request session fence and configured station UID',
  'externally authorized original station-root registration/rotation/revocation, not merely the station user session',
@@ -66,8 +73,8 @@ export const originalSessionCASPredicate="EXISTS(SELECT 1 FROM sessions s JOIN u
 // scopeHash must ultimately be computed by original native canonical signature
 // owner from exact full scope (operation + request + map + module/DB pins).
 export function previewNonAuthorizingStationGrantBinds(value,realMs,worldMs){
- try{const f=Object.freeze(Object.fromEntries([...rootFields,...grantFields].map(k=>[k,value[k]])));
- if(!exact(value,[...rootFields,...grantFields])||!N(realMs)||!N(worldMs)||!N(f.epochAt,1)||worldMs<f.epochAt||!N(f.rootGeneration,1)||f.grantGeneration!==1||f.rootRevoked!==false||f.grantRevoked!==false||!N(f.expiresRealMs,realMs+1)||!N(f.expiresWorldMs,worldMs+1)||!['stationUid','rootKeyId','grantId','originalStationScopeApprovalId'].every(k=>K(f[k]))||!/^national-initial-world\.formal\.v[12]$/.test(f.epochId)||!['formalDatabaseHash','rootKeyHash','rootRevocationHeadHash','grantHash','grantRevocationHeadHash','originalStationScopeApprovalHash','scopeHash'].every(k=>H(f[k])))return null;
+ try{const f=primitiveSnapshot(value,[...rootFields,...grantFields]);
+ if(!f||!N(realMs)||!N(worldMs)||!N(f.epochAt,1)||worldMs<f.epochAt||!N(f.rootGeneration,1)||f.grantGeneration!==1||f.rootRevoked!==false||f.grantRevoked!==false||!N(f.expiresRealMs,realMs+1)||!N(f.expiresWorldMs,worldMs+1)||!['stationUid','rootKeyId','grantId','originalStationScopeApprovalId'].every(k=>K(f[k]))||typeof f.epochId!=='string'||!/^national-initial-world\.formal\.v[12]$/.test(f.epochId)||!['formalDatabaseHash','rootKeyHash','rootRevocationHeadHash','grantHash','grantRevocationHeadHash','originalStationScopeApprovalHash','scopeHash'].every(k=>H(f[k])))return null;
  return Object.freeze({authorizes:false,installs:false,binds:Object.freeze([f.stationUid,f.formalDatabaseHash,f.epochId,f.epochAt,f.rootKeyId,f.rootKeyHash,f.rootGeneration,f.rootRevocationHeadHash,f.grantId,f.grantHash,f.grantGeneration,f.grantRevocationHeadHash,f.originalStationScopeApprovalId,f.originalStationScopeApprovalHash,f.scopeHash,f.expiresRealMs,f.expiresWorldMs,worldMs])});
  }catch{return null}
 }
