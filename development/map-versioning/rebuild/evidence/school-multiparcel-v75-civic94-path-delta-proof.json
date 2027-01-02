@@ -1,0 +1,11002 @@
+{
+ "schema": "school-v75-civic94-native-source-and-path-delta",
+ "sourceOnly": true,
+ "sourceRef": "cf21ba33f0a1dd4972aa2ec4c27fb2f3f0afdc7a",
+ "actualMunicipalSelected": 94,
+ "actualOriginalOwnerChecks": [
+  "YD-XL-02-D01:district-1-0",
+  "YD-XL-02-D01:district-1-2",
+  "YD-XL-03-D01:district-2-0",
+  "YD-XL-03-D01:district-2-2",
+  "YD-XL-XLC-YX:district-0-0",
+  "YD-XL-XLC-YX:district-0-2",
+  "YD-XL-04-D01:district-3-0",
+  "YD-XL-04-D01:district-3-2",
+  "YD-XL-05-D01:district-4-0",
+  "YD-XL-05-D01:district-4-2",
+  "YD-XL-06-D01:district-5-2",
+  "YD-HT-01-D01:district-6-0",
+  "YD-HT-01-D01:district-6-2",
+  "YD-HT-02-D01:district-7-2",
+  "YD-HT-03-D01:district-8-0",
+  "YD-HT-03-D01:district-8-2",
+  "YD-HT-04-D01:district-9-2",
+  "YD-HT-05-D01:district-10-0",
+  "YD-HT-05-D01:district-10-2",
+  "YD-HT-06-D01:district-11-2",
+  "YD-QL-01-D01:district-12-2",
+  "YD-QL-02-D01:district-13-0",
+  "YD-QL-02-D01:district-13-2",
+  "YD-QL-03-D01:district-14-2",
+  "YD-QL-04-D01:district-15-0",
+  "YD-QL-04-D01:district-15-2",
+  "YD-QL-05-D01:district-16-0",
+  "YD-QL-05-D01:district-16-2",
+  "YD-YL-01-D01:district-17-2",
+  "YD-YL-02-D01:district-18-0",
+  "YD-YL-02-D01:district-18-2",
+  "YD-YL-03-D01:district-19-2",
+  "YD-YL-04-D01:district-20-0",
+  "YD-YL-04-D01:district-20-2",
+  "YD-YL-05-D01:district-21-0",
+  "YD-YL-05-D01:district-21-2",
+  "YD-JH-01-D01:district-22-0",
+  "YD-JH-01-D01:district-22-2",
+  "YD-JH-02-D01:district-23-2",
+  "YD-JH-03-D01:district-24-0",
+  "YD-JH-03-D01:district-24-2",
+  "YD-JH-04-D01:district-25-2",
+  "YD-JH-05-D01:district-26-0",
+  "YD-JH-05-D01:district-26-2",
+  "YD-JC-01-D01:district-27-2",
+  "YD-JC-02-D01:district-28-0",
+  "YD-JC-02-D01:district-28-2",
+  "YD-JC-03-D01:district-29-2",
+  "YD-JC-04-D01:district-30-0",
+  "YD-JC-04-D01:district-30-2",
+  "YD-JC-05-D01:district-31-2",
+  "YD-JC-06-D01:district-32-0",
+  "YD-JC-06-D01:district-32-2",
+  "YD-BC-01-D01:district-33-2",
+  "YD-BC-02-D01:district-34-0",
+  "YD-BC-02-D01:district-34-2",
+  "YD-BC-03-D01:district-35-2",
+  "YD-BC-04-D01:district-36-0",
+  "YD-BC-04-D01:district-36-2",
+  "YD-SY-01-D01:district-37-0",
+  "YD-SY-01-D01:district-37-2",
+  "YD-SY-02-D01:district-38-2",
+  "YD-SY-03-D01:district-39-0",
+  "YD-SY-03-D01:district-39-2",
+  "YD-SY-04-D01:district-40-2",
+  "YD-SY-05-D01:district-41-0",
+  "YD-SY-05-D01:district-41-2",
+  "YD-FY-01-D01:district-42-2",
+  "YD-FY-02-D01:district-43-0",
+  "YD-FY-02-D01:district-43-2",
+  "YD-FY-03-D01:district-44-2",
+  "YD-FY-04-D01:district-45-0",
+  "YD-FY-04-D01:district-45-2",
+  "YD-FY-05-D01:district-46-2",
+  "YD-YJ-01-D01:district-47-2",
+  "YD-YJ-02-D01:district-48-0",
+  "YD-YJ-02-D01:district-48-2",
+  "YD-YJ-03-D01:district-49-2",
+  "YD-YJ-04-D01:district-50-0",
+  "YD-YJ-04-D01:district-50-2",
+  "YD-YJ-05-D01:district-51-2",
+  "YD-CG-01-D01:district-52-0",
+  "YD-CG-01-D01:district-52-2",
+  "YD-CG-02-D01:district-53-2",
+  "YD-CG-03-D01:district-54-0",
+  "YD-CG-03-D01:district-54-2",
+  "YD-CG-04-D01:district-55-2",
+  "YD-CG-05-D01:district-56-0",
+  "YD-CG-05-D01:district-56-2",
+  "YD-CG-06-D01:district-57-2",
+  "YD-XL2-01-D01:district-58-0",
+  "YD-XL2-01-D01:district-58-2",
+  "YD-XL2-02-D01:district-59-2",
+  "YD-XL2-03-D01:district-60-0",
+  "YD-XL2-03-D01:district-60-2",
+  "YD-XL2-04-D01:district-61-2",
+  "YD-XL2-05-D01:district-62-0",
+  "YD-XL2-05-D01:district-62-2"
+ ],
+ "movedOriginalPendingNoNewQ": [
+  "YD-XL-06-D01:district-5-0",
+  "YD-HT-02-D01:district-7-0",
+  "YD-HT-04-D01:district-9-0",
+  "YD-HT-06-D01:district-11-0",
+  "YD-QL-01-D01:district-12-0",
+  "YD-QL-03-D01:district-14-0",
+  "YD-YL-01-D01:district-17-0",
+  "YD-YL-03-D01:district-19-0",
+  "YD-JH-02-D01:district-23-0",
+  "YD-JH-04-D01:district-25-0",
+  "YD-JC-01-D01:district-27-0",
+  "YD-JC-03-D01:district-29-0",
+  "YD-JC-05-D01:district-31-0",
+  "YD-BC-01-D01:district-33-0",
+  "YD-BC-03-D01:district-35-0",
+  "YD-SY-02-D01:district-38-0",
+  "YD-SY-04-D01:district-40-0",
+  "YD-FY-01-D01:district-42-0",
+  "YD-FY-03-D01:district-44-0",
+  "YD-FY-05-D01:district-46-0",
+  "YD-YJ-01-D01:district-47-0",
+  "YD-YJ-03-D01:district-49-0",
+  "YD-YJ-05-D01:district-51-0",
+  "YD-CG-02-D01:district-53-0",
+  "YD-CG-04-D01:district-55-0",
+  "YD-CG-06-D01:district-57-0",
+  "YD-XL2-02-D01:district-59-0",
+  "YD-XL2-04-D01:district-61-0"
+ ],
+ "previousSchoolComponents": 1532,
+ "globalDirectParcelOverlaps": [],
+ "signedDistrictAffectedPairs": [
+  {
+   "district": "YD-BC-01-D01",
+   "ownerDistrict": "YD-BC-01-D01",
+   "q": [
+    16756,
+    7451,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-BC-02-D01",
+   "ownerDistrict": "YD-BC-02-D01",
+   "q": [
+    15078,
+    6796,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-BC-02-D01",
+   "ownerDistrict": "YD-BC-02-D01",
+   "q": [
+    15042,
+    6771,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-CG-01-D01",
+   "ownerDistrict": "YD-CG-01-D01",
+   "q": [
+    14309,
+    3126,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-CG-01-D01",
+   "ownerDistrict": "YD-CG-01-D01",
+   "q": [
+    14367,
+    3149,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-CG-02-D01",
+   "ownerDistrict": "YD-CG-02-D01",
+   "q": [
+    12751,
+    2820,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-CG-04-D01",
+   "ownerDistrict": "YD-CG-04-D01",
+   "q": [
+    17392,
+    3292,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-CG-05-D01",
+   "ownerDistrict": "YD-CG-05-D01",
+   "q": [
+    15291,
+    4590,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-CG-05-D01",
+   "ownerDistrict": "YD-CG-05-D01",
+   "q": [
+    15351,
+    4619,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-CG-06-D01",
+   "ownerDistrict": "YD-CG-06-D01",
+   "q": [
+    12918,
+    4533,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-FY-01-D01",
+   "ownerDistrict": "YD-FY-01-D01",
+   "q": [
+    12108,
+    17744,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-FY-02-D01",
+   "ownerDistrict": "YD-FY-02-D01",
+   "q": [
+    10946,
+    15968,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-FY-02-D01",
+   "ownerDistrict": "YD-FY-02-D01",
+   "q": [
+    11004,
+    15995,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-FY-04-D01",
+   "ownerDistrict": "YD-FY-04-D01",
+   "q": [
+    13663,
+    19125,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-FY-04-D01",
+   "ownerDistrict": "YD-FY-04-D01",
+   "q": [
+    13736,
+    19151,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-FY-05-D01",
+   "ownerDistrict": "YD-FY-05-D01",
+   "q": [
+    10366,
+    18338,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-HT-01-D01",
+   "ownerDistrict": "YD-HT-01-D01",
+   "q": [
+    8021,
+    1496,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-HT-01-D01",
+   "ownerDistrict": "YD-HT-01-D01",
+   "q": [
+    8056,
+    1524,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-HT-02-D01",
+   "ownerDistrict": "YD-HT-02-D01",
+   "q": [
+    6568,
+    1878,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-HT-03-D01",
+   "ownerDistrict": "YD-HT-03-D01",
+   "q": [
+    9487,
+    2649,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-HT-03-D01",
+   "ownerDistrict": "YD-HT-03-D01",
+   "q": [
+    9496,
+    2673,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-HT-04-D01",
+   "ownerDistrict": "YD-HT-04-D01",
+   "q": [
+    5773,
+    3285,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-HT-06-D01",
+   "ownerDistrict": "YD-HT-06-D01",
+   "q": [
+    9242,
+    3970,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-JC-01-D01",
+   "ownerDistrict": "YD-JC-01-D01",
+   "q": [
+    17331,
+    16986,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-JC-02-D01",
+   "ownerDistrict": "YD-JC-02-D01",
+   "q": [
+    16209,
+    15508,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-JC-02-D01",
+   "ownerDistrict": "YD-JC-02-D01",
+   "q": [
+    16270,
+    15519,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-JC-03-D01",
+   "ownerDistrict": "YD-JC-03-D01",
+   "q": [
+    18575,
+    15255,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-JC-05-D01",
+   "ownerDistrict": "YD-JC-05-D01",
+   "q": [
+    17401,
+    18925,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-JC-06-D01",
+   "ownerDistrict": "YD-JC-06-D01",
+   "q": [
+    15870,
+    18562,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-JC-06-D01",
+   "ownerDistrict": "YD-JC-06-D01",
+   "q": [
+    15922,
+    18584,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-JH-01-D01",
+   "ownerDistrict": "YD-JH-01-D01",
+   "q": [
+    14242,
+    11904,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-JH-01-D01",
+   "ownerDistrict": "YD-JH-01-D01",
+   "q": [
+    14302,
+    11934,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-JH-02-D01",
+   "ownerDistrict": "YD-JH-02-D01",
+   "q": [
+    12969,
+    11019,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-JH-04-D01",
+   "ownerDistrict": "YD-JH-04-D01",
+   "q": [
+    15417,
+    13470,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-JH-05-D01",
+   "ownerDistrict": "YD-JH-05-D01",
+   "q": [
+    13263,
+    13419,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-JH-05-D01",
+   "ownerDistrict": "YD-JH-05-D01",
+   "q": [
+    13307,
+    13425,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-QL-01-D01",
+   "ownerDistrict": "YD-QL-01-D01",
+   "q": [
+    4919,
+    7669,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "ownerDistrict": "YD-QL-02-D01",
+   "q": [
+    3479,
+    6549,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "ownerDistrict": "YD-QL-02-D01",
+   "q": [
+    3461,
+    6547,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-QL-03-D01",
+   "ownerDistrict": "YD-QL-03-D01",
+   "q": [
+    6238,
+    6832,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-QL-04-D01",
+   "ownerDistrict": "YD-QL-04-D01",
+   "q": [
+    5843,
+    8894,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-QL-04-D01",
+   "ownerDistrict": "YD-QL-04-D01",
+   "q": [
+    5912,
+    8915,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-QL-05-D01",
+   "ownerDistrict": "YD-QL-05-D01",
+   "q": [
+    3220,
+    8603,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-QL-05-D01",
+   "ownerDistrict": "YD-QL-05-D01",
+   "q": [
+    3256,
+    8600,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-SY-01-D01",
+   "ownerDistrict": "YD-SY-01-D01",
+   "q": [
+    4337,
+    12542,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-SY-01-D01",
+   "ownerDistrict": "YD-SY-01-D01",
+   "q": [
+    4357,
+    12582,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-SY-02-D01",
+   "ownerDistrict": "YD-SY-02-D01",
+   "q": [
+    3092,
+    11355,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-SY-03-D01",
+   "ownerDistrict": "YD-SY-03-D01",
+   "q": [
+    5996,
+    11640,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-SY-03-D01",
+   "ownerDistrict": "YD-SY-03-D01",
+   "q": [
+    5962,
+    11615,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-SY-05-D01",
+   "ownerDistrict": "YD-SY-05-D01",
+   "q": [
+    3354,
+    13781,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-SY-05-D01",
+   "ownerDistrict": "YD-SY-05-D01",
+   "q": [
+    3342,
+    13781,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-XL-02-D01",
+   "ownerDistrict": "YD-XL-02-D01",
+   "q": [
+    10637,
+    10712,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-XL-02-D01",
+   "ownerDistrict": "YD-XL-02-D01",
+   "q": [
+    10585,
+    10634,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-XL-03-D01",
+   "ownerDistrict": "YD-XL-03-D01",
+   "q": [
+    8339,
+    10893,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-XL-03-D01",
+   "ownerDistrict": "YD-XL-03-D01",
+   "q": [
+    8340,
+    10881,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-XL-05-D01",
+   "ownerDistrict": "YD-XL-05-D01",
+   "q": [
+    9981,
+    13130,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-XL-05-D01",
+   "ownerDistrict": "YD-XL-05-D01",
+   "q": [
+    10045,
+    13153,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-XL-06-D01",
+   "ownerDistrict": "YD-XL-06-D01",
+   "q": [
+    11374,
+    12476,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-XL-XLC-YX",
+   "ownerDistrict": "YD-XL-XLC-YX",
+   "q": [
+    9338,
+    11582,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-XL-XLC-YX",
+   "ownerDistrict": "YD-XL-XLC-YX",
+   "q": [
+    9344,
+    11582,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-XL2-01-D01",
+   "ownerDistrict": "YD-XL2-01-D01",
+   "q": [
+    7126,
+    15997,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-XL2-01-D01",
+   "ownerDistrict": "YD-XL2-01-D01",
+   "q": [
+    7186,
+    16008,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-XL2-02-D01",
+   "ownerDistrict": "YD-XL2-02-D01",
+   "q": [
+    5752,
+    15591,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-XL2-03-D01",
+   "ownerDistrict": "YD-XL2-03-D01",
+   "q": [
+    8084,
+    14779,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-XL2-03-D01",
+   "ownerDistrict": "YD-XL2-03-D01",
+   "q": [
+    8151,
+    14797,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-XL2-04-D01",
+   "ownerDistrict": "YD-XL2-04-D01",
+   "q": [
+    8721,
+    17230,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-XL2-05-D01",
+   "ownerDistrict": "YD-XL2-05-D01",
+   "q": [
+    6722,
+    16751,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-XL2-05-D01",
+   "ownerDistrict": "YD-XL2-05-D01",
+   "q": [
+    6772,
+    16778,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-YJ-01-D01",
+   "ownerDistrict": "YD-YJ-01-D01",
+   "q": [
+    2480,
+    4288,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-YJ-02-D01",
+   "ownerDistrict": "YD-YJ-02-D01",
+   "q": [
+    3952,
+    3699,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-YJ-02-D01",
+   "ownerDistrict": "YD-YJ-02-D01",
+   "q": [
+    4023,
+    3702,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-YJ-03-D01",
+   "ownerDistrict": "YD-YJ-03-D01",
+   "q": [
+    1567,
+    5684,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-YJ-05-D01",
+   "ownerDistrict": "YD-YJ-05-D01",
+   "q": [
+    4213,
+    2509,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-YL-01-D01",
+   "ownerDistrict": "YD-YL-01-D01",
+   "q": [
+    10285,
+    6770,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-YL-02-D01",
+   "ownerDistrict": "YD-YL-02-D01",
+   "q": [
+    8570,
+    5762,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-YL-02-D01",
+   "ownerDistrict": "YD-YL-02-D01",
+   "q": [
+    8634,
+    5781,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-YL-03-D01",
+   "ownerDistrict": "YD-YL-03-D01",
+   "q": [
+    11837,
+    5837,
+    1,
+    1
+   ]
+  },
+  {
+   "district": "YD-YL-05-D01",
+   "ownerDistrict": "YD-YL-05-D01",
+   "q": [
+    8748,
+    7871,
+    1,
+    1
+   ]
+  }
+ ],
+ "affectedComponents": 1444,
+ "metricExcluded": 1305,
+ "metricExcludedIndividualLogRetained": false,
+ "eligibleComponents": [
+  {
+   "district": "YD-BC-01-D01",
+   "sourceId": "xlb-yd-bc-01-main-0001-1oy",
+   "kind": "field",
+   "q": [
+    16762,
+    7452,
+    2,
+    3
+   ],
+   "door": [
+    14080692,
+    5366960
+   ],
+   "forward": 225.04166666666666,
+   "reverse": 225.04166666666666,
+   "connector": 40
+  },
+  {
+   "district": "YD-BC-01-D01",
+   "sourceId": "xlb-yd-bc-01-main-0001-1oy",
+   "kind": "gym",
+   "q": [
+    16763,
+    7442,
+    2,
+    3
+   ],
+   "door": [
+    14081532,
+    5359760
+   ],
+   "forward": 203.01603883017083,
+   "reverse": 203.01603883017083,
+   "connector": 40.58925565098879
+  },
+  {
+   "district": "YD-BC-01-D01",
+   "sourceId": "xlb-yd-bc-01-main-0001-1oy",
+   "kind": "wing",
+   "q": [
+    16756,
+    7438,
+    2,
+    3
+   ],
+   "door": [
+    14076948,
+    5356880
+   ],
+   "forward": 355.1748158656308,
+   "reverse": 355.174815865631,
+   "connector": 40
+  },
+  {
+   "district": "YD-BC-02-D01",
+   "sourceId": "road-564899312",
+   "kind": "gym",
+   "q": [
+    15031,
+    6776,
+    3,
+    2
+   ],
+   "door": [
+    12627720,
+    4879352
+   ],
+   "forward": 232.28377703546002,
+   "reverse": 232.28377703546002,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-BC-02-D01",
+   "sourceId": "road-564899312",
+   "kind": "wing",
+   "q": [
+    15028,
+    6776,
+    3,
+    2
+   ],
+   "door": [
+    12625200,
+    4879352
+   ],
+   "forward": 332.6258269191173,
+   "reverse": 332.62582691911734,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-BC-02-D01",
+   "sourceId": "road-564899312",
+   "kind": "court",
+   "q": [
+    15039,
+    6766,
+    2,
+    2
+   ],
+   "door": [
+    12633372,
+    4872680
+   ],
+   "forward": 216.76603883017083,
+   "reverse": 216.76603883017083,
+   "connector": 25.58925565098879
+  },
+  {
+   "district": "YD-BC-02-D01",
+   "sourceId": "road-564982680",
+   "kind": "field",
+   "q": [
+    15039,
+    6770,
+    3,
+    3
+   ],
+   "door": [
+    12634440,
+    4876808
+   ],
+   "forward": 184.61711036879333,
+   "reverse": 184.61711036879333,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-BC-02-D01",
+   "sourceId": "road-564982680",
+   "kind": "gym",
+   "q": [
+    15041,
+    6766,
+    3,
+    2
+   ],
+   "door": [
+    12636120,
+    4873208
+   ],
+   "forward": 250.93270549683749,
+   "reverse": 250.93270549683757,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-BC-02-D01",
+   "sourceId": "road-564982680",
+   "kind": "wing",
+   "q": [
+    15036,
+    6776,
+    3,
+    2
+   ],
+   "door": [
+    12631920,
+    4879352
+   ],
+   "forward": 184.28377703546005,
+   "reverse": 184.28377703546002,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-BC-02-D01",
+   "sourceId": "road-564982680",
+   "kind": "court",
+   "q": [
+    15036,
+    6772,
+    2,
+    2
+   ],
+   "door": [
+    12631500,
+    4876472
+   ],
+   "forward": 97.20833333333333,
+   "reverse": 97.20833333333333,
+   "connector": 30
+  },
+  {
+   "district": "YD-CG-04-D01",
+   "sourceId": "road-274469136",
+   "kind": "field",
+   "q": [
+    17380,
+    3288,
+    2,
+    3
+   ],
+   "door": [
+    14601108,
+    2368880
+   ],
+   "forward": 180.58333333333334,
+   "reverse": 180.58333333333334,
+   "connector": 40
+  },
+  {
+   "district": "YD-CG-04-D01",
+   "sourceId": "road-274469136",
+   "kind": "gym",
+   "q": [
+    17374,
+    3292,
+    3,
+    2
+   ],
+   "door": [
+    14595840,
+    2370872
+   ],
+   "forward": 340.4389679148293,
+   "reverse": 340.4389679148293,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-CG-04-D01",
+   "sourceId": "road-274469136",
+   "kind": "wing",
+   "q": [
+    17383,
+    3279,
+    2,
+    3
+   ],
+   "door": [
+    14603628,
+    2362400
+   ],
+   "forward": 345.5833333333333,
+   "reverse": 345.5833333333333,
+   "connector": 40
+  },
+  {
+   "district": "YD-CG-04-D01",
+   "sourceId": "road-274469136",
+   "kind": "court",
+   "q": [
+    17391,
+    3286,
+    2,
+    2
+   ],
+   "door": [
+    14609052,
+    2367080
+   ],
+   "forward": 300.4166666666667,
+   "reverse": 300.4166666666667,
+   "connector": 25
+  },
+  {
+   "district": "YD-CG-05-D01",
+   "sourceId": "road-382021704",
+   "kind": "field",
+   "q": [
+    15292,
+    4599,
+    3,
+    2
+   ],
+   "door": [
+    12846960,
+    3311912
+   ],
+   "forward": 175.4504437021245,
+   "reverse": 175.45044370212443,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-CG-05-D01",
+   "sourceId": "road-382021704",
+   "kind": "gym",
+   "q": [
+    15287,
+    4599,
+    3,
+    2
+   ],
+   "door": [
+    12842760,
+    3311912
+   ],
+   "forward": 340.337096082107,
+   "reverse": 340.33709608210694,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-CG-05-D01",
+   "sourceId": "road-382021704",
+   "kind": "wing",
+   "q": [
+    15289,
+    4591,
+    3,
+    2
+   ],
+   "door": [
+    12844440,
+    3307208
+   ],
+   "forward": 126.79166666666667,
+   "reverse": 126.79166666666667,
+   "connector": 47.5
+  },
+  {
+   "district": "YD-CG-05-D01",
+   "sourceId": "road-382021704",
+   "kind": "court",
+   "q": [
+    15290,
+    4593,
+    2,
+    2
+   ],
+   "door": [
+    12844860,
+    3307592
+   ],
+   "forward": 113.79166666666667,
+   "reverse": 113.79166666666667,
+   "connector": 30
+  },
+  {
+   "district": "YD-CG-05-D01",
+   "sourceId": "road-382021732",
+   "kind": "gym",
+   "q": [
+    15289,
+    4585,
+    3,
+    2
+   ],
+   "door": [
+    12844440,
+    3301832
+   ],
+   "forward": 232.20833333333334,
+   "reverse": 232.20833333333334,
+   "connector": 47.5
+  },
+  {
+   "district": "YD-CG-05-D01",
+   "sourceId": "road-382021732",
+   "kind": "wing",
+   "q": [
+    15289,
+    4587,
+    3,
+    2
+   ],
+   "door": [
+    12844440,
+    3303272
+   ],
+   "forward": 292.2083333333333,
+   "reverse": 292.2083333333333,
+   "connector": 47.5
+  },
+  {
+   "district": "YD-CG-05-D01",
+   "sourceId": "road-383188100",
+   "kind": "gym",
+   "q": [
+    15283,
+    4599,
+    3,
+    2
+   ],
+   "door": [
+    12839400,
+    3311912
+   ],
+   "forward": 223.4504437021245,
+   "reverse": 223.45044370212443,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-CG-05-D01",
+   "sourceId": "road-384604488",
+   "kind": "wing",
+   "q": [
+    15345,
+    4611,
+    3,
+    2
+   ],
+   "door": [
+    12891480,
+    3320552
+   ],
+   "forward": 455.21856278250743,
+   "reverse": 455.21856278250743,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-CG-05-D01",
+   "sourceId": "road-384604584",
+   "kind": "field",
+   "q": [
+    15295,
+    4600,
+    2,
+    4
+   ],
+   "door": [
+    12849708,
+    3313880
+   ],
+   "forward": 539.1345434694391,
+   "reverse": 539.134543469439,
+   "connector": 55.5892556509888
+  },
+  {
+   "district": "YD-CG-05-D01",
+   "sourceId": "road-384604584",
+   "kind": "wing",
+   "q": [
+    15315,
+    4590,
+    2,
+    3
+   ],
+   "door": [
+    12865212,
+    3306320
+   ],
+   "forward": 428.7916666666667,
+   "reverse": 428.7916666666667,
+   "connector": 40
+  },
+  {
+   "district": "YD-CG-06-D01",
+   "sourceId": "road-379512788",
+   "kind": "field",
+   "q": [
+    12919,
+    4548,
+    2,
+    4
+   ],
+   "door": [
+    10852572,
+    3276440
+   ],
+   "forward": 334.0808122265592,
+   "reverse": 334.0808122265592,
+   "connector": 55.5892556509888
+  },
+  {
+   "district": "YD-CG-06-D01",
+   "sourceId": "road-379512788",
+   "kind": "gym",
+   "q": [
+    12913,
+    4550,
+    3,
+    2
+   ],
+   "door": [
+    10848600,
+    3276632
+   ],
+   "forward": 257.6587770354578,
+   "reverse": 257.6587770354578,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-CG-06-D01",
+   "sourceId": "road-379512788",
+   "kind": "court",
+   "q": [
+    12916,
+    4550,
+    2,
+    2
+   ],
+   "door": [
+    10850052,
+    3277160
+   ],
+   "forward": 291.24747889322583,
+   "reverse": 291.2474788932259,
+   "connector": 25.58925565098879
+  },
+  {
+   "district": "YD-CG-06-D01",
+   "sourceId": "road-380512532",
+   "kind": "field",
+   "q": [
+    12923,
+    4542,
+    2,
+    4
+   ],
+   "door": [
+    10855932,
+    3272120
+   ],
+   "forward": 398.65877703545783,
+   "reverse": 398.65877703545783,
+   "connector": 55.5892556509888
+  },
+  {
+   "district": "YD-CG-06-D01",
+   "sourceId": "road-380512532",
+   "kind": "gym",
+   "q": [
+    12911,
+    4548,
+    2,
+    3
+   ],
+   "door": [
+    10847148,
+    3276080
+   ],
+   "forward": 274.24747889322583,
+   "reverse": 274.24747889322583,
+   "connector": 40.58925565098879
+  },
+  {
+   "district": "YD-CG-06-D01",
+   "sourceId": "road-380512532",
+   "kind": "wing",
+   "q": [
+    12907,
+    4550,
+    3,
+    2
+   ],
+   "door": [
+    10843560,
+    3276632
+   ],
+   "forward": 358.00082691911507,
+   "reverse": 358.00082691911507,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-FY-02-D01",
+   "sourceId": "road-1329807124",
+   "kind": "gym",
+   "q": [
+    10943,
+    15971,
+    3,
+    2
+   ],
+   "door": [
+    9193800,
+    11499592
+   ],
+   "forward": 347.647301248177,
+   "reverse": 347.647301248177,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-FY-02-D01",
+   "sourceId": "road-1329807124",
+   "kind": "wing",
+   "q": [
+    10947,
+    15967,
+    2,
+    3
+   ],
+   "door": [
+    9197388,
+    11497600
+   ],
+   "forward": 285.6473012481769,
+   "reverse": 285.6473012481769,
+   "connector": 40.58925565098879
+  },
+  {
+   "district": "YD-HT-02-D01",
+   "sourceId": "road-158283424",
+   "kind": "field",
+   "q": [
+    6582,
+    1871,
+    2,
+    4
+   ],
+   "door": [
+    5529492,
+    1349000
+   ],
+   "forward": 320.39103883017947,
+   "reverse": 320.39103883017947,
+   "connector": 55.5892556509888
+  },
+  {
+   "district": "YD-HT-02-D01",
+   "sourceId": "road-158283424",
+   "kind": "court",
+   "q": [
+    6579,
+    1883,
+    2,
+    2
+   ],
+   "door": [
+    5527620,
+    1356392
+   ],
+   "forward": 315.39520547554537,
+   "reverse": 315.3952054755454,
+   "connector": 30.58925565098879
+  },
+  {
+   "district": "YD-HT-02-D01",
+   "sourceId": "road-158283424",
+   "kind": "gym",
+   "q": [
+    6578,
+    1870,
+    2,
+    3
+   ],
+   "door": [
+    5526132,
+    1347920
+   ],
+   "forward": 240.39103883017947,
+   "reverse": 240.39103883017947,
+   "connector": 40.58925565098879
+  },
+  {
+   "district": "YD-HT-02-D01",
+   "sourceId": "road-158283424",
+   "kind": "wing",
+   "q": [
+    6585,
+    1880,
+    2,
+    3
+   ],
+   "door": [
+    5532012,
+    1355120
+   ],
+   "forward": 473.87974173134097,
+   "reverse": 473.8797417313412,
+   "connector": 42.946278254943955
+  },
+  {
+   "district": "YD-HT-03-D01",
+   "sourceId": "road-218865704",
+   "kind": "field",
+   "q": [
+    9481,
+    2635,
+    3,
+    2
+   ],
+   "door": [
+    7965720,
+    1898888
+   ],
+   "forward": 314.2020019853488,
+   "reverse": 314.2020019853488,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-HT-03-D01",
+   "sourceId": "road-218865704",
+   "kind": "gym",
+   "q": [
+    9486,
+    2634,
+    3,
+    2
+   ],
+   "door": [
+    7969920,
+    1898168
+   ],
+   "forward": 220.9864403154646,
+   "reverse": 220.9864403154646,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-HT-03-D01",
+   "sourceId": "road-218865704",
+   "kind": "wing",
+   "q": [
+    9484,
+    2633,
+    2,
+    3
+   ],
+   "door": [
+    7968468,
+    1897280
+   ],
+   "forward": 274.2020019853488,
+   "reverse": 274.2020019853488,
+   "connector": 40.58925565098879
+  },
+  {
+   "district": "YD-HT-04-D01",
+   "sourceId": "road-273922872",
+   "kind": "field",
+   "q": [
+    5771,
+    3286,
+    2,
+    3
+   ],
+   "door": [
+    4848252,
+    2367440
+   ],
+   "forward": 154.24734404875906,
+   "reverse": 154.2473440487591,
+   "connector": 40
+  },
+  {
+   "district": "YD-HT-04-D01",
+   "sourceId": "road-273922872",
+   "kind": "gym",
+   "q": [
+    5769,
+    3282,
+    2,
+    3
+   ],
+   "door": [
+    4847868,
+    2364560
+   ],
+   "forward": 45.583333333333336,
+   "reverse": 45.583333333333336,
+   "connector": 40
+  },
+  {
+   "district": "YD-HT-04-D01",
+   "sourceId": "road-273922872",
+   "kind": "wing",
+   "q": [
+    5775,
+    3286,
+    2,
+    3
+   ],
+   "door": [
+    4851612,
+    2367440
+   ],
+   "forward": 233.79981586561425,
+   "reverse": 233.79981586561425,
+   "connector": 40
+  },
+  {
+   "district": "YD-HT-04-D01",
+   "sourceId": "road-273922872",
+   "kind": "court",
+   "q": [
+    5769,
+    3285,
+    2,
+    2
+   ],
+   "door": [
+    4847220,
+    2365832
+   ],
+   "forward": 58.583333333333336,
+   "reverse": 58.583333333333336,
+   "connector": 30
+  },
+  {
+   "district": "YD-HT-04-D01",
+   "sourceId": "road-276505556",
+   "kind": "field",
+   "q": [
+    5769,
+    3288,
+    2,
+    4
+   ],
+   "door": [
+    4847868,
+    2369240
+   ],
+   "forward": 527.4389679148293,
+   "reverse": 527.4389679148293,
+   "connector": 55.5892556509888
+  },
+  {
+   "district": "YD-JC-01-D01",
+   "sourceId": "road-1415981456",
+   "kind": "gym",
+   "q": [
+    17339,
+    16993,
+    2,
+    3
+   ],
+   "door": [
+    14565372,
+    12236320
+   ],
+   "forward": 233.79981586563417,
+   "reverse": 233.7998158656341,
+   "connector": 40
+  },
+  {
+   "district": "YD-JC-01-D01",
+   "sourceId": "road-1415981456",
+   "kind": "wing",
+   "q": [
+    17335,
+    16998,
+    2,
+    3
+   ],
+   "door": [
+    14562012,
+    12239920
+   ],
+   "forward": 302.5833333333333,
+   "reverse": 302.5833333333333,
+   "connector": 40.58925565098879
+  },
+  {
+   "district": "YD-JC-03-D01",
+   "sourceId": "road-1271932960",
+   "kind": "field",
+   "q": [
+    18573,
+    15255,
+    2,
+    3
+   ],
+   "door": [
+    15601932,
+    10984960
+   ],
+   "forward": 122.58333333333333,
+   "reverse": 122.58333333333333,
+   "connector": 40
+  },
+  {
+   "district": "YD-JC-03-D01",
+   "sourceId": "road-1271932960",
+   "kind": "gym",
+   "q": [
+    18573,
+    15250,
+    2,
+    3
+   ],
+   "door": [
+    15601932,
+    10981360
+   ],
+   "forward": 92.58333333333333,
+   "reverse": 92.58333333333333,
+   "connector": 40
+  },
+  {
+   "district": "YD-JC-03-D01",
+   "sourceId": "road-1271932960",
+   "kind": "wing",
+   "q": [
+    18577,
+    15250,
+    3,
+    2
+   ],
+   "door": [
+    15606360,
+    10981528
+   ],
+   "forward": 294.5577054968453,
+   "reverse": 294.55770549684524,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-JC-03-D01",
+   "sourceId": "road-1271932960",
+   "kind": "court",
+   "q": [
+    18574,
+    15261,
+    2,
+    2
+   ],
+   "door": [
+    15603420,
+    10988392
+   ],
+   "forward": 259.63314919896754,
+   "reverse": 259.6331491989675,
+   "connector": 30
+  },
+  {
+   "district": "YD-JC-03-D01",
+   "sourceId": "road-1273349444",
+   "kind": "gym",
+   "q": [
+    18599,
+    15263,
+    2,
+    3
+   ],
+   "door": [
+    15623772,
+    10990720
+   ],
+   "forward": 478.0454294154667,
+   "reverse": 478.0454294154667,
+   "connector": 40.58925565098879
+  },
+  {
+   "district": "YD-JC-03-D01",
+   "sourceId": "road-1273349444",
+   "kind": "wing",
+   "q": [
+    18594,
+    15250,
+    2,
+    3
+   ],
+   "door": [
+    15619572,
+    10981360
+   ],
+   "forward": 480.4166666666667,
+   "reverse": 480.4166666666667,
+   "connector": 40
+  },
+  {
+   "district": "YD-JC-05-D01",
+   "sourceId": "road-1577031536",
+   "kind": "field",
+   "q": [
+    17405,
+    18919,
+    2,
+    3
+   ],
+   "door": [
+    14620812,
+    13623040
+   ],
+   "forward": 223.41666666666666,
+   "reverse": 223.41666666666666,
+   "connector": 40
+  },
+  {
+   "district": "YD-JC-05-D01",
+   "sourceId": "road-1577031536",
+   "kind": "gym",
+   "q": [
+    17405,
+    18926,
+    2,
+    3
+   ],
+   "door": [
+    14620812,
+    13628080
+   ],
+   "forward": 347.4166666666667,
+   "reverse": 347.4166666666667,
+   "connector": 40
+  },
+  {
+   "district": "YD-JC-05-D01",
+   "sourceId": "road-1577031536",
+   "kind": "wing",
+   "q": [
+    17409,
+    18920,
+    2,
+    3
+   ],
+   "door": [
+    14624172,
+    13623760
+   ],
+   "forward": 333.4166666666667,
+   "reverse": 333.4166666666667,
+   "connector": 40
+  },
+  {
+   "district": "YD-JC-05-D01",
+   "sourceId": "road-1577031536",
+   "kind": "court",
+   "q": [
+    17388,
+    18921,
+    2,
+    2
+   ],
+   "door": [
+    14607828,
+    13624120
+   ],
+   "forward": 373.5833333333333,
+   "reverse": 373.5833333333333,
+   "connector": 25
+  },
+  {
+   "district": "YD-JC-06-D01",
+   "sourceId": "road-1547531720",
+   "kind": "field",
+   "q": [
+    15909,
+    18567,
+    2,
+    4
+   ],
+   "door": [
+    13365468,
+    13369960
+   ],
+   "forward": 333.6473012481769,
+   "reverse": 333.6473012481769,
+   "connector": 55.5892556509888
+  },
+  {
+   "district": "YD-JH-01-D01",
+   "sourceId": "road-991974084",
+   "kind": "field",
+   "q": [
+    14254,
+    11906,
+    3,
+    2
+   ],
+   "door": [
+    11975040,
+    8572792
+   ],
+   "forward": 291.25293582968715,
+   "reverse": 291.2529358296872,
+   "connector": 47.5
+  },
+  {
+   "district": "YD-JH-01-D01",
+   "sourceId": "road-991974084",
+   "kind": "gym",
+   "q": [
+    14245,
+    11908,
+    3,
+    2
+   ],
+   "door": [
+    11967480,
+    8574232
+   ],
+   "forward": 272.28377703545556,
+   "reverse": 272.28377703545556,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-JH-01-D01",
+   "sourceId": "road-991974084",
+   "kind": "wing",
+   "q": [
+    14253,
+    11896,
+    3,
+    2
+   ],
+   "door": [
+    11974200,
+    8566648
+   ],
+   "forward": 326.8139679148436,
+   "reverse": 326.8139679148436,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-JH-01-D01",
+   "sourceId": "xlb-yd-jh-01-main-0001-xc",
+   "kind": "wing",
+   "q": [
+    14236,
+    11908,
+    3,
+    2
+   ],
+   "door": [
+    11959920,
+    8574232
+   ],
+   "forward": 331.2083333333333,
+   "reverse": 331.2083333333333,
+   "connector": 47.5
+  },
+  {
+   "district": "YD-JH-01-D01",
+   "sourceId": "xlb-yd-jh-01-main-0001-zr",
+   "kind": "gym",
+   "q": [
+    14298,
+    11938,
+    3,
+    2
+   ],
+   "door": [
+    12012000,
+    8596888
+   ],
+   "forward": 317.6307638315182,
+   "reverse": 317.63076383151815,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-JH-01-D01",
+   "sourceId": "xlb-yd-jh-01-main-0001-11a",
+   "kind": "field",
+   "q": [
+    14300,
+    11930,
+    3,
+    2
+   ],
+   "door": [
+    12013680,
+    8591128
+   ],
+   "forward": 171.79166666666666,
+   "reverse": 171.79166666666666,
+   "connector": 47.5
+  },
+  {
+   "district": "YD-JH-01-D01",
+   "sourceId": "xlb-yd-jh-01-main-0001-11a",
+   "kind": "gym",
+   "q": [
+    14300,
+    11922,
+    3,
+    2
+   ],
+   "door": [
+    12013680,
+    8585368
+   ],
+   "forward": 351.2083333333333,
+   "reverse": 351.2083333333333,
+   "connector": 47.5
+  },
+  {
+   "district": "YD-JH-01-D01",
+   "sourceId": "xlb-yd-jh-01-main-0001-11a",
+   "kind": "wing",
+   "q": [
+    14298,
+    11931,
+    2,
+    3
+   ],
+   "door": [
+    12012228,
+    8591680
+   ],
+   "forward": 333.1560177985009,
+   "reverse": 333.1560177985009,
+   "connector": 40.58925565098879
+  },
+  {
+   "district": "YD-JH-01-D01",
+   "sourceId": "xlb-yd-jh-01-main-0001-11a",
+   "kind": "court",
+   "q": [
+    14298,
+    11927,
+    2,
+    2
+   ],
+   "door": [
+    12011580,
+    8588968
+   ],
+   "forward": 339.63613235595295,
+   "reverse": 339.6361323559529,
+   "connector": 30.58925565098879
+  },
+  {
+   "district": "YD-JH-02-D01",
+   "sourceId": "road-918567456",
+   "kind": "field",
+   "q": [
+    12965,
+    11018,
+    2,
+    3
+   ],
+   "door": [
+    10891212,
+    7934480
+   ],
+   "forward": 133.60563458150477,
+   "reverse": 133.60563458150477,
+   "connector": 40.58925565098879
+  },
+  {
+   "district": "YD-JH-02-D01",
+   "sourceId": "road-918567456",
+   "kind": "gym",
+   "q": [
+    12965,
+    11015,
+    2,
+    3
+   ],
+   "door": [
+    10892508,
+    7932320
+   ],
+   "forward": 168.55770549683749,
+   "reverse": 168.5577054968375,
+   "connector": 40.58925565098879
+  },
+  {
+   "district": "YD-JH-02-D01",
+   "sourceId": "road-918567456",
+   "kind": "wing",
+   "q": [
+    12961,
+    11019,
+    2,
+    3
+   ],
+   "door": [
+    10889148,
+    7935200
+   ],
+   "forward": 187.43896791483812,
+   "reverse": 187.43896791483812,
+   "connector": 40.58925565098879
+  },
+  {
+   "district": "YD-JH-02-D01",
+   "sourceId": "road-918567456",
+   "kind": "court",
+   "q": [
+    12965,
+    11022,
+    2,
+    2
+   ],
+   "door": [
+    10891860,
+    7936472
+   ],
+   "forward": 58.583333333333336,
+   "reverse": 58.583333333333336,
+   "connector": 30
+  },
+  {
+   "district": "YD-JH-02-D01",
+   "sourceId": "road-921900132",
+   "kind": "wing",
+   "q": [
+    12967,
+    11037,
+    3,
+    2
+   ],
+   "door": [
+    10893960,
+    7947272
+   ],
+   "forward": 270.65877703546005,
+   "reverse": 270.6587770354601,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-JH-05-D01",
+   "sourceId": "road-1117860448",
+   "kind": "gym",
+   "q": [
+    13274,
+    13417,
+    2,
+    3
+   ],
+   "door": [
+    11150772,
+    9661600
+   ],
+   "forward": 329.6696024963539,
+   "reverse": 329.66960249635383,
+   "connector": 40
+  },
+  {
+   "district": "YD-JH-05-D01",
+   "sourceId": "road-1117860448",
+   "kind": "wing",
+   "q": [
+    13260,
+    13423,
+    2,
+    3
+   ],
+   "door": [
+    11140308,
+    9665920
+   ],
+   "forward": 290.4504437021222,
+   "reverse": 290.4504437021222,
+   "connector": 40.58925565098879
+  },
+  {
+   "district": "YD-JH-05-D01",
+   "sourceId": "road-1120443260",
+   "kind": "field",
+   "q": [
+    13308,
+    13435,
+    2,
+    4
+   ],
+   "door": [
+    11180628,
+    9674920
+   ],
+   "forward": 479.1229418418986,
+   "reverse": 479.12294184189847,
+   "connector": 55.5892556509888
+  },
+  {
+   "district": "YD-JH-05-D01",
+   "sourceId": "road-1120443260",
+   "kind": "court",
+   "q": [
+    13308,
+    13425,
+    2,
+    2
+   ],
+   "door": [
+    11179980,
+    9666472
+   ],
+   "forward": 62.208333333333336,
+   "reverse": 62.208333333333336,
+   "connector": 30
+  },
+  {
+   "district": "YD-JH-05-D01",
+   "sourceId": "road-1120443260",
+   "kind": "gym",
+   "q": [
+    13308,
+    13429,
+    2,
+    3
+   ],
+   "door": [
+    11180628,
+    9670240
+   ],
+   "forward": 260.8724788932237,
+   "reverse": 260.8724788932237,
+   "connector": 40.58925565098879
+  },
+  {
+   "district": "YD-JH-05-D01",
+   "sourceId": "road-1120443260",
+   "kind": "wing",
+   "q": [
+    13300,
+    13425,
+    3,
+    2
+   ],
+   "door": [
+    11173680,
+    9666472
+   ],
+   "forward": 343.47274495029916,
+   "reverse": 343.47274495029916,
+   "connector": 47.5
+  },
+  {
+   "district": "YD-QL-01-D01",
+   "sourceId": "road-638760140",
+   "kind": "field",
+   "q": [
+    4920,
+    7661,
+    2,
+    3
+   ],
+   "door": [
+    4133412,
+    5517440
+   ],
+   "forward": 118.41666666666667,
+   "reverse": 118.41666666666667,
+   "connector": 40
+  },
+  {
+   "district": "YD-QL-01-D01",
+   "sourceId": "road-638760140",
+   "kind": "gym",
+   "q": [
+    4917,
+    7669,
+    2,
+    3
+   ],
+   "door": [
+    4130892,
+    5523200
+   ],
+   "forward": 229.58333333333334,
+   "reverse": 229.58333333333334,
+   "connector": 40.58925565098879
+  },
+  {
+   "district": "YD-QL-01-D01",
+   "sourceId": "road-638760140",
+   "kind": "wing",
+   "q": [
+    4924,
+    7664,
+    2,
+    3
+   ],
+   "door": [
+    4136772,
+    5519600
+   ],
+   "forward": 265.5800067450031,
+   "reverse": 265.5800067450031,
+   "connector": 40
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "road-547523272",
+   "kind": "field",
+   "q": [
+    3454,
+    6550,
+    3,
+    2
+   ],
+   "door": [
+    2903040,
+    4716632
+   ],
+   "forward": 100.79166666666667,
+   "reverse": 100.79166666666667,
+   "connector": 47.5
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "road-547523272",
+   "kind": "gym",
+   "q": [
+    3460,
+    6556,
+    3,
+    2
+   ],
+   "door": [
+    2908080,
+    4720952
+   ],
+   "forward": 289.6258269190959,
+   "reverse": 289.6258269190959,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "road-547523272",
+   "kind": "wing",
+   "q": [
+    3452,
+    6548,
+    3,
+    2
+   ],
+   "door": [
+    2901360,
+    4715192
+   ],
+   "forward": 230.79166666666666,
+   "reverse": 230.79166666666666,
+   "connector": 47.5
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "road-547523272",
+   "kind": "court",
+   "q": [
+    3456,
+    6553,
+    2,
+    2
+   ],
+   "door": [
+    2904300,
+    4718792
+   ],
+   "forward": 97.20833333333333,
+   "reverse": 97.20833333333333,
+   "connector": 30
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "road-546606896",
+   "kind": "field",
+   "q": [
+    3487,
+    6542,
+    2,
+    4
+   ],
+   "door": [
+    2929692,
+    4712120
+   ],
+   "forward": 246.79166666666666,
+   "reverse": 246.79166666666666,
+   "connector": 55
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "road-546606896",
+   "kind": "gym",
+   "q": [
+    3479,
+    6556,
+    3,
+    2
+   ],
+   "door": [
+    2924040,
+    4720952
+   ],
+   "forward": 255.69576658660154,
+   "reverse": 255.6957665866015,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "road-546606896",
+   "kind": "wing",
+   "q": [
+    3482,
+    6556,
+    3,
+    2
+   ],
+   "door": [
+    2926560,
+    4720952
+   ],
+   "forward": 154.28377703543865,
+   "reverse": 154.28377703543865,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "road-547606592",
+   "kind": "field",
+   "q": [
+    3472,
+    6554,
+    2,
+    4
+   ],
+   "door": [
+    2917092,
+    4720760
+   ],
+   "forward": 523.7924935857626,
+   "reverse": 523.7924935857625,
+   "connector": 55.5892556509888
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "road-547606592",
+   "kind": "gym",
+   "q": [
+    3466,
+    6548,
+    3,
+    2
+   ],
+   "door": [
+    2913120,
+    4716248
+   ],
+   "forward": 253.79166666666666,
+   "reverse": 253.79166666666666,
+   "connector": 47.5
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "road-547606592",
+   "kind": "wing",
+   "q": [
+    3457,
+    6556,
+    3,
+    2
+   ],
+   "door": [
+    2905560,
+    4720952
+   ],
+   "forward": 259.2837770354386,
+   "reverse": 259.2837770354386,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "road-547606592",
+   "kind": "court",
+   "q": [
+    3464,
+    6555,
+    2,
+    2
+   ],
+   "door": [
+    2911020,
+    4720232
+   ],
+   "forward": 227.23167529846225,
+   "reverse": 227.23167529846228,
+   "connector": 30.58925565098879
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "xlb-yd-ql-02-main-0001-38",
+   "kind": "field",
+   "q": [
+    3464,
+    6547,
+    2,
+    3
+   ],
+   "door": [
+    2910372,
+    4715360
+   ],
+   "forward": 263.09148253227033,
+   "reverse": 263.0914825322704,
+   "connector": 40
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "xlb-yd-ql-02-main-0001-38",
+   "kind": "gym",
+   "q": [
+    3452,
+    6542,
+    3,
+    2
+   ],
+   "door": [
+    2901360,
+    4711928
+   ],
+   "forward": 314.5862691630096,
+   "reverse": 314.5862691630096,
+   "connector": 47.5
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "xlb-yd-ql-02-main-0001-38",
+   "kind": "wing",
+   "q": [
+    3452,
+    6544,
+    3,
+    2
+   ],
+   "door": [
+    2901360,
+    4712312
+   ],
+   "forward": 327.5862691630096,
+   "reverse": 327.5862691630096,
+   "connector": 47.5
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "xlb-yd-ql-02-main-0001-6o",
+   "kind": "field",
+   "q": [
+    3480,
+    6548,
+    3,
+    2
+   ],
+   "door": [
+    2924880,
+    4715192
+   ],
+   "forward": 273.83626916300955,
+   "reverse": 273.83626916300955,
+   "connector": 47.5
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "xlb-yd-ql-02-main-0001-6o",
+   "kind": "gym",
+   "q": [
+    3473,
+    6543,
+    2,
+    3
+   ],
+   "door": [
+    2919228,
+    4712480
+   ],
+   "forward": 144.79166666666666,
+   "reverse": 144.79166666666666,
+   "connector": 40
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "xlb-yd-ql-02-main-0001-6o",
+   "kind": "wing",
+   "q": [
+    3479,
+    6538,
+    3,
+    2
+   ],
+   "door": [
+    2924040,
+    4709048
+   ],
+   "forward": 344.2306345815048,
+   "reverse": 344.2306345815048,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "xlb-yd-ql-02-main-0001-6o",
+   "kind": "court",
+   "q": [
+    3473,
+    6548,
+    2,
+    2
+   ],
+   "door": [
+    2918580,
+    4715192
+   ],
+   "forward": 157.79166666666666,
+   "reverse": 157.79166666666666,
+   "connector": 30
+  },
+  {
+   "district": "YD-QL-03-D01",
+   "sourceId": "road-569279876",
+   "kind": "field",
+   "q": [
+    6245,
+    6836,
+    2,
+    3
+   ],
+   "door": [
+    5246412,
+    4923440
+   ],
+   "forward": 349.1609696125588,
+   "reverse": 349.16096961255863,
+   "connector": 40
+  },
+  {
+   "district": "YD-QL-03-D01",
+   "sourceId": "road-569279876",
+   "kind": "gym",
+   "q": [
+    6241,
+    6827,
+    2,
+    3
+   ],
+   "door": [
+    5243052,
+    4916960
+   ],
+   "forward": 190.49888441877616,
+   "reverse": 190.49888441877616,
+   "connector": 40.58925565098879
+  },
+  {
+   "district": "YD-QL-03-D01",
+   "sourceId": "road-569279876",
+   "kind": "wing",
+   "q": [
+    6233,
+    6827,
+    2,
+    3
+   ],
+   "door": [
+    5237628,
+    4916960
+   ],
+   "forward": 289.36514017513434,
+   "reverse": 288.53180684180103,
+   "connector": 40.58925565098879
+  },
+  {
+   "district": "YD-QL-03-D01",
+   "sourceId": "road-569279876",
+   "kind": "court",
+   "q": [
+    6237,
+    6835,
+    2,
+    2
+   ],
+   "door": [
+    5240340,
+    4921832
+   ],
+   "forward": 105.58333333333333,
+   "reverse": 105.58333333333333,
+   "connector": 30
+  },
+  {
+   "district": "YD-QL-03-D01",
+   "sourceId": "road-570029752",
+   "kind": "wing",
+   "q": [
+    6237,
+    6842,
+    2,
+    3
+   ],
+   "door": [
+    5240988,
+    4927760
+   ],
+   "forward": 361.2985948327746,
+   "reverse": 362.3819281661078,
+   "connector": 40
+  },
+  {
+   "district": "YD-QL-05-D01",
+   "sourceId": "road-716737176",
+   "kind": "field",
+   "q": [
+    3254,
+    8600,
+    2,
+    3
+   ],
+   "door": [
+    2733972,
+    6193520
+   ],
+   "forward": 122.58333333333333,
+   "reverse": 122.58333333333333,
+   "connector": 40
+  },
+  {
+   "district": "YD-QL-05-D01",
+   "sourceId": "road-716737176",
+   "kind": "gym",
+   "q": [
+    3254,
+    8595,
+    2,
+    3
+   ],
+   "door": [
+    2733972,
+    6189920
+   ],
+   "forward": 92.58333333333333,
+   "reverse": 92.58333333333333,
+   "connector": 40
+  },
+  {
+   "district": "YD-QL-05-D01",
+   "sourceId": "road-716737176",
+   "kind": "wing",
+   "q": [
+    3254,
+    8592,
+    2,
+    3
+   ],
+   "door": [
+    2733972,
+    6187760
+   ],
+   "forward": 182.58333333333334,
+   "reverse": 182.58333333333334,
+   "connector": 40
+  },
+  {
+   "district": "YD-QL-05-D01",
+   "sourceId": "road-716737176",
+   "kind": "court",
+   "q": [
+    3253,
+    8609,
+    2,
+    2
+   ],
+   "door": [
+    2733780,
+    6199112
+   ],
+   "forward": 338.8254437021053,
+   "reverse": 338.8254437021053,
+   "connector": 30.58925565098879
+  },
+  {
+   "district": "YD-QL-05-D01",
+   "sourceId": "road-718820048",
+   "kind": "field",
+   "q": [
+    3237,
+    8597,
+    2,
+    4
+   ],
+   "door": [
+    2719692,
+    6191720
+   ],
+   "forward": 384.5543789085015,
+   "reverse": 384.5543789085015,
+   "connector": 55.5892556509888
+  },
+  {
+   "district": "YD-XL-02-D01",
+   "sourceId": "road-888730812",
+   "kind": "field",
+   "q": [
+    10588,
+    10632,
+    2,
+    4
+   ],
+   "door": [
+    8895828,
+    7656920
+   ],
+   "forward": 297.6666666666667,
+   "reverse": 297.6666666666667,
+   "connector": 55
+  },
+  {
+   "district": "YD-XL-02-D01",
+   "sourceId": "road-888730812",
+   "kind": "gym",
+   "q": [
+    10579,
+    10644,
+    2,
+    3
+   ],
+   "door": [
+    8888268,
+    7665200
+   ],
+   "forward": 437.9087770354601,
+   "reverse": 437.9087770354601,
+   "connector": 40.58925565098879
+  },
+  {
+   "district": "YD-XL-02-D01",
+   "sourceId": "road-888730860",
+   "kind": "gym",
+   "q": [
+    10599,
+    10644,
+    2,
+    3
+   ],
+   "door": [
+    8905068,
+    7665200
+   ],
+   "forward": 373.7421103687934,
+   "reverse": 373.7421103687934,
+   "connector": 40.58925565098879
+  },
+  {
+   "district": "YD-XL-02-D01",
+   "sourceId": "road-888730860",
+   "kind": "wing",
+   "q": [
+    10586,
+    10636,
+    3,
+    2
+   ],
+   "door": [
+    8893920,
+    7659608
+   ],
+   "forward": 319.6666666666667,
+   "reverse": 319.6666666666667,
+   "connector": 47.5
+  },
+  {
+   "district": "YD-XL-06-D01",
+   "sourceId": "road-1040369128",
+   "kind": "gym",
+   "q": [
+    11370,
+    12483,
+    2,
+    3
+   ],
+   "door": [
+    9551412,
+    8989120
+   ],
+   "forward": 179.99211036878887,
+   "reverse": 179.99211036878896,
+   "connector": 40.58925565098879
+  },
+  {
+   "district": "YD-XL-06-D01",
+   "sourceId": "road-1040369128",
+   "kind": "wing",
+   "q": [
+    11370,
+    12488,
+    2,
+    3
+   ],
+   "door": [
+    9552708,
+    8992720
+   ],
+   "forward": 276.7998158656341,
+   "reverse": 276.7998158656341,
+   "connector": 40
+  },
+  {
+   "district": "YD-XL2-01-D01",
+   "sourceId": "road-1331875004",
+   "kind": "gym",
+   "q": [
+    7135,
+    15992,
+    3,
+    2
+   ],
+   "door": [
+    5995080,
+    11515768
+   ],
+   "forward": 224.20833333333334,
+   "reverse": 224.20833333333334,
+   "connector": 47.5
+  },
+  {
+   "district": "YD-XL2-01-D01",
+   "sourceId": "road-1331875004",
+   "kind": "court",
+   "q": [
+    7129,
+    15982,
+    2,
+    2
+   ],
+   "door": [
+    5990268,
+    11508040
+   ],
+   "forward": 323.7916666666667,
+   "reverse": 323.7916666666667,
+   "connector": 25
+  },
+  {
+   "district": "YD-XL2-02-D01",
+   "sourceId": "road-1301792252",
+   "kind": "gym",
+   "q": [
+    5750,
+    15592,
+    2,
+    3
+   ],
+   "door": [
+    4830612,
+    11227600
+   ],
+   "forward": 438.9664825322748,
+   "reverse": 438.9664825322748,
+   "connector": 40
+  },
+  {
+   "district": "YD-XL2-02-D01",
+   "sourceId": "road-1301792252",
+   "kind": "court",
+   "q": [
+    5759,
+    15612,
+    2,
+    2
+   ],
+   "door": [
+    4838172,
+    11241640
+   ],
+   "forward": 454.0808122265339,
+   "reverse": 454.0808122265339,
+   "connector": 25.58925565098879
+  },
+  {
+   "district": "YD-XL2-02-D01",
+   "sourceId": "road-1301792204",
+   "kind": "field",
+   "q": [
+    5755,
+    15614,
+    2,
+    4
+   ],
+   "door": [
+    4836108,
+    11243800
+   ],
+   "forward": 505.41414555986717,
+   "reverse": 505.4141455598671,
+   "connector": 55.5892556509888
+  },
+  {
+   "district": "YD-XL2-02-D01",
+   "sourceId": "road-1301792204",
+   "kind": "wing",
+   "q": [
+    5759,
+    15609,
+    2,
+    3
+   ],
+   "door": [
+    4838172,
+    11239840
+   ],
+   "forward": 347.08081222653385,
+   "reverse": 347.0808122265339,
+   "connector": 40.58925565098879
+  },
+  {
+   "district": "YD-YJ-01-D01",
+   "sourceId": "road-357475564",
+   "kind": "field",
+   "q": [
+    2470,
+    4288,
+    3,
+    2
+   ],
+   "door": [
+    2076480,
+    3089048
+   ],
+   "forward": 187.43896791482928,
+   "reverse": 187.43896791482928,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-YJ-01-D01",
+   "sourceId": "road-357475564",
+   "kind": "gym",
+   "q": [
+    2470,
+    4290,
+    3,
+    2
+   ],
+   "door": [
+    2076480,
+    3089432
+   ],
+   "forward": 200.43896791482928,
+   "reverse": 200.43896791482928,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-YJ-01-D01",
+   "sourceId": "road-357475564",
+   "kind": "wing",
+   "q": [
+    2475,
+    4299,
+    3,
+    2
+   ],
+   "door": [
+    2080680,
+    3095912
+   ],
+   "forward": 338.8254437021096,
+   "reverse": 338.8254437021097,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-YJ-01-D01",
+   "sourceId": "road-357475564",
+   "kind": "court",
+   "q": [
+    2475,
+    4288,
+    2,
+    2
+   ],
+   "door": [
+    2080908,
+    3088520
+   ],
+   "forward": 45.583333333333336,
+   "reverse": 45.583333333333336,
+   "connector": 25
+  },
+  {
+   "district": "YD-YJ-01-D01",
+   "sourceId": "road-359058588",
+   "kind": "field",
+   "q": [
+    2486,
+    4303,
+    2,
+    4
+   ],
+   "door": [
+    2088852,
+    3100040
+   ],
+   "forward": 286.0808122265444,
+   "reverse": 286.08081222654437,
+   "connector": 55.5892556509888
+  },
+  {
+   "district": "YD-YJ-02-D01",
+   "sourceId": "road-309408404",
+   "kind": "gym",
+   "q": [
+    4017,
+    3706,
+    3,
+    2
+   ],
+   "door": [
+    3375960,
+    2670008
+   ],
+   "forward": 282.10583819890104,
+   "reverse": 282.10583819890104,
+   "connector": 47.5
+  },
+  {
+   "district": "YD-YJ-02-D01",
+   "sourceId": "road-309408404",
+   "kind": "wing",
+   "q": [
+    4017,
+    3714,
+    3,
+    2
+   ],
+   "door": [
+    3375960,
+    2674712
+   ],
+   "forward": 335.08626916299187,
+   "reverse": 335.08626916299187,
+   "connector": 47.5
+  },
+  {
+   "district": "YD-YJ-02-D01",
+   "sourceId": "road-309408404",
+   "kind": "court",
+   "q": [
+    4017,
+    3710,
+    2,
+    2
+   ],
+   "door": [
+    3376188,
+    2672360
+   ],
+   "forward": 298.94190374448783,
+   "reverse": 298.94190374448783,
+   "connector": 25.58925565098879
+  },
+  {
+   "district": "YD-YJ-03-D01",
+   "sourceId": "road-473697804",
+   "kind": "field",
+   "q": [
+    1575,
+    5684,
+    3,
+    2
+   ],
+   "door": [
+    1324680,
+    4093112
+   ],
+   "forward": 338.4389679148292,
+   "reverse": 338.43896791482933,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-YJ-03-D01",
+   "sourceId": "road-473697804",
+   "kind": "gym",
+   "q": [
+    1562,
+    5684,
+    2,
+    3
+   ],
+   "door": [
+    1313988,
+    4094000
+   ],
+   "forward": 295.96648253228744,
+   "reverse": 295.96648253228744,
+   "connector": 40
+  },
+  {
+   "district": "YD-YJ-03-D01",
+   "sourceId": "road-473697804",
+   "kind": "wing",
+   "q": [
+    1566,
+    5690,
+    2,
+    3
+   ],
+   "door": [
+    1317348,
+    4098320
+   ],
+   "forward": 334.24747889321105,
+   "reverse": 334.24747889321105,
+   "connector": 40.58925565098879
+  },
+  {
+   "district": "YD-YJ-03-D01",
+   "sourceId": "road-473697804",
+   "kind": "court",
+   "q": [
+    1571,
+    5681,
+    2,
+    2
+   ],
+   "door": [
+    1320252,
+    4091480
+   ],
+   "forward": 88.41666666666667,
+   "reverse": 88.41666666666667,
+   "connector": 25
+  },
+  {
+   "district": "YD-YL-02-D01",
+   "sourceId": "road-481640988",
+   "kind": "wing",
+   "q": [
+    8624,
+    5789,
+    3,
+    2
+   ],
+   "door": [
+    7245840,
+    4168712
+   ],
+   "forward": 312.45620753360527,
+   "reverse": 311.43390628544256,
+   "connector": 47.5
+  },
+  {
+   "district": "YD-YL-05-D01",
+   "sourceId": "road-655605240",
+   "kind": "field",
+   "q": [
+    8749,
+    7875,
+    2,
+    3
+   ],
+   "door": [
+    7349772,
+    5671520
+   ],
+   "forward": 244.08081222653826,
+   "reverse": 244.08081222653826,
+   "connector": 40.58925565098879
+  },
+  {
+   "district": "YD-YL-05-D01",
+   "sourceId": "road-655605240",
+   "kind": "gym",
+   "q": [
+    8746,
+    7877,
+    3,
+    2
+   ],
+   "door": [
+    7348320,
+    5672072
+   ],
+   "forward": 214.4921103687702,
+   "reverse": 214.4921103687702,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-YL-05-D01",
+   "sourceId": "road-655605240",
+   "kind": "wing",
+   "q": [
+    8741,
+    7877,
+    3,
+    2
+   ],
+   "door": [
+    7344120,
+    5672072
+   ],
+   "forward": 265.6422396187781,
+   "reverse": 265.6422396187781,
+   "connector": 48.0892556509888
+  },
+  {
+   "district": "YD-YL-05-D01",
+   "sourceId": "road-655605240",
+   "kind": "court",
+   "q": [
+    8749,
+    7872,
+    2,
+    2
+   ],
+   "door": [
+    7349772,
+    5669000
+   ],
+   "forward": 122.41666666666667,
+   "reverse": 122.41666666666667,
+   "connector": 25
+  },
+  {
+   "district": "YD-YL-05-D01",
+   "sourceId": "road-656688472",
+   "kind": "field",
+   "q": [
+    8753,
+    7875,
+    2,
+    4
+   ],
+   "door": [
+    7354428,
+    5671880
+   ],
+   "forward": 246.79981586561522,
+   "reverse": 244.2473440487613,
+   "connector": 55
+  },
+  {
+   "district": "YD-YL-05-D01",
+   "sourceId": "road-656688472",
+   "kind": "wing",
+   "q": [
+    8761,
+    7874,
+    2,
+    3
+   ],
+   "door": [
+    7359852,
+    5670800
+   ],
+   "forward": 314.0008269190942,
+   "reverse": 314.00082691909415,
+   "connector": 40.58925565098879
+  }
+ ],
+ "eligiblePairs": [
+  {
+   "district": "YD-BC-01-D01",
+   "sourceId": "xlb-yd-bc-01-main-0001-1oy",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-BC-01-D01:district-33-2"
+   ]
+  },
+  {
+   "district": "YD-BC-01-D01",
+   "sourceId": "xlb-yd-bc-01-main-0001-1oy",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-BC-01-D01:district-33-2"
+   ]
+  },
+  {
+   "district": "YD-BC-01-D01",
+   "sourceId": "xlb-yd-bc-01-main-0001-1oy",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-BC-01-D01:district-33-2"
+   ]
+  },
+  {
+   "district": "YD-BC-02-D01",
+   "sourceId": "road-564899312",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-BC-02-D01:district-34-2"
+   ]
+  },
+  {
+   "district": "YD-BC-02-D01",
+   "sourceId": "road-564899312",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-BC-02-D01:district-34-2"
+   ]
+  },
+  {
+   "district": "YD-BC-02-D01",
+   "sourceId": "road-564899312",
+   "kind": "court",
+   "owners": [
+    "municipal-provisional:YD-BC-02-D01:district-34-2"
+   ]
+  },
+  {
+   "district": "YD-BC-02-D01",
+   "sourceId": "road-564982680",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-BC-02-D01:district-34-2"
+   ]
+  },
+  {
+   "district": "YD-BC-02-D01",
+   "sourceId": "road-564982680",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-BC-02-D01:district-34-2"
+   ]
+  },
+  {
+   "district": "YD-BC-02-D01",
+   "sourceId": "road-564982680",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-BC-02-D01:district-34-2"
+   ]
+  },
+  {
+   "district": "YD-BC-02-D01",
+   "sourceId": "road-564982680",
+   "kind": "court",
+   "owners": [
+    "municipal-provisional:YD-BC-02-D01:district-34-2"
+   ]
+  },
+  {
+   "district": "YD-CG-04-D01",
+   "sourceId": "road-274469136",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-CG-04-D01:district-55-2"
+   ]
+  },
+  {
+   "district": "YD-CG-04-D01",
+   "sourceId": "road-274469136",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-CG-04-D01:district-55-2"
+   ]
+  },
+  {
+   "district": "YD-CG-04-D01",
+   "sourceId": "road-274469136",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-CG-04-D01:district-55-2"
+   ]
+  },
+  {
+   "district": "YD-CG-04-D01",
+   "sourceId": "road-274469136",
+   "kind": "court",
+   "owners": [
+    "municipal-provisional:YD-CG-04-D01:district-55-2"
+   ]
+  },
+  {
+   "district": "YD-CG-05-D01",
+   "sourceId": "road-382021704",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-CG-05-D01:district-56-0"
+   ]
+  },
+  {
+   "district": "YD-CG-05-D01",
+   "sourceId": "road-382021704",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-CG-05-D01:district-56-0"
+   ]
+  },
+  {
+   "district": "YD-CG-05-D01",
+   "sourceId": "road-382021704",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-CG-05-D01:district-56-0"
+   ]
+  },
+  {
+   "district": "YD-CG-05-D01",
+   "sourceId": "road-382021704",
+   "kind": "court",
+   "owners": [
+    "municipal-provisional:YD-CG-05-D01:district-56-0"
+   ]
+  },
+  {
+   "district": "YD-CG-05-D01",
+   "sourceId": "road-382021732",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-CG-05-D01:district-56-0"
+   ]
+  },
+  {
+   "district": "YD-CG-05-D01",
+   "sourceId": "road-382021732",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-CG-05-D01:district-56-0"
+   ]
+  },
+  {
+   "district": "YD-CG-05-D01",
+   "sourceId": "road-383188100",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-CG-05-D01:district-56-0"
+   ]
+  },
+  {
+   "district": "YD-CG-05-D01",
+   "sourceId": "road-384604488",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-CG-05-D01:district-56-2"
+   ]
+  },
+  {
+   "district": "YD-CG-05-D01",
+   "sourceId": "road-384604584",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-CG-05-D01:district-56-0"
+   ]
+  },
+  {
+   "district": "YD-CG-05-D01",
+   "sourceId": "road-384604584",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-CG-05-D01:district-56-0"
+   ]
+  },
+  {
+   "district": "YD-CG-06-D01",
+   "sourceId": "road-379512788",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-CG-06-D01:district-57-2"
+   ]
+  },
+  {
+   "district": "YD-CG-06-D01",
+   "sourceId": "road-379512788",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-CG-06-D01:district-57-2"
+   ]
+  },
+  {
+   "district": "YD-CG-06-D01",
+   "sourceId": "road-379512788",
+   "kind": "court",
+   "owners": [
+    "municipal-provisional:YD-CG-06-D01:district-57-2"
+   ]
+  },
+  {
+   "district": "YD-CG-06-D01",
+   "sourceId": "road-380512532",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-CG-06-D01:district-57-2"
+   ]
+  },
+  {
+   "district": "YD-CG-06-D01",
+   "sourceId": "road-380512532",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-CG-06-D01:district-57-2"
+   ]
+  },
+  {
+   "district": "YD-CG-06-D01",
+   "sourceId": "road-380512532",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-CG-06-D01:district-57-2"
+   ]
+  },
+  {
+   "district": "YD-FY-02-D01",
+   "sourceId": "road-1329807124",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-FY-02-D01:district-43-0"
+   ]
+  },
+  {
+   "district": "YD-FY-02-D01",
+   "sourceId": "road-1329807124",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-FY-02-D01:district-43-0"
+   ]
+  },
+  {
+   "district": "YD-HT-02-D01",
+   "sourceId": "road-158283424",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-HT-02-D01:district-7-2"
+   ]
+  },
+  {
+   "district": "YD-HT-02-D01",
+   "sourceId": "road-158283424",
+   "kind": "court",
+   "owners": [
+    "municipal-provisional:YD-HT-02-D01:district-7-2"
+   ]
+  },
+  {
+   "district": "YD-HT-02-D01",
+   "sourceId": "road-158283424",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-HT-02-D01:district-7-2"
+   ]
+  },
+  {
+   "district": "YD-HT-02-D01",
+   "sourceId": "road-158283424",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-HT-02-D01:district-7-2"
+   ]
+  },
+  {
+   "district": "YD-HT-03-D01",
+   "sourceId": "road-218865704",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-HT-03-D01:district-8-0"
+   ]
+  },
+  {
+   "district": "YD-HT-03-D01",
+   "sourceId": "road-218865704",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-HT-03-D01:district-8-0"
+   ]
+  },
+  {
+   "district": "YD-HT-03-D01",
+   "sourceId": "road-218865704",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-HT-03-D01:district-8-0"
+   ]
+  },
+  {
+   "district": "YD-HT-04-D01",
+   "sourceId": "road-273922872",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-HT-04-D01:district-9-2"
+   ]
+  },
+  {
+   "district": "YD-HT-04-D01",
+   "sourceId": "road-273922872",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-HT-04-D01:district-9-2"
+   ]
+  },
+  {
+   "district": "YD-HT-04-D01",
+   "sourceId": "road-273922872",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-HT-04-D01:district-9-2"
+   ]
+  },
+  {
+   "district": "YD-HT-04-D01",
+   "sourceId": "road-273922872",
+   "kind": "court",
+   "owners": [
+    "municipal-provisional:YD-HT-04-D01:district-9-2"
+   ]
+  },
+  {
+   "district": "YD-HT-04-D01",
+   "sourceId": "road-276505556",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-HT-04-D01:district-9-2"
+   ]
+  },
+  {
+   "district": "YD-JC-01-D01",
+   "sourceId": "road-1415981456",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-JC-01-D01:district-27-2"
+   ]
+  },
+  {
+   "district": "YD-JC-01-D01",
+   "sourceId": "road-1415981456",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-JC-01-D01:district-27-2"
+   ]
+  },
+  {
+   "district": "YD-JC-03-D01",
+   "sourceId": "road-1271932960",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-JC-03-D01:district-29-2"
+   ]
+  },
+  {
+   "district": "YD-JC-03-D01",
+   "sourceId": "road-1271932960",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-JC-03-D01:district-29-2"
+   ]
+  },
+  {
+   "district": "YD-JC-03-D01",
+   "sourceId": "road-1271932960",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-JC-03-D01:district-29-2"
+   ]
+  },
+  {
+   "district": "YD-JC-03-D01",
+   "sourceId": "road-1271932960",
+   "kind": "court",
+   "owners": [
+    "municipal-provisional:YD-JC-03-D01:district-29-2"
+   ]
+  },
+  {
+   "district": "YD-JC-03-D01",
+   "sourceId": "road-1273349444",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-JC-03-D01:district-29-2"
+   ]
+  },
+  {
+   "district": "YD-JC-03-D01",
+   "sourceId": "road-1273349444",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-JC-03-D01:district-29-2"
+   ]
+  },
+  {
+   "district": "YD-JC-05-D01",
+   "sourceId": "road-1577031536",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-JC-05-D01:district-31-2"
+   ]
+  },
+  {
+   "district": "YD-JC-05-D01",
+   "sourceId": "road-1577031536",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-JC-05-D01:district-31-2"
+   ]
+  },
+  {
+   "district": "YD-JC-05-D01",
+   "sourceId": "road-1577031536",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-JC-05-D01:district-31-2"
+   ]
+  },
+  {
+   "district": "YD-JC-05-D01",
+   "sourceId": "road-1577031536",
+   "kind": "court",
+   "owners": [
+    "municipal-provisional:YD-JC-05-D01:district-31-2"
+   ]
+  },
+  {
+   "district": "YD-JC-06-D01",
+   "sourceId": "road-1547531720",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-JC-06-D01:district-32-2"
+   ]
+  },
+  {
+   "district": "YD-JH-01-D01",
+   "sourceId": "road-991974084",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-JH-01-D01:district-22-0"
+   ]
+  },
+  {
+   "district": "YD-JH-01-D01",
+   "sourceId": "road-991974084",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-JH-01-D01:district-22-0"
+   ]
+  },
+  {
+   "district": "YD-JH-01-D01",
+   "sourceId": "road-991974084",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-JH-01-D01:district-22-0"
+   ]
+  },
+  {
+   "district": "YD-JH-01-D01",
+   "sourceId": "xlb-yd-jh-01-main-0001-xc",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-JH-01-D01:district-22-0"
+   ]
+  },
+  {
+   "district": "YD-JH-01-D01",
+   "sourceId": "xlb-yd-jh-01-main-0001-zr",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-JH-01-D01:district-22-2"
+   ]
+  },
+  {
+   "district": "YD-JH-01-D01",
+   "sourceId": "xlb-yd-jh-01-main-0001-11a",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-JH-01-D01:district-22-2"
+   ]
+  },
+  {
+   "district": "YD-JH-01-D01",
+   "sourceId": "xlb-yd-jh-01-main-0001-11a",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-JH-01-D01:district-22-2"
+   ]
+  },
+  {
+   "district": "YD-JH-01-D01",
+   "sourceId": "xlb-yd-jh-01-main-0001-11a",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-JH-01-D01:district-22-2"
+   ]
+  },
+  {
+   "district": "YD-JH-01-D01",
+   "sourceId": "xlb-yd-jh-01-main-0001-11a",
+   "kind": "court",
+   "owners": [
+    "municipal-provisional:YD-JH-01-D01:district-22-2"
+   ]
+  },
+  {
+   "district": "YD-JH-02-D01",
+   "sourceId": "road-918567456",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-JH-02-D01:district-23-2"
+   ]
+  },
+  {
+   "district": "YD-JH-02-D01",
+   "sourceId": "road-918567456",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-JH-02-D01:district-23-2"
+   ]
+  },
+  {
+   "district": "YD-JH-02-D01",
+   "sourceId": "road-918567456",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-JH-02-D01:district-23-2"
+   ]
+  },
+  {
+   "district": "YD-JH-02-D01",
+   "sourceId": "road-918567456",
+   "kind": "court",
+   "owners": [
+    "municipal-provisional:YD-JH-02-D01:district-23-2"
+   ]
+  },
+  {
+   "district": "YD-JH-02-D01",
+   "sourceId": "road-921900132",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-JH-02-D01:district-23-2"
+   ]
+  },
+  {
+   "district": "YD-JH-05-D01",
+   "sourceId": "road-1117860448",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-JH-05-D01:district-26-0"
+   ]
+  },
+  {
+   "district": "YD-JH-05-D01",
+   "sourceId": "road-1117860448",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-JH-05-D01:district-26-0"
+   ]
+  },
+  {
+   "district": "YD-JH-05-D01",
+   "sourceId": "road-1120443260",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-JH-05-D01:district-26-2"
+   ]
+  },
+  {
+   "district": "YD-JH-05-D01",
+   "sourceId": "road-1120443260",
+   "kind": "court",
+   "owners": [
+    "municipal-provisional:YD-JH-05-D01:district-26-2"
+   ]
+  },
+  {
+   "district": "YD-JH-05-D01",
+   "sourceId": "road-1120443260",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-JH-05-D01:district-26-2"
+   ]
+  },
+  {
+   "district": "YD-JH-05-D01",
+   "sourceId": "road-1120443260",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-JH-05-D01:district-26-2"
+   ]
+  },
+  {
+   "district": "YD-QL-01-D01",
+   "sourceId": "road-638760140",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-QL-01-D01:district-12-2"
+   ]
+  },
+  {
+   "district": "YD-QL-01-D01",
+   "sourceId": "road-638760140",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-QL-01-D01:district-12-2"
+   ]
+  },
+  {
+   "district": "YD-QL-01-D01",
+   "sourceId": "road-638760140",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-QL-01-D01:district-12-2"
+   ]
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "road-547523272",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-QL-02-D01:district-13-2"
+   ]
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "road-547523272",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-QL-02-D01:district-13-2"
+   ]
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "road-547523272",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-QL-02-D01:district-13-2"
+   ]
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "road-547523272",
+   "kind": "court",
+   "owners": [
+    "municipal-provisional:YD-QL-02-D01:district-13-2"
+   ]
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "road-546606896",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-QL-02-D01:district-13-0"
+   ]
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "road-546606896",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-QL-02-D01:district-13-0"
+   ]
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "road-546606896",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-QL-02-D01:district-13-0"
+   ]
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "road-547606592",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-QL-02-D01:district-13-0",
+    "municipal-provisional:YD-QL-02-D01:district-13-2"
+   ]
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "road-547606592",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-QL-02-D01:district-13-2"
+   ]
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "road-547606592",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-QL-02-D01:district-13-2"
+   ]
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "road-547606592",
+   "kind": "court",
+   "owners": [
+    "municipal-provisional:YD-QL-02-D01:district-13-2"
+   ]
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "xlb-yd-ql-02-main-0001-38",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-QL-02-D01:district-13-2"
+   ]
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "xlb-yd-ql-02-main-0001-38",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-QL-02-D01:district-13-2"
+   ]
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "xlb-yd-ql-02-main-0001-38",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-QL-02-D01:district-13-2"
+   ]
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "xlb-yd-ql-02-main-0001-6o",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-QL-02-D01:district-13-0"
+   ]
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "xlb-yd-ql-02-main-0001-6o",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-QL-02-D01:district-13-0"
+   ]
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "xlb-yd-ql-02-main-0001-6o",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-QL-02-D01:district-13-0"
+   ]
+  },
+  {
+   "district": "YD-QL-02-D01",
+   "sourceId": "xlb-yd-ql-02-main-0001-6o",
+   "kind": "court",
+   "owners": [
+    "municipal-provisional:YD-QL-02-D01:district-13-0"
+   ]
+  },
+  {
+   "district": "YD-QL-03-D01",
+   "sourceId": "road-569279876",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-QL-03-D01:district-14-2"
+   ]
+  },
+  {
+   "district": "YD-QL-03-D01",
+   "sourceId": "road-569279876",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-QL-03-D01:district-14-2"
+   ]
+  },
+  {
+   "district": "YD-QL-03-D01",
+   "sourceId": "road-569279876",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-QL-03-D01:district-14-2"
+   ]
+  },
+  {
+   "district": "YD-QL-03-D01",
+   "sourceId": "road-569279876",
+   "kind": "court",
+   "owners": [
+    "municipal-provisional:YD-QL-03-D01:district-14-2"
+   ]
+  },
+  {
+   "district": "YD-QL-03-D01",
+   "sourceId": "road-570029752",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-QL-03-D01:district-14-2"
+   ]
+  },
+  {
+   "district": "YD-QL-05-D01",
+   "sourceId": "road-716737176",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-QL-05-D01:district-16-2"
+   ]
+  },
+  {
+   "district": "YD-QL-05-D01",
+   "sourceId": "road-716737176",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-QL-05-D01:district-16-2"
+   ]
+  },
+  {
+   "district": "YD-QL-05-D01",
+   "sourceId": "road-716737176",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-QL-05-D01:district-16-2"
+   ]
+  },
+  {
+   "district": "YD-QL-05-D01",
+   "sourceId": "road-716737176",
+   "kind": "court",
+   "owners": [
+    "municipal-provisional:YD-QL-05-D01:district-16-2"
+   ]
+  },
+  {
+   "district": "YD-QL-05-D01",
+   "sourceId": "road-718820048",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-QL-05-D01:district-16-0"
+   ]
+  },
+  {
+   "district": "YD-XL-02-D01",
+   "sourceId": "road-888730812",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-XL-02-D01:district-1-2"
+   ]
+  },
+  {
+   "district": "YD-XL-02-D01",
+   "sourceId": "road-888730812",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-XL-02-D01:district-1-2"
+   ]
+  },
+  {
+   "district": "YD-XL-02-D01",
+   "sourceId": "road-888730860",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-XL-02-D01:district-1-2"
+   ]
+  },
+  {
+   "district": "YD-XL-02-D01",
+   "sourceId": "road-888730860",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-XL-02-D01:district-1-2"
+   ]
+  },
+  {
+   "district": "YD-XL-06-D01",
+   "sourceId": "road-1040369128",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-XL-06-D01:district-5-2"
+   ]
+  },
+  {
+   "district": "YD-XL-06-D01",
+   "sourceId": "road-1040369128",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-XL-06-D01:district-5-2"
+   ]
+  },
+  {
+   "district": "YD-XL2-01-D01",
+   "sourceId": "road-1331875004",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-XL2-01-D01:district-58-0"
+   ]
+  },
+  {
+   "district": "YD-XL2-01-D01",
+   "sourceId": "road-1331875004",
+   "kind": "court",
+   "owners": [
+    "municipal-provisional:YD-XL2-01-D01:district-58-0"
+   ]
+  },
+  {
+   "district": "YD-XL2-02-D01",
+   "sourceId": "road-1301792252",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-XL2-02-D01:district-59-2"
+   ]
+  },
+  {
+   "district": "YD-XL2-02-D01",
+   "sourceId": "road-1301792252",
+   "kind": "court",
+   "owners": [
+    "municipal-provisional:YD-XL2-02-D01:district-59-2"
+   ]
+  },
+  {
+   "district": "YD-XL2-02-D01",
+   "sourceId": "road-1301792204",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-XL2-02-D01:district-59-2"
+   ]
+  },
+  {
+   "district": "YD-XL2-02-D01",
+   "sourceId": "road-1301792204",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-XL2-02-D01:district-59-2"
+   ]
+  },
+  {
+   "district": "YD-YJ-01-D01",
+   "sourceId": "road-357475564",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-YJ-01-D01:district-47-2"
+   ]
+  },
+  {
+   "district": "YD-YJ-01-D01",
+   "sourceId": "road-357475564",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-YJ-01-D01:district-47-2"
+   ]
+  },
+  {
+   "district": "YD-YJ-01-D01",
+   "sourceId": "road-357475564",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-YJ-01-D01:district-47-2"
+   ]
+  },
+  {
+   "district": "YD-YJ-01-D01",
+   "sourceId": "road-357475564",
+   "kind": "court",
+   "owners": [
+    "municipal-provisional:YD-YJ-01-D01:district-47-2"
+   ]
+  },
+  {
+   "district": "YD-YJ-01-D01",
+   "sourceId": "road-359058588",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-YJ-01-D01:district-47-2"
+   ]
+  },
+  {
+   "district": "YD-YJ-02-D01",
+   "sourceId": "road-309408404",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-YJ-02-D01:district-48-2"
+   ]
+  },
+  {
+   "district": "YD-YJ-02-D01",
+   "sourceId": "road-309408404",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-YJ-02-D01:district-48-2"
+   ]
+  },
+  {
+   "district": "YD-YJ-02-D01",
+   "sourceId": "road-309408404",
+   "kind": "court",
+   "owners": [
+    "municipal-provisional:YD-YJ-02-D01:district-48-2"
+   ]
+  },
+  {
+   "district": "YD-YJ-03-D01",
+   "sourceId": "road-473697804",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-YJ-03-D01:district-49-2"
+   ]
+  },
+  {
+   "district": "YD-YJ-03-D01",
+   "sourceId": "road-473697804",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-YJ-03-D01:district-49-2"
+   ]
+  },
+  {
+   "district": "YD-YJ-03-D01",
+   "sourceId": "road-473697804",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-YJ-03-D01:district-49-2"
+   ]
+  },
+  {
+   "district": "YD-YJ-03-D01",
+   "sourceId": "road-473697804",
+   "kind": "court",
+   "owners": [
+    "municipal-provisional:YD-YJ-03-D01:district-49-2"
+   ]
+  },
+  {
+   "district": "YD-YL-02-D01",
+   "sourceId": "road-481640988",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-YL-02-D01:district-18-2"
+   ]
+  },
+  {
+   "district": "YD-YL-05-D01",
+   "sourceId": "road-655605240",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-YL-05-D01:district-21-2"
+   ]
+  },
+  {
+   "district": "YD-YL-05-D01",
+   "sourceId": "road-655605240",
+   "kind": "gym",
+   "owners": [
+    "municipal-provisional:YD-YL-05-D01:district-21-2"
+   ]
+  },
+  {
+   "district": "YD-YL-05-D01",
+   "sourceId": "road-655605240",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-YL-05-D01:district-21-2"
+   ]
+  },
+  {
+   "district": "YD-YL-05-D01",
+   "sourceId": "road-655605240",
+   "kind": "court",
+   "owners": [
+    "municipal-provisional:YD-YL-05-D01:district-21-2"
+   ]
+  },
+  {
+   "district": "YD-YL-05-D01",
+   "sourceId": "road-656688472",
+   "kind": "field",
+   "owners": [
+    "municipal-provisional:YD-YL-05-D01:district-21-2"
+   ]
+  },
+  {
+   "district": "YD-YL-05-D01",
+   "sourceId": "road-656688472",
+   "kind": "wing",
+   "owners": [
+    "municipal-provisional:YD-YL-05-D01:district-21-2"
+   ]
+  }
+ ],
+ "actualRouteAudit": {
+  "scope": "previously-selected-school-soft-delta-exact-native-source-recheck-v1",
+  "observed": 139,
+  "reverified": 139,
+  "unverifiable": [],
+  "conflicts": [
+   {
+    "district": "YD-HT-04-D01",
+    "sourceId": "road-273922872",
+    "kind": "wing",
+    "q": [
+     5775,
+     3286,
+     2,
+     3
+    ],
+    "door": [
+     4851612,
+     2367440
+    ],
+    "connector": [
+     [
+      4851576,
+      2368364
+     ],
+     [
+      4851576,
+      2368364
+     ],
+     [
+      4851576,
+      2367440
+     ],
+     [
+      4851612,
+      2367440
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [
+     {
+      "id": "municipal-provisional:YD-HT-04-D01:district-9-2",
+      "district": "YD-HT-04-D01",
+      "q": [
+       5773,
+       3285,
+       1,
+       1
+      ],
+      "rect": [
+       4849740,
+       2365640,
+       840,
+       720
+      ],
+      "protectWhole": true,
+      "sourceDigest": "29bd8945426b35fe09f1e33fafb5939f3f70a6baaff37d0f57a72fe0b60d7899",
+      "adminDigest": "47484adff451704b5560264556eb3733d1e5e4a23fdf1b22fa2ae85d0d545ca4",
+      "originalOwnerId": "district-9-2",
+      "originalType": "judicial-public-service",
+      "oldDoor": [
+       4850018,
+       2365448
+      ],
+      "oldFootprint": [
+       4849716,
+       2365056,
+       604,
+       368
+      ],
+      "oldParking": [
+       [
+        4850042,
+        2365508,
+        132,
+        60
+       ],
+       [
+        4849862,
+        2365508,
+        132,
+        60
+       ],
+       [
+        4850186,
+        2365508,
+        132,
+        60
+       ],
+       [
+        4849718,
+        2365508,
+        132,
+        60
+       ]
+      ],
+      "proofSha256": "3974df38a59903dd66cf63a826a136c8696da8aa5161e5a0d0d48d4c4dbace66",
+      "geometryOnly": true,
+      "actualLandRights": null,
+      "mayActivate": false,
+      "reasons": [
+       "originalForward",
+       "originalReverse"
+      ]
+     }
+    ],
+    "originalForwardM": 233.79981586561425,
+    "originalReverseM": 233.79981586561425
+   },
+   {
+    "district": "YD-JC-03-D01",
+    "sourceId": "road-1271932960",
+    "kind": "court",
+    "q": [
+     18574,
+     15261,
+     2,
+     2
+    ],
+    "door": [
+     15603420,
+     10988392
+    ],
+    "connector": [
+     [
+      15604104,
+      10988356
+     ],
+     [
+      15604104,
+      10988356
+     ],
+     [
+      15603420,
+      10988356
+     ],
+     [
+      15603420,
+      10988392
+     ]
+    ],
+    "connectorM": 30,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [
+     {
+      "id": "municipal-provisional:YD-JC-03-D01:district-29-2",
+      "district": "YD-JC-03-D01",
+      "q": [
+       18575,
+       15255,
+       1,
+       1
+      ],
+      "rect": [
+       15603420,
+       10983880,
+       840,
+       720
+      ],
+      "protectWhole": true,
+      "sourceDigest": "52087d203b8220a5bcc91ea8a7d02a1eabfb9df60e2ec8fa68b5a0fc1aa7750a",
+      "adminDigest": "143abc5b2bf1ee56638ae8b2db3d7a3c888580a27209c3c2a99a8bafdc5c5dc3",
+      "originalOwnerId": "district-29-2",
+      "originalType": "judicial-public-service",
+      "oldDoor": [
+       15603698,
+       10983688
+      ],
+      "oldFootprint": [
+       15603396,
+       10983296,
+       604,
+       368
+      ],
+      "oldParking": [
+       [
+        15603722,
+        10983748,
+        132,
+        60
+       ],
+       [
+        15603542,
+        10983748,
+        132,
+        60
+       ],
+       [
+        15603866,
+        10983748,
+        132,
+        60
+       ],
+       [
+        15603398,
+        10983748,
+        132,
+        60
+       ]
+      ],
+      "proofSha256": "3974df38a59903dd66cf63a826a136c8696da8aa5161e5a0d0d48d4c4dbace66",
+      "geometryOnly": true,
+      "actualLandRights": null,
+      "mayActivate": false,
+      "reasons": [
+       "originalForward",
+       "originalReverse"
+      ]
+     }
+    ],
+    "originalForwardM": 259.63314919896754,
+    "originalReverseM": 259.6331491989675
+   },
+   {
+    "district": "YD-JC-05-D01",
+    "sourceId": "road-1577031536",
+    "kind": "gym",
+    "q": [
+     17405,
+     18926,
+     2,
+     3
+    ],
+    "door": [
+     14620812,
+     13628080
+    ],
+    "connector": [
+     [
+      14620776,
+      13629004
+     ],
+     [
+      14620776,
+      13629004
+     ],
+     [
+      14620776,
+      13628080
+     ],
+     [
+      14620812,
+      13628080
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [
+     {
+      "id": "municipal-provisional:YD-JC-05-D01:district-31-2",
+      "district": "YD-JC-05-D01",
+      "q": [
+       17401,
+       18925,
+       1,
+       1
+      ],
+      "rect": [
+       14617260,
+       13626280,
+       840,
+       720
+      ],
+      "protectWhole": true,
+      "sourceDigest": "12700ad49a3176dd938c83d756a97152dd2c2bb1afb2aab0c0e85c99d68205a1",
+      "adminDigest": "7b7fcc1eabfa4460a7f613fa7526d7d2e90c5766d184caeda4fcb2a12b92438f",
+      "originalOwnerId": "district-31-2",
+      "originalType": "judicial-public-service",
+      "oldDoor": [
+       14617538,
+       13626088
+      ],
+      "oldFootprint": [
+       14617236,
+       13625696,
+       604,
+       368
+      ],
+      "oldParking": [
+       [
+        14617562,
+        13626148,
+        132,
+        60
+       ],
+       [
+        14617382,
+        13626148,
+        132,
+        60
+       ],
+       [
+        14617706,
+        13626148,
+        132,
+        60
+       ],
+       [
+        14617238,
+        13626148,
+        132,
+        60
+       ]
+      ],
+      "proofSha256": "3974df38a59903dd66cf63a826a136c8696da8aa5161e5a0d0d48d4c4dbace66",
+      "geometryOnly": true,
+      "actualLandRights": null,
+      "mayActivate": false,
+      "reasons": [
+       "originalForward",
+       "originalReverse"
+      ]
+     }
+    ],
+    "originalForwardM": 347.4166666666667,
+    "originalReverseM": 347.4166666666667
+   },
+   {
+    "district": "YD-JH-05-D01",
+    "sourceId": "road-1120443260",
+    "kind": "wing",
+    "q": [
+     13300,
+     13425,
+     3,
+     2
+    ],
+    "door": [
+     11173680,
+     9666472
+    ],
+    "connector": [
+     [
+      11174784,
+      9666436
+     ],
+     [
+      11174784,
+      9666436
+     ],
+     [
+      11173680,
+      9666436
+     ],
+     [
+      11173680,
+      9666472
+     ]
+    ],
+    "connectorM": 47.5,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [
+     {
+      "id": "municipal-provisional:YD-JH-05-D01:district-26-2",
+      "district": "YD-JH-05-D01",
+      "q": [
+       13307,
+       13425,
+       1,
+       1
+      ],
+      "rect": [
+       11178300,
+       9666280,
+       840,
+       720
+      ],
+      "protectWhole": true,
+      "sourceDigest": "f518e0ef6378462c39c612732cbb786d1d66ec1f16c4ca5288adaaa43a393d3d",
+      "adminDigest": "c94d1432ce99e4f8888e886ab056091ce8f39d1e2b32d96c62e5d8d53770fac3",
+      "originalOwnerId": "district-26-2",
+      "originalType": "judicial-public-service",
+      "oldDoor": [
+       11178948,
+       9665734
+      ],
+      "oldFootprint": [
+       11178556,
+       9665432,
+       368,
+       604
+      ],
+      "oldParking": [
+       [
+        11179008,
+        9665758,
+        60,
+        132
+       ],
+       [
+        11179008,
+        9665578,
+        60,
+        132
+       ],
+       [
+        11179008,
+        9665902,
+        60,
+        132
+       ],
+       [
+        11179008,
+        9665434,
+        60,
+        132
+       ]
+      ],
+      "proofSha256": "3974df38a59903dd66cf63a826a136c8696da8aa5161e5a0d0d48d4c4dbace66",
+      "geometryOnly": true,
+      "actualLandRights": null,
+      "mayActivate": false,
+      "reasons": [
+       "originalForward",
+       "originalReverse"
+      ]
+     }
+    ],
+    "originalForwardM": 343.47274495029916,
+    "originalReverseM": 343.47274495029916
+   },
+   {
+    "district": "YD-QL-03-D01",
+    "sourceId": "road-569279876",
+    "kind": "wing",
+    "q": [
+     6233,
+     6827,
+     2,
+     3
+    ],
+    "door": [
+     5237628,
+     4916960
+    ],
+    "connector": [
+     [
+      5237654,
+      4917874
+     ],
+     [
+      5237664,
+      4917884
+     ],
+     [
+      5237664,
+      4916960
+     ],
+     [
+      5237628,
+      4916960
+     ]
+    ],
+    "connectorM": 40.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [
+     {
+      "id": "municipal-provisional:YD-QL-03-D01:district-14-2",
+      "district": "YD-QL-03-D01",
+      "q": [
+       6238,
+       6832,
+       1,
+       1
+      ],
+      "rect": [
+       5240340,
+       4919480,
+       840,
+       720
+      ],
+      "protectWhole": true,
+      "sourceDigest": "66aac595f302780851c01197ed70776ad52584ccf062c4b3a60c1fe17ef3b6c8",
+      "adminDigest": "849096b4eb9dbdd6163e887fe0fd46988b67c40d7aeec429fb8782b7d1ea4a29",
+      "originalOwnerId": "district-14-2",
+      "originalType": "judicial-public-service",
+      "oldDoor": [
+       5243138,
+       4921448
+      ],
+      "oldFootprint": [
+       5242836,
+       4921056,
+       604,
+       368
+      ],
+      "oldParking": [
+       [
+        5243162,
+        4921508,
+        132,
+        60
+       ],
+       [
+        5242982,
+        4921508,
+        132,
+        60
+       ],
+       [
+        5243306,
+        4921508,
+        132,
+        60
+       ],
+       [
+        5242838,
+        4921508,
+        132,
+        60
+       ]
+      ],
+      "proofSha256": "3974df38a59903dd66cf63a826a136c8696da8aa5161e5a0d0d48d4c4dbace66",
+      "geometryOnly": true,
+      "actualLandRights": null,
+      "mayActivate": false,
+      "reasons": [
+       "originalForward",
+       "originalReverse"
+      ]
+     }
+    ],
+    "originalForwardM": 289.36514017513434,
+    "originalReverseM": 288.53180684180103
+   },
+   {
+    "district": "YD-YJ-03-D01",
+    "sourceId": "road-473697804",
+    "kind": "wing",
+    "q": [
+     1566,
+     5690,
+     2,
+     3
+    ],
+    "door": [
+     1317348,
+     4098320
+    ],
+    "connector": [
+     [
+      1317374,
+      4099234
+     ],
+     [
+      1317384,
+      4099244
+     ],
+     [
+      1317384,
+      4098320
+     ],
+     [
+      1317348,
+      4098320
+     ]
+    ],
+    "connectorM": 40.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [
+     {
+      "id": "municipal-provisional:YD-YJ-03-D01:district-49-2",
+      "district": "YD-YJ-03-D01",
+      "q": [
+       1567,
+       5684,
+       1,
+       1
+      ],
+      "rect": [
+       1316700,
+       4092920,
+       840,
+       720
+      ],
+      "protectWhole": true,
+      "sourceDigest": "685b1f66936ef86183a8767a5ca9c7d21e9bc34838bd1c533f757c2359b54394",
+      "adminDigest": "e6d2eef623d2b18ffd8235228dec70cf619f0aaa3d786efaa7c024b7db28cf56",
+      "originalOwnerId": "district-49-2",
+      "originalType": "judicial-public-service",
+      "oldDoor": [
+       1319498,
+       4092392
+      ],
+      "oldFootprint": [
+       1319196,
+       4092416,
+       604,
+       368
+      ],
+      "oldParking": [
+       [
+        1319522,
+        4092272,
+        132,
+        60
+       ],
+       [
+        1319342,
+        4092272,
+        132,
+        60
+       ],
+       [
+        1319666,
+        4092272,
+        132,
+        60
+       ],
+       [
+        1319198,
+        4092272,
+        132,
+        60
+       ]
+      ],
+      "proofSha256": "3974df38a59903dd66cf63a826a136c8696da8aa5161e5a0d0d48d4c4dbace66",
+      "geometryOnly": true,
+      "actualLandRights": null,
+      "mayActivate": false,
+      "reasons": [
+       "originalReverse"
+      ]
+     }
+    ],
+    "originalForwardM": 334.24747889321105,
+    "originalReverseM": 334.24747889321105
+   }
+  ],
+  "rows": [
+   {
+    "district": "YD-BC-01-D01",
+    "sourceId": "xlb-yd-bc-01-main-0001-1oy",
+    "kind": "field",
+    "q": [
+     16762,
+     7452,
+     2,
+     3
+    ],
+    "door": [
+     14080692,
+     5366960
+    ],
+    "connector": [
+     [
+      14080656,
+      5367884
+     ],
+     [
+      14080656,
+      5367884
+     ],
+     [
+      14080656,
+      5366960
+     ],
+     [
+      14080692,
+      5366960
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 225.04166666666666,
+    "originalReverseM": 225.04166666666666
+   },
+   {
+    "district": "YD-BC-01-D01",
+    "sourceId": "xlb-yd-bc-01-main-0001-1oy",
+    "kind": "gym",
+    "q": [
+     16763,
+     7442,
+     2,
+     3
+    ],
+    "door": [
+     14081532,
+     5359760
+    ],
+    "connector": [
+     [
+      14081506,
+      5360674
+     ],
+     [
+      14081496,
+      5360684
+     ],
+     [
+      14081496,
+      5359760
+     ],
+     [
+      14081532,
+      5359760
+     ]
+    ],
+    "connectorM": 40.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 203.01603883017083,
+    "originalReverseM": 203.01603883017083
+   },
+   {
+    "district": "YD-BC-01-D01",
+    "sourceId": "xlb-yd-bc-01-main-0001-1oy",
+    "kind": "wing",
+    "q": [
+     16756,
+     7438,
+     2,
+     3
+    ],
+    "door": [
+     14076948,
+     5356880
+    ],
+    "connector": [
+     [
+      14076984,
+      5357804
+     ],
+     [
+      14076984,
+      5357804
+     ],
+     [
+      14076984,
+      5356880
+     ],
+     [
+      14076948,
+      5356880
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 355.1748158656308,
+    "originalReverseM": 355.174815865631
+   },
+   {
+    "district": "YD-BC-02-D01",
+    "sourceId": "road-564899312",
+    "kind": "gym",
+    "q": [
+     15031,
+     6776,
+     3,
+     2
+    ],
+    "door": [
+     12627720,
+     4879352
+    ],
+    "connector": [
+     [
+      12628814,
+      4879326
+     ],
+     [
+      12628824,
+      4879316
+     ],
+     [
+      12627720,
+      4879316
+     ],
+     [
+      12627720,
+      4879352
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 232.28377703546002,
+    "originalReverseM": 232.28377703546002
+   },
+   {
+    "district": "YD-BC-02-D01",
+    "sourceId": "road-564899312",
+    "kind": "wing",
+    "q": [
+     15028,
+     6776,
+     3,
+     2
+    ],
+    "door": [
+     12625200,
+     4879352
+    ],
+    "connector": [
+     [
+      12626294,
+      4879326
+     ],
+     [
+      12626304,
+      4879316
+     ],
+     [
+      12625200,
+      4879316
+     ],
+     [
+      12625200,
+      4879352
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 332.6258269191173,
+    "originalReverseM": 332.62582691911734
+   },
+   {
+    "district": "YD-BC-02-D01",
+    "sourceId": "road-564899312",
+    "kind": "court",
+    "q": [
+     15039,
+     6766,
+     2,
+     2
+    ],
+    "door": [
+     12633372,
+     4872680
+    ],
+    "connector": [
+     [
+      12633346,
+      4873234
+     ],
+     [
+      12633336,
+      4873244
+     ],
+     [
+      12633336,
+      4872680
+     ],
+     [
+      12633372,
+      4872680
+     ]
+    ],
+    "connectorM": 25.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 216.76603883017083,
+    "originalReverseM": 216.76603883017083
+   },
+   {
+    "district": "YD-BC-02-D01",
+    "sourceId": "road-564982680",
+    "kind": "field",
+    "q": [
+     15039,
+     6770,
+     3,
+     3
+    ],
+    "door": [
+     12634440,
+     4876808
+    ],
+    "connector": [
+     [
+      12635534,
+      4876834
+     ],
+     [
+      12635544,
+      4876844
+     ],
+     [
+      12634440,
+      4876844
+     ],
+     [
+      12634440,
+      4876808
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 184.61711036879333,
+    "originalReverseM": 184.61711036879333
+   },
+   {
+    "district": "YD-BC-02-D01",
+    "sourceId": "road-564982680",
+    "kind": "gym",
+    "q": [
+     15041,
+     6766,
+     3,
+     2
+    ],
+    "door": [
+     12636120,
+     4873208
+    ],
+    "connector": [
+     [
+      12637214,
+      4873234
+     ],
+     [
+      12637224,
+      4873244
+     ],
+     [
+      12636120,
+      4873244
+     ],
+     [
+      12636120,
+      4873208
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 250.93270549683749,
+    "originalReverseM": 250.93270549683757
+   },
+   {
+    "district": "YD-BC-02-D01",
+    "sourceId": "road-564982680",
+    "kind": "wing",
+    "q": [
+     15036,
+     6776,
+     3,
+     2
+    ],
+    "door": [
+     12631920,
+     4879352
+    ],
+    "connector": [
+     [
+      12633014,
+      4879326
+     ],
+     [
+      12633024,
+      4879316
+     ],
+     [
+      12631920,
+      4879316
+     ],
+     [
+      12631920,
+      4879352
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 184.28377703546005,
+    "originalReverseM": 184.28377703546002
+   },
+   {
+    "district": "YD-BC-02-D01",
+    "sourceId": "road-564982680",
+    "kind": "court",
+    "q": [
+     15036,
+     6772,
+     2,
+     2
+    ],
+    "door": [
+     12631500,
+     4876472
+    ],
+    "connector": [
+     [
+      12632184,
+      4876436
+     ],
+     [
+      12632184,
+      4876436
+     ],
+     [
+      12631500,
+      4876436
+     ],
+     [
+      12631500,
+      4876472
+     ]
+    ],
+    "connectorM": 30,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 97.20833333333333,
+    "originalReverseM": 97.20833333333333
+   },
+   {
+    "district": "YD-CG-04-D01",
+    "sourceId": "road-274469136",
+    "kind": "field",
+    "q": [
+     17380,
+     3288,
+     2,
+     3
+    ],
+    "door": [
+     14601108,
+     2368880
+    ],
+    "connector": [
+     [
+      14601144,
+      2369804
+     ],
+     [
+      14601144,
+      2369804
+     ],
+     [
+      14601144,
+      2368880
+     ],
+     [
+      14601108,
+      2368880
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 180.58333333333334,
+    "originalReverseM": 180.58333333333334
+   },
+   {
+    "district": "YD-CG-04-D01",
+    "sourceId": "road-274469136",
+    "kind": "gym",
+    "q": [
+     17374,
+     3292,
+     3,
+     2
+    ],
+    "door": [
+     14595840,
+     2370872
+    ],
+    "connector": [
+     [
+      14596934,
+      2370846
+     ],
+     [
+      14596944,
+      2370836
+     ],
+     [
+      14595840,
+      2370836
+     ],
+     [
+      14595840,
+      2370872
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 340.4389679148293,
+    "originalReverseM": 340.4389679148293
+   },
+   {
+    "district": "YD-CG-04-D01",
+    "sourceId": "road-274469136",
+    "kind": "wing",
+    "q": [
+     17383,
+     3279,
+     2,
+     3
+    ],
+    "door": [
+     14603628,
+     2362400
+    ],
+    "connector": [
+     [
+      14603664,
+      2363324
+     ],
+     [
+      14603664,
+      2363324
+     ],
+     [
+      14603664,
+      2362400
+     ],
+     [
+      14603628,
+      2362400
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 345.5833333333333,
+    "originalReverseM": 345.5833333333333
+   },
+   {
+    "district": "YD-CG-04-D01",
+    "sourceId": "road-274469136",
+    "kind": "court",
+    "q": [
+     17391,
+     3286,
+     2,
+     2
+    ],
+    "door": [
+     14609052,
+     2367080
+    ],
+    "connector": [
+     [
+      14609016,
+      2367644
+     ],
+     [
+      14609016,
+      2367644
+     ],
+     [
+      14609016,
+      2367080
+     ],
+     [
+      14609052,
+      2367080
+     ]
+    ],
+    "connectorM": 25,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 300.4166666666667,
+    "originalReverseM": 300.4166666666667
+   },
+   {
+    "district": "YD-CG-05-D01",
+    "sourceId": "road-382021704",
+    "kind": "field",
+    "q": [
+     15292,
+     4599,
+     3,
+     2
+    ],
+    "door": [
+     12846960,
+     3311912
+    ],
+    "connector": [
+     [
+      12848054,
+      3311886
+     ],
+     [
+      12848064,
+      3311876
+     ],
+     [
+      12846960,
+      3311876
+     ],
+     [
+      12846960,
+      3311912
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 175.4504437021245,
+    "originalReverseM": 175.45044370212443
+   },
+   {
+    "district": "YD-CG-05-D01",
+    "sourceId": "road-382021704",
+    "kind": "gym",
+    "q": [
+     15287,
+     4599,
+     3,
+     2
+    ],
+    "door": [
+     12842760,
+     3311912
+    ],
+    "connector": [
+     [
+      12843854,
+      3311886
+     ],
+     [
+      12843864,
+      3311876
+     ],
+     [
+      12842760,
+      3311876
+     ],
+     [
+      12842760,
+      3311912
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 340.337096082107,
+    "originalReverseM": 340.33709608210694
+   },
+   {
+    "district": "YD-CG-05-D01",
+    "sourceId": "road-382021704",
+    "kind": "wing",
+    "q": [
+     15289,
+     4591,
+     3,
+     2
+    ],
+    "door": [
+     12844440,
+     3307208
+    ],
+    "connector": [
+     [
+      12845544,
+      3307244
+     ],
+     [
+      12845544,
+      3307244
+     ],
+     [
+      12844440,
+      3307244
+     ],
+     [
+      12844440,
+      3307208
+     ]
+    ],
+    "connectorM": 47.5,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 126.79166666666667,
+    "originalReverseM": 126.79166666666667
+   },
+   {
+    "district": "YD-CG-05-D01",
+    "sourceId": "road-382021704",
+    "kind": "court",
+    "q": [
+     15290,
+     4593,
+     2,
+     2
+    ],
+    "door": [
+     12844860,
+     3307592
+    ],
+    "connector": [
+     [
+      12845544,
+      3307556
+     ],
+     [
+      12845544,
+      3307556
+     ],
+     [
+      12844860,
+      3307556
+     ],
+     [
+      12844860,
+      3307592
+     ]
+    ],
+    "connectorM": 30,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 113.79166666666667,
+    "originalReverseM": 113.79166666666667
+   },
+   {
+    "district": "YD-CG-05-D01",
+    "sourceId": "road-382021732",
+    "kind": "gym",
+    "q": [
+     15289,
+     4585,
+     3,
+     2
+    ],
+    "door": [
+     12844440,
+     3301832
+    ],
+    "connector": [
+     [
+      12845544,
+      3301796
+     ],
+     [
+      12845544,
+      3301796
+     ],
+     [
+      12844440,
+      3301796
+     ],
+     [
+      12844440,
+      3301832
+     ]
+    ],
+    "connectorM": 47.5,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 232.20833333333334,
+    "originalReverseM": 232.20833333333334
+   },
+   {
+    "district": "YD-CG-05-D01",
+    "sourceId": "road-382021732",
+    "kind": "wing",
+    "q": [
+     15289,
+     4587,
+     3,
+     2
+    ],
+    "door": [
+     12844440,
+     3303272
+    ],
+    "connector": [
+     [
+      12845544,
+      3303236
+     ],
+     [
+      12845544,
+      3303236
+     ],
+     [
+      12844440,
+      3303236
+     ],
+     [
+      12844440,
+      3303272
+     ]
+    ],
+    "connectorM": 47.5,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 292.2083333333333,
+    "originalReverseM": 292.2083333333333
+   },
+   {
+    "district": "YD-CG-05-D01",
+    "sourceId": "road-383188100",
+    "kind": "gym",
+    "q": [
+     15283,
+     4599,
+     3,
+     2
+    ],
+    "door": [
+     12839400,
+     3311912
+    ],
+    "connector": [
+     [
+      12840494,
+      3311886
+     ],
+     [
+      12840504,
+      3311876
+     ],
+     [
+      12839400,
+      3311876
+     ],
+     [
+      12839400,
+      3311912
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 223.4504437021245,
+    "originalReverseM": 223.45044370212443
+   },
+   {
+    "district": "YD-CG-05-D01",
+    "sourceId": "road-384604488",
+    "kind": "wing",
+    "q": [
+     15345,
+     4611,
+     3,
+     2
+    ],
+    "door": [
+     12891480,
+     3320552
+    ],
+    "connector": [
+     [
+      12892574,
+      3320526
+     ],
+     [
+      12892584,
+      3320516
+     ],
+     [
+      12891480,
+      3320516
+     ],
+     [
+      12891480,
+      3320552
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 455.21856278250743,
+    "originalReverseM": 455.21856278250743
+   },
+   {
+    "district": "YD-CG-05-D01",
+    "sourceId": "road-384604584",
+    "kind": "field",
+    "q": [
+     15295,
+     4600,
+     2,
+     4
+    ],
+    "door": [
+     12849708,
+     3313880
+    ],
+    "connector": [
+     [
+      12849734,
+      3315154
+     ],
+     [
+      12849744,
+      3315164
+     ],
+     [
+      12849744,
+      3313880
+     ],
+     [
+      12849708,
+      3313880
+     ]
+    ],
+    "connectorM": 55.5892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 539.1345434694391,
+    "originalReverseM": 539.134543469439
+   },
+   {
+    "district": "YD-CG-05-D01",
+    "sourceId": "road-384604584",
+    "kind": "wing",
+    "q": [
+     15315,
+     4590,
+     2,
+     3
+    ],
+    "door": [
+     12865212,
+     3306320
+    ],
+    "connector": [
+     [
+      12865176,
+      3307244
+     ],
+     [
+      12865176,
+      3307244
+     ],
+     [
+      12865176,
+      3306320
+     ],
+     [
+      12865212,
+      3306320
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 428.7916666666667,
+    "originalReverseM": 428.7916666666667
+   },
+   {
+    "district": "YD-CG-06-D01",
+    "sourceId": "road-379512788",
+    "kind": "field",
+    "q": [
+     12919,
+     4548,
+     2,
+     4
+    ],
+    "door": [
+     10852572,
+     3276440
+    ],
+    "connector": [
+     [
+      10852546,
+      3277714
+     ],
+     [
+      10852536,
+      3277724
+     ],
+     [
+      10852536,
+      3276440
+     ],
+     [
+      10852572,
+      3276440
+     ]
+    ],
+    "connectorM": 55.5892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 334.0808122265592,
+    "originalReverseM": 334.0808122265592
+   },
+   {
+    "district": "YD-CG-06-D01",
+    "sourceId": "road-379512788",
+    "kind": "gym",
+    "q": [
+     12913,
+     4550,
+     3,
+     2
+    ],
+    "door": [
+     10848600,
+     3276632
+    ],
+    "connector": [
+     [
+      10849694,
+      3276606
+     ],
+     [
+      10849704,
+      3276596
+     ],
+     [
+      10848600,
+      3276596
+     ],
+     [
+      10848600,
+      3276632
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 257.6587770354578,
+    "originalReverseM": 257.6587770354578
+   },
+   {
+    "district": "YD-CG-06-D01",
+    "sourceId": "road-379512788",
+    "kind": "court",
+    "q": [
+     12916,
+     4550,
+     2,
+     2
+    ],
+    "door": [
+     10850052,
+     3277160
+    ],
+    "connector": [
+     [
+      10850026,
+      3277714
+     ],
+     [
+      10850016,
+      3277724
+     ],
+     [
+      10850016,
+      3277160
+     ],
+     [
+      10850052,
+      3277160
+     ]
+    ],
+    "connectorM": 25.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 291.24747889322583,
+    "originalReverseM": 291.2474788932259
+   },
+   {
+    "district": "YD-CG-06-D01",
+    "sourceId": "road-380512532",
+    "kind": "field",
+    "q": [
+     12923,
+     4542,
+     2,
+     4
+    ],
+    "door": [
+     10855932,
+     3272120
+    ],
+    "connector": [
+     [
+      10855906,
+      3273394
+     ],
+     [
+      10855896,
+      3273404
+     ],
+     [
+      10855896,
+      3272120
+     ],
+     [
+      10855932,
+      3272120
+     ]
+    ],
+    "connectorM": 55.5892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 398.65877703545783,
+    "originalReverseM": 398.65877703545783
+   },
+   {
+    "district": "YD-CG-06-D01",
+    "sourceId": "road-380512532",
+    "kind": "gym",
+    "q": [
+     12911,
+     4548,
+     2,
+     3
+    ],
+    "door": [
+     10847148,
+     3276080
+    ],
+    "connector": [
+     [
+      10847174,
+      3276994
+     ],
+     [
+      10847184,
+      3277004
+     ],
+     [
+      10847184,
+      3276080
+     ],
+     [
+      10847148,
+      3276080
+     ]
+    ],
+    "connectorM": 40.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 274.24747889322583,
+    "originalReverseM": 274.24747889322583
+   },
+   {
+    "district": "YD-CG-06-D01",
+    "sourceId": "road-380512532",
+    "kind": "wing",
+    "q": [
+     12907,
+     4550,
+     3,
+     2
+    ],
+    "door": [
+     10843560,
+     3276632
+    ],
+    "connector": [
+     [
+      10844654,
+      3276606
+     ],
+     [
+      10844664,
+      3276596
+     ],
+     [
+      10843560,
+      3276596
+     ],
+     [
+      10843560,
+      3276632
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 358.00082691911507,
+    "originalReverseM": 358.00082691911507
+   },
+   {
+    "district": "YD-FY-02-D01",
+    "sourceId": "road-1329807124",
+    "kind": "gym",
+    "q": [
+     10943,
+     15971,
+     3,
+     2
+    ],
+    "door": [
+     9193800,
+     11499592
+    ],
+    "connector": [
+     [
+      9194894,
+      11499566
+     ],
+     [
+      9194904,
+      11499556
+     ],
+     [
+      9193800,
+      11499556
+     ],
+     [
+      9193800,
+      11499592
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 347.647301248177,
+    "originalReverseM": 347.647301248177
+   },
+   {
+    "district": "YD-FY-02-D01",
+    "sourceId": "road-1329807124",
+    "kind": "wing",
+    "q": [
+     10947,
+     15967,
+     2,
+     3
+    ],
+    "door": [
+     9197388,
+     11497600
+    ],
+    "connector": [
+     [
+      9197414,
+      11498514
+     ],
+     [
+      9197424,
+      11498524
+     ],
+     [
+      9197424,
+      11497600
+     ],
+     [
+      9197388,
+      11497600
+     ]
+    ],
+    "connectorM": 40.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 285.6473012481769,
+    "originalReverseM": 285.6473012481769
+   },
+   {
+    "district": "YD-HT-02-D01",
+    "sourceId": "road-158283424",
+    "kind": "field",
+    "q": [
+     6582,
+     1871,
+     2,
+     4
+    ],
+    "door": [
+     5529492,
+     1349000
+    ],
+    "connector": [
+     [
+      5529466,
+      1350274
+     ],
+     [
+      5529456,
+      1350284
+     ],
+     [
+      5529456,
+      1349000
+     ],
+     [
+      5529492,
+      1349000
+     ]
+    ],
+    "connectorM": 55.5892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 320.39103883017947,
+    "originalReverseM": 320.39103883017947
+   },
+   {
+    "district": "YD-HT-02-D01",
+    "sourceId": "road-158283424",
+    "kind": "court",
+    "q": [
+     6579,
+     1883,
+     2,
+     2
+    ],
+    "door": [
+     5527620,
+     1356392
+    ],
+    "connector": [
+     [
+      5528294,
+      1356366
+     ],
+     [
+      5528304,
+      1356356
+     ],
+     [
+      5527620,
+      1356356
+     ],
+     [
+      5527620,
+      1356392
+     ]
+    ],
+    "connectorM": 30.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 315.39520547554537,
+    "originalReverseM": 315.3952054755454
+   },
+   {
+    "district": "YD-HT-02-D01",
+    "sourceId": "road-158283424",
+    "kind": "gym",
+    "q": [
+     6578,
+     1870,
+     2,
+     3
+    ],
+    "door": [
+     5526132,
+     1347920
+    ],
+    "connector": [
+     [
+      5526106,
+      1348834
+     ],
+     [
+      5526096,
+      1348844
+     ],
+     [
+      5526096,
+      1347920
+     ],
+     [
+      5526132,
+      1347920
+     ]
+    ],
+    "connectorM": 40.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 240.39103883017947,
+    "originalReverseM": 240.39103883017947
+   },
+   {
+    "district": "YD-HT-02-D01",
+    "sourceId": "road-158283424",
+    "kind": "wing",
+    "q": [
+     6585,
+     1880,
+     2,
+     3
+    ],
+    "door": [
+     5532012,
+     1355120
+    ],
+    "connector": [
+     [
+      5531926,
+      1356094
+     ],
+     [
+      5531976,
+      1356044
+     ],
+     [
+      5531976,
+      1355120
+     ],
+     [
+      5532012,
+      1355120
+     ]
+    ],
+    "connectorM": 42.946278254943955,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 473.87974173134097,
+    "originalReverseM": 473.8797417313412
+   },
+   {
+    "district": "YD-HT-03-D01",
+    "sourceId": "road-218865704",
+    "kind": "field",
+    "q": [
+     9481,
+     2635,
+     3,
+     2
+    ],
+    "door": [
+     7965720,
+     1898888
+    ],
+    "connector": [
+     [
+      7966814,
+      1898914
+     ],
+     [
+      7966824,
+      1898924
+     ],
+     [
+      7965720,
+      1898924
+     ],
+     [
+      7965720,
+      1898888
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 314.2020019853488,
+    "originalReverseM": 314.2020019853488
+   },
+   {
+    "district": "YD-HT-03-D01",
+    "sourceId": "road-218865704",
+    "kind": "gym",
+    "q": [
+     9486,
+     2634,
+     3,
+     2
+    ],
+    "door": [
+     7969920,
+     1898168
+    ],
+    "connector": [
+     [
+      7971014,
+      1898194
+     ],
+     [
+      7971024,
+      1898204
+     ],
+     [
+      7969920,
+      1898204
+     ],
+     [
+      7969920,
+      1898168
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 220.9864403154646,
+    "originalReverseM": 220.9864403154646
+   },
+   {
+    "district": "YD-HT-03-D01",
+    "sourceId": "road-218865704",
+    "kind": "wing",
+    "q": [
+     9484,
+     2633,
+     2,
+     3
+    ],
+    "door": [
+     7968468,
+     1897280
+    ],
+    "connector": [
+     [
+      7968494,
+      1898194
+     ],
+     [
+      7968504,
+      1898204
+     ],
+     [
+      7968504,
+      1897280
+     ],
+     [
+      7968468,
+      1897280
+     ]
+    ],
+    "connectorM": 40.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 274.2020019853488,
+    "originalReverseM": 274.2020019853488
+   },
+   {
+    "district": "YD-HT-04-D01",
+    "sourceId": "road-273922872",
+    "kind": "field",
+    "q": [
+     5771,
+     3286,
+     2,
+     3
+    ],
+    "door": [
+     4848252,
+     2367440
+    ],
+    "connector": [
+     [
+      4848216,
+      2368364
+     ],
+     [
+      4848216,
+      2368364
+     ],
+     [
+      4848216,
+      2367440
+     ],
+     [
+      4848252,
+      2367440
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 154.24734404875906,
+    "originalReverseM": 154.2473440487591
+   },
+   {
+    "district": "YD-HT-04-D01",
+    "sourceId": "road-273922872",
+    "kind": "gym",
+    "q": [
+     5769,
+     3282,
+     2,
+     3
+    ],
+    "door": [
+     4847868,
+     2364560
+    ],
+    "connector": [
+     [
+      4847904,
+      2365484
+     ],
+     [
+      4847904,
+      2365484
+     ],
+     [
+      4847904,
+      2364560
+     ],
+     [
+      4847868,
+      2364560
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 45.583333333333336,
+    "originalReverseM": 45.583333333333336
+   },
+   {
+    "district": "YD-HT-04-D01",
+    "sourceId": "road-273922872",
+    "kind": "wing",
+    "q": [
+     5775,
+     3286,
+     2,
+     3
+    ],
+    "door": [
+     4851612,
+     2367440
+    ],
+    "connector": [
+     [
+      4851576,
+      2368364
+     ],
+     [
+      4851576,
+      2368364
+     ],
+     [
+      4851576,
+      2367440
+     ],
+     [
+      4851612,
+      2367440
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [
+     {
+      "id": "municipal-provisional:YD-HT-04-D01:district-9-2",
+      "district": "YD-HT-04-D01",
+      "q": [
+       5773,
+       3285,
+       1,
+       1
+      ],
+      "rect": [
+       4849740,
+       2365640,
+       840,
+       720
+      ],
+      "protectWhole": true,
+      "sourceDigest": "29bd8945426b35fe09f1e33fafb5939f3f70a6baaff37d0f57a72fe0b60d7899",
+      "adminDigest": "47484adff451704b5560264556eb3733d1e5e4a23fdf1b22fa2ae85d0d545ca4",
+      "originalOwnerId": "district-9-2",
+      "originalType": "judicial-public-service",
+      "oldDoor": [
+       4850018,
+       2365448
+      ],
+      "oldFootprint": [
+       4849716,
+       2365056,
+       604,
+       368
+      ],
+      "oldParking": [
+       [
+        4850042,
+        2365508,
+        132,
+        60
+       ],
+       [
+        4849862,
+        2365508,
+        132,
+        60
+       ],
+       [
+        4850186,
+        2365508,
+        132,
+        60
+       ],
+       [
+        4849718,
+        2365508,
+        132,
+        60
+       ]
+      ],
+      "proofSha256": "3974df38a59903dd66cf63a826a136c8696da8aa5161e5a0d0d48d4c4dbace66",
+      "geometryOnly": true,
+      "actualLandRights": null,
+      "mayActivate": false,
+      "reasons": [
+       "originalForward",
+       "originalReverse"
+      ]
+     }
+    ],
+    "originalForwardM": 233.79981586561425,
+    "originalReverseM": 233.79981586561425
+   },
+   {
+    "district": "YD-HT-04-D01",
+    "sourceId": "road-273922872",
+    "kind": "court",
+    "q": [
+     5769,
+     3285,
+     2,
+     2
+    ],
+    "door": [
+     4847220,
+     2365832
+    ],
+    "connector": [
+     [
+      4847904,
+      2365796
+     ],
+     [
+      4847904,
+      2365796
+     ],
+     [
+      4847220,
+      2365796
+     ],
+     [
+      4847220,
+      2365832
+     ]
+    ],
+    "connectorM": 30,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 58.583333333333336,
+    "originalReverseM": 58.583333333333336
+   },
+   {
+    "district": "YD-HT-04-D01",
+    "sourceId": "road-276505556",
+    "kind": "field",
+    "q": [
+     5769,
+     3288,
+     2,
+     4
+    ],
+    "door": [
+     4847868,
+     2369240
+    ],
+    "connector": [
+     [
+      4847894,
+      2370514
+     ],
+     [
+      4847904,
+      2370524
+     ],
+     [
+      4847904,
+      2369240
+     ],
+     [
+      4847868,
+      2369240
+     ]
+    ],
+    "connectorM": 55.5892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 527.4389679148293,
+    "originalReverseM": 527.4389679148293
+   },
+   {
+    "district": "YD-JC-01-D01",
+    "sourceId": "road-1415981456",
+    "kind": "gym",
+    "q": [
+     17339,
+     16993,
+     2,
+     3
+    ],
+    "door": [
+     14565372,
+     12236320
+    ],
+    "connector": [
+     [
+      14565336,
+      12237244
+     ],
+     [
+      14565336,
+      12237244
+     ],
+     [
+      14565336,
+      12236320
+     ],
+     [
+      14565372,
+      12236320
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 233.79981586563417,
+    "originalReverseM": 233.7998158656341
+   },
+   {
+    "district": "YD-JC-01-D01",
+    "sourceId": "road-1415981456",
+    "kind": "wing",
+    "q": [
+     17335,
+     16998,
+     2,
+     3
+    ],
+    "door": [
+     14562012,
+     12239920
+    ],
+    "connector": [
+     [
+      14561986,
+      12240834
+     ],
+     [
+      14561976,
+      12240844
+     ],
+     [
+      14561976,
+      12239920
+     ],
+     [
+      14562012,
+      12239920
+     ]
+    ],
+    "connectorM": 40.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 302.5833333333333,
+    "originalReverseM": 302.5833333333333
+   },
+   {
+    "district": "YD-JC-03-D01",
+    "sourceId": "road-1271932960",
+    "kind": "field",
+    "q": [
+     18573,
+     15255,
+     2,
+     3
+    ],
+    "door": [
+     15601932,
+     10984960
+    ],
+    "connector": [
+     [
+      15601896,
+      10985884
+     ],
+     [
+      15601896,
+      10985884
+     ],
+     [
+      15601896,
+      10984960
+     ],
+     [
+      15601932,
+      10984960
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 122.58333333333333,
+    "originalReverseM": 122.58333333333333
+   },
+   {
+    "district": "YD-JC-03-D01",
+    "sourceId": "road-1271932960",
+    "kind": "gym",
+    "q": [
+     18573,
+     15250,
+     2,
+     3
+    ],
+    "door": [
+     15601932,
+     10981360
+    ],
+    "connector": [
+     [
+      15601896,
+      10982284
+     ],
+     [
+      15601896,
+      10982284
+     ],
+     [
+      15601896,
+      10981360
+     ],
+     [
+      15601932,
+      10981360
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 92.58333333333333,
+    "originalReverseM": 92.58333333333333
+   },
+   {
+    "district": "YD-JC-03-D01",
+    "sourceId": "road-1271932960",
+    "kind": "wing",
+    "q": [
+     18577,
+     15250,
+     3,
+     2
+    ],
+    "door": [
+     15606360,
+     10981528
+    ],
+    "connector": [
+     [
+      15607454,
+      10981554
+     ],
+     [
+      15607464,
+      10981564
+     ],
+     [
+      15606360,
+      10981564
+     ],
+     [
+      15606360,
+      10981528
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 294.5577054968453,
+    "originalReverseM": 294.55770549684524
+   },
+   {
+    "district": "YD-JC-03-D01",
+    "sourceId": "road-1271932960",
+    "kind": "court",
+    "q": [
+     18574,
+     15261,
+     2,
+     2
+    ],
+    "door": [
+     15603420,
+     10988392
+    ],
+    "connector": [
+     [
+      15604104,
+      10988356
+     ],
+     [
+      15604104,
+      10988356
+     ],
+     [
+      15603420,
+      10988356
+     ],
+     [
+      15603420,
+      10988392
+     ]
+    ],
+    "connectorM": 30,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [
+     {
+      "id": "municipal-provisional:YD-JC-03-D01:district-29-2",
+      "district": "YD-JC-03-D01",
+      "q": [
+       18575,
+       15255,
+       1,
+       1
+      ],
+      "rect": [
+       15603420,
+       10983880,
+       840,
+       720
+      ],
+      "protectWhole": true,
+      "sourceDigest": "52087d203b8220a5bcc91ea8a7d02a1eabfb9df60e2ec8fa68b5a0fc1aa7750a",
+      "adminDigest": "143abc5b2bf1ee56638ae8b2db3d7a3c888580a27209c3c2a99a8bafdc5c5dc3",
+      "originalOwnerId": "district-29-2",
+      "originalType": "judicial-public-service",
+      "oldDoor": [
+       15603698,
+       10983688
+      ],
+      "oldFootprint": [
+       15603396,
+       10983296,
+       604,
+       368
+      ],
+      "oldParking": [
+       [
+        15603722,
+        10983748,
+        132,
+        60
+       ],
+       [
+        15603542,
+        10983748,
+        132,
+        60
+       ],
+       [
+        15603866,
+        10983748,
+        132,
+        60
+       ],
+       [
+        15603398,
+        10983748,
+        132,
+        60
+       ]
+      ],
+      "proofSha256": "3974df38a59903dd66cf63a826a136c8696da8aa5161e5a0d0d48d4c4dbace66",
+      "geometryOnly": true,
+      "actualLandRights": null,
+      "mayActivate": false,
+      "reasons": [
+       "originalForward",
+       "originalReverse"
+      ]
+     }
+    ],
+    "originalForwardM": 259.63314919896754,
+    "originalReverseM": 259.6331491989675
+   },
+   {
+    "district": "YD-JC-03-D01",
+    "sourceId": "road-1273349444",
+    "kind": "gym",
+    "q": [
+     18599,
+     15263,
+     2,
+     3
+    ],
+    "door": [
+     15623772,
+     10990720
+    ],
+    "connector": [
+     [
+      15623746,
+      10991634
+     ],
+     [
+      15623736,
+      10991644
+     ],
+     [
+      15623736,
+      10990720
+     ],
+     [
+      15623772,
+      10990720
+     ]
+    ],
+    "connectorM": 40.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 478.0454294154667,
+    "originalReverseM": 478.0454294154667
+   },
+   {
+    "district": "YD-JC-03-D01",
+    "sourceId": "road-1273349444",
+    "kind": "wing",
+    "q": [
+     18594,
+     15250,
+     2,
+     3
+    ],
+    "door": [
+     15619572,
+     10981360
+    ],
+    "connector": [
+     [
+      15619536,
+      10982284
+     ],
+     [
+      15619536,
+      10982284
+     ],
+     [
+      15619536,
+      10981360
+     ],
+     [
+      15619572,
+      10981360
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 480.4166666666667,
+    "originalReverseM": 480.4166666666667
+   },
+   {
+    "district": "YD-JC-05-D01",
+    "sourceId": "road-1577031536",
+    "kind": "field",
+    "q": [
+     17405,
+     18919,
+     2,
+     3
+    ],
+    "door": [
+     14620812,
+     13623040
+    ],
+    "connector": [
+     [
+      14620776,
+      13623964
+     ],
+     [
+      14620776,
+      13623964
+     ],
+     [
+      14620776,
+      13623040
+     ],
+     [
+      14620812,
+      13623040
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 223.41666666666666,
+    "originalReverseM": 223.41666666666666
+   },
+   {
+    "district": "YD-JC-05-D01",
+    "sourceId": "road-1577031536",
+    "kind": "gym",
+    "q": [
+     17405,
+     18926,
+     2,
+     3
+    ],
+    "door": [
+     14620812,
+     13628080
+    ],
+    "connector": [
+     [
+      14620776,
+      13629004
+     ],
+     [
+      14620776,
+      13629004
+     ],
+     [
+      14620776,
+      13628080
+     ],
+     [
+      14620812,
+      13628080
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [
+     {
+      "id": "municipal-provisional:YD-JC-05-D01:district-31-2",
+      "district": "YD-JC-05-D01",
+      "q": [
+       17401,
+       18925,
+       1,
+       1
+      ],
+      "rect": [
+       14617260,
+       13626280,
+       840,
+       720
+      ],
+      "protectWhole": true,
+      "sourceDigest": "12700ad49a3176dd938c83d756a97152dd2c2bb1afb2aab0c0e85c99d68205a1",
+      "adminDigest": "7b7fcc1eabfa4460a7f613fa7526d7d2e90c5766d184caeda4fcb2a12b92438f",
+      "originalOwnerId": "district-31-2",
+      "originalType": "judicial-public-service",
+      "oldDoor": [
+       14617538,
+       13626088
+      ],
+      "oldFootprint": [
+       14617236,
+       13625696,
+       604,
+       368
+      ],
+      "oldParking": [
+       [
+        14617562,
+        13626148,
+        132,
+        60
+       ],
+       [
+        14617382,
+        13626148,
+        132,
+        60
+       ],
+       [
+        14617706,
+        13626148,
+        132,
+        60
+       ],
+       [
+        14617238,
+        13626148,
+        132,
+        60
+       ]
+      ],
+      "proofSha256": "3974df38a59903dd66cf63a826a136c8696da8aa5161e5a0d0d48d4c4dbace66",
+      "geometryOnly": true,
+      "actualLandRights": null,
+      "mayActivate": false,
+      "reasons": [
+       "originalForward",
+       "originalReverse"
+      ]
+     }
+    ],
+    "originalForwardM": 347.4166666666667,
+    "originalReverseM": 347.4166666666667
+   },
+   {
+    "district": "YD-JC-05-D01",
+    "sourceId": "road-1577031536",
+    "kind": "wing",
+    "q": [
+     17409,
+     18920,
+     2,
+     3
+    ],
+    "door": [
+     14624172,
+     13623760
+    ],
+    "connector": [
+     [
+      14624136,
+      13624684
+     ],
+     [
+      14624136,
+      13624684
+     ],
+     [
+      14624136,
+      13623760
+     ],
+     [
+      14624172,
+      13623760
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 333.4166666666667,
+    "originalReverseM": 333.4166666666667
+   },
+   {
+    "district": "YD-JC-05-D01",
+    "sourceId": "road-1577031536",
+    "kind": "court",
+    "q": [
+     17388,
+     18921,
+     2,
+     2
+    ],
+    "door": [
+     14607828,
+     13624120
+    ],
+    "connector": [
+     [
+      14607864,
+      13624684
+     ],
+     [
+      14607864,
+      13624684
+     ],
+     [
+      14607864,
+      13624120
+     ],
+     [
+      14607828,
+      13624120
+     ]
+    ],
+    "connectorM": 25,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 373.5833333333333,
+    "originalReverseM": 373.5833333333333
+   },
+   {
+    "district": "YD-JC-06-D01",
+    "sourceId": "road-1547531720",
+    "kind": "field",
+    "q": [
+     15909,
+     18567,
+     2,
+     4
+    ],
+    "door": [
+     13365468,
+     13369960
+    ],
+    "connector": [
+     [
+      13365494,
+      13371234
+     ],
+     [
+      13365504,
+      13371244
+     ],
+     [
+      13365504,
+      13369960
+     ],
+     [
+      13365468,
+      13369960
+     ]
+    ],
+    "connectorM": 55.5892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 333.6473012481769,
+    "originalReverseM": 333.6473012481769
+   },
+   {
+    "district": "YD-JH-01-D01",
+    "sourceId": "road-991974084",
+    "kind": "field",
+    "q": [
+     14254,
+     11906,
+     3,
+     2
+    ],
+    "door": [
+     11975040,
+     8572792
+    ],
+    "connector": [
+     [
+      11976144,
+      8572756
+     ],
+     [
+      11976144,
+      8572756
+     ],
+     [
+      11975040,
+      8572756
+     ],
+     [
+      11975040,
+      8572792
+     ]
+    ],
+    "connectorM": 47.5,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 291.25293582968715,
+    "originalReverseM": 291.2529358296872
+   },
+   {
+    "district": "YD-JH-01-D01",
+    "sourceId": "road-991974084",
+    "kind": "gym",
+    "q": [
+     14245,
+     11908,
+     3,
+     2
+    ],
+    "door": [
+     11967480,
+     8574232
+    ],
+    "connector": [
+     [
+      11968574,
+      8574206
+     ],
+     [
+      11968584,
+      8574196
+     ],
+     [
+      11967480,
+      8574196
+     ],
+     [
+      11967480,
+      8574232
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 272.28377703545556,
+    "originalReverseM": 272.28377703545556
+   },
+   {
+    "district": "YD-JH-01-D01",
+    "sourceId": "road-991974084",
+    "kind": "wing",
+    "q": [
+     14253,
+     11896,
+     3,
+     2
+    ],
+    "door": [
+     11974200,
+     8566648
+    ],
+    "connector": [
+     [
+      11975294,
+      8566674
+     ],
+     [
+      11975304,
+      8566684
+     ],
+     [
+      11974200,
+      8566684
+     ],
+     [
+      11974200,
+      8566648
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 326.8139679148436,
+    "originalReverseM": 326.8139679148436
+   },
+   {
+    "district": "YD-JH-01-D01",
+    "sourceId": "xlb-yd-jh-01-main-0001-xc",
+    "kind": "wing",
+    "q": [
+     14236,
+     11908,
+     3,
+     2
+    ],
+    "door": [
+     11959920,
+     8574232
+    ],
+    "connector": [
+     [
+      11961024,
+      8574196
+     ],
+     [
+      11961024,
+      8574196
+     ],
+     [
+      11959920,
+      8574196
+     ],
+     [
+      11959920,
+      8574232
+     ]
+    ],
+    "connectorM": 47.5,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 331.2083333333333,
+    "originalReverseM": 331.2083333333333
+   },
+   {
+    "district": "YD-JH-01-D01",
+    "sourceId": "xlb-yd-jh-01-main-0001-zr",
+    "kind": "gym",
+    "q": [
+     14298,
+     11938,
+     3,
+     2
+    ],
+    "door": [
+     12012000,
+     8596888
+    ],
+    "connector": [
+     [
+      12013094,
+      8596914
+     ],
+     [
+      12013104,
+      8596924
+     ],
+     [
+      12012000,
+      8596924
+     ],
+     [
+      12012000,
+      8596888
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 317.6307638315182,
+    "originalReverseM": 317.63076383151815
+   },
+   {
+    "district": "YD-JH-01-D01",
+    "sourceId": "xlb-yd-jh-01-main-0001-11a",
+    "kind": "field",
+    "q": [
+     14300,
+     11930,
+     3,
+     2
+    ],
+    "door": [
+     12013680,
+     8591128
+    ],
+    "connector": [
+     [
+      12014784,
+      8591164
+     ],
+     [
+      12014784,
+      8591164
+     ],
+     [
+      12013680,
+      8591164
+     ],
+     [
+      12013680,
+      8591128
+     ]
+    ],
+    "connectorM": 47.5,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 171.79166666666666,
+    "originalReverseM": 171.79166666666666
+   },
+   {
+    "district": "YD-JH-01-D01",
+    "sourceId": "xlb-yd-jh-01-main-0001-11a",
+    "kind": "gym",
+    "q": [
+     14300,
+     11922,
+     3,
+     2
+    ],
+    "door": [
+     12013680,
+     8585368
+    ],
+    "connector": [
+     [
+      12014784,
+      8585404
+     ],
+     [
+      12014784,
+      8585404
+     ],
+     [
+      12013680,
+      8585404
+     ],
+     [
+      12013680,
+      8585368
+     ]
+    ],
+    "connectorM": 47.5,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 351.2083333333333,
+    "originalReverseM": 351.2083333333333
+   },
+   {
+    "district": "YD-JH-01-D01",
+    "sourceId": "xlb-yd-jh-01-main-0001-11a",
+    "kind": "wing",
+    "q": [
+     14298,
+     11931,
+     2,
+     3
+    ],
+    "door": [
+     12012228,
+     8591680
+    ],
+    "connector": [
+     [
+      12012254,
+      8592594
+     ],
+     [
+      12012264,
+      8592604
+     ],
+     [
+      12012264,
+      8591680
+     ],
+     [
+      12012228,
+      8591680
+     ]
+    ],
+    "connectorM": 40.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 333.1560177985009,
+    "originalReverseM": 333.1560177985009
+   },
+   {
+    "district": "YD-JH-01-D01",
+    "sourceId": "xlb-yd-jh-01-main-0001-11a",
+    "kind": "court",
+    "q": [
+     14298,
+     11927,
+     2,
+     2
+    ],
+    "door": [
+     12011580,
+     8588968
+    ],
+    "connector": [
+     [
+      12012254,
+      8588994
+     ],
+     [
+      12012264,
+      8589004
+     ],
+     [
+      12011580,
+      8589004
+     ],
+     [
+      12011580,
+      8588968
+     ]
+    ],
+    "connectorM": 30.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 339.63613235595295,
+    "originalReverseM": 339.6361323559529
+   },
+   {
+    "district": "YD-JH-02-D01",
+    "sourceId": "road-918567456",
+    "kind": "field",
+    "q": [
+     12965,
+     11018,
+     2,
+     3
+    ],
+    "door": [
+     10891212,
+     7934480
+    ],
+    "connector": [
+     [
+      10891186,
+      7935394
+     ],
+     [
+      10891176,
+      7935404
+     ],
+     [
+      10891176,
+      7934480
+     ],
+     [
+      10891212,
+      7934480
+     ]
+    ],
+    "connectorM": 40.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 133.60563458150477,
+    "originalReverseM": 133.60563458150477
+   },
+   {
+    "district": "YD-JH-02-D01",
+    "sourceId": "road-918567456",
+    "kind": "gym",
+    "q": [
+     12965,
+     11015,
+     2,
+     3
+    ],
+    "door": [
+     10892508,
+     7932320
+    ],
+    "connector": [
+     [
+      10892534,
+      7933234
+     ],
+     [
+      10892544,
+      7933244
+     ],
+     [
+      10892544,
+      7932320
+     ],
+     [
+      10892508,
+      7932320
+     ]
+    ],
+    "connectorM": 40.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 168.55770549683749,
+    "originalReverseM": 168.5577054968375
+   },
+   {
+    "district": "YD-JH-02-D01",
+    "sourceId": "road-918567456",
+    "kind": "wing",
+    "q": [
+     12961,
+     11019,
+     2,
+     3
+    ],
+    "door": [
+     10889148,
+     7935200
+    ],
+    "connector": [
+     [
+      10889174,
+      7936114
+     ],
+     [
+      10889184,
+      7936124
+     ],
+     [
+      10889184,
+      7935200
+     ],
+     [
+      10889148,
+      7935200
+     ]
+    ],
+    "connectorM": 40.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 187.43896791483812,
+    "originalReverseM": 187.43896791483812
+   },
+   {
+    "district": "YD-JH-02-D01",
+    "sourceId": "road-918567456",
+    "kind": "court",
+    "q": [
+     12965,
+     11022,
+     2,
+     2
+    ],
+    "door": [
+     10891860,
+     7936472
+    ],
+    "connector": [
+     [
+      10892544,
+      7936436
+     ],
+     [
+      10892544,
+      7936436
+     ],
+     [
+      10891860,
+      7936436
+     ],
+     [
+      10891860,
+      7936472
+     ]
+    ],
+    "connectorM": 30,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 58.583333333333336,
+    "originalReverseM": 58.583333333333336
+   },
+   {
+    "district": "YD-JH-02-D01",
+    "sourceId": "road-921900132",
+    "kind": "wing",
+    "q": [
+     12967,
+     11037,
+     3,
+     2
+    ],
+    "door": [
+     10893960,
+     7947272
+    ],
+    "connector": [
+     [
+      10895054,
+      7947246
+     ],
+     [
+      10895064,
+      7947236
+     ],
+     [
+      10893960,
+      7947236
+     ],
+     [
+      10893960,
+      7947272
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 270.65877703546005,
+    "originalReverseM": 270.6587770354601
+   },
+   {
+    "district": "YD-JH-05-D01",
+    "sourceId": "road-1117860448",
+    "kind": "gym",
+    "q": [
+     13274,
+     13417,
+     2,
+     3
+    ],
+    "door": [
+     11150772,
+     9661600
+    ],
+    "connector": [
+     [
+      11150736,
+      9662524
+     ],
+     [
+      11150736,
+      9662524
+     ],
+     [
+      11150736,
+      9661600
+     ],
+     [
+      11150772,
+      9661600
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 329.6696024963539,
+    "originalReverseM": 329.66960249635383
+   },
+   {
+    "district": "YD-JH-05-D01",
+    "sourceId": "road-1117860448",
+    "kind": "wing",
+    "q": [
+     13260,
+     13423,
+     2,
+     3
+    ],
+    "door": [
+     11140308,
+     9665920
+    ],
+    "connector": [
+     [
+      11140334,
+      9666834
+     ],
+     [
+      11140344,
+      9666844
+     ],
+     [
+      11140344,
+      9665920
+     ],
+     [
+      11140308,
+      9665920
+     ]
+    ],
+    "connectorM": 40.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 290.4504437021222,
+    "originalReverseM": 290.4504437021222
+   },
+   {
+    "district": "YD-JH-05-D01",
+    "sourceId": "road-1120443260",
+    "kind": "field",
+    "q": [
+     13308,
+     13435,
+     2,
+     4
+    ],
+    "door": [
+     11180628,
+     9674920
+    ],
+    "connector": [
+     [
+      11180654,
+      9676194
+     ],
+     [
+      11180664,
+      9676204
+     ],
+     [
+      11180664,
+      9674920
+     ],
+     [
+      11180628,
+      9674920
+     ]
+    ],
+    "connectorM": 55.5892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 479.1229418418986,
+    "originalReverseM": 479.12294184189847
+   },
+   {
+    "district": "YD-JH-05-D01",
+    "sourceId": "road-1120443260",
+    "kind": "court",
+    "q": [
+     13308,
+     13425,
+     2,
+     2
+    ],
+    "door": [
+     11179980,
+     9666472
+    ],
+    "connector": [
+     [
+      11180664,
+      9666436
+     ],
+     [
+      11180664,
+      9666436
+     ],
+     [
+      11179980,
+      9666436
+     ],
+     [
+      11179980,
+      9666472
+     ]
+    ],
+    "connectorM": 30,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 62.208333333333336,
+    "originalReverseM": 62.208333333333336
+   },
+   {
+    "district": "YD-JH-05-D01",
+    "sourceId": "road-1120443260",
+    "kind": "gym",
+    "q": [
+     13308,
+     13429,
+     2,
+     3
+    ],
+    "door": [
+     11180628,
+     9670240
+    ],
+    "connector": [
+     [
+      11180654,
+      9671154
+     ],
+     [
+      11180664,
+      9671164
+     ],
+     [
+      11180664,
+      9670240
+     ],
+     [
+      11180628,
+      9670240
+     ]
+    ],
+    "connectorM": 40.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 260.8724788932237,
+    "originalReverseM": 260.8724788932237
+   },
+   {
+    "district": "YD-JH-05-D01",
+    "sourceId": "road-1120443260",
+    "kind": "wing",
+    "q": [
+     13300,
+     13425,
+     3,
+     2
+    ],
+    "door": [
+     11173680,
+     9666472
+    ],
+    "connector": [
+     [
+      11174784,
+      9666436
+     ],
+     [
+      11174784,
+      9666436
+     ],
+     [
+      11173680,
+      9666436
+     ],
+     [
+      11173680,
+      9666472
+     ]
+    ],
+    "connectorM": 47.5,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [
+     {
+      "id": "municipal-provisional:YD-JH-05-D01:district-26-2",
+      "district": "YD-JH-05-D01",
+      "q": [
+       13307,
+       13425,
+       1,
+       1
+      ],
+      "rect": [
+       11178300,
+       9666280,
+       840,
+       720
+      ],
+      "protectWhole": true,
+      "sourceDigest": "f518e0ef6378462c39c612732cbb786d1d66ec1f16c4ca5288adaaa43a393d3d",
+      "adminDigest": "c94d1432ce99e4f8888e886ab056091ce8f39d1e2b32d96c62e5d8d53770fac3",
+      "originalOwnerId": "district-26-2",
+      "originalType": "judicial-public-service",
+      "oldDoor": [
+       11178948,
+       9665734
+      ],
+      "oldFootprint": [
+       11178556,
+       9665432,
+       368,
+       604
+      ],
+      "oldParking": [
+       [
+        11179008,
+        9665758,
+        60,
+        132
+       ],
+       [
+        11179008,
+        9665578,
+        60,
+        132
+       ],
+       [
+        11179008,
+        9665902,
+        60,
+        132
+       ],
+       [
+        11179008,
+        9665434,
+        60,
+        132
+       ]
+      ],
+      "proofSha256": "3974df38a59903dd66cf63a826a136c8696da8aa5161e5a0d0d48d4c4dbace66",
+      "geometryOnly": true,
+      "actualLandRights": null,
+      "mayActivate": false,
+      "reasons": [
+       "originalForward",
+       "originalReverse"
+      ]
+     }
+    ],
+    "originalForwardM": 343.47274495029916,
+    "originalReverseM": 343.47274495029916
+   },
+   {
+    "district": "YD-QL-01-D01",
+    "sourceId": "road-638760140",
+    "kind": "field",
+    "q": [
+     4920,
+     7661,
+     2,
+     3
+    ],
+    "door": [
+     4133412,
+     5517440
+    ],
+    "connector": [
+     [
+      4133376,
+      5518364
+     ],
+     [
+      4133376,
+      5518364
+     ],
+     [
+      4133376,
+      5517440
+     ],
+     [
+      4133412,
+      5517440
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 118.41666666666667,
+    "originalReverseM": 118.41666666666667
+   },
+   {
+    "district": "YD-QL-01-D01",
+    "sourceId": "road-638760140",
+    "kind": "gym",
+    "q": [
+     4917,
+     7669,
+     2,
+     3
+    ],
+    "door": [
+     4130892,
+     5523200
+    ],
+    "connector": [
+     [
+      4130866,
+      5524114
+     ],
+     [
+      4130856,
+      5524124
+     ],
+     [
+      4130856,
+      5523200
+     ],
+     [
+      4130892,
+      5523200
+     ]
+    ],
+    "connectorM": 40.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 229.58333333333334,
+    "originalReverseM": 229.58333333333334
+   },
+   {
+    "district": "YD-QL-01-D01",
+    "sourceId": "road-638760140",
+    "kind": "wing",
+    "q": [
+     4924,
+     7664,
+     2,
+     3
+    ],
+    "door": [
+     4136772,
+     5519600
+    ],
+    "connector": [
+     [
+      4136736,
+      5520524
+     ],
+     [
+      4136736,
+      5520524
+     ],
+     [
+      4136736,
+      5519600
+     ],
+     [
+      4136772,
+      5519600
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 265.5800067450031,
+    "originalReverseM": 265.5800067450031
+   },
+   {
+    "district": "YD-QL-02-D01",
+    "sourceId": "road-547523272",
+    "kind": "field",
+    "q": [
+     3454,
+     6550,
+     3,
+     2
+    ],
+    "door": [
+     2903040,
+     4716632
+    ],
+    "connector": [
+     [
+      2904144,
+      4716596
+     ],
+     [
+      2904144,
+      4716596
+     ],
+     [
+      2903040,
+      4716596
+     ],
+     [
+      2903040,
+      4716632
+     ]
+    ],
+    "connectorM": 47.5,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 100.79166666666667,
+    "originalReverseM": 100.79166666666667
+   },
+   {
+    "district": "YD-QL-02-D01",
+    "sourceId": "road-547523272",
+    "kind": "gym",
+    "q": [
+     3460,
+     6556,
+     3,
+     2
+    ],
+    "door": [
+     2908080,
+     4720952
+    ],
+    "connector": [
+     [
+      2909174,
+      4720926
+     ],
+     [
+      2909184,
+      4720916
+     ],
+     [
+      2908080,
+      4720916
+     ],
+     [
+      2908080,
+      4720952
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 289.6258269190959,
+    "originalReverseM": 289.6258269190959
+   },
+   {
+    "district": "YD-QL-02-D01",
+    "sourceId": "road-547523272",
+    "kind": "wing",
+    "q": [
+     3452,
+     6548,
+     3,
+     2
+    ],
+    "door": [
+     2901360,
+     4715192
+    ],
+    "connector": [
+     [
+      2902464,
+      4715156
+     ],
+     [
+      2902464,
+      4715156
+     ],
+     [
+      2901360,
+      4715156
+     ],
+     [
+      2901360,
+      4715192
+     ]
+    ],
+    "connectorM": 47.5,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 230.79166666666666,
+    "originalReverseM": 230.79166666666666
+   },
+   {
+    "district": "YD-QL-02-D01",
+    "sourceId": "road-547523272",
+    "kind": "court",
+    "q": [
+     3456,
+     6553,
+     2,
+     2
+    ],
+    "door": [
+     2904300,
+     4718792
+    ],
+    "connector": [
+     [
+      2904984,
+      4718756
+     ],
+     [
+      2904984,
+      4718756
+     ],
+     [
+      2904300,
+      4718756
+     ],
+     [
+      2904300,
+      4718792
+     ]
+    ],
+    "connectorM": 30,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 97.20833333333333,
+    "originalReverseM": 97.20833333333333
+   },
+   {
+    "district": "YD-QL-02-D01",
+    "sourceId": "road-546606896",
+    "kind": "field",
+    "q": [
+     3487,
+     6542,
+     2,
+     4
+    ],
+    "door": [
+     2929692,
+     4712120
+    ],
+    "connector": [
+     [
+      2929656,
+      4713404
+     ],
+     [
+      2929656,
+      4713404
+     ],
+     [
+      2929656,
+      4712120
+     ],
+     [
+      2929692,
+      4712120
+     ]
+    ],
+    "connectorM": 55,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 246.79166666666666,
+    "originalReverseM": 246.79166666666666
+   },
+   {
+    "district": "YD-QL-02-D01",
+    "sourceId": "road-546606896",
+    "kind": "gym",
+    "q": [
+     3479,
+     6556,
+     3,
+     2
+    ],
+    "door": [
+     2924040,
+     4720952
+    ],
+    "connector": [
+     [
+      2925134,
+      4720926
+     ],
+     [
+      2925144,
+      4720916
+     ],
+     [
+      2924040,
+      4720916
+     ],
+     [
+      2924040,
+      4720952
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 255.69576658660154,
+    "originalReverseM": 255.6957665866015
+   },
+   {
+    "district": "YD-QL-02-D01",
+    "sourceId": "road-546606896",
+    "kind": "wing",
+    "q": [
+     3482,
+     6556,
+     3,
+     2
+    ],
+    "door": [
+     2926560,
+     4720952
+    ],
+    "connector": [
+     [
+      2927654,
+      4720926
+     ],
+     [
+      2927664,
+      4720916
+     ],
+     [
+      2926560,
+      4720916
+     ],
+     [
+      2926560,
+      4720952
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 154.28377703543865,
+    "originalReverseM": 154.28377703543865
+   },
+   {
+    "district": "YD-QL-02-D01",
+    "sourceId": "road-547606592",
+    "kind": "field",
+    "q": [
+     3472,
+     6554,
+     2,
+     4
+    ],
+    "door": [
+     2917092,
+     4720760
+    ],
+    "connector": [
+     [
+      2917066,
+      4722034
+     ],
+     [
+      2917056,
+      4722044
+     ],
+     [
+      2917056,
+      4720760
+     ],
+     [
+      2917092,
+      4720760
+     ]
+    ],
+    "connectorM": 55.5892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 523.7924935857626,
+    "originalReverseM": 523.7924935857625
+   },
+   {
+    "district": "YD-QL-02-D01",
+    "sourceId": "road-547606592",
+    "kind": "gym",
+    "q": [
+     3466,
+     6548,
+     3,
+     2
+    ],
+    "door": [
+     2913120,
+     4716248
+    ],
+    "connector": [
+     [
+      2914224,
+      4716284
+     ],
+     [
+      2914224,
+      4716284
+     ],
+     [
+      2913120,
+      4716284
+     ],
+     [
+      2913120,
+      4716248
+     ]
+    ],
+    "connectorM": 47.5,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 253.79166666666666,
+    "originalReverseM": 253.79166666666666
+   },
+   {
+    "district": "YD-QL-02-D01",
+    "sourceId": "road-547606592",
+    "kind": "wing",
+    "q": [
+     3457,
+     6556,
+     3,
+     2
+    ],
+    "door": [
+     2905560,
+     4720952
+    ],
+    "connector": [
+     [
+      2906654,
+      4720926
+     ],
+     [
+      2906664,
+      4720916
+     ],
+     [
+      2905560,
+      4720916
+     ],
+     [
+      2905560,
+      4720952
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 259.2837770354386,
+    "originalReverseM": 259.2837770354386
+   },
+   {
+    "district": "YD-QL-02-D01",
+    "sourceId": "road-547606592",
+    "kind": "court",
+    "q": [
+     3464,
+     6555,
+     2,
+     2
+    ],
+    "door": [
+     2911020,
+     4720232
+    ],
+    "connector": [
+     [
+      2911694,
+      4720206
+     ],
+     [
+      2911704,
+      4720196
+     ],
+     [
+      2911020,
+      4720196
+     ],
+     [
+      2911020,
+      4720232
+     ]
+    ],
+    "connectorM": 30.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 227.23167529846225,
+    "originalReverseM": 227.23167529846228
+   },
+   {
+    "district": "YD-QL-02-D01",
+    "sourceId": "xlb-yd-ql-02-main-0001-38",
+    "kind": "field",
+    "q": [
+     3464,
+     6547,
+     2,
+     3
+    ],
+    "door": [
+     2910372,
+     4715360
+    ],
+    "connector": [
+     [
+      2910336,
+      4716284
+     ],
+     [
+      2910336,
+      4716284
+     ],
+     [
+      2910336,
+      4715360
+     ],
+     [
+      2910372,
+      4715360
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 263.09148253227033,
+    "originalReverseM": 263.0914825322704
+   },
+   {
+    "district": "YD-QL-02-D01",
+    "sourceId": "xlb-yd-ql-02-main-0001-38",
+    "kind": "gym",
+    "q": [
+     3452,
+     6542,
+     3,
+     2
+    ],
+    "door": [
+     2901360,
+     4711928
+    ],
+    "connector": [
+     [
+      2902464,
+      4711964
+     ],
+     [
+      2902464,
+      4711964
+     ],
+     [
+      2901360,
+      4711964
+     ],
+     [
+      2901360,
+      4711928
+     ]
+    ],
+    "connectorM": 47.5,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 314.5862691630096,
+    "originalReverseM": 314.5862691630096
+   },
+   {
+    "district": "YD-QL-02-D01",
+    "sourceId": "xlb-yd-ql-02-main-0001-38",
+    "kind": "wing",
+    "q": [
+     3452,
+     6544,
+     3,
+     2
+    ],
+    "door": [
+     2901360,
+     4712312
+    ],
+    "connector": [
+     [
+      2902464,
+      4712276
+     ],
+     [
+      2902464,
+      4712276
+     ],
+     [
+      2901360,
+      4712276
+     ],
+     [
+      2901360,
+      4712312
+     ]
+    ],
+    "connectorM": 47.5,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 327.5862691630096,
+    "originalReverseM": 327.5862691630096
+   },
+   {
+    "district": "YD-QL-02-D01",
+    "sourceId": "xlb-yd-ql-02-main-0001-6o",
+    "kind": "field",
+    "q": [
+     3480,
+     6548,
+     3,
+     2
+    ],
+    "door": [
+     2924880,
+     4715192
+    ],
+    "connector": [
+     [
+      2925984,
+      4715156
+     ],
+     [
+      2925984,
+      4715156
+     ],
+     [
+      2924880,
+      4715156
+     ],
+     [
+      2924880,
+      4715192
+     ]
+    ],
+    "connectorM": 47.5,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 273.83626916300955,
+    "originalReverseM": 273.83626916300955
+   },
+   {
+    "district": "YD-QL-02-D01",
+    "sourceId": "xlb-yd-ql-02-main-0001-6o",
+    "kind": "gym",
+    "q": [
+     3473,
+     6543,
+     2,
+     3
+    ],
+    "door": [
+     2919228,
+     4712480
+    ],
+    "connector": [
+     [
+      2919264,
+      4713404
+     ],
+     [
+      2919264,
+      4713404
+     ],
+     [
+      2919264,
+      4712480
+     ],
+     [
+      2919228,
+      4712480
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 144.79166666666666,
+    "originalReverseM": 144.79166666666666
+   },
+   {
+    "district": "YD-QL-02-D01",
+    "sourceId": "xlb-yd-ql-02-main-0001-6o",
+    "kind": "wing",
+    "q": [
+     3479,
+     6538,
+     3,
+     2
+    ],
+    "door": [
+     2924040,
+     4709048
+    ],
+    "connector": [
+     [
+      2925134,
+      4709074
+     ],
+     [
+      2925144,
+      4709084
+     ],
+     [
+      2924040,
+      4709084
+     ],
+     [
+      2924040,
+      4709048
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 344.2306345815048,
+    "originalReverseM": 344.2306345815048
+   },
+   {
+    "district": "YD-QL-02-D01",
+    "sourceId": "xlb-yd-ql-02-main-0001-6o",
+    "kind": "court",
+    "q": [
+     3473,
+     6548,
+     2,
+     2
+    ],
+    "door": [
+     2918580,
+     4715192
+    ],
+    "connector": [
+     [
+      2919264,
+      4715156
+     ],
+     [
+      2919264,
+      4715156
+     ],
+     [
+      2918580,
+      4715156
+     ],
+     [
+      2918580,
+      4715192
+     ]
+    ],
+    "connectorM": 30,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 157.79166666666666,
+    "originalReverseM": 157.79166666666666
+   },
+   {
+    "district": "YD-QL-03-D01",
+    "sourceId": "road-569279876",
+    "kind": "field",
+    "q": [
+     6245,
+     6836,
+     2,
+     3
+    ],
+    "door": [
+     5246412,
+     4923440
+    ],
+    "connector": [
+     [
+      5246376,
+      4924364
+     ],
+     [
+      5246376,
+      4924364
+     ],
+     [
+      5246376,
+      4923440
+     ],
+     [
+      5246412,
+      4923440
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 349.1609696125588,
+    "originalReverseM": 349.16096961255863
+   },
+   {
+    "district": "YD-QL-03-D01",
+    "sourceId": "road-569279876",
+    "kind": "gym",
+    "q": [
+     6241,
+     6827,
+     2,
+     3
+    ],
+    "door": [
+     5243052,
+     4916960
+    ],
+    "connector": [
+     [
+      5243026,
+      4917874
+     ],
+     [
+      5243016,
+      4917884
+     ],
+     [
+      5243016,
+      4916960
+     ],
+     [
+      5243052,
+      4916960
+     ]
+    ],
+    "connectorM": 40.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 190.49888441877616,
+    "originalReverseM": 190.49888441877616
+   },
+   {
+    "district": "YD-QL-03-D01",
+    "sourceId": "road-569279876",
+    "kind": "wing",
+    "q": [
+     6233,
+     6827,
+     2,
+     3
+    ],
+    "door": [
+     5237628,
+     4916960
+    ],
+    "connector": [
+     [
+      5237654,
+      4917874
+     ],
+     [
+      5237664,
+      4917884
+     ],
+     [
+      5237664,
+      4916960
+     ],
+     [
+      5237628,
+      4916960
+     ]
+    ],
+    "connectorM": 40.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [
+     {
+      "id": "municipal-provisional:YD-QL-03-D01:district-14-2",
+      "district": "YD-QL-03-D01",
+      "q": [
+       6238,
+       6832,
+       1,
+       1
+      ],
+      "rect": [
+       5240340,
+       4919480,
+       840,
+       720
+      ],
+      "protectWhole": true,
+      "sourceDigest": "66aac595f302780851c01197ed70776ad52584ccf062c4b3a60c1fe17ef3b6c8",
+      "adminDigest": "849096b4eb9dbdd6163e887fe0fd46988b67c40d7aeec429fb8782b7d1ea4a29",
+      "originalOwnerId": "district-14-2",
+      "originalType": "judicial-public-service",
+      "oldDoor": [
+       5243138,
+       4921448
+      ],
+      "oldFootprint": [
+       5242836,
+       4921056,
+       604,
+       368
+      ],
+      "oldParking": [
+       [
+        5243162,
+        4921508,
+        132,
+        60
+       ],
+       [
+        5242982,
+        4921508,
+        132,
+        60
+       ],
+       [
+        5243306,
+        4921508,
+        132,
+        60
+       ],
+       [
+        5242838,
+        4921508,
+        132,
+        60
+       ]
+      ],
+      "proofSha256": "3974df38a59903dd66cf63a826a136c8696da8aa5161e5a0d0d48d4c4dbace66",
+      "geometryOnly": true,
+      "actualLandRights": null,
+      "mayActivate": false,
+      "reasons": [
+       "originalForward",
+       "originalReverse"
+      ]
+     }
+    ],
+    "originalForwardM": 289.36514017513434,
+    "originalReverseM": 288.53180684180103
+   },
+   {
+    "district": "YD-QL-03-D01",
+    "sourceId": "road-569279876",
+    "kind": "court",
+    "q": [
+     6237,
+     6835,
+     2,
+     2
+    ],
+    "door": [
+     5240340,
+     4921832
+    ],
+    "connector": [
+     [
+      5241024,
+      4921796
+     ],
+     [
+      5241024,
+      4921796
+     ],
+     [
+      5240340,
+      4921796
+     ],
+     [
+      5240340,
+      4921832
+     ]
+    ],
+    "connectorM": 30,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 105.58333333333333,
+    "originalReverseM": 105.58333333333333
+   },
+   {
+    "district": "YD-QL-03-D01",
+    "sourceId": "road-570029752",
+    "kind": "wing",
+    "q": [
+     6237,
+     6842,
+     2,
+     3
+    ],
+    "door": [
+     5240988,
+     4927760
+    ],
+    "connector": [
+     [
+      5241024,
+      4928684
+     ],
+     [
+      5241024,
+      4928684
+     ],
+     [
+      5241024,
+      4927760
+     ],
+     [
+      5240988,
+      4927760
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 361.2985948327746,
+    "originalReverseM": 362.3819281661078
+   },
+   {
+    "district": "YD-QL-05-D01",
+    "sourceId": "road-716737176",
+    "kind": "field",
+    "q": [
+     3254,
+     8600,
+     2,
+     3
+    ],
+    "door": [
+     2733972,
+     6193520
+    ],
+    "connector": [
+     [
+      2733936,
+      6194444
+     ],
+     [
+      2733936,
+      6194444
+     ],
+     [
+      2733936,
+      6193520
+     ],
+     [
+      2733972,
+      6193520
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 122.58333333333333,
+    "originalReverseM": 122.58333333333333
+   },
+   {
+    "district": "YD-QL-05-D01",
+    "sourceId": "road-716737176",
+    "kind": "gym",
+    "q": [
+     3254,
+     8595,
+     2,
+     3
+    ],
+    "door": [
+     2733972,
+     6189920
+    ],
+    "connector": [
+     [
+      2733936,
+      6190844
+     ],
+     [
+      2733936,
+      6190844
+     ],
+     [
+      2733936,
+      6189920
+     ],
+     [
+      2733972,
+      6189920
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 92.58333333333333,
+    "originalReverseM": 92.58333333333333
+   },
+   {
+    "district": "YD-QL-05-D01",
+    "sourceId": "road-716737176",
+    "kind": "wing",
+    "q": [
+     3254,
+     8592,
+     2,
+     3
+    ],
+    "door": [
+     2733972,
+     6187760
+    ],
+    "connector": [
+     [
+      2733936,
+      6188684
+     ],
+     [
+      2733936,
+      6188684
+     ],
+     [
+      2733936,
+      6187760
+     ],
+     [
+      2733972,
+      6187760
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 182.58333333333334,
+    "originalReverseM": 182.58333333333334
+   },
+   {
+    "district": "YD-QL-05-D01",
+    "sourceId": "road-716737176",
+    "kind": "court",
+    "q": [
+     3253,
+     8609,
+     2,
+     2
+    ],
+    "door": [
+     2733780,
+     6199112
+    ],
+    "connector": [
+     [
+      2734454,
+      6199086
+     ],
+     [
+      2734464,
+      6199076
+     ],
+     [
+      2733780,
+      6199076
+     ],
+     [
+      2733780,
+      6199112
+     ]
+    ],
+    "connectorM": 30.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 338.8254437021053,
+    "originalReverseM": 338.8254437021053
+   },
+   {
+    "district": "YD-QL-05-D01",
+    "sourceId": "road-718820048",
+    "kind": "field",
+    "q": [
+     3237,
+     8597,
+     2,
+     4
+    ],
+    "door": [
+     2719692,
+     6191720
+    ],
+    "connector": [
+     [
+      2719666,
+      6192994
+     ],
+     [
+      2719656,
+      6193004
+     ],
+     [
+      2719656,
+      6191720
+     ],
+     [
+      2719692,
+      6191720
+     ]
+    ],
+    "connectorM": 55.5892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 384.5543789085015,
+    "originalReverseM": 384.5543789085015
+   },
+   {
+    "district": "YD-XL-02-D01",
+    "sourceId": "road-888730812",
+    "kind": "field",
+    "q": [
+     10588,
+     10632,
+     2,
+     4
+    ],
+    "door": [
+     8895828,
+     7656920
+    ],
+    "connector": [
+     [
+      8895864,
+      7658204
+     ],
+     [
+      8895864,
+      7658204
+     ],
+     [
+      8895864,
+      7656920
+     ],
+     [
+      8895828,
+      7656920
+     ]
+    ],
+    "connectorM": 55,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 297.6666666666667,
+    "originalReverseM": 297.6666666666667
+   },
+   {
+    "district": "YD-XL-02-D01",
+    "sourceId": "road-888730812",
+    "kind": "gym",
+    "q": [
+     10579,
+     10644,
+     2,
+     3
+    ],
+    "door": [
+     8888268,
+     7665200
+    ],
+    "connector": [
+     [
+      8888294,
+      7666114
+     ],
+     [
+      8888304,
+      7666124
+     ],
+     [
+      8888304,
+      7665200
+     ],
+     [
+      8888268,
+      7665200
+     ]
+    ],
+    "connectorM": 40.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 437.9087770354601,
+    "originalReverseM": 437.9087770354601
+   },
+   {
+    "district": "YD-XL-02-D01",
+    "sourceId": "road-888730860",
+    "kind": "gym",
+    "q": [
+     10599,
+     10644,
+     2,
+     3
+    ],
+    "door": [
+     8905068,
+     7665200
+    ],
+    "connector": [
+     [
+      8905094,
+      7666114
+     ],
+     [
+      8905104,
+      7666124
+     ],
+     [
+      8905104,
+      7665200
+     ],
+     [
+      8905068,
+      7665200
+     ]
+    ],
+    "connectorM": 40.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 373.7421103687934,
+    "originalReverseM": 373.7421103687934
+   },
+   {
+    "district": "YD-XL-02-D01",
+    "sourceId": "road-888730860",
+    "kind": "wing",
+    "q": [
+     10586,
+     10636,
+     3,
+     2
+    ],
+    "door": [
+     8893920,
+     7659608
+    ],
+    "connector": [
+     [
+      8895024,
+      7659644
+     ],
+     [
+      8895024,
+      7659644
+     ],
+     [
+      8893920,
+      7659644
+     ],
+     [
+      8893920,
+      7659608
+     ]
+    ],
+    "connectorM": 47.5,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 319.6666666666667,
+    "originalReverseM": 319.6666666666667
+   },
+   {
+    "district": "YD-XL-06-D01",
+    "sourceId": "road-1040369128",
+    "kind": "gym",
+    "q": [
+     11370,
+     12483,
+     2,
+     3
+    ],
+    "door": [
+     9551412,
+     8989120
+    ],
+    "connector": [
+     [
+      9551386,
+      8990034
+     ],
+     [
+      9551376,
+      8990044
+     ],
+     [
+      9551376,
+      8989120
+     ],
+     [
+      9551412,
+      8989120
+     ]
+    ],
+    "connectorM": 40.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 179.99211036878887,
+    "originalReverseM": 179.99211036878896
+   },
+   {
+    "district": "YD-XL-06-D01",
+    "sourceId": "road-1040369128",
+    "kind": "wing",
+    "q": [
+     11370,
+     12488,
+     2,
+     3
+    ],
+    "door": [
+     9552708,
+     8992720
+    ],
+    "connector": [
+     [
+      9552744,
+      8993644
+     ],
+     [
+      9552744,
+      8993644
+     ],
+     [
+      9552744,
+      8992720
+     ],
+     [
+      9552708,
+      8992720
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 276.7998158656341,
+    "originalReverseM": 276.7998158656341
+   },
+   {
+    "district": "YD-XL2-01-D01",
+    "sourceId": "road-1331875004",
+    "kind": "gym",
+    "q": [
+     7135,
+     15992,
+     3,
+     2
+    ],
+    "door": [
+     5995080,
+     11515768
+    ],
+    "connector": [
+     [
+      5996184,
+      11515804
+     ],
+     [
+      5996184,
+      11515804
+     ],
+     [
+      5995080,
+      11515804
+     ],
+     [
+      5995080,
+      11515768
+     ]
+    ],
+    "connectorM": 47.5,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 224.20833333333334,
+    "originalReverseM": 224.20833333333334
+   },
+   {
+    "district": "YD-XL2-01-D01",
+    "sourceId": "road-1331875004",
+    "kind": "court",
+    "q": [
+     7129,
+     15982,
+     2,
+     2
+    ],
+    "door": [
+     5990268,
+     11508040
+    ],
+    "connector": [
+     [
+      5990304,
+      11508604
+     ],
+     [
+      5990304,
+      11508604
+     ],
+     [
+      5990304,
+      11508040
+     ],
+     [
+      5990268,
+      11508040
+     ]
+    ],
+    "connectorM": 25,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 323.7916666666667,
+    "originalReverseM": 323.7916666666667
+   },
+   {
+    "district": "YD-XL2-02-D01",
+    "sourceId": "road-1301792252",
+    "kind": "gym",
+    "q": [
+     5750,
+     15592,
+     2,
+     3
+    ],
+    "door": [
+     4830612,
+     11227600
+    ],
+    "connector": [
+     [
+      4830576,
+      11228524
+     ],
+     [
+      4830576,
+      11228524
+     ],
+     [
+      4830576,
+      11227600
+     ],
+     [
+      4830612,
+      11227600
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 438.9664825322748,
+    "originalReverseM": 438.9664825322748
+   },
+   {
+    "district": "YD-XL2-02-D01",
+    "sourceId": "road-1301792252",
+    "kind": "court",
+    "q": [
+     5759,
+     15612,
+     2,
+     2
+    ],
+    "door": [
+     4838172,
+     11241640
+    ],
+    "connector": [
+     [
+      4838146,
+      11242194
+     ],
+     [
+      4838136,
+      11242204
+     ],
+     [
+      4838136,
+      11241640
+     ],
+     [
+      4838172,
+      11241640
+     ]
+    ],
+    "connectorM": 25.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 454.0808122265339,
+    "originalReverseM": 454.0808122265339
+   },
+   {
+    "district": "YD-XL2-02-D01",
+    "sourceId": "road-1301792204",
+    "kind": "field",
+    "q": [
+     5755,
+     15614,
+     2,
+     4
+    ],
+    "door": [
+     4836108,
+     11243800
+    ],
+    "connector": [
+     [
+      4836134,
+      11245074
+     ],
+     [
+      4836144,
+      11245084
+     ],
+     [
+      4836144,
+      11243800
+     ],
+     [
+      4836108,
+      11243800
+     ]
+    ],
+    "connectorM": 55.5892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 505.41414555986717,
+    "originalReverseM": 505.4141455598671
+   },
+   {
+    "district": "YD-XL2-02-D01",
+    "sourceId": "road-1301792204",
+    "kind": "wing",
+    "q": [
+     5759,
+     15609,
+     2,
+     3
+    ],
+    "door": [
+     4838172,
+     11239840
+    ],
+    "connector": [
+     [
+      4838146,
+      11240754
+     ],
+     [
+      4838136,
+      11240764
+     ],
+     [
+      4838136,
+      11239840
+     ],
+     [
+      4838172,
+      11239840
+     ]
+    ],
+    "connectorM": 40.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 347.08081222653385,
+    "originalReverseM": 347.0808122265339
+   },
+   {
+    "district": "YD-YJ-01-D01",
+    "sourceId": "road-357475564",
+    "kind": "field",
+    "q": [
+     2470,
+     4288,
+     3,
+     2
+    ],
+    "door": [
+     2076480,
+     3089048
+    ],
+    "connector": [
+     [
+      2077574,
+      3089074
+     ],
+     [
+      2077584,
+      3089084
+     ],
+     [
+      2076480,
+      3089084
+     ],
+     [
+      2076480,
+      3089048
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 187.43896791482928,
+    "originalReverseM": 187.43896791482928
+   },
+   {
+    "district": "YD-YJ-01-D01",
+    "sourceId": "road-357475564",
+    "kind": "gym",
+    "q": [
+     2470,
+     4290,
+     3,
+     2
+    ],
+    "door": [
+     2076480,
+     3089432
+    ],
+    "connector": [
+     [
+      2077574,
+      3089406
+     ],
+     [
+      2077584,
+      3089396
+     ],
+     [
+      2076480,
+      3089396
+     ],
+     [
+      2076480,
+      3089432
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 200.43896791482928,
+    "originalReverseM": 200.43896791482928
+   },
+   {
+    "district": "YD-YJ-01-D01",
+    "sourceId": "road-357475564",
+    "kind": "wing",
+    "q": [
+     2475,
+     4299,
+     3,
+     2
+    ],
+    "door": [
+     2080680,
+     3095912
+    ],
+    "connector": [
+     [
+      2081774,
+      3095886
+     ],
+     [
+      2081784,
+      3095876
+     ],
+     [
+      2080680,
+      3095876
+     ],
+     [
+      2080680,
+      3095912
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 338.8254437021096,
+    "originalReverseM": 338.8254437021097
+   },
+   {
+    "district": "YD-YJ-01-D01",
+    "sourceId": "road-357475564",
+    "kind": "court",
+    "q": [
+     2475,
+     4288,
+     2,
+     2
+    ],
+    "door": [
+     2080908,
+     3088520
+    ],
+    "connector": [
+     [
+      2080944,
+      3089084
+     ],
+     [
+      2080944,
+      3089084
+     ],
+     [
+      2080944,
+      3088520
+     ],
+     [
+      2080908,
+      3088520
+     ]
+    ],
+    "connectorM": 25,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 45.583333333333336,
+    "originalReverseM": 45.583333333333336
+   },
+   {
+    "district": "YD-YJ-01-D01",
+    "sourceId": "road-359058588",
+    "kind": "field",
+    "q": [
+     2486,
+     4303,
+     2,
+     4
+    ],
+    "door": [
+     2088852,
+     3100040
+    ],
+    "connector": [
+     [
+      2088826,
+      3101314
+     ],
+     [
+      2088816,
+      3101324
+     ],
+     [
+      2088816,
+      3100040
+     ],
+     [
+      2088852,
+      3100040
+     ]
+    ],
+    "connectorM": 55.5892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 286.0808122265444,
+    "originalReverseM": 286.08081222654437
+   },
+   {
+    "district": "YD-YJ-02-D01",
+    "sourceId": "road-309408404",
+    "kind": "gym",
+    "q": [
+     4017,
+     3706,
+     3,
+     2
+    ],
+    "door": [
+     3375960,
+     2670008
+    ],
+    "connector": [
+     [
+      3377064,
+      2670044
+     ],
+     [
+      3377064,
+      2670044
+     ],
+     [
+      3375960,
+      2670044
+     ],
+     [
+      3375960,
+      2670008
+     ]
+    ],
+    "connectorM": 47.5,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 282.10583819890104,
+    "originalReverseM": 282.10583819890104
+   },
+   {
+    "district": "YD-YJ-02-D01",
+    "sourceId": "road-309408404",
+    "kind": "wing",
+    "q": [
+     4017,
+     3714,
+     3,
+     2
+    ],
+    "door": [
+     3375960,
+     2674712
+    ],
+    "connector": [
+     [
+      3377064,
+      2674676
+     ],
+     [
+      3377064,
+      2674676
+     ],
+     [
+      3375960,
+      2674676
+     ],
+     [
+      3375960,
+      2674712
+     ]
+    ],
+    "connectorM": 47.5,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 335.08626916299187,
+    "originalReverseM": 335.08626916299187
+   },
+   {
+    "district": "YD-YJ-02-D01",
+    "sourceId": "road-309408404",
+    "kind": "court",
+    "q": [
+     4017,
+     3710,
+     2,
+     2
+    ],
+    "door": [
+     3376188,
+     2672360
+    ],
+    "connector": [
+     [
+      3376214,
+      2672914
+     ],
+     [
+      3376224,
+      2672924
+     ],
+     [
+      3376224,
+      2672360
+     ],
+     [
+      3376188,
+      2672360
+     ]
+    ],
+    "connectorM": 25.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 298.94190374448783,
+    "originalReverseM": 298.94190374448783
+   },
+   {
+    "district": "YD-YJ-03-D01",
+    "sourceId": "road-473697804",
+    "kind": "field",
+    "q": [
+     1575,
+     5684,
+     3,
+     2
+    ],
+    "door": [
+     1324680,
+     4093112
+    ],
+    "connector": [
+     [
+      1325774,
+      4093086
+     ],
+     [
+      1325784,
+      4093076
+     ],
+     [
+      1324680,
+      4093076
+     ],
+     [
+      1324680,
+      4093112
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 338.4389679148292,
+    "originalReverseM": 338.43896791482933
+   },
+   {
+    "district": "YD-YJ-03-D01",
+    "sourceId": "road-473697804",
+    "kind": "gym",
+    "q": [
+     1562,
+     5684,
+     2,
+     3
+    ],
+    "door": [
+     1313988,
+     4094000
+    ],
+    "connector": [
+     [
+      1314024,
+      4094924
+     ],
+     [
+      1314024,
+      4094924
+     ],
+     [
+      1314024,
+      4094000
+     ],
+     [
+      1313988,
+      4094000
+     ]
+    ],
+    "connectorM": 40,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 295.96648253228744,
+    "originalReverseM": 295.96648253228744
+   },
+   {
+    "district": "YD-YJ-03-D01",
+    "sourceId": "road-473697804",
+    "kind": "wing",
+    "q": [
+     1566,
+     5690,
+     2,
+     3
+    ],
+    "door": [
+     1317348,
+     4098320
+    ],
+    "connector": [
+     [
+      1317374,
+      4099234
+     ],
+     [
+      1317384,
+      4099244
+     ],
+     [
+      1317384,
+      4098320
+     ],
+     [
+      1317348,
+      4098320
+     ]
+    ],
+    "connectorM": 40.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [
+     {
+      "id": "municipal-provisional:YD-YJ-03-D01:district-49-2",
+      "district": "YD-YJ-03-D01",
+      "q": [
+       1567,
+       5684,
+       1,
+       1
+      ],
+      "rect": [
+       1316700,
+       4092920,
+       840,
+       720
+      ],
+      "protectWhole": true,
+      "sourceDigest": "685b1f66936ef86183a8767a5ca9c7d21e9bc34838bd1c533f757c2359b54394",
+      "adminDigest": "e6d2eef623d2b18ffd8235228dec70cf619f0aaa3d786efaa7c024b7db28cf56",
+      "originalOwnerId": "district-49-2",
+      "originalType": "judicial-public-service",
+      "oldDoor": [
+       1319498,
+       4092392
+      ],
+      "oldFootprint": [
+       1319196,
+       4092416,
+       604,
+       368
+      ],
+      "oldParking": [
+       [
+        1319522,
+        4092272,
+        132,
+        60
+       ],
+       [
+        1319342,
+        4092272,
+        132,
+        60
+       ],
+       [
+        1319666,
+        4092272,
+        132,
+        60
+       ],
+       [
+        1319198,
+        4092272,
+        132,
+        60
+       ]
+      ],
+      "proofSha256": "3974df38a59903dd66cf63a826a136c8696da8aa5161e5a0d0d48d4c4dbace66",
+      "geometryOnly": true,
+      "actualLandRights": null,
+      "mayActivate": false,
+      "reasons": [
+       "originalReverse"
+      ]
+     }
+    ],
+    "originalForwardM": 334.24747889321105,
+    "originalReverseM": 334.24747889321105
+   },
+   {
+    "district": "YD-YJ-03-D01",
+    "sourceId": "road-473697804",
+    "kind": "court",
+    "q": [
+     1571,
+     5681,
+     2,
+     2
+    ],
+    "door": [
+     1320252,
+     4091480
+    ],
+    "connector": [
+     [
+      1320216,
+      4092044
+     ],
+     [
+      1320216,
+      4092044
+     ],
+     [
+      1320216,
+      4091480
+     ],
+     [
+      1320252,
+      4091480
+     ]
+    ],
+    "connectorM": 25,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 88.41666666666667,
+    "originalReverseM": 88.41666666666667
+   },
+   {
+    "district": "YD-YL-02-D01",
+    "sourceId": "road-481640988",
+    "kind": "wing",
+    "q": [
+     8624,
+     5789,
+     3,
+     2
+    ],
+    "door": [
+     7245840,
+     4168712
+    ],
+    "connector": [
+     [
+      7246944,
+      4168676
+     ],
+     [
+      7246944,
+      4168676
+     ],
+     [
+      7245840,
+      4168676
+     ],
+     [
+      7245840,
+      4168712
+     ]
+    ],
+    "connectorM": 47.5,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 312.45620753360527,
+    "originalReverseM": 311.43390628544256
+   },
+   {
+    "district": "YD-YL-05-D01",
+    "sourceId": "road-655605240",
+    "kind": "field",
+    "q": [
+     8749,
+     7875,
+     2,
+     3
+    ],
+    "door": [
+     7349772,
+     5671520
+    ],
+    "connector": [
+     [
+      7349746,
+      5672434
+     ],
+     [
+      7349736,
+      5672444
+     ],
+     [
+      7349736,
+      5671520
+     ],
+     [
+      7349772,
+      5671520
+     ]
+    ],
+    "connectorM": 40.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 244.08081222653826,
+    "originalReverseM": 244.08081222653826
+   },
+   {
+    "district": "YD-YL-05-D01",
+    "sourceId": "road-655605240",
+    "kind": "gym",
+    "q": [
+     8746,
+     7877,
+     3,
+     2
+    ],
+    "door": [
+     7348320,
+     5672072
+    ],
+    "connector": [
+     [
+      7349414,
+      5672046
+     ],
+     [
+      7349424,
+      5672036
+     ],
+     [
+      7348320,
+      5672036
+     ],
+     [
+      7348320,
+      5672072
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 214.4921103687702,
+    "originalReverseM": 214.4921103687702
+   },
+   {
+    "district": "YD-YL-05-D01",
+    "sourceId": "road-655605240",
+    "kind": "wing",
+    "q": [
+     8741,
+     7877,
+     3,
+     2
+    ],
+    "door": [
+     7344120,
+     5672072
+    ],
+    "connector": [
+     [
+      7345214,
+      5672046
+     ],
+     [
+      7345224,
+      5672036
+     ],
+     [
+      7344120,
+      5672036
+     ],
+     [
+      7344120,
+      5672072
+     ]
+    ],
+    "connectorM": 48.0892556509888,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 265.6422396187781,
+    "originalReverseM": 265.6422396187781
+   },
+   {
+    "district": "YD-YL-05-D01",
+    "sourceId": "road-655605240",
+    "kind": "court",
+    "q": [
+     8749,
+     7872,
+     2,
+     2
+    ],
+    "door": [
+     7349772,
+     5669000
+    ],
+    "connector": [
+     [
+      7349736,
+      5669564
+     ],
+     [
+      7349736,
+      5669564
+     ],
+     [
+      7349736,
+      5669000
+     ],
+     [
+      7349772,
+      5669000
+     ]
+    ],
+    "connectorM": 25,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 122.41666666666667,
+    "originalReverseM": 122.41666666666667
+   },
+   {
+    "district": "YD-YL-05-D01",
+    "sourceId": "road-656688472",
+    "kind": "field",
+    "q": [
+     8753,
+     7875,
+     2,
+     4
+    ],
+    "door": [
+     7354428,
+     5671880
+    ],
+    "connector": [
+     [
+      7354464,
+      5673164
+     ],
+     [
+      7354464,
+      5673164
+     ],
+     [
+      7354464,
+      5671880
+     ],
+     [
+      7354428,
+      5671880
+     ]
+    ],
+    "connectorM": 55,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 246.79981586561522,
+    "originalReverseM": 244.2473440487613
+   },
+   {
+    "district": "YD-YL-05-D01",
+    "sourceId": "road-656688472",
+    "kind": "wing",
+    "q": [
+     8761,
+     7874,
+     2,
+     3
+    ],
+    "door": [
+     7359852,
+     5670800
+    ],
+    "connector": [
+     [
+      7359826,
+      5671714
+     ],
+     [
+      7359816,
+      5671724
+     ],
+     [
+      7359816,
+      5670800
+     ],
+     [
+      7359852,
+      5670800
+     ]
+    ],
+    "connectorM": 40.58925565098879,
+    "fixedConflicts": [],
+    "state": "prior-exact-native-route-reverified",
+    "softDeltaConflicts": [],
+    "originalForwardM": 314.0008269190942,
+    "originalReverseM": 314.00082691909415
+   }
+  ],
+  "mayActivate": false,
+  "formalWriteAuthorized": false
+ },
+ "formalWriteAuthorized": false,
+ "actualLandRights": null,
+ "mayActivate": false
+}

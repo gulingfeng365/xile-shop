@@ -19,6 +19,7 @@ import {hash} from './artifact.mjs';
 import {retainedWorld,surveyTiles} from './settlement-audit.mjs';
 import {schoolCampusCandidate} from './school-campus-native-candidate.mjs';
 import {loadAdditionalPlanningReservations,planningDeltaDigests} from './school-campus-planning-delta.mjs';
+import {loadMunicipalPlanningReservations,municipalProofDigests} from './school-campus-municipal-planning-delta.mjs';
 import {openVerifiedSchoolBoundaryContext,expectedSchoolSourcePin} from './school-campus-site-review.mjs';
 import {buildSignedSchoolSurfaceBarrierIndex} from './school-campus-land-preflight.mjs';
 
@@ -578,15 +579,16 @@ function softOptionConflicts(softRows,q,walk){
 // intersection is real, report the exact original owner and reason; an
 // unverifiable prior route remains unresolved, not equivalent evidence.
 export function auditPreviouslySelectedSoftDelta({components,mapRoot=join(root,'development/map-versioning/rebuild/rail-map'),deltaScope='latest55',...proofs}={}){
- check(['latest55','rail197','all252','planning121'].includes(deltaScope),'invalid exact soft delta scope');
+ check(['latest55','rail197','all252','planning121','municipal94','municipalReplacement6'].includes(deltaScope),'invalid exact soft delta scope');
  const retained=auditPreviouslySelectedConnectors({components,mapRoot,...proofs});
  const ctx=openVerifiedSchoolBoundaryContext(mapRoot),native=surveyTiles(retainedWorld(ctx.artifact));
- const delta=deltaScope==='planning121'?loadAdditionalPlanningReservations(ctx,proofs.planningDeltaInputs):null,latest=delta?null:deltaScope==='latest55'?loadLatestSoftIndustryReservations(proofs):loadCurrentSoftIndustryReservations(proofs);
- const deltaRows=delta?[...delta.fireRows,...delta.factoryRows]:deltaScope==='rail197'?latest.railAdded:latest.added;
+ const delta=deltaScope==='planning121'?loadAdditionalPlanningReservations(ctx,proofs.planningDeltaInputs):null,municipal=['municipal94','municipalReplacement6'].includes(deltaScope)?loadMunicipalPlanningReservations(ctx,proofs.municipalDeltaInputs):null,latest=delta||municipal?null:deltaScope==='latest55'?loadLatestSoftIndustryReservations(proofs):loadCurrentSoftIndustryReservations(proofs);
+ const deltaRows=municipal?(deltaScope==='municipalReplacement6'?municipal.replacements:municipal.rows.filter(r=>r.pathProtection!==false)):delta?[...delta.fireRows,...delta.factoryRows]:deltaScope==='rail197'?latest.railAdded:latest.added;
+ if(deltaScope==='municipalReplacement6')check(deltaRows.length===6,'missing exact six civic replacement proof');
  const input=new Map(components.map(e=>[e.district+'/'+e.sourceId+'/'+e.kind,e])),rows=[];
  for(const [district,selected] of Object.entries(Object.groupBy(retained.rows,e=>e.district))){
   const {view,districtSurface}=ctx.districtFor(district),ground=streetGround(view,native);
-  const added=deltaRows.filter(r=>{const b=r.rect;return districtSurface.intersects([b[0]-8,b[1]-8,b[2]+16,b[3]+16]);}).map(r=>({...r,proofSha256:delta?r.proofSha256:r.ownerOverlaySHA===railSoftOverlaySHA?railSoftOverlaySHA:latestSoftDigests[r.category]}));
+  const added=deltaRows.filter(r=>{const b=r.rect;return districtSurface.intersects([b[0]-8,b[1]-8,b[2]+16,b[3]+16]);}).map(r=>({...r,proofSha256:delta||municipal?r.proofSha256:r.ownerOverlaySHA===railSoftOverlaySHA?railSoftOverlaySHA:latestSoftDigests[r.category]}));
   for(const e of selected){
    const original=input.get(e.district+'/'+e.sourceId+'/'+e.kind),origin=view.locate(e.sourceId)?.point,anchor=e.connector[0];
    check(origin&&Number.isFinite(original.forward)&&Number.isFinite(original.reverse),'missing exact original prior route evidence');
@@ -632,11 +634,11 @@ function verifyRetainedPriorityOption({saved,lot,c,kind,shape,ground,occupied,fi
  return candidates[0];
 }
 export function reviewSchoolMultiparcel({mapRoot=join(root,'development/map-versioning/rebuild/rail-map'),
- schoolFile,institutionFile,jointFile,extraFile,extraRaw,stationFile,stationRaw,airportFile,airportRaw,annexFile,annexRaw,annex6File,annex6Raw,annexFinalFile,annexFinalRaw,retargetFile,retargetRaw,factoryFile,factoryRaw,freightFile,freightRaw,sharedFile,sharedRaw,factoryCurrentFile,factoryCurrentRaw,factoryLatestFile,factoryLatestRaw,legacy31File,legacy31Raw,freightCurrentFile,freightCurrentRaw,sharedCurrentFile,sharedCurrentRaw,school304CorrectionFile,school304CorrectionRaw,sharedRailCorrectionFile,sharedRailCorrectionRaw,railOverlayFile,railOverlayRaw,ownerManifestFile,ownerManifestRaw,ownerShardsRaw,districtIds,planningDeltaInputs,compactOutput=false,targetCohort='priority',priorityRetentionRaw,priorityRetentionFile,searchRadiusCells=12,maxOptions=8,progress=()=>{},progressRow=()=>{},progressRowDetail=()=>{},progressDistrict=()=>{}}={}){
+ schoolFile,institutionFile,jointFile,extraFile,extraRaw,stationFile,stationRaw,airportFile,airportRaw,annexFile,annexRaw,annex6File,annex6Raw,annexFinalFile,annexFinalRaw,retargetFile,retargetRaw,factoryFile,factoryRaw,freightFile,freightRaw,sharedFile,sharedRaw,factoryCurrentFile,factoryCurrentRaw,factoryLatestFile,factoryLatestRaw,legacy31File,legacy31Raw,freightCurrentFile,freightCurrentRaw,sharedCurrentFile,sharedCurrentRaw,school304CorrectionFile,school304CorrectionRaw,sharedRailCorrectionFile,sharedRailCorrectionRaw,railOverlayFile,railOverlayRaw,ownerManifestFile,ownerManifestRaw,ownerShardsRaw,districtIds,planningDeltaInputs,compactOutput=false,targetCohort='priority',priorityRetentionRaw,priorityRetentionFile,municipalDeltaInputs,searchRadiusCells=12,maxOptions=8,progress=()=>{},progressRow=()=>{},progressRowDetail=()=>{},progressDistrict=()=>{}}={}){
  check(['priority','whole-campus-fully-occupied-no-priority','whole-campus-fully-occupied-after-priority'].includes(targetCohort)&&(targetCohort==='priority'||Array.isArray(districtIds)),'invalid source-only school target cohort');
  // Main-city new municipal/justice source owners are still finalizing their
  // exact unsigned protection union. Do not silently search across their q.
- if(targetCohort==='whole-campus-fully-occupied-after-priority')check(districtIds.every(id=>!id.endsWith('-D01')&&id!=='YD-XL-XLC-YX'),'mixed main district requires exact current municipal/justice planning reservation proof');
+ if(targetCohort==='whole-campus-fully-occupied-after-priority')check(districtIds.every(id=>!id.endsWith('-D01')&&id!=='YD-XL-XLC-YX')||municipalDeltaInputs!==undefined,'mixed main district requires exact current municipal/justice planning reservation proof');
  check(national&&m===24&&Number.isSafeInteger(searchRadiusCells)&&searchRadiusCells>0&&searchRadiusCells<=12&&
    Number.isSafeInteger(maxOptions)&&maxOptions>=2&&maxOptions<=16,'invalid static candidate scope');
  verifySourceModules();
@@ -646,6 +648,15 @@ export function reviewSchoolMultiparcel({mapRoot=join(root,'development/map-vers
  let softIndustry=loadCurrentSoftIndustryReservations({factoryFile,factoryRaw,freightFile,freightRaw,sharedFile,sharedRaw,factoryCurrentFile,factoryCurrentRaw,factoryLatestFile,factoryLatestRaw,legacy31File,legacy31Raw,freightCurrentFile,freightCurrentRaw,sharedCurrentFile,sharedCurrentRaw,school304CorrectionFile,school304CorrectionRaw,sharedRailCorrectionFile,sharedRailCorrectionRaw,railOverlayFile,railOverlayRaw,ownerManifestFile,ownerManifestRaw,ownerShardsRaw});
  const planningDelta=planningDeltaInputs===undefined?null:loadAdditionalPlanningReservations(ctx,planningDeltaInputs);
  if(planningDelta)softIndustry=appendPlanningReservations(prior,softIndustry,planningDelta);
+ const municipalDelta=municipalDeltaInputs===undefined?null:loadMunicipalPlanningReservations(ctx,{...municipalDeltaInputs,verifyOwnerDistricts:ids});
+ if(municipalDelta){
+  const occupied=new Set(prior.reservations.flatMap(r=>cells(r.q))),known=new Set(prior.reservations.map(r=>r.id));
+  for(const row of municipalDelta.rows){
+   check(validGrid(row.q)&&!known.has(row.id)&&cells(row.q).every(c=>!occupied.has(c))&&prior.externalRects.every(r=>!overlapRect(streetRect(...row.q),r.rect)),'new municipal protection conflicts with an existing exact hard reservation');
+   prior.reservations.push(row);known.add(row.id);for(const k of cells(row.q))occupied.add(k);
+  }
+  prior.counts={...prior.counts,municipalProvisional:municipalDelta.rows.length,municipalCurrentProspective:municipalDelta.currentProspectiveCount,municipalRetiredAllocationOnly:municipalDelta.retired.length,total:prior.reservations.length};
+ }
  let softOwnerResolver=null;
  const softRefs=new Map(artifact.manifest.districts.map(r=>[r.id,r.digest]));for(const r of softIndustry.rows)check(softRefs.get(r.district)===r.sourceDigest,'soft industry original signed source differs');
  const {base}=nationalIndex(),regions=world('regions.json'),hydro=world('hydrology.json'),transport=world('transport-network.json');
@@ -677,7 +688,7 @@ export function reviewSchoolMultiparcel({mapRoot=join(root,'development/map-vers
    landCells:cellsByDistrict[id],constraints,expansionKm2:region.constructionKm2.expansion});
   const barriers=buildSignedSchoolSurfaceBarrierIndex(shard),ground=streetGround(view,native);
   const touchesDistrict=r=>districtSurface.intersects([r[0]-8,r[1]-8,r[2]+16,r[3]+16]);
-  const extraRects=[...prior.reservations.filter(r=>r.protectWhole).map(r=>streetRect(...r.q)),...prior.externalRects.map(r=>r.rect)].filter(touchesDistrict);
+  const extraRects=[...prior.reservations.filter(r=>r.protectWhole&&r.pathProtection!==false).map(r=>streetRect(...r.q)),...prior.externalRects.map(r=>r.rect)].filter(touchesDistrict);
   const airportRects=prior.externalRects.map(r=>r.rect);
   const softRows=softIndustry.rows.filter(r=>r.district===id||touchesDistrict(r.rect));
   const occupied=new Set(fixedCells.keys()),fixedInner=[...prior.reservations.filter(r=>!r.protectWhole&&r.district===id).map(r=>inner(r.q)),...extraRects],priorAcceptedPaths=[],priorAcceptedConnectors=[],priorAcceptedLayouts=[];
@@ -801,16 +812,26 @@ export function reviewSchoolMultiparcel({mapRoot=join(root,'development/map-vers
  }
  if(districtIds===undefined)check(observed===2720&&districts.length===296,'missing priority school rows');
  return {scope:'school-connected-multiparcel-candidate-source-v1',pin:expectedSchoolSourcePin,priorProofDigests:proofDigests,
-  sourceGeometryRef,sourceBarrierRef,sourceBarrierIntegrationRef,preservedFixedReservations:prior.counts,planningDeltaProof:planningDelta?.digests??null,targetCohort,compactOutput,softReservationProof:{counts:softIndustry.counts,digests:softIndustry.digests,actualLandRights:null,mayActivate:false},observed,complete,geometryBlocked,cleanComplete,softConflictComplete,districts,
+  sourceGeometryRef,sourceBarrierRef,sourceBarrierIntegrationRef,preservedFixedReservations:prior.counts,planningDeltaProof:planningDelta?.digests??null,municipalDeltaProof:municipalDelta?.digests??null,targetCohort,compactOutput,softReservationProof:{counts:softIndustry.counts,digests:softIndustry.digests,actualLandRights:null,mayActivate:false},observed,complete,geometryBlocked,cleanComplete,softConflictComplete,districts,
   actualPlacedCount:0,...pendingRights};
 }
 // New source entry point is explicit; historical proof replay is unchanged.
 export function reviewSchoolMultiparcelV73({planningDeltaInputs={},...options}={}){
  return reviewSchoolMultiparcel({...options,planningDeltaInputs});
 }
+// Current source entry explicitly binds both owner planning scopes.
+export function reviewSchoolMultiparcelV75({municipalDeltaInputs={},planningDeltaInputs={},...options}={}){
+ return reviewSchoolMultiparcel({...options,planningDeltaInputs,municipalDeltaInputs});
+}
+// Current final civic overlay retains old six q as allocation locks only;
+// it changes prospective obstruction projections, never signed streets.
+export function reviewSchoolMultiparcelV75Final({municipalDeltaInputs={},planningDeltaInputs={},...options}={}){
+ const replacementFile=municipalDeltaInputs.replacementFile??(municipalDeltaInputs.replacementRaw===undefined?join(root,'development/map-versioning/rebuild/review/evidence/civic-six-school-path-repair-v1/six-replacement-proposals.json.gzip.b64'):undefined);
+ return reviewSchoolMultiparcel({...options,planningDeltaInputs,municipalDeltaInputs:{...municipalDeltaInputs,replacementFile}});
+}
 if(import.meta.main){
  const [schoolFile,institutionFile,jointFile,...districtIds]=process.argv.slice(2);
  check(schoolFile&&institutionFile&&jointFile,'usage: CITY_NATIONAL=1 node school-campus-multiparcel-preflight.mjs SCHOOL_V3 INSTITUTION JOINT_V3 [DISTRICT...]');
- console.log(JSON.stringify(reviewSchoolMultiparcelV73({schoolFile,institutionFile,jointFile,targetCohort:process.env.SCHOOL_TARGET_COHORT??'priority',priorityRetentionFile:process.env.SCHOOL_PRIORITY_RETAINED,planningDeltaInputs:{fireLockFile:process.env.FIRE_PROVISIONAL_V1,fireSummaryV3File:process.env.FIRE_SUMMARY_V3,fireFullV3File:process.env.FIRE_NATIVE_V3,fireRefitFile:process.env.FIRE_NATIVE_REFIT_V1,designatedFactoryFile:process.env.INDUSTRIAL_DESIGNATED_V1},
+ console.log(JSON.stringify(reviewSchoolMultiparcelV75Final({municipalDeltaInputs:{pilotFile:process.env.MUNICIPAL_PILOT_V1,remainingFile:process.env.MUNICIPAL_REMAINING_V1,protectionFile:process.env.MUNICIPAL_PROTECTION_V1,replacementFile:process.env.MUNICIPAL_REPLACEMENT_V1},schoolFile,institutionFile,jointFile,targetCohort:process.env.SCHOOL_TARGET_COHORT??'priority',priorityRetentionFile:process.env.SCHOOL_PRIORITY_RETAINED,planningDeltaInputs:{fireLockFile:process.env.FIRE_PROVISIONAL_V1,fireSummaryV3File:process.env.FIRE_SUMMARY_V3,fireFullV3File:process.env.FIRE_NATIVE_V3,fireRefitFile:process.env.FIRE_NATIVE_REFIT_V1,designatedFactoryFile:process.env.INDUSTRIAL_DESIGNATED_V1},
   extraFile:process.env.INSTITUTION_EXTRA_V1,stationFile:process.env.STATION_SITE_V1,airportFile:process.env.AIRPORT_SITE_V1,annexFile:process.env.STATION_ANNEX_V1,annex6File:process.env.STATION_ANNEX6_V1,annexFinalFile:process.env.STATION_ANNEX_FINAL_V1,retargetFile:process.env.INSTITUTION_RETARGET_V1,factoryFile:process.env.FACTORY_SOFT_V3,freightFile:process.env.FREIGHT_SOFT_V2,sharedFile:process.env.SHARED_SOFT_V1,factoryCurrentFile:process.env.FACTORY_SOFT_CURRENT_V4,factoryLatestFile:process.env.FACTORY_SOFT_CURRENT_V5,legacy31File:process.env.FACTORY_LEGACY31_V1,freightCurrentFile:process.env.FREIGHT_SOFT_CURRENT_V3,sharedCurrentFile:process.env.SHARED_SOFT_CURRENT_V2,school304CorrectionFile:process.env.INDUSTRY_SCHOOL304_V1,sharedRailCorrectionFile:process.env.SHARED_RAIL_CORRECTION_V1,railOverlayFile:process.env.INDUSTRIAL_RAIL_OVERLAY_V1,ownerManifestFile:process.env.SOFT_OWNER_MANIFEST_V1,...(districtIds.length?{districtIds}:{}),progress:p=>console.error(JSON.stringify(p))})));
 }

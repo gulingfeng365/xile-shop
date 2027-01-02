@@ -1,0 +1,50 @@
+{
+  "schema": "school-v75-final-complete-native-school-planning-proof-manifest",
+  "base": "56d0847052c7d1b48866628333f2b7bcb41d3a0b",
+  "targetObserved": "87a330185b37c23dd3c9fa0c41b50b61750ea3c9",
+  "govSource": {
+    "pilotRemainingProtectionRef": "cf21ba33f0a1dd4972aa2ec4c27fb2f3f0afdc7a",
+    "replacementRef": "2cd38bd197db11695559804865eb8dc97416b61b",
+    "replacementBlob": "e04feebd55f296ff16aad18c168b4599377422a4",
+    "replacementRawSHA": "184e62fdf387e11fdc273fbff80daddac1512086b0fc4b331d0547606aae58df",
+    "currentProspective": 94,
+    "conservativeQ": 100,
+    "retiredAllocationOnly": 6
+  },
+  "exactCopiedProofs": [
+    {
+      "path": "development/map-versioning/rebuild/evidence/school-multiparcel-v74-priority-national-summary.json",
+      "blob": "b6e237810a2c1df2c9183c5374a85d86298392d3",
+      "commit": "50be95cce498ca1988121da54bc6e6be8ec093df",
+      "same": true
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/school-multiparcel-v75-civic94-path-delta-proof.json",
+      "blob": "5110aed0843ec0f241a36925488ec21c22e4c3ed",
+      "commit": "a140d289b97fe34c69e60238f71879a4fe0155f2",
+      "same": true
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/school-multiparcel-v75-civic-six-native-walk-proof.json",
+      "blob": "66ee69425d6593934161f257f76577e1c1abda28",
+      "commit": "ea13a7292c7e93f7de4a9bd276c2799ab7a4e8c6",
+      "same": true
+    }
+  ],
+  "actualTests": "✔ actual main mixed school cohort accepts only the exact 94 municipal and judicial source holds (4725.541978ms)\r\n✔ six superseded government q stay allocation locks only, new 94 prospective geometry preserves original JC03 school paths (5838.36226ms)\r\nℹ tests 2\r\nℹ suites 0\r\nℹ pass 2\r\nℹ fail 0\r\nℹ cancelled 0\r\nℹ skipped 0\r\nℹ todo 0\r\nℹ duration_ms 10598.782858\r\n",
+  "nativeFullCoverage": {
+    "districts": 296,
+    "originalSchools": 5214,
+    "wholeCampusGeometric": 1822,
+    "multiParcelGeometric": 383,
+    "noComplete": 3009,
+    "previousPriorityObserved": 2720,
+    "fullyOccupiedObserved": 672,
+    "fullyOccupiedComplete": 0,
+    "retainedMixedPrioritySchools": 235,
+    "retainedMixedPriorityComponents": 940
+  },
+  "formalWriteAuthorized": false,
+  "actualLandRights": null,
+  "mayActivate": false
+}
