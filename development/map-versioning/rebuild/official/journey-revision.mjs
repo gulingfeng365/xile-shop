@@ -138,27 +138,36 @@ export function journeyRevision(view,ownerGuard,onHold=code=>console.warn('natio
    try{transit=await resume(view,parent,pin,subject,source.ground,source.transit)}
    catch{hold('unverified-parent-trip')}
    const {pose}=source.ground;
-   let point=pose.point,sourceLocation=source.ground.sourceLocation;
+   const point=pose.point;
+   let sourceLocation=source.ground.sourceLocation;
    if(pose.scene==='street'&&transit.saved===null){
-    try{
-     // A new administrative index cannot erase an existing verified
-     // ordinary coordinate. Preserve provenance without granting a new
-     // trip, door or vehicle right. The original old row stays intact.
-     if(!vehicle&&!source.air?.trip&&!source.link?.trip&&(sourceLocation||view.districtAt(...point)!==pose.district)){
-      sourceLocation??={pin:pose.pin,district:pose.district,point};
-      // The existing conditional insert also rechecks no vehicle appeared
-      // since the ordinary pedestrian record was selected.
-      moved=true;
-     }else{
-      point=await project(pose);
-      moved=!same(point,pose.point);
-      check(!vehicle||!moved);
-      if(moved)sourceLocation=undefined;
-     }
-    }catch{hold('unverified-street-clearance')}
+    const ordinary=!vehicle&&!source.air?.trip&&!source.link?.trip;
+    if(ordinary){
+     // Never substitute the projection for an accepted parent coordinate.
+     // Its result is compatibility information only. An incompatible map
+     // must be deferred by the release owner, not by stopping the walker.
+     // Keep the old exact (including fractional) point and its provenance.
+     let compatible=false;
+     try{compatible=view.districtAt(...point)===pose.district&&same(await project(pose),point)}
+     catch{}
+     if(!compatible)sourceLocation??={pin:pose.pin,district:pose.district,point};
+     // Preserve the original conditional no-vehicle insert guard even
+     // when the ordinary point happens to be geometrically compatible.
+     moved=true;
+    }else{
+     // No new position/anchor or vehicle entitlement may be constructed
+     // for a held original transport. Its native owner must certify this
+     // revision (the release gate defers otherwise).
+     try{check(same(await project(pose),point))}
+     catch{hold('unverified-street-clearance')}
+    }
    }
    const {sourceLocation:priorSource,...ground}=source.ground;
-   data={format:source.format,scope:child,pin,guide:source.guide,
+   // Retain original private transport history and fare meter. A pin
+   // mismatch is NOT new transport authority; the original hosts still
+   // enforce their own pin/actor/receipt rules. Activation must separately
+   // prove those owners are compatible before making a child map live.
+   data={...source,scope:child,pin,
     ground:{...ground,...sourceLocation?{sourceLocation}:{},pose:{...pose,pin,point,seq:pose.seq+1}},transit};
   }
   const version=current||prior;
