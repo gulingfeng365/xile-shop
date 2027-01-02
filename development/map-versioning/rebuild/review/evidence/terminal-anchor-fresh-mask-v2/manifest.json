@@ -1,0 +1,318 @@
+{
+  "format": "xl-unsigned-terminal-anchor-fresh-mask-source-evidence-v2",
+  "files": [
+    {
+      "district": "YD-XL-03-D01",
+      "kind": "base",
+      "path": "development/map-versioning/rebuild/review/evidence/terminal-anchor-fresh-mask-v2/YD-XL-03-D01.base.json.gzip.b64",
+      "blob": "d334dce7aaa3dcedbdb596e59456288cee077e3f",
+      "rawBytes": 345161,
+      "rawSHA": "05c0e94c2f1d4c7a8375ee692cfe416ba81bba91331e1c2fe05ad78b56ee0e03",
+      "gzipBytes": 72697,
+      "gzipSHA": "475785def793af687209b1ff3978ac6c527d44efb9051ba27367ab9344e1dfc3"
+    },
+    {
+      "district": "YD-XL-03-D01",
+      "kind": "compact",
+      "path": "development/map-versioning/rebuild/review/evidence/terminal-anchor-fresh-mask-v2/YD-XL-03-D01.compact.json.gzip.b64",
+      "blob": "2484dc99ae22c7c21ba98a2d9fb848b6b4613b2a",
+      "rawBytes": 493670,
+      "rawSHA": "0e960b50a15ed45a02930407c2513eeb61819bd78d69d74b5bfd696272ab9f15",
+      "gzipBytes": 89785,
+      "gzipSHA": "80b587632e0c566db38e6ee5388bf49aff9b9c40bc92c03e636f436713b7ff7b"
+    },
+    {
+      "district": "YD-XL-03-D01",
+      "kind": "cert",
+      "path": "development/map-versioning/rebuild/review/evidence/terminal-anchor-fresh-mask-v2/YD-XL-03-D01.cert.json.gzip.b64",
+      "blob": "ad2edf6bd8e0b2f167278594f3684038e1567697",
+      "rawBytes": 433068,
+      "rawSHA": "2052a988aee70bbb98c6c95d5e37eecc442f7763eaa782fa53d379ca76b0d868",
+      "gzipBytes": 43060,
+      "gzipSHA": "5614e7556d935fd282aa9be37fa5fc26cd1e640b7286e00bd8abddc3a4b31e1b"
+    },
+    {
+      "district": "YD-XL-XLC-YX",
+      "kind": "base",
+      "path": "development/map-versioning/rebuild/review/evidence/terminal-anchor-fresh-mask-v2/YD-XL-XLC-YX.base.json.gzip.b64",
+      "blob": "bc9c0457cc7ba40c1c7057d175c8ba84cb06e035",
+      "rawBytes": 1434300,
+      "rawSHA": "e017397756320ef2bfea899540f1a5fd94b5b99678f91bd1ef92e94b7bfd8687",
+      "gzipBytes": 261518,
+      "gzipSHA": "f234dae289c333d9cd348de1238fad05ff231b2c8d5c3005feb0fda4462295dd"
+    },
+    {
+      "district": "YD-XL-XLC-YX",
+      "kind": "compact",
+      "path": "development/map-versioning/rebuild/review/evidence/terminal-anchor-fresh-mask-v2/YD-XL-XLC-YX.compact.json.gzip.b64",
+      "blob": "5a01beded37c9711c42eddd29776e6643bc38613",
+      "rawBytes": 1628312,
+      "rawSHA": "4709a193942cecdea49bba5894b065bf2988c5a8781f0c54f1a46e6970dcef72",
+      "gzipBytes": 282315,
+      "gzipSHA": "120f9bb2930f7ab6d583bc222f29b61501fed57db1410a5488ef5eae8c1e52cb"
+    },
+    {
+      "district": "YD-XL-XLC-YX",
+      "kind": "cert",
+      "path": "development/map-versioning/rebuild/review/evidence/terminal-anchor-fresh-mask-v2/YD-XL-XLC-YX.cert.json.gzip.b64",
+      "blob": "a95dd9a2ed2487990c45f5ad8d4f3e4a69aeef9f",
+      "rawBytes": 626957,
+      "rawSHA": "e7754be2d4de06107c6aaaf4d0620485156080058f73b243f9ee0326bf8722e6",
+      "gzipBytes": 63840,
+      "gzipSHA": "d7b4e39ce616eb7a2abbebf064d3082be4a7d3d6e7460d4de184ad2cffdbbdcf"
+    }
+  ],
+  "result": {
+    "format": "xl-terminal-anchor-fresh-candidate-mask-DRAFT-v1",
+    "sourceOnly": true,
+    "mayActivate": false,
+    "authorizesWrite": false,
+    "actualRoadAuthority": null,
+    "actualSurfaceAuthority": null,
+    "signedCandidate": null,
+    "actualTravel": null,
+    "publisherAuthority": null,
+    "untouchedOtherDistricts": 294,
+    "retainedOriginalTopologyVetoCount": 263,
+    "withOriginalFootways": 173,
+    "rows": [
+      {
+        "district": "YD-XL-03-D01",
+        "sourceOnly": true,
+        "mayActivate": false,
+        "originalSHA": "dfee9e2c422f7aad61788dece657cae4baeef461602960b5f058caa3b4699f52",
+        "prospectiveBaseSHA": "05c0e94c2f1d4c7a8375ee692cfe416ba81bba91331e1c2fe05ad78b56ee0e03",
+        "prospectiveBaseBytes": 345161,
+        "oldMaskSHA": "f9190d2dc9782b8d23d70a09dffac0dbbb593e93f858ed143201182ad2a9f496",
+        "oldCertSHA": "1fe8deaa0415c9458f8f6f05b20c2a49a1dd2c1e5dd9aea8ed32aceabd53df5d",
+        "newMaskSHA": "10ab817d0ea5915a22080d7ad532b9b85449e4d338dfd0d6d9e836be6b139ea0",
+        "newMaskBytes": 148476,
+        "newCertSHA": "b5d0def190fe16c959d3ff5be6d396c30fc77720d4ddae1049de3f8489f27265",
+        "newCertBytes": 272567,
+        "prospectiveCompactSHA": "0e960b50a15ed45a02930407c2513eeb61819bd78d69d74b5bfd696272ab9f15",
+        "prospectiveCompactBytes": 493670,
+        "geometrySHA": "cda27ed286d0979ed9816f353e246ea3e92da01f6fdd5c923f67b28aeec63926",
+        "geometryBytes": 11991,
+        "targets": 14,
+        "anchorCount": 6,
+        "changedAnchorCount": 1,
+        "originalAnchorPass": 6,
+        "prospectiveAnchorPass": 6,
+        "canonicalAudit": {
+          "pass": false,
+          "reason": "terminal access differs from original survey YD-XL-03-D01"
+        },
+        "canonicalGenerated": {
+          "recordSHA": "12c7eca577bda84b22d2f650f1033fd5a8f5b445b88532cccad2ebd092c2bc1d",
+          "sameExactTypedRecord": false,
+          "sameGate": true,
+          "line": null,
+          "recordedWalkM": 186.65162816563463,
+          "anchorOrdinals": [
+            {
+              "i": 0,
+              "corner": [
+                8320,
+                10855,
+                1,
+                1
+              ],
+              "pathSHA": "c366938ebd0ff1e9672ba9f3997a6ffb6b57bdf07e49313c36857146eddfa76c",
+              "sameTypedIndex": true
+            },
+            {
+              "i": 1,
+              "corner": [
+                8321,
+                10855,
+                -1,
+                -1
+              ],
+              "pathSHA": "933361f69568f66665757fed7ff9e0ff606f27321bced9a05688a451f44fce92",
+              "sameTypedIndex": true
+            },
+            {
+              "i": 2,
+              "corner": [
+                8320,
+                10854,
+                1,
+                1
+              ],
+              "pathSHA": "ab2ac7c940d870fb6f21d03ab8d419b2c1b9060a7b634c10cb547a55ada44e47",
+              "sameTypedIndex": true
+            },
+            {
+              "i": 3,
+              "corner": [
+                8321,
+                10855,
+                -1,
+                1
+              ],
+              "pathSHA": "ae39fe4edd533d318289e6e191652ee7ff87fcc4eaacc81d932865284db3d3d9",
+              "sameTypedIndex": true
+            },
+            {
+              "i": 4,
+              "corner": [
+                8320,
+                10854,
+                -1,
+                1
+              ],
+              "pathSHA": "19fefd2039a6d482ec06367da600db7efc68f46ab8ffe095ea89fd1dad8a6e59",
+              "sameTypedIndex": true
+            },
+            {
+              "i": 5,
+              "corner": [
+                8320,
+                10856,
+                1,
+                -1
+              ],
+              "pathSHA": "62bb7a40ba93e77ad233236aa59da5663774a5a4e6f31d18c60b9fff86e10858",
+              "sameTypedIndex": true
+            }
+          ],
+          "sameShuttleLines": true,
+          "candidateNotAdopted": true
+        },
+        "previousVeto": {
+          "district": "YD-XL-03-D01",
+          "originalTopologySHA": "37912393f49d685b6c31b14db715c92041e1f593073bea961d4d33036d55d829",
+          "candidateTopologySHA": "4ee33b645d8640a1224f0d09c440cf2abfd4f286c554ffbf7e9d7b30db224d6a",
+          "actualFootways": true
+        },
+        "prospectiveVetoStillTrue": true,
+        "actualCurrentMainM": 186.65162816563463,
+        "originalMainM": 186.65162816563463,
+        "originalRecordedM": 184.99808481018886,
+        "shuttle": null,
+        "maskNegatives": 4,
+        "formalMapOrRights": null
+      },
+      {
+        "district": "YD-XL-XLC-YX",
+        "sourceOnly": true,
+        "mayActivate": false,
+        "originalSHA": "6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7",
+        "prospectiveBaseSHA": "e017397756320ef2bfea899540f1a5fd94b5b99678f91bd1ef92e94b7bfd8687",
+        "prospectiveBaseBytes": 1434300,
+        "oldMaskSHA": "879e6c91b2bd663796a40ec5b25f7554417ad14314e55fee2e46f14c4ec92b72",
+        "oldCertSHA": "e1c81e3419e17587624590ffa199f69059bec05c467f147df978c0e7fd73f289",
+        "newMaskSHA": "a438d9600a30c0930e5179624bc8346b75a9d5771c9efcfd3d3c54153dca01ef",
+        "newMaskBytes": 193979,
+        "newCertSHA": "01056c902f4e7e58fdc9e7c3bb71998bb5a03fa7bb4b8d3b2425f2f0b8eddb80",
+        "newCertBytes": 359007,
+        "prospectiveCompactSHA": "4709a193942cecdea49bba5894b065bf2988c5a8781f0c54f1a46e6970dcef72",
+        "prospectiveCompactBytes": 1628312,
+        "geometrySHA": "8a781c8bcebf72f37d77130d79074e534cbbe77ded90faeb254bd179d4db00ad",
+        "geometryBytes": 73937,
+        "targets": 19,
+        "anchorCount": 6,
+        "changedAnchorCount": 4,
+        "originalAnchorPass": 6,
+        "prospectiveAnchorPass": 6,
+        "canonicalAudit": {
+          "pass": false,
+          "reason": "terminal access differs from original survey YD-XL-XLC-YX"
+        },
+        "canonicalGenerated": {
+          "recordSHA": "3596ddf24d89ce7853afef8e8f2faa87cfa096ec5c640eb06f622e79656dd0e8",
+          "sameExactTypedRecord": false,
+          "sameGate": true,
+          "line": "xlt-240781815",
+          "recordedWalkM": 3679.3180324504588,
+          "anchorOrdinals": [
+            {
+              "i": 0,
+              "corner": [
+                9404,
+                11559,
+                1,
+                1
+              ],
+              "pathSHA": "a755af88327851bad028b4008872a24523bd818bda4c1356a3ba55486ea5ec24",
+              "sameTypedIndex": true
+            },
+            {
+              "i": 1,
+              "corner": [
+                9404,
+                11559,
+                -1,
+                -1
+              ],
+              "pathSHA": "206a821d43d1249b5b5f300335ea71ca472055a8fc1c6ba1681b8034e946a012",
+              "sameTypedIndex": true
+            },
+            {
+              "i": 2,
+              "corner": [
+                9405,
+                11559,
+                -1,
+                -1
+              ],
+              "pathSHA": "a5776bbbb047c9e32697a710f6f85bc95c6aa73b71e81e066f76bdbe29ee05c3",
+              "sameTypedIndex": true
+            },
+            {
+              "i": 3,
+              "corner": [
+                9404,
+                11558,
+                1,
+                1
+              ],
+              "pathSHA": "baf8ee56c6fa2e0cd9ba953f3d5dcfb14b4015c52206a6381f875271409a62e2",
+              "sameTypedIndex": false
+            },
+            {
+              "i": 4,
+              "corner": [
+                9405,
+                11559,
+                -1,
+                1
+              ],
+              "pathSHA": "2c0096d938b71c1bf9a00d71f004d7006052918efc5b9300ef8aa269dbd1204c",
+              "sameTypedIndex": true
+            },
+            {
+              "i": 5,
+              "corner": [
+                9404,
+                11558,
+                -1,
+                1
+              ],
+              "pathSHA": "fda955c8e4abbfa574e9e6aa5a6493975a8b9f2d2666e8c2874dc3e2a850d5f2",
+              "sameTypedIndex": false
+            }
+          ],
+          "sameShuttleLines": true,
+          "candidateNotAdopted": true
+        },
+        "previousVeto": {
+          "district": "YD-XL-XLC-YX",
+          "originalTopologySHA": "ac88a1a55dfa8fab2820e8374b3d46ce900dc7d282ddb9052a5a3418f601386c",
+          "candidateTopologySHA": "679f671325549852286c621f7ff8959511e5504d06301931fa07422199e60f08",
+          "actualFootways": true
+        },
+        "prospectiveVetoStillTrue": true,
+        "actualCurrentMainM": 3601.4647380434335,
+        "originalMainM": 3666.241046880664,
+        "originalRecordedM": 3649.410423584316,
+        "shuttle": "xlt-240781815",
+        "maskNegatives": 4,
+        "formalMapOrRights": null
+      }
+    ]
+  },
+  "sourcePin": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+  "sourceOnly": true,
+  "mayActivate": false
+}
