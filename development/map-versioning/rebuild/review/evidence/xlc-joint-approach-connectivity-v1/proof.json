@@ -1,0 +1,1476 @@
+{
+  "format": "xlc-joint-approach-comparison-v1",
+  "actualMapParent": {
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "district": "YD-XL-XLC-YX",
+    "districtGitBlob": "cbc9c02ff8d2277e121fac2c047f41e82fa23de3",
+    "archive": "c8fab364ad3578ce7b1b39015c719ab1da1a7d11",
+    "unitsPerMetre": 24
+  },
+  "actualImmutableR1272Version": "ee848244-1bd8-42f7-ae0b-907018891764",
+  "nativeRuntimeLeaves": {
+    "city2d-rebuild-links.js": "ab5ecb787887583286ddda6d1c6264d4ba2ddc7c44ec9a145270931d3a315ec8",
+    "city2d-rebuild-ground.js": "1d2a21c695cabd15514d3679b99b8a46aff2c29e2735552708f4bcf8afcd334a",
+    "city2d-rebuild-physics.js": "1e4ed55cd93496d88d3d23013a12146616d744d639ef44c8f71879eddbfaca99",
+    "city2d-rebuild-streets.js": "54b6235c99c39441d9fa30b391c3ddfdc7118abf917a15fe79cc20f9bd3c41e2"
+  },
+  "originalGraphScope": {
+    "i": [
+      9557,
+      9563
+    ],
+    "j": [
+      11559,
+      11564
+    ],
+    "actualRoadIds": 32
+  },
+  "riverFrame": {
+    "origin": [
+      8030949.920378376,
+      8325110.740744815
+    ],
+    "normal": [
+      0.9731304410584086,
+      0.23025452153099513
+    ],
+    "plannedWaterM": 30,
+    "bankEachM": 5,
+    "actualMeasuredWidthM": null
+  },
+  "results": {
+    "all": [
+      {
+        "edge": [
+          9557,
+          11559,
+          1
+        ],
+        "id": "street/junction-240781968/junction-240802797",
+        "points": [
+          [
+            8028300,
+            8322920
+          ],
+          [
+            8028300,
+            8323640
+          ]
+        ],
+        "normalM": [
+          -128.46442285726616,
+          -121.5567872113363
+        ],
+        "bridge": false,
+        "connector": false,
+        "turns": [
+          "street/junction-240802797/junction-240823626",
+          "street/junction-240761139/junction-240781968"
+        ],
+        "envelope": [
+          8028120,
+          8322740,
+          360,
+          1080
+        ],
+        "projectedExtremaM": [
+          -137.48981007668667,
+          -112.53139999191576
+        ],
+        "classification": "west-dry-envelope"
+      },
+      {
+        "edge": [
+          9557,
+          11560,
+          1
+        ],
+        "id": "street/junction-240802797/junction-240823626",
+        "points": [
+          [
+            8028300,
+            8323640
+          ],
+          [
+            8028300,
+            8324360
+          ]
+        ],
+        "normalM": [
+          -121.5567872113363,
+          -114.64915156540644
+        ],
+        "bridge": false,
+        "connector": false,
+        "turns": [
+          "street/junction-240823626/junction-240844455",
+          "street/junction-240823625/junction-240823626",
+          "street/junction-240823626/junction-240823627",
+          "street/junction-240781968/junction-240802797"
+        ],
+        "envelope": [
+          8028120,
+          8323460,
+          360,
+          1080
+        ],
+        "projectedExtremaM": [
+          -130.5821744307568,
+          -105.62376434598592
+        ],
+        "classification": "west-dry-envelope"
+      },
+      {
+        "edge": [
+          9557,
+          11561,
+          0
+        ],
+        "id": "street/junction-240823626/junction-240823627",
+        "points": [
+          [
+            8028300,
+            8324360
+          ],
+          [
+            8029140,
+            8324360
+          ]
+        ],
+        "normalM": [
+          -114.64915156540644,
+          -80.58958612836213
+        ],
+        "bridge": false,
+        "connector": false,
+        "turns": [
+          "street/junction-240823627/junction-240823628",
+          "street/junction-240823625/junction-240823626",
+          "street/junction-240802797/junction-240823626",
+          "street/junction-240823626/junction-240844455"
+        ],
+        "envelope": [
+          8028120,
+          8324180,
+          1200,
+          360
+        ],
+        "projectedExtremaM": [
+          -123.67453878482695,
+          -71.5641989089416
+        ],
+        "classification": "west-dry-envelope"
+      },
+      {
+        "edge": [
+          9557,
+          11561,
+          1
+        ],
+        "id": "street/junction-240823626/junction-240844455",
+        "points": [
+          [
+            8028300,
+            8324360
+          ],
+          [
+            8028300,
+            8325080
+          ]
+        ],
+        "normalM": [
+          -114.64915156540644,
+          -107.74151591947658
+        ],
+        "bridge": false,
+        "connector": false,
+        "turns": [
+          "street/junction-240844455/junction-240865284",
+          "street/junction-240802797/junction-240823626",
+          "street/junction-240823626/junction-240823627",
+          "street/junction-240823625/junction-240823626"
+        ],
+        "envelope": [
+          8028120,
+          8324180,
+          360,
+          1080
+        ],
+        "projectedExtremaM": [
+          -123.67453878482695,
+          -98.71612870005606
+        ],
+        "classification": "west-dry-envelope"
+      },
+      {
+        "edge": [
+          9557,
+          11562,
+          1
+        ],
+        "id": "street/junction-240844455/junction-240865284",
+        "points": [
+          [
+            8028300,
+            8325080
+          ],
+          [
+            8028300,
+            8325800
+          ]
+        ],
+        "normalM": [
+          -107.74151591947658,
+          -100.83388027354674
+        ],
+        "bridge": false,
+        "connector": false,
+        "turns": [
+          "street/junction-240865284/junction-240886113",
+          "street/junction-240823626/junction-240844455"
+        ],
+        "envelope": [
+          8028120,
+          8324900,
+          360,
+          1080
+        ],
+        "projectedExtremaM": [
+          -116.76690313889709,
+          -91.8084930541262
+        ],
+        "classification": "west-dry-envelope"
+      },
+      {
+        "edge": [
+          9557,
+          11563,
+          1
+        ],
+        "id": "street/junction-240865284/junction-240886113",
+        "points": [
+          [
+            8028300,
+            8325800
+          ],
+          [
+            8028300,
+            8326520
+          ]
+        ],
+        "normalM": [
+          -100.83388027354674,
+          -93.92624462761688
+        ],
+        "bridge": false,
+        "connector": false,
+        "turns": [
+          "street/junction-240886113/junction-240906942",
+          "street/junction-240886112/junction-240886113",
+          "street/junction-240886113/junction-240886114",
+          "street/junction-240844455/junction-240865284"
+        ],
+        "envelope": [
+          8028120,
+          8325620,
+          360,
+          1080
+        ],
+        "projectedExtremaM": [
+          -109.85926749296725,
+          -84.90085740819636
+        ],
+        "classification": "west-dry-envelope"
+      },
+      {
+        "edge": [
+          9557,
+          11564,
+          0
+        ],
+        "id": "street/junction-240886113/junction-240886114",
+        "points": [
+          [
+            8028300,
+            8326520
+          ],
+          [
+            8029140,
+            8326520
+          ]
+        ],
+        "normalM": [
+          -93.92624462761688,
+          -59.86667919057257
+        ],
+        "bridge": false,
+        "connector": false,
+        "turns": [
+          "street/junction-240886114/junction-240886115",
+          "street/junction-240886112/junction-240886113",
+          "street/junction-240865284/junction-240886113",
+          "street/junction-240886113/junction-240906942"
+        ],
+        "envelope": [
+          8028120,
+          8326340,
+          1200,
+          360
+        ],
+        "projectedExtremaM": [
+          -102.95163184703739,
+          -50.84129197115205
+        ],
+        "classification": "west-dry-envelope"
+      },
+      {
+        "edge": [
+          9557,
+          11564,
+          1
+        ],
+        "id": "street/junction-240886113/junction-240906942",
+        "points": [
+          [
+            8028300,
+            8326520
+          ],
+          [
+            8028300,
+            8327240
+          ]
+        ],
+        "normalM": [
+          -93.92624462761688,
+          -87.01860898168702
+        ],
+        "bridge": false,
+        "connector": false,
+        "turns": [
+          "street/junction-240906942/junction-240927771",
+          "street/junction-240865284/junction-240886113",
+          "street/junction-240886113/junction-240886114",
+          "street/junction-240886112/junction-240886113"
+        ],
+        "envelope": [
+          8028120,
+          8326340,
+          360,
+          1080
+        ],
+        "projectedExtremaM": [
+          -102.95163184703739,
+          -77.9932217622665
+        ],
+        "classification": "west-dry-envelope"
+      },
+      {
+        "edge": [
+          9558,
+          11561,
+          0
+        ],
+        "id": "street/junction-240823627/junction-240823628",
+        "points": [
+          [
+            8029140,
+            8324360
+          ],
+          [
+            8029980,
+            8324360
+          ]
+        ],
+        "normalM": [
+          -80.58958612836213,
+          -46.53002069131784
+        ],
+        "bridge": false,
+        "connector": false,
+        "turns": [
+          "street/junction-240823628/junction-240823629",
+          "street/junction-240823628/junction-240844457",
+          "street/junction-240802799/junction-240823628",
+          "street/junction-240823626/junction-240823627"
+        ],
+        "envelope": [
+          8028960,
+          8324180,
+          1200,
+          360
+        ],
+        "projectedExtremaM": [
+          -89.61497334778267,
+          -37.5046334718973
+        ],
+        "classification": "west-dry-envelope"
+      },
+      {
+        "edge": [
+          9558,
+          11564,
+          0
+        ],
+        "id": "street/junction-240886114/junction-240886115",
+        "points": [
+          [
+            8029140,
+            8326520
+          ],
+          [
+            8029980,
+            8326520
+          ]
+        ],
+        "normalM": [
+          -59.86667919057257,
+          -25.80711375352827
+        ],
+        "bridge": false,
+        "connector": false,
+        "turns": [
+          "street/junction-240865286/junction-240886115",
+          "street/junction-240886113/junction-240886114"
+        ],
+        "envelope": [
+          8028960,
+          8326340,
+          1200,
+          360
+        ],
+        "projectedExtremaM": [
+          -68.8920664099931,
+          -16.781726534107744
+        ],
+        "classification": "west-bank-contact"
+      },
+      {
+        "edge": [
+          9559,
+          11559,
+          1
+        ],
+        "id": "street/junction-240781970/junction-240802799",
+        "points": [
+          [
+            8029980,
+            8322920
+          ],
+          [
+            8029980,
+            8323640
+          ]
+        ],
+        "normalM": [
+          -60.34529198317754,
+          -53.43765633724769
+        ],
+        "bridge": false,
+        "connector": false,
+        "turns": [
+          "street/junction-240802799/junction-240823628",
+          "street/junction-240761141/junction-240781970"
+        ],
+        "envelope": [
+          8029800,
+          8322740,
+          360,
+          1080
+        ],
+        "projectedExtremaM": [
+          -69.37067920259807,
+          -44.41226911782716
+        ],
+        "classification": "west-dry-envelope"
+      },
+      {
+        "edge": [
+          9559,
+          11560,
+          1
+        ],
+        "id": "street/junction-240802799/junction-240823628",
+        "points": [
+          [
+            8029980,
+            8323640
+          ],
+          [
+            8029980,
+            8324360
+          ]
+        ],
+        "normalM": [
+          -53.43765633724769,
+          -46.53002069131784
+        ],
+        "bridge": false,
+        "connector": false,
+        "turns": [
+          "street/junction-240823628/junction-240844457",
+          "street/junction-240823627/junction-240823628",
+          "street/junction-240823628/junction-240823629",
+          "street/junction-240781970/junction-240802799"
+        ],
+        "envelope": [
+          8029800,
+          8323460,
+          360,
+          1080
+        ],
+        "projectedExtremaM": [
+          -62.46304355666822,
+          -37.5046334718973
+        ],
+        "classification": "west-dry-envelope"
+      },
+      {
+        "edge": [
+          9559,
+          11561,
+          0
+        ],
+        "id": "street/junction-240823628/junction-240823629",
+        "points": [
+          [
+            8029980,
+            8324360
+          ],
+          [
+            8030820,
+            8324360
+          ]
+        ],
+        "normalM": [
+          -46.53002069131784,
+          -12.470455254273531
+        ],
+        "bridge": true,
+        "connector": true,
+        "turns": [
+          "street/junction-240823629/junction-240823630",
+          "street/junction-240823629/junction-240844458",
+          "street/junction-240823627/junction-240823628",
+          "street/junction-240802799/junction-240823628",
+          "street/junction-240823628/junction-240844457"
+        ],
+        "envelope": [
+          8029800,
+          8324180,
+          1200,
+          360
+        ],
+        "projectedExtremaM": [
+          -55.55540791073836,
+          -3.4450680348530027
+        ],
+        "classification": "wet-contact"
+      },
+      {
+        "edge": [
+          9559,
+          11561,
+          1
+        ],
+        "id": "street/junction-240823628/junction-240844457",
+        "points": [
+          [
+            8029980,
+            8324360
+          ],
+          [
+            8029980,
+            8325080
+          ]
+        ],
+        "normalM": [
+          -46.53002069131784,
+          -39.62238504538798
+        ],
+        "bridge": false,
+        "connector": false,
+        "turns": [
+          "street/junction-240844457/junction-240865286",
+          "street/junction-240802799/junction-240823628",
+          "street/junction-240823628/junction-240823629",
+          "street/junction-240823627/junction-240823628"
+        ],
+        "envelope": [
+          8029800,
+          8324180,
+          360,
+          1080
+        ],
+        "projectedExtremaM": [
+          -55.55540791073836,
+          -30.59699782596745
+        ],
+        "classification": "west-dry-envelope"
+      },
+      {
+        "edge": [
+          9559,
+          11562,
+          1
+        ],
+        "id": "street/junction-240844457/junction-240865286",
+        "points": [
+          [
+            8029980,
+            8325080
+          ],
+          [
+            8029980,
+            8325800
+          ]
+        ],
+        "normalM": [
+          -39.62238504538798,
+          -32.71474939945812
+        ],
+        "bridge": false,
+        "connector": false,
+        "turns": [
+          "street/junction-240865286/junction-240886115",
+          "street/junction-240823628/junction-240844457"
+        ],
+        "envelope": [
+          8029800,
+          8324900,
+          360,
+          1080
+        ],
+        "projectedExtremaM": [
+          -48.64777226480851,
+          -23.689362180037595
+        ],
+        "classification": "west-dry-envelope"
+      },
+      {
+        "edge": [
+          9559,
+          11563,
+          1
+        ],
+        "id": "street/junction-240865286/junction-240886115",
+        "points": [
+          [
+            8029980,
+            8325800
+          ],
+          [
+            8029980,
+            8326520
+          ]
+        ],
+        "normalM": [
+          -32.71474939945812,
+          -25.80711375352827
+        ],
+        "bridge": false,
+        "connector": false,
+        "turns": [
+          "street/junction-240886114/junction-240886115",
+          "street/junction-240844457/junction-240865286"
+        ],
+        "envelope": [
+          8029800,
+          8325620,
+          360,
+          1080
+        ],
+        "projectedExtremaM": [
+          -41.74013661887865,
+          -16.781726534107744
+        ],
+        "classification": "west-bank-contact"
+      },
+      {
+        "edge": [
+          9560,
+          11561,
+          0
+        ],
+        "id": "street/junction-240823629/junction-240823630",
+        "points": [
+          [
+            8030820,
+            8324360
+          ],
+          [
+            8031660,
+            8324360
+          ]
+        ],
+        "normalM": [
+          -12.470455254273531,
+          21.58911018277077
+        ],
+        "bridge": true,
+        "connector": true,
+        "turns": [
+          "street/junction-240823630/junction-240823631",
+          "street/junction-240823630/junction-240844459",
+          "street/junction-240823628/junction-240823629",
+          "street/junction-240823629/junction-240844458"
+        ],
+        "envelope": [
+          8030640,
+          8324180,
+          1200,
+          360
+        ],
+        "projectedExtremaM": [
+          -21.495842473694058,
+          30.6144974021913
+        ],
+        "classification": "wet-contact"
+      },
+      {
+        "edge": [
+          9560,
+          11561,
+          1
+        ],
+        "id": "street/junction-240823629/junction-240844458",
+        "points": [
+          [
+            8030820,
+            8324360
+          ],
+          [
+            8030820,
+            8325080
+          ]
+        ],
+        "normalM": [
+          -12.470455254273531,
+          -5.562819608343677
+        ],
+        "bridge": true,
+        "connector": true,
+        "turns": [
+          "street/junction-240823629/junction-240823630",
+          "street/junction-240823628/junction-240823629"
+        ],
+        "envelope": [
+          8030640,
+          8324180,
+          360,
+          1080
+        ],
+        "projectedExtremaM": [
+          -21.495842473694058,
+          3.4625676110768517
+        ],
+        "classification": "wet-contact"
+      },
+      {
+        "edge": [
+          9561,
+          11561,
+          0
+        ],
+        "id": "street/junction-240823630/junction-240823631",
+        "points": [
+          [
+            8031660,
+            8324360
+          ],
+          [
+            8032500,
+            8324360
+          ]
+        ],
+        "normalM": [
+          21.58911018277077,
+          55.64867561981507
+        ],
+        "bridge": false,
+        "connector": false,
+        "turns": [
+          "street/junction-240823631/junction-240823632",
+          "street/junction-240823629/junction-240823630",
+          "street/junction-240823630/junction-240844459"
+        ],
+        "envelope": [
+          8031480,
+          8324180,
+          1200,
+          360
+        ],
+        "projectedExtremaM": [
+          12.563722963350244,
+          64.67406283923559
+        ],
+        "classification": "wet-contact"
+      },
+      {
+        "edge": [
+          9561,
+          11561,
+          1
+        ],
+        "id": "street/junction-240823630/junction-240844459",
+        "points": [
+          [
+            8031660,
+            8324360
+          ],
+          [
+            8031660,
+            8325080
+          ]
+        ],
+        "normalM": [
+          21.58911018277077,
+          28.496745828700625
+        ],
+        "bridge": false,
+        "connector": false,
+        "turns": [
+          "street/junction-240844459/junction-240865288",
+          "street/junction-240823630/junction-240823631",
+          "street/junction-240823629/junction-240823630"
+        ],
+        "envelope": [
+          8031480,
+          8324180,
+          360,
+          1080
+        ],
+        "projectedExtremaM": [
+          12.563722963350244,
+          37.522133048121155
+        ],
+        "classification": "wet-contact"
+      },
+      {
+        "edge": [
+          9561,
+          11562,
+          1
+        ],
+        "id": "street/junction-240844459/junction-240865288",
+        "points": [
+          [
+            8031660,
+            8325080
+          ],
+          [
+            8031660,
+            8325800
+          ]
+        ],
+        "normalM": [
+          28.496745828700625,
+          35.404381474630476
+        ],
+        "bridge": false,
+        "connector": false,
+        "turns": [
+          "street/junction-240865288/junction-240886117",
+          "street/junction-240823630/junction-240844459"
+        ],
+        "envelope": [
+          8031480,
+          8324900,
+          360,
+          1080
+        ],
+        "projectedExtremaM": [
+          19.4713586092801,
+          44.429768694051006
+        ],
+        "classification": "east-bank-contact"
+      },
+      {
+        "edge": [
+          9561,
+          11563,
+          1
+        ],
+        "id": "street/junction-240865288/junction-240886117",
+        "points": [
+          [
+            8031660,
+            8325800
+          ],
+          [
+            8031660,
+            8326520
+          ]
+        ],
+        "normalM": [
+          35.404381474630476,
+          42.312017120560334
+        ],
+        "bridge": false,
+        "connector": false,
+        "turns": [
+          "street/junction-240886117/junction-240906946",
+          "street/junction-240886117/junction-240886118",
+          "street/junction-240844459/junction-240865288"
+        ],
+        "envelope": [
+          8031480,
+          8325620,
+          360,
+          1080
+        ],
+        "projectedExtremaM": [
+          26.37899425520995,
+          51.33740433998086
+        ],
+        "classification": "east-dry-envelope"
+      },
+      {
+        "edge": [
+          9561,
+          11564,
+          0
+        ],
+        "id": "street/junction-240886117/junction-240886118",
+        "points": [
+          [
+            8031660,
+            8326520
+          ],
+          [
+            8032500,
+            8326520
+          ]
+        ],
+        "normalM": [
+          42.312017120560334,
+          76.37158255760464
+        ],
+        "bridge": false,
+        "connector": false,
+        "turns": [
+          "street/junction-240886118/junction-240886119",
+          "street/junction-240865288/junction-240886117",
+          "street/junction-240886117/junction-240906946"
+        ],
+        "envelope": [
+          8031480,
+          8326340,
+          1200,
+          360
+        ],
+        "projectedExtremaM": [
+          33.286629901139804,
+          85.39696977702516
+        ],
+        "classification": "east-dry-envelope"
+      },
+      {
+        "edge": [
+          9561,
+          11564,
+          1
+        ],
+        "id": "street/junction-240886117/junction-240906946",
+        "points": [
+          [
+            8031660,
+            8326520
+          ],
+          [
+            8031660,
+            8327240
+          ]
+        ],
+        "normalM": [
+          42.312017120560334,
+          49.219652766490185
+        ],
+        "bridge": false,
+        "connector": false,
+        "turns": [
+          "street/junction-240906946/junction-240927775",
+          "street/junction-240865288/junction-240886117",
+          "street/junction-240886117/junction-240886118"
+        ],
+        "envelope": [
+          8031480,
+          8326340,
+          360,
+          1080
+        ],
+        "projectedExtremaM": [
+          33.286629901139804,
+          58.245039985910715
+        ],
+        "classification": "east-dry-envelope"
+      },
+      {
+        "edge": [
+          9562,
+          11561,
+          0
+        ],
+        "id": "street/junction-240823631/junction-240823632",
+        "points": [
+          [
+            8032500,
+            8324360
+          ],
+          [
+            8033340,
+            8324360
+          ]
+        ],
+        "normalM": [
+          55.64867561981507,
+          89.70824105685938
+        ],
+        "bridge": false,
+        "connector": false,
+        "turns": [
+          "street/junction-240823632/junction-240823633",
+          "street/junction-240823632/junction-240844461",
+          "street/junction-240823630/junction-240823631"
+        ],
+        "envelope": [
+          8032320,
+          8324180,
+          1200,
+          360
+        ],
+        "projectedExtremaM": [
+          46.623288400394536,
+          98.7336282762799
+        ],
+        "classification": "east-dry-envelope"
+      },
+      {
+        "edge": [
+          9562,
+          11564,
+          0
+        ],
+        "id": "street/junction-240886118/junction-240886119",
+        "points": [
+          [
+            8032500,
+            8326520
+          ],
+          [
+            8033340,
+            8326520
+          ]
+        ],
+        "normalM": [
+          76.37158255760464,
+          110.43114799464894
+        ],
+        "bridge": false,
+        "connector": false,
+        "turns": [
+          "street/junction-240886119/junction-240886120",
+          "street/junction-240886119/junction-240906948",
+          "street/junction-240865290/junction-240886119",
+          "street/junction-240886117/junction-240886118"
+        ],
+        "envelope": [
+          8032320,
+          8326340,
+          1200,
+          360
+        ],
+        "projectedExtremaM": [
+          67.3461953381841,
+          119.45653521406946
+        ],
+        "classification": "east-dry-envelope"
+      },
+      {
+        "edge": [
+          9563,
+          11561,
+          0
+        ],
+        "id": "street/junction-240823632/junction-240823633",
+        "points": [
+          [
+            8033340,
+            8324360
+          ],
+          [
+            8034180,
+            8324360
+          ]
+        ],
+        "normalM": [
+          89.70824105685938,
+          123.76780649390368
+        ],
+        "bridge": false,
+        "connector": false,
+        "turns": [
+          "street/junction-240823633/junction-240823634",
+          "street/junction-240823631/junction-240823632",
+          "street/junction-240823632/junction-240844461"
+        ],
+        "envelope": [
+          8033160,
+          8324180,
+          1200,
+          360
+        ],
+        "projectedExtremaM": [
+          80.68285383743884,
+          132.7931937133242
+        ],
+        "classification": "east-dry-envelope"
+      },
+      {
+        "edge": [
+          9563,
+          11561,
+          1
+        ],
+        "id": "street/junction-240823632/junction-240844461",
+        "points": [
+          [
+            8033340,
+            8324360
+          ],
+          [
+            8033340,
+            8325080
+          ]
+        ],
+        "normalM": [
+          89.70824105685938,
+          96.61587670278924
+        ],
+        "bridge": false,
+        "connector": false,
+        "turns": [
+          "street/junction-240844461/junction-240865290",
+          "street/junction-240823632/junction-240823633",
+          "street/junction-240823631/junction-240823632"
+        ],
+        "envelope": [
+          8033160,
+          8324180,
+          360,
+          1080
+        ],
+        "projectedExtremaM": [
+          80.68285383743884,
+          105.64126392220976
+        ],
+        "classification": "east-dry-envelope"
+      },
+      {
+        "edge": [
+          9563,
+          11562,
+          1
+        ],
+        "id": "street/junction-240844461/junction-240865290",
+        "points": [
+          [
+            8033340,
+            8325080
+          ],
+          [
+            8033340,
+            8325800
+          ]
+        ],
+        "normalM": [
+          96.61587670278924,
+          103.52351234871908
+        ],
+        "bridge": false,
+        "connector": false,
+        "turns": [
+          "street/junction-240865290/junction-240886119",
+          "street/junction-240823632/junction-240844461"
+        ],
+        "envelope": [
+          8033160,
+          8324900,
+          360,
+          1080
+        ],
+        "projectedExtremaM": [
+          87.5904894833687,
+          112.54889956813962
+        ],
+        "classification": "east-dry-envelope"
+      },
+      {
+        "edge": [
+          9563,
+          11563,
+          1
+        ],
+        "id": "street/junction-240865290/junction-240886119",
+        "points": [
+          [
+            8033340,
+            8325800
+          ],
+          [
+            8033340,
+            8326520
+          ]
+        ],
+        "normalM": [
+          103.52351234871908,
+          110.43114799464894
+        ],
+        "bridge": false,
+        "connector": false,
+        "turns": [
+          "street/junction-240886119/junction-240906948",
+          "street/junction-240886118/junction-240886119",
+          "street/junction-240886119/junction-240886120",
+          "street/junction-240844461/junction-240865290"
+        ],
+        "envelope": [
+          8033160,
+          8325620,
+          360,
+          1080
+        ],
+        "projectedExtremaM": [
+          94.49812512929856,
+          119.45653521406946
+        ],
+        "classification": "east-dry-envelope"
+      },
+      {
+        "edge": [
+          9563,
+          11564,
+          0
+        ],
+        "id": "street/junction-240886119/junction-240886120",
+        "points": [
+          [
+            8033340,
+            8326520
+          ],
+          [
+            8034180,
+            8326520
+          ]
+        ],
+        "normalM": [
+          110.43114799464894,
+          144.49071343169325
+        ],
+        "bridge": false,
+        "connector": false,
+        "turns": [
+          "street/junction-240886120/junction-240886121",
+          "street/junction-240886118/junction-240886119",
+          "street/junction-240865290/junction-240886119",
+          "street/junction-240886119/junction-240906948"
+        ],
+        "envelope": [
+          8033160,
+          8326340,
+          1200,
+          360
+        ],
+        "projectedExtremaM": [
+          101.40576077522842,
+          153.51610065111376
+        ],
+        "classification": "east-dry-envelope"
+      },
+      {
+        "edge": [
+          9563,
+          11564,
+          1
+        ],
+        "id": "street/junction-240886119/junction-240906948",
+        "points": [
+          [
+            8033340,
+            8326520
+          ],
+          [
+            8033340,
+            8327240
+          ]
+        ],
+        "normalM": [
+          110.43114799464894,
+          117.3387836405788
+        ],
+        "bridge": false,
+        "connector": false,
+        "turns": [
+          "street/junction-240906948/junction-240927777",
+          "street/junction-240865290/junction-240886119",
+          "street/junction-240886119/junction-240886120",
+          "street/junction-240886118/junction-240886119"
+        ],
+        "envelope": [
+          8033160,
+          8326340,
+          360,
+          1080
+        ],
+        "projectedExtremaM": [
+          101.40576077522842,
+          126.36417085999932
+        ],
+        "classification": "east-dry-envelope"
+      }
+    ],
+    "counts": {
+      "west-dry-envelope": 13,
+      "west-bank-contact": 2,
+      "wet-contact": 5,
+      "east-bank-contact": 1,
+      "east-dry-envelope": 11
+    },
+    "oldComponents": [
+      [
+        "8028300,8322920",
+        "8028300,8323640",
+        "8028300,8324360",
+        "8028300,8325080",
+        "8028300,8325800",
+        "8028300,8326520",
+        "8028300,8327240",
+        "8029140,8324360",
+        "8029140,8326520",
+        "8029980,8322920",
+        "8029980,8323640",
+        "8029980,8324360",
+        "8029980,8325080",
+        "8029980,8325800",
+        "8029980,8326520",
+        "8030820,8324360",
+        "8030820,8325080",
+        "8031660,8324360",
+        "8031660,8325080",
+        "8031660,8325800",
+        "8031660,8326520",
+        "8031660,8327240",
+        "8032500,8324360",
+        "8032500,8326520",
+        "8033340,8324360",
+        "8033340,8325080",
+        "8033340,8325800",
+        "8033340,8326520",
+        "8033340,8327240",
+        "8034180,8324360",
+        "8034180,8326520"
+      ]
+    ],
+    "dryComponents": [
+      [
+        "8028300,8322920",
+        "8028300,8323640",
+        "8028300,8324360",
+        "8028300,8325080",
+        "8028300,8325800",
+        "8028300,8326520",
+        "8028300,8327240",
+        "8029140,8324360",
+        "8029140,8326520",
+        "8029980,8322920",
+        "8029980,8323640",
+        "8029980,8324360",
+        "8029980,8325080",
+        "8029980,8325800"
+      ],
+      [
+        "8031660,8325800",
+        "8031660,8326520",
+        "8031660,8327240",
+        "8032500,8324360",
+        "8032500,8326520",
+        "8033340,8324360",
+        "8033340,8325080",
+        "8033340,8325800",
+        "8033340,8326520",
+        "8033340,8327240",
+        "8034180,8324360",
+        "8034180,8326520"
+      ]
+    ],
+    "options": [
+      {
+        "name": "upper-east-direct",
+        "edgeRows": [
+          {
+            "edge": [
+              9561,
+              11561,
+              0
+            ],
+            "id": "street/junction-240823630/junction-240823631",
+            "classification": "wet-contact",
+            "lengthM": 35,
+            "extrema": [
+              12.563722963350244,
+              64.67406283923559
+            ]
+          }
+        ],
+        "conditionalCrossBankComponentNodes": 28,
+        "eastFarConnected": true,
+        "requiresOwner": true,
+        "selected": false
+      },
+      {
+        "name": "upper-south-bank",
+        "edgeRows": [
+          {
+            "edge": [
+              9561,
+              11561,
+              1
+            ],
+            "id": "street/junction-240823630/junction-240844459",
+            "classification": "wet-contact",
+            "lengthM": 30,
+            "extrema": [
+              12.563722963350244,
+              37.522133048121155
+            ]
+          },
+          {
+            "edge": [
+              9561,
+              11562,
+              1
+            ],
+            "id": "street/junction-240844459/junction-240865288",
+            "classification": "east-bank-contact",
+            "lengthM": 30,
+            "extrema": [
+              19.4713586092801,
+              44.429768694051006
+            ]
+          }
+        ],
+        "conditionalCrossBankComponentNodes": 29,
+        "eastFarConnected": true,
+        "requiresOwner": true,
+        "selected": false
+      }
+    ]
+  },
+  "oldNativeLanePathsUnchanged": true,
+  "selectedRoad": null,
+  "newWidthClearance": false,
+  "authorityVerified": false,
+  "sourceOnly": true,
+  "mayActivate": false,
+  "nativeOriginalEnvelopeDirectVerified": true
+}
