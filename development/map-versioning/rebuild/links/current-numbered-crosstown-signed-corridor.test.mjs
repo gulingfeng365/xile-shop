@@ -1,0 +1,13 @@
+import fs from 'node:fs';import crypto from 'node:crypto';import zlib from 'node:zlib';import assert from 'node:assert/strict';import {execFileSync} from 'node:child_process';
+import {inspectSignedCrosstownCorridors} from './current-numbered-crosstown-signed-corridor.mjs';
+const [entryPath,workerPath,root]=process.argv.slice(2);assert(entryPath&&workerPath&&root,'exact modern entry, worker, full Git checkout required');
+const entry=fs.readFileSync(entryPath,'utf8'),worker=fs.readFileSync(workerPath,'utf8'),sha=s=>crypto.createHash('sha256').update(s).digest('hex'),ref='c8fab364ad3578ce7b1b39015c719ab1da1a7d11';
+const git=p=>execFileSync('git',['-C',root,'show',ref+':development/map-versioning/rebuild/rail-map/'+p],{maxBuffer:32*1024*1024}).toString('utf8');
+const manifestRaw=git('manifest.json'),directoryRaw=git('directory.json'),readDistrict=id=>git('districts/'+id+'.json'),args={entry,worker,manifestRaw,directoryRaw,readDistrict};
+const evidence=Buffer.from(fs.readFileSync(new URL('../evidence/crosstown-current-signed-corridor-proof.json.gzip.b64',import.meta.url),'utf8').trim(),'base64'),prior=zlib.gunzipSync(evidence);
+assert.equal(sha(evidence),'69f6e7c341e3a0b0b109c41c0f9dd0d092f848141302c405c2a755d318a832ec');assert.equal(prior.length,1313785);assert.equal(sha(prior),'da86b5f77d59a32561af1886ba6a1015f4c7abb14bfb7c3247e4d9ea2e560d13');
+const review=await inspectSignedCrosstownCorridors(args),raw=Buffer.from(JSON.stringify(review)+'\n');assert(raw.equals(prior));assert.equal(review.status.actualVerifiedCurrentRouteCount,0);assert.equal(review.status.actualVerifiedCurrentStationChains,0);assert.equal(review.mayActivate,false);assert.equal(review.actualOfficialTravel,null);assert.equal(review.fullSweptClearance,null);assert.equal(review.formalOperatingTransit,false);assert.equal(review.formalWrites,0);
+for(let k of ['entry','worker','manifestRaw','directoryRaw']){await assert.rejects(()=>inspectSignedCrosstownCorridors({...args,[k]:args[k]+'\n',readDistrict:()=>{throw Error('unexpected original read')}}),/exact original/)}
+let reads=0;await assert.rejects(()=>inspectSignedCrosstownCorridors({...args,readDistrict:id=>++reads===1?readDistrict(id):'{}'}),/exact original signed district raw/);assert.equal(reads,2);
+assert.equal(review.routeRows.filter(r=>r.retainedGeometryCandidate!==null).length,30);assert(review.routeRows.every(r=>r.actualRouteDistanceVerified===null&&!r.formalOperatingTransit&&(r.nativeFourLaneVeto?r.retainedGeometryCandidate===null:r.retainedGeometryCandidate.every(q=>q.currentLegalStationChain===null&&q.currentRoadAndSweptHullClearance===null))));
+console.log(JSON.stringify({sourceOnly:true,sha:sha(raw),bytes:raw.length,negative:5,status:review.status}));
