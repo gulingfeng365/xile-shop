@@ -50,9 +50,38 @@
     "rowsSHA": "7ffe76646659d4be035c86a57d595cee28ae2c870a980fc171ebdcc02d48829a",
     "rawBytes": 60341,
     "changedDistricts": 263,
-    "withOriginalFootwaySource": 173
+    "withOriginalFootwaySource": 173,
+    "transferRecovery": {
+      "originalFullRunDigestUnchanged": true,
+      "rawBlob": "5a8563a5790969fe49d718daf455bb109d30f501",
+      "rows": [
+        {
+          "district": "YD-JH-03-D04",
+          "originalGitRef": "3f8337f05e92cbd448813c92dc3ef54f8463a970",
+          "landProofRef": "42df1f6054a05420d91ec46f26baec23516c0c93",
+          "landProofSHA": "9ce4db5282026fce427c63f9ea045f9377c4b21479226d102d31b9ed8289bc97",
+          "candidateFullRawSHA": "793d1a484026154aa62a301853b5dd58bee3a91ef65281c12deee48e65980ef2",
+          "source": "Exact #2453 typed materializer old native code/spec/row replay matched candidate bytes"
+        },
+        {
+          "district": "YD-JH-03-D05",
+          "originalGitRef": "3f8337f05e92cbd448813c92dc3ef54f8463a970",
+          "landProofRef": "42df1f6054a05420d91ec46f26baec23516c0c93",
+          "landProofSHA": "9ce4db5282026fce427c63f9ea045f9377c4b21479226d102d31b9ed8289bc97",
+          "candidateFullRawSHA": "ceabea981e322ef3e911bc0c28b9cf108bc2e777c8d1771346f2ec455c1fc13a",
+          "source": "Exact #2453 typed materializer old native code/spec/row replay matched candidate bytes"
+        },
+        {
+          "district": "YD-JH-04-D01",
+          "originalGitRef": "3f8337f05e92cbd448813c92dc3ef54f8463a970",
+          "candidateGitRef": "fdb0a353a8c37a84ccc50902ebbcbc08d4446162",
+          "candidateGitBlob": "a97e628b856a404f1632b5a14b0f644b4b61e33a",
+          "candidateFullRawSHA": "08c1525db4da44669c978ae3ba630fec55f3d164e89b13aaea196dc6031399c6",
+          "source": "Exact original #2547 candidate gzip readback"
+        }
+      ]
+    }
   },
-  "actualSourceRootRef": "2ee823912e114c67c91294bf5dbee12d2ea968e2",
   "nationalSummaryFiles": [
     "national-measured-ledger-part-00.gzip.b64",
     "national-measured-ledger-part-01.gzip.b64",
@@ -65,5 +94,31 @@
   "actualRouteAuthority": null,
   "actualMapRights": null,
   "actualMapApproval": null,
-  "actualOfficialAcceptance": null
+  "actualOfficialAcceptance": null,
+  "historicalBaseGitRef": "2ee823912e114c67c91294bf5dbee12d2ea968e2",
+  "sourceOverlayOrder": [
+    {
+      "ref": "2ee823912e114c67c91294bf5dbee12d2ea968e2",
+      "scope": "historical source checkout, all 161 pinned script paths other than the overlay checked raw SHA exact; 8 world data paths bound by real historical blob and runtime source record SHA"
+    },
+    {
+      "ref": "49fd8ac1bed49204206ad5e04bba39d129cc4142",
+      "path": "development/map-versioning/rebuild/existing-reblock-impact.mjs",
+      "blob": "3137d03a5895cc84de0e4f435cd8f0aa90a3b22a",
+      "rawSHA": "1cba8f95b4dcdec388ff77f429e74ceb6b1bc17348ca2a09e29a2eaacec45f2f",
+      "scope": "actual reviewed #2461 native split helper only"
+    }
+  ],
+  "actualHistoricalWorldGitBlobs": {
+    "design/world/administrative-boundaries.geojson": "76a6775e60b72685b492929bee2d100516d9d8c0",
+    "design/world/hydrology.json": "8374371304adf501e50b0afcd20ce9f7cb36a301",
+    "design/world/land-cells.json": "f429a93e0b5109a421140a26fb83d3edc9f26b8f",
+    "design/world/regions.json": "55c96853a7944d40389a8454f7865b5970b4b9a4",
+    "design/world/settlement-footprints.geojson": "10628fc45ebef2d35dac4aad3273f022d12dbb3a",
+    "design/world/settlements.json": "5809312bd9ca55ca561f0facb8d10084518b647f",
+    "design/world/spatial-index.json": "0fc2adaeddefc8eebac34b35ffbd1abc86b8e891",
+    "design/world/transport-network.json": "4c38cf1481960e09790fe822dea7aa81b6e0383d"
+  },
+  "measuredSummaryRecheckedFromGit": true,
+  "pendingFinalRepositoryTestRun": true
 }
