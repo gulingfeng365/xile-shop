@@ -11,6 +11,7 @@ import {hash} from './artifact.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),ck=(a,m)=>{if(!a)throw Error(m)};
 const lineage={pr:2554,head:'2cb60f06c961a93803e932634bc7a21bccf39b3a',sourceMerge:null,rawSHA:'40d598489a0671e22ee26c29c54167d6e5618e407c4d7007c9881fe986c9de22'};
 const pins={'site/city2d-grid.js':'0e557c0ef0b01c1e2603ff207a95dbedd1dcca157d4fc905ba22f7a7f99e46bb','site/city2d-rebuild-services.js':'1d0afa7cbb589b5f42239b22c0826599acb5a6cd25c2552ce39024cb0765468d','site/city2d-rebuild-physics.js':'da549375f6f5f247389088101fd3bd26faebe20db6011f3e09f197b320482744','site/city2d-rebuild-area.js':'3e6bc7934963e2cb68311acb6a39b29f92152516f73c2b894ce6bdf459632fed','development/map-versioning/rebuild/artifact.mjs':'0a297dbbaeefef7ae83933d12893bfb581869ab3e45f076e342727a442a116bf'};
+function verifySourcePins(){ck(national&&metre===24,'national static source required');for(const [path,h]of Object.entries(pins))ck(sha(readFileSync(new URL('../../../'+path,import.meta.url)))===h,'wrong source spine '+path);}
 const radius=8,close=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<1e-7;
 const clear=(s,f,p)=>floorClear(s,f,p,p,radius);
 function legalStatus(s,a,b,point){
@@ -50,8 +51,7 @@ function delta(s,a,b){
  return {radiusGameUnits:radius,cellCount:(xs.length-1)*(ys.length-1),edgeAndVertexProbeCounts:edges,exactOpenCellAreaM2:m2,oldWalkableM2:before.walkableM2,newWalkableM2:after.walkableM2,oldFreeNewBlockedOpenRectangles:loss,oldBlockedNewFreeOpenRectangles:gain,edgeMembershipRequiresNativePredicate:true,actualPlayerConflictCount:null,actualSavedPositionsRead:false};
 }
 export function reviewIndoorDraftCollisionDeltas({packBytes}){
- ck(national&&metre===24,'national static source required');
- for(const [path,h]of Object.entries(pins))ck(sha(readFileSync(new URL('../../../'+path,import.meta.url)))===h,'wrong source spine '+path);
+ verifySourcePins();
  ck(lineage.sourceMerge===null||typeof lineage.sourceMerge==='string'&&lineage.sourceMerge.length===40,'invalid source provenance');
  ck(sha(packBytes)===lineage.rawSHA,'wrong compact source pack');
  const p=JSON.parse(packBytes);ck(p.header.sourceOnly===true&&p.header.mayActivate===false&&p.header.signedMapChanged===false&&p.header.profileCount===37&&p.header.originalLotCount===12341&&p.header.distinctExactFloorObjects===8,'wrong source scope');
@@ -74,6 +74,7 @@ export function reviewIndoorDraftCollisionDeltas({packBytes}){
 // reached coordinates regardless of this drawing-only result; it may defer
 // disputed geometry rather than moving an occupant or freezing synchronization.
 export function classifyIndoorDraftCoordinate({packBytes,oldSpecSHA,level,point}){
+ verifySourcePins();
  ck(sha(packBytes)===lineage.rawSHA,'wrong compact source pack');
  const p=JSON.parse(packBytes);ck(p.header.sourceOnly===true&&p.header.mayActivate===false,'not a source-only draft');
  const valid=Array.isArray(point)&&point.length===2&&point.every(Number.isFinite),row=p.profiles.find(q=>q.oldSpecSHA===oldSpecSHA),f=row?.changedExistingFloors.find(q=>q.level===level);
