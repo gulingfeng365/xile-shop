@@ -118,3 +118,69 @@ export function reviewExactOriginalPassageAlternatives({parentRoot,priorDraftRoo
  ck(districts.length===(supplementRoot?27:287),'incomplete original route source');
  return {...authority,scope:'original-same-door-public-underpass-source-alternatives',parentPin:routeParentPin,inputInventory:supplementRoot?SUP:routeJointProofV3.inventorySha256,counts:totals,districts,completeNationwideRouteProof:false};
 }
+
+// Original metro shopping admissions remain untouched. Exact gate access and no-fare pedestrian proposals only.
+import {cityEntrance} from '../../../site/city2d-rebuild-metro-city.js';
+import {compileMetroLine,nextMetroDeparture} from '../../../site/city2d-rebuild-metro.js';
+function metroRows(old,next,impact,boundary,water){
+ ck(same(old.metro,next.metro)&&same(old.shopping,next.shopping),'original route owner differs');
+ const v=openDistrict(next),g=streetGround(v),scope=extents(old,next,impact),refs=impact.routeImpact.beforeRefs;
+ const marked=(section,group,i)=>refs.some(x=>x.section===section&&x.group===group&&(x.index===null||x.index===i));
+ const nearBoth=(a,b)=>pt(a)&&pt(b)&&scope.rows.some(r=>near(a,r)&&near(b,r));
+ const lineBy=new Map((next.metro?.lines??[]).map(x=>[x.id,x])),slots=new Map(),byLine=new Map(),cache=new Map();
+ for(const [home,slot] of next.shopping?.doors??[]){if(!slots.has(slot))slots.set(slot,[]);slots.get(slot).push(home)}
+ for(const line of lineBy.values()){const m=new Map();for(const s of line.stations)for(const e of [s,...s.exits??[]]){ck(!m.has(e.id),'ambiguous original gate');m.set(e.id,{s,e})}byLine.set(line.id,m)}
+ function gate(door,id,line){const k=door+'\0'+id+'\0'+line?.id;if(cache.has(k))return cache.get(k);
+  const l=v.locate(door),q=byLine.get(line?.id)?.get(id);let z=null;
+  if(l&&q){const {s,e}=q,lot=e.plotId&&v.locate(e.plotId),city=!!(e===s&&e.hub&&cityEntrance(v,line.id,e.id));
+   if(lot&&lot.district===l.district&&!(line.id.startsWith('xlt-')&&e.id.endsWith('-station'))&&(city||v.at(...lot.point)?.stations?.some(x=>x.id===e.id&&same(x.point,e.point)))&&Number.isFinite(e.depthM)&&Array.isArray(e.access)&&e.access.length>=2&&e.access.every(pt)&&same(e.access[0],e.point)){
+    const cap=800-e.depthM-Math.max(routeMetres(e.access),e.returnAccess?routeMetres(e.returnAccess):0);
+    let direct=false;
+    if(cap>0)direct=[ [l.point,e.point],[e.point,l.point] ].every(([a,b])=>{const w=g.walk(a,b,{limit:6000});return w&&same(w.points[0],a)&&same(w.points.at(-1),b)&&w.distanceM<=cap&&safeWalk(g,water,w)});
+    z={line:line.id,station:s.id,entry:e.id,door,lot:l,point:e.point,cap,direct};
+   }
+  }
+  cache.set(k,z);return z;
+ }
+ let verified=null;function passagePair(a,b,cap=800){
+  if(!a||!b||cap<=0||Math.hypot(a.point[0]-b.point[0],a.point[1]-b.point[1])/metre>cap)return null;
+  if(!verified)verified=sourcePassages(next,boundary,water);const ground={...g,passages:verified.rows},f=planFootway({pin:routeParentPin,from:a,to:b,ground,walkLimitM:cap}),r=planFootway({pin:routeParentPin,from:b,to:a,ground,walkLimitM:cap});
+  if(!verifiedFoot(f,a,b,g,verified.rows,water)||!verifiedFoot(r,b,a,g,verified.rows,water)||f.distanceM>cap||r.distanceM>cap)return null;
+  const uses=[...new Set([...f.legs,...r.legs].filter(l=>l.kind==='passage').map(l=>l.lineId))].sort();return {forwardM:f.distanceM,returnM:r.distanceM,uses,forwardDigest:hash(f),returnDigest:hash(r)};
+ }
+ const failed=[],counts={checked:0,failed:0,invalidOriginalGate:0,invalidOriginalSchedule:0,existingExactGatePassage:0,wholeSameShopPurePassage:0,both:0};
+ for(const [i,q] of (next.shopping?.routes??[]).entries()){
+  const [lineId,entry,exit,shop]=q,line=lineBy.get(lineId),a=byLine.get(lineId)?.get(entry),b=byLine.get(lineId)?.get(exit),retail=v.locate(shop),targetAffected=marked('shopping','routes',i)||scope.ids.has(shop)||nearBoth(retail?.point,b?.e.point),assignments=(slots.get(i)??[]).filter(home=>targetAffected||scope.ids.has(home)||nearBoth(v.locate(home)?.point,a?.e.point));
+  if(!assignments.length)continue;
+  const target=gate(shop,exit,line);let service=false;if(a&&b&&a.s.id!==b.s.id){try{const l=compileMetroLine(line);service=!!nextMetroDeparture(l,a.s.id,b.s.id,0)&&!!nextMetroDeparture(l,b.s.id,a.s.id,0)}catch{}}
+  for(const home of assignments){
+   counts.checked++;const from=gate(home,entry,line);if(from?.direct&&target?.direct&&service)continue;counts.failed++;
+   if(!from||!target)counts.invalidOriginalGate++;if(!service)counts.invalidOriginalSchedule++;
+   let f=null,r=null,originalGateAlternative=false;
+   if(from&&target&&service){
+    if(!from.direct)f=passagePair({id:home,point:from.lot.point},{id:entry,point:from.point},from.cap);
+    if(!target.direct)r=passagePair({id:shop,point:target.lot.point},{id:exit,point:target.point},target.cap);
+    originalGateAlternative=!!(from.direct||f)&&(target.direct||!!r)&&!!(f?.uses.length||r?.uses.length);
+   }
+   const x=v.locate(home),y=v.locate(shop),p=x&&y?passagePair({id:home,point:x.point},{id:shop,point:y.point}):null,whole=!!p?.uses.length;
+   if(originalGateAlternative)counts.existingExactGatePassage++;if(whole)counts.wholeSameShopPurePassage++;if(whole&&originalGateAlternative)counts.both++;
+   failed.push({home,shop,slot:i,original:q,originalRecordDigest:hash([home,i]),originalGateValid:!!from&&!!target,entryValid:!!from,exitValid:!!target,entryDirect:!!from?.direct,exitDirect:!!target?.direct,originalSchedule:service,originalGateAlternative,gateAccess:originalGateAlternative?{from:f,to:r}:null,wholeSameShopPurePassage:whole?p:null});
+  }
+ }
+ return {district:next.district,counts,failed};
+}
+export function reviewExactOriginalShoppingGatePassageAlternatives({parentRoot,priorDraftRoot,supplementRoot=null}){
+ const parent=readArtifact(parentRoot,routeParentPin),m=parent.manifest,prior=verifyExactRouteInventory(readFileSync(join(priorDraftRoot,'draft-inventory.json')),routeJointProofV3),inv=supplementRoot?exact(join(supplementRoot,'draft-inventory.json'),SUP):prior,{base}=nationalIndex(),hydro=JSON.parse(readFileSync(new URL('../../../design/world/hydrology.json',import.meta.url))),water=hydrography();
+ ck(base.sourceRevision===m.sourceRevision&&base.manifestDigest===m.sourceManifestDigest&&hash(hydro)===m.waterDigest&&base.shards.every(x=>m.districts.find(a=>a.id===x.districtId)?.adminDigest===x.digest),'original administration/water differs');
+ const boundaries=new Map(base.shards.map(x=>[x.districtId,x.payload.boundary])),districts=[],totals={},rows=[],failureGroups={};
+ for(const row of inv.rows){
+  const r=m.districts.find(x=>x.id===row.district),p=prior.rows.find(x=>x.district===row.district);ck(r&&p&&r.digest===row.originalDigest&&(!supplementRoot||p.unsignedCandidateDigest===row.priorCandidateDigest),'wrong exact prior row');
+  if(row.unsignedCandidateDigest===row.originalDigest||supplementRoot&&row.source==='exact inherited V3')continue;
+  const root=supplementRoot??priorDraftRoot,rd=supplementRoot?'new-reviews':'reviews',old=parent.district(row.district),next=exact(join(root,'changed-districts',row.district+'.json'),row.unsignedCandidateDigest),w=exact(join(root,rd,row.district+'.json'),row.reviewDigest),impact=w.review;
+  ck(impact?.sourceOnly===true&&impact.authorizesWrite===false&&impact.mayActivate===false&&impact.previousDigest===r.digest&&impact.candidateDigest===row.unsignedCandidateDigest,'wrong exact route review');
+  const x=metroRows(old,next,impact,boundaries.get(row.district),water);for(const [k,v] of Object.entries(x.counts))totals[k]=(totals[k]??0)+v;
+  districts.push({district:x.district,digest:hash(x),counts:x.counts});
+  for(const q of x.failed){const k=JSON.stringify([x.district,q.original[0],q.original[1],q.original[2],q.original[3],q.entryValid,q.exitValid,q.entryDirect,q.exitDirect]);failureGroups[k]=(failureGroups[k]??0)+1;if(q.originalGateAlternative||q.wholeSameShopPurePassage)rows.push({district:x.district,...q});}
+ }
+ ck(districts.length===(supplementRoot?27:287),'incomplete original route source');return {scope:'original-shopping-gate-passage-alternatives',authority,totals,districts,rows,failureGroups};
+}
