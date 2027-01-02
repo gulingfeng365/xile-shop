@@ -1,0 +1,3 @@
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';import assert from 'node:assert/strict';import {stageR1263StreetSpeedEntry,exact} from './compose-r1263-street-speed-continuity.mjs';
+const entry=readFileSync(process.argv[2],'utf8'),out=process.argv[3];const r=await stageR1263StreetSpeedEntry(entry);
+assert.equal(r.proof.packedInverse,true);assert.equal(r.proof.leaves.length,2);assert.equal(r.proof.mayDeploy,false);await assert.rejects(stageR1263StreetSpeedEntry(entry+' '));await assert.rejects(stageR1263StreetSpeedEntry(r.entry));if(out){mkdirSync(out,{recursive:true});for(const [name,data] of Object.entries({entry:r.entry,city:r.city,steering:r.steering}))writeFileSync(out+'/'+name+'.mjs',data);}console.log(JSON.stringify(r.proof,null,2));
