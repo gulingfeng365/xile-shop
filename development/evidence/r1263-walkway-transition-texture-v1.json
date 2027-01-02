@@ -1,0 +1,352 @@
+{
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "actualFormalMapChanged": false,
+  "roadGeometryChanged": false,
+  "parkingRightsChanged": false,
+  "allA8Preserved": true,
+  "verifiedPolygonChanged": false,
+  "shoulderColourChanged": false,
+  "positionAuthorityChanged": false,
+  "originalEntry": "966e99f1a78de84164177093fc330a9c35dd4b3dfe7743fa3710810f727e8a6d",
+  "candidateEntry": "14953b953411f639b597b1d8dd15995fa924d9febbd4b0e8796c0f0530983359",
+  "candidateEntryBytes": 2918956,
+  "tag": "r1263-transition-fb55585dc25a",
+  "packedInverse": true,
+  "assets": [
+    {
+      "name": "city2d.js",
+      "start": 1967550,
+      "end": 2382394,
+      "originalSHA": "02dd2e8a3ebf209637fd3c46b90d58193a3c058d77b45a9bf2f1ecd92c8d7e72",
+      "candidateSHA": "fa906681c7214d2556f65b272b3d15bbfaeabded03c709a041cc793696295294",
+      "packedSHA": "0cb25bdbf8e35e36f0ca4f1c0d5d7886a0a9b3b7ac6277089310a85333fd7d8f"
+    },
+    {
+      "name": "city2d-rebuild-world.js",
+      "start": 1426381,
+      "end": 1435533,
+      "originalSHA": "a1418bcc44ccd575f85cdc9bdcec63d2e456a771991d62b18727c9c16f701e45",
+      "candidateSHA": "d1079aed326abf08cdff9679f96c2fca7f08735b543ab46a47440bc3d954d743",
+      "packedSHA": "82cc8126d5018155b1161208f37c5ccc7ba9a1ad68509976b30a7f1054c8b118"
+    },
+    {
+      "name": "city2d-rebuild-session.js",
+      "start": 1325109,
+      "end": 1384701,
+      "originalSHA": "bff302cd8f89a4ef4b836cc032238f8249aaa6045c5f631d126a93b554aaee9b",
+      "candidateSHA": "708d95c8bcd1270e6a6222d9e45897d2336c55d62c3cdc297ba54005af42a7b3",
+      "packedSHA": "7ddfe2b06fa0c12ff8325605f93cf01a775f0c2c059141d5c0d1e0e742ed3c70"
+    },
+    {
+      "name": "city2d-rebuild-game.js",
+      "start": 1017363,
+      "end": 1044175,
+      "originalSHA": "83cbdab21d525d946aaac36b752a3dd55779897c3cde37277b28381f4a901f3b",
+      "candidateSHA": "f21c0fcfcf36e0196be9560be384f1b617bc69196d26fa37523b3795e686acfb",
+      "packedSHA": "c24ef5b866e8c4c63c647836d96327bb0ddce587bbd39b6cccb15d25b27fe1e2"
+    },
+    {
+      "name": "city2d-rebuild-exterior.js",
+      "start": 997390,
+      "end": 1009118,
+      "originalSHA": "968b2056316d8ed76b7e41698e43a25bb6f250698e56f336db942bb1c453a071",
+      "candidateSHA": "fb55585dc25afc02580075bfe2d51fcc953aa6d81d8d2ce6fa0b901a4d059946",
+      "packedSHA": "24d6e335a05e482d9ca3b434f2895f93840a677322cdad2bcaaeda8127bc928c"
+    }
+  ],
+  "originalFrame": {
+    "sha": "0843209e075692f6a96fe5f8f8e969cea3edea4022af8ca88448997867d180b8",
+    "bytes": 36913936
+  },
+  "candidateRosterSHA": "517ad31378c0c4a348aaceb582bf64be6e265c9d0960a275e7ca80c0786433bd",
+  "candidateFrame": {
+    "sha": "a241cfc82debc0617e9b7619a3fbae1366cc6814214e77c7e6f9d08462ccea21",
+    "bytes": 36914936
+  },
+  "changed": [
+    {
+      "name": "world63-map296-entry.mjs",
+      "bytes": 2918956,
+      "sha": "14953b953411f639b597b1d8dd15995fa924d9febbd4b0e8796c0f0530983359"
+    }
+  ],
+  "immutable": {
+    "id": "4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf",
+    "main": "world63-map296-entry.mjs",
+    "bindings": 91,
+    "modules": 72
+  },
+  "signed": {
+    "archive": "c8fab364ad3578ce7b1b39015c719ab1da1a7d11",
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifest": {
+      "bytes": 3619885,
+      "sha": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+    },
+    "directory": {
+      "bytes": 1818453,
+      "sha": "a1b4c3f20c7db8ea4c0f5ca9523a349791af9be25c7e887693cec1447ed3e117"
+    },
+    "district": {
+      "id": "YD-XL-XLC-YX",
+      "bytes": 1431961,
+      "sha": "6e7cbde68b31945327e07b960a7ee8f83c7c364f18dd4b55af833a95b03799f7"
+    }
+  },
+  "actualGeometry": {
+    "rows": 28,
+    "sourceModules": 78,
+    "counts": {
+      "0": 12,
+      "2": 10,
+      "3": 13,
+      "4": 45
+    },
+    "transitions": 46,
+    "tile": [
+      7901040,
+      8323920,
+      840,
+      720
+    ],
+    "nativeTile": [
+      7901040,
+      8324640,
+      840,
+      720
+    ],
+    "halfLane": 72,
+    "originalNativeAtSeam": {
+      "half": 72,
+      "mix": 0,
+      "slope": 0
+    },
+    "record": [
+      {
+        "axis": 1,
+        "half": 12,
+        "points": [
+          [
+            7901304,
+            8324528
+          ],
+          [
+            7901308.962601303,
+            8324546.666666667
+          ],
+          [
+            7901321.36910456,
+            8324565.333333333
+          ],
+          [
+            7901337.497558795,
+            8324584
+          ],
+          [
+            7901353.626013029,
+            8324602.666666667
+          ],
+          [
+            7901366.032516287,
+            8324621.333333333
+          ],
+          [
+            7901370.99511759,
+            8324640
+          ]
+        ],
+        "clear": true,
+        "finalOnSeam": true
+      },
+      {
+        "axis": 1,
+        "half": 12,
+        "points": [
+          [
+            7901616,
+            8324528
+          ],
+          [
+            7901611.037398697,
+            8324546.666666667
+          ],
+          [
+            7901598.63089544,
+            8324565.333333333
+          ],
+          [
+            7901582.502441205,
+            8324584
+          ],
+          [
+            7901566.373986971,
+            8324602.666666667
+          ],
+          [
+            7901553.967483713,
+            8324621.333333333
+          ],
+          [
+            7901549.00488241,
+            8324640
+          ]
+        ],
+        "clear": true,
+        "finalOnSeam": true
+      }
+    ],
+    "sourcePins": {
+      "city2d-rebuild-district.js": "9d3e0755a941236031eaa4da96b0ae7c948f920c1e8fb976d00fef834652dc29",
+      "city2d-rebuild-ground.js": "5170d15902351e12ea47b067a40492f19893db44201c45d47dae9553097ac1e3",
+      "city2d-rebuild-native.js": "582e90798538ae3859ffdcc6385bc38a8a447dbbaab056071364286b914ede8e",
+      "city2d-region.js": "6dfc706caa897f5b9edd3881269f9f60415511575007fc70262d7f229e842174",
+      "city2d-roam.js": "fed873c470d627c08ad6655a6b708d7296fb800ae90b435ce2d85135b93f5147",
+      "city2d-grid.js": "cc1eebfd4ebaca7d15c3ebbd04a38a06b34a64eb911b73dadcef1a40b734dd0e",
+      "city2d-rebuild-block.js": "ce9859d03e184c14ef476388121920d4ed425512f16ade3659f4c334899f8bb4",
+      "city2d-streets.js": "085d16ac045cfa7df21faad6b4f7db6fdef6963827af56fd337612b18474719c",
+      "city2d-rebuild-streets.js": "54b6235c99c39441d9fa30b391c3ddfdc7118abf917a15fe79cc20f9bd3c41e2",
+      "city2d-rebuild-exterior.js": "968b2056316d8ed76b7e41698e43a25bb6f250698e56f336db942bb1c453a071"
+    }
+  },
+  "horizontalGeometry": {
+    "tile": [
+      7900200,
+      8323200,
+      840,
+      720
+    ],
+    "record": [
+      {
+        "axis": 0,
+        "half": 12,
+        "points": [
+          [
+            7900344,
+            8323484
+          ],
+          [
+            7900320,
+            8323488.962674061
+          ],
+          [
+            7900296,
+            8323501.369359214
+          ],
+          [
+            7900272,
+            8323517.498049912
+          ],
+          [
+            7900248,
+            8323533.62674061
+          ],
+          [
+            7900224,
+            8323546.033425763
+          ],
+          [
+            7900200,
+            8323550.996099824
+          ]
+        ],
+        "clear": true
+      },
+      {
+        "axis": 0,
+        "half": 12,
+        "points": [
+          [
+            7900344,
+            8323796
+          ],
+          [
+            7900320,
+            8323791.037325939
+          ],
+          [
+            7900296,
+            8323778.630640786
+          ],
+          [
+            7900272,
+            8323762.501950088
+          ],
+          [
+            7900248,
+            8323746.37325939
+          ],
+          [
+            7900224,
+            8323733.966574237
+          ],
+          [
+            7900200,
+            8323729.003900176
+          ]
+        ],
+        "clear": true
+      }
+    ]
+  },
+  "nativeDirectoryMembership": {
+    "tiles": 72,
+    "nativeIds": 288,
+    "legacyMatches": 5,
+    "mismatch": 0
+  },
+  "staticRecorder": {
+    "cases": 24,
+    "actualFixtures": 4,
+    "maxExtraOperations": 9,
+    "offViewportNoPaint": 4,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0
+  },
+  "nodeSyntax": {
+    "candidateChecks": [
+      {
+        "name": "city2d-rebuild-exterior.js",
+        "sha": "fb55585dc25afc02580075bfe2d51fcc953aa6d81d8d2ce6fa0b901a4d059946",
+        "status": 0
+      },
+      {
+        "name": "city2d-rebuild-world.js",
+        "sha": "d1079aed326abf08cdff9679f96c2fca7f08735b543ab46a47440bc3d954d743",
+        "status": 0
+      },
+      {
+        "name": "city2d-rebuild-session.js",
+        "sha": "708d95c8bcd1270e6a6222d9e45897d2336c55d62c3cdc297ba54005af42a7b3",
+        "status": 0
+      },
+      {
+        "name": "city2d-rebuild-game.js",
+        "sha": "f21c0fcfcf36e0196be9560be384f1b617bc69196d26fa37523b3795e686acfb",
+        "status": 0
+      },
+      {
+        "name": "city2d.js",
+        "sha": "fa906681c7214d2556f65b272b3d15bbfaeabded03c709a041cc793696295294",
+        "status": 0
+      },
+      {
+        "name": "entry",
+        "sha": "14953b953411f639b597b1d8dd15995fa924d9febbd4b0e8796c0f0530983359",
+        "status": 0
+      },
+      {
+        "name": "composer",
+        "sha": "c6aa26a71ceee30f9a59e4b741d4ed64cd52c894e6cca22a8cd95199e857d919",
+        "status": 0
+      }
+    ],
+    "archivalVerifierSyntax": 0,
+    "notes": "Candidate complete entry and five changed leaves passed Node; final composer expected pins appended then exact staged test passed. The exact archive verifier was syntax checked; actual geometry was independently rederived from original readBlock records and full directory membership checked 288/288."
+  },
+  "untouchedRawModules": 71,
+  "actualOfficialAcceptance": false,
+  "actualMeasuredPerformance": null
+}
