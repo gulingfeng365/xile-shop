@@ -1,0 +1,256 @@
+{
+  "sourceOnly": true,
+  "syntheticCTEOnly": true,
+  "gameRuntime": false,
+  "fixturePurpose": "pure candidate SELECT semantics; no table/data creation or actual user records, not acceptance",
+  "sql": "WITH fixture_world(singleton,version,body) AS(VALUES(1,100,?8)),\nfixture_receipts(actor,request_id,command,delta,version,world_ms) AS(VALUES('','national-initial-world.formal.v1','initial-national-world',0,1,1)),\nfixture_entities(kind,entity_id,revision,body) AS(SELECT 'people',json_extract(value,'$.id'),99,json_extract(value,'$.body') FROM json_each(?9)),\nfixture_principals(actor_json) AS(SELECT value FROM json_each(?10)),\nfixture_members(epoch_id,epoch_at,source_kind,source_key,cid,generation,world_version,last_world_ms,current_json,ordinal) AS(SELECT NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL WHERE 0),\nfixture_events(epoch_id,epoch_at,ordinal,cid,generation,event_type,world_version,world_ms,next_state_json,revision) AS(SELECT NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL WHERE 0),\nhead AS(SELECT version,body FROM fixture_world WHERE singleton=1 AND version=?2 AND json_valid(body)\n AND json_extract(body,'$.format')=2 AND json_extract(body,'$.now')=?4),\nep AS(SELECT request_id,world_ms FROM fixture_receipts WHERE actor='' AND delta=0 AND command='initial-national-world'\n AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2))\n ORDER BY version DESC LIMIT 1),\nself AS(SELECT e.body FROM fixture_entities e,head,ep WHERE e.kind='people' AND e.entity_id=?1\n AND e.revision<=head.version AND e.body=?3 AND ep.world_ms=?5 AND json_valid(e.body)),\nbounds AS(SELECT\n (SELECT count(*) FROM (SELECT 1 FROM fixture_entities WHERE kind='people' LIMIT 257)) people,\n (SELECT count(*) FROM (SELECT 1 FROM fixture_principals LIMIT 257)) npc,\n (SELECT count(*) FROM (SELECT 1 FROM json_each(head.body,'$.districts') d,json_each(d.value,'$.preowned') s\n  WHERE d.type='object' AND json_type(d.value,'$.preowned')='array' LIMIT 257)) stock,\n (json_type(head.body,'$.districts')='array' AND json_array_length(head.body,'$.districts')=63 AND\n  NOT EXISTS(SELECT 1 FROM json_each(head.body,'$.districts') d WHERE d.type<>'object' OR\n   COALESCE(json_type(d.value,'$.preowned'),'null') NOT IN ('array','null'))) stockValid\n FROM head),\n-- A missing slot, partial identifier or unlisted dealer array is unknown.\n-- These observations are bounded by the same caps as the original match query.\nsourceSlots AS(\n SELECT coalesce(json_type(body,'$.caravan'),'missing') kind,\n  json_extract(body,'$.caravan.vehicleInstanceId') instance,json_extract(body,'$.caravan.plate') plate,\n  json_extract(body,'$.caravan.legacyPlateUnknown') legacy\n FROM (SELECT body FROM fixture_entities WHERE kind='people' LIMIT 257)\n UNION ALL\n SELECT coalesce(json_type(actor_json,'$.caravan'),'missing'),\n  json_extract(actor_json,'$.caravan.vehicleInstanceId'),json_extract(actor_json,'$.caravan.plate'),\n  json_extract(actor_json,'$.caravan.legacyPlateUnknown')\n FROM (SELECT actor_json FROM fixture_principals LIMIT 257)\n UNION ALL\n SELECT CASE WHEN c.type='object' THEN 'object' ELSE 'invalid-stock-item' END,\n  json_extract(CASE WHEN c.type='object' THEN c.value END,'$.vehicleInstanceId'),\n  json_extract(CASE WHEN c.type='object' THEN c.value END,'$.plate'),\n  json_extract(CASE WHEN c.type='object' THEN c.value END,'$.legacyPlateUnknown')\n FROM (SELECT c.type,c.value FROM head,json_each(head.body,'$.districts') d,json_each(d.value,'$.preowned') c\n  WHERE d.type='object' AND json_type(d.value,'$.preowned')='array' LIMIT 257) c\n),\nslotIdentifiers AS(\n SELECT kind,instance,plate,legacy,substr(plate,1,instr(plate,'·')-1) prefix,\n  substr(plate,instr(plate,'·')+1) serial FROM sourceSlots\n)\nSELECT\n CASE WHEN ?6 IS NOT NULL AND ?7 IS NOT NULL AND b.people<=256 AND b.npc<=256 AND b.stock<=256 AND b.stockValid=1 THEN\n  (SELECT count(*) FROM fixture_entities e WHERE e.kind='people' AND json_valid(e.body)\n    AND (json_extract(e.body,'$.caravan.vehicleInstanceId')=?6 OR json_extract(e.body,'$.caravan.plate')=?7)) +\n  (SELECT count(*) FROM fixture_principals e WHERE json_valid(e.actor_json)\n    AND (json_extract(e.actor_json,'$.caravan.vehicleInstanceId')=?6 OR json_extract(e.actor_json,'$.caravan.plate')=?7)) +\n  (SELECT count(*) FROM json_each(head.body,'$.districts') d,json_each(d.value,'$.preowned') c\n   WHERE CASE WHEN c.type='object' THEN (json_extract(c.value,'$.vehicleInstanceId')=?6 OR json_extract(c.value,'$.plate')=?7) ELSE 0 END)\n ELSE NULL END matches,\n CASE WHEN ?6 IS NOT NULL AND ?7 IS NOT NULL AND b.people<=256 AND b.npc<=256 AND b.stock<=256 AND b.stockValid=1 THEN\n  CASE WHEN NOT EXISTS(SELECT 1 FROM json_each(head.body,'$.districts') d\n    WHERE d.type<>'object' OR coalesce(json_type(CASE WHEN d.type='object' THEN d.value END,'$.preowned'),'missing')<>'array')\n   AND NOT EXISTS(SELECT 1 FROM slotIdentifiers s WHERE coalesce(\n    s.kind='null' OR (s.kind='object' AND coalesce(s.legacy,0)=0\n     AND typeof(s.instance)='text' AND length(s.instance)=36 AND lower(s.instance)=s.instance\n     AND substr(s.instance,9,1)='-' AND substr(s.instance,14,1)='-' AND substr(s.instance,19,1)='-' AND substr(s.instance,24,1)='-'\n     AND substr(s.instance,15,1)='4' AND substr(s.instance,20,1) IN ('8','9','a','b')\n     AND length(replace(s.instance,'-',''))=32 AND replace(s.instance,'-','') NOT GLOB '*[^0-9a-f]*'\n     AND typeof(s.plate)='text' AND instr(s.plate,'·')>=2\n     AND (s.prefix IN ('杏','埠','泽') OR s.prefix NOT GLOB '*[^A-Z0-9-]*')\n     AND length(s.serial) BETWEEN 5 AND 16 AND s.serial NOT GLOB '*[^0-9]*'\n     AND CAST(s.serial AS INTEGER) BETWEEN 1 AND 9007199254740991\n     AND printf('%05d',CAST(s.serial AS INTEGER))=s.serial),0)=0)\n  THEN 1 ELSE 0 END\n ELSE NULL END sourceComplete,\n EXISTS(SELECT 1 FROM fixture_members p WHERE p.epoch_id=ep.request_id AND p.epoch_at=ep.world_ms\n  AND p.source_kind='player' AND p.source_key=?1 AND p.cid=json_extract(self.body,'$.cid')\n  AND p.generation=json_extract(self.body,'$.generation') AND p.world_version<=head.version AND p.last_world_ms<=?4\n  AND json_extract(p.current_json,'$.lifeState')='active' AND json_type(p.current_json,'$.household')='text'\n  AND length(json_extract(p.current_json,'$.household')) BETWEEN 1 AND 128\n  AND EXISTS(SELECT 1 FROM fixture_events h WHERE h.epoch_id=p.epoch_id AND h.epoch_at=p.epoch_at\n   AND h.ordinal=p.ordinal AND h.cid=p.cid AND h.generation=p.generation AND h.event_type='household'\n   AND h.world_version<=head.version AND h.world_ms<=?4\n   AND json_extract(h.next_state_json,'$.household')=json_extract(p.current_json,'$.household')\n   AND h.revision=(SELECT max(z.revision) FROM fixture_events z WHERE z.epoch_id=p.epoch_id AND z.epoch_at=p.epoch_at\n     AND z.ordinal=p.ordinal AND z.event_type='household'))) householdMatched\nFROM head,self,ep,bounds b",
+  "cases": [
+    {
+      "name": "complete-known",
+      "params": [
+        "fixture-self",
+        100,
+        "{\"cid\":\"fixture-self-cid\",\"generation\":1,\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000001\",\"plate\":\"杏·00001\",\"model\":0}}",
+        2,
+        1,
+        "00000000-0000-4000-8000-000000000001",
+        "杏·00001",
+        "{\"format\":2,\"now\":2,\"districts\":[{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]}]}",
+        "[{\"id\":\"fixture-self\",\"body\":{\"cid\":\"fixture-self-cid\",\"generation\":1,\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000001\",\"plate\":\"杏·00001\",\"model\":0}}},{\"id\":\"x\",\"body\":{\"caravan\":null}}]",
+        "[{\"caravan\":null}]"
+      ],
+      "expected": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "complete-unrelated-record",
+      "params": [
+        "fixture-self",
+        100,
+        "{\"cid\":\"fixture-self-cid\",\"generation\":1,\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000001\",\"plate\":\"杏·00001\",\"model\":0}}",
+        2,
+        1,
+        "00000000-0000-4000-8000-000000000001",
+        "杏·00001",
+        "{\"format\":2,\"now\":2,\"districts\":[{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]}]}",
+        "[{\"id\":\"fixture-self\",\"body\":{\"cid\":\"fixture-self-cid\",\"generation\":1,\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000001\",\"plate\":\"杏·00001\",\"model\":0}}},{\"id\":\"x\",\"body\":{\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000002\",\"plate\":\"杏·00002\"}}}]",
+        "[{\"caravan\":null}]"
+      ],
+      "expected": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "missing-player",
+      "params": [
+        "fixture-self",
+        100,
+        "{\"cid\":\"fixture-self-cid\",\"generation\":1,\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000001\",\"plate\":\"杏·00001\",\"model\":0}}",
+        2,
+        1,
+        "00000000-0000-4000-8000-000000000001",
+        "杏·00001",
+        "{\"format\":2,\"now\":2,\"districts\":[{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]}]}",
+        "[{\"id\":\"fixture-self\",\"body\":{\"cid\":\"fixture-self-cid\",\"generation\":1,\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000001\",\"plate\":\"杏·00001\",\"model\":0}}},{\"id\":\"x\",\"body\":{}}]",
+        "[{\"caravan\":null}]"
+      ],
+      "expected": [
+        1,
+        0
+      ]
+    },
+    {
+      "name": "missing-npc",
+      "params": [
+        "fixture-self",
+        100,
+        "{\"cid\":\"fixture-self-cid\",\"generation\":1,\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000001\",\"plate\":\"杏·00001\",\"model\":0}}",
+        2,
+        1,
+        "00000000-0000-4000-8000-000000000001",
+        "杏·00001",
+        "{\"format\":2,\"now\":2,\"districts\":[{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]}]}",
+        "[{\"id\":\"fixture-self\",\"body\":{\"cid\":\"fixture-self-cid\",\"generation\":1,\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000001\",\"plate\":\"杏·00001\",\"model\":0}}},{\"id\":\"x\",\"body\":{\"caravan\":null}}]",
+        "[{}]"
+      ],
+      "expected": [
+        1,
+        0
+      ]
+    },
+    {
+      "name": "partial-player",
+      "params": [
+        "fixture-self",
+        100,
+        "{\"cid\":\"fixture-self-cid\",\"generation\":1,\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000001\",\"plate\":\"杏·00001\",\"model\":0}}",
+        2,
+        1,
+        "00000000-0000-4000-8000-000000000001",
+        "杏·00001",
+        "{\"format\":2,\"now\":2,\"districts\":[{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]}]}",
+        "[{\"id\":\"fixture-self\",\"body\":{\"cid\":\"fixture-self-cid\",\"generation\":1,\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000001\",\"plate\":\"杏·00001\",\"model\":0}}},{\"id\":\"x\",\"body\":{\"caravan\":{\"plate\":\"杏·00002\"}}}]",
+        "[{\"caravan\":null}]"
+      ],
+      "expected": [
+        1,
+        0
+      ]
+    },
+    {
+      "name": "malformed-id",
+      "params": [
+        "fixture-self",
+        100,
+        "{\"cid\":\"fixture-self-cid\",\"generation\":1,\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000001\",\"plate\":\"杏·00001\",\"model\":0}}",
+        2,
+        1,
+        "00000000-0000-4000-8000-000000000001",
+        "杏·00001",
+        "{\"format\":2,\"now\":2,\"districts\":[{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]}]}",
+        "[{\"id\":\"fixture-self\",\"body\":{\"cid\":\"fixture-self-cid\",\"generation\":1,\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000001\",\"plate\":\"杏·00001\",\"model\":0}}},{\"id\":\"x\",\"body\":{\"caravan\":{\"vehicleInstanceId\":\"wrong\",\"plate\":\"杏·00002\"}}}]",
+        "[{\"caravan\":null}]"
+      ],
+      "expected": [
+        1,
+        0
+      ]
+    },
+    {
+      "name": "malformed-plate",
+      "params": [
+        "fixture-self",
+        100,
+        "{\"cid\":\"fixture-self-cid\",\"generation\":1,\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000001\",\"plate\":\"杏·00001\",\"model\":0}}",
+        2,
+        1,
+        "00000000-0000-4000-8000-000000000001",
+        "杏·00001",
+        "{\"format\":2,\"now\":2,\"districts\":[{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]}]}",
+        "[{\"id\":\"fixture-self\",\"body\":{\"cid\":\"fixture-self-cid\",\"generation\":1,\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000001\",\"plate\":\"杏·00001\",\"model\":0}}},{\"id\":\"x\",\"body\":{\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000002\",\"plate\":\"杏·000002\"}}}]",
+        "[{\"caravan\":null}]"
+      ],
+      "expected": [
+        1,
+        0
+      ]
+    },
+    {
+      "name": "missing-stock",
+      "params": [
+        "fixture-self",
+        100,
+        "{\"cid\":\"fixture-self-cid\",\"generation\":1,\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000001\",\"plate\":\"杏·00001\",\"model\":0}}",
+        2,
+        1,
+        "00000000-0000-4000-8000-000000000001",
+        "杏·00001",
+        "{\"format\":2,\"now\":2,\"districts\":[{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]}]}",
+        "[{\"id\":\"fixture-self\",\"body\":{\"cid\":\"fixture-self-cid\",\"generation\":1,\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000001\",\"plate\":\"杏·00001\",\"model\":0}}},{\"id\":\"x\",\"body\":{\"caravan\":null}}]",
+        "[{\"caravan\":null}]"
+      ],
+      "expected": [
+        1,
+        0
+      ]
+    },
+    {
+      "name": "malformed-stock-item",
+      "params": [
+        "fixture-self",
+        100,
+        "{\"cid\":\"fixture-self-cid\",\"generation\":1,\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000001\",\"plate\":\"杏·00001\",\"model\":0}}",
+        2,
+        1,
+        "00000000-0000-4000-8000-000000000001",
+        "杏·00001",
+        "{\"format\":2,\"now\":2,\"districts\":[{\"preowned\":[null]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]}]}",
+        "[{\"id\":\"fixture-self\",\"body\":{\"cid\":\"fixture-self-cid\",\"generation\":1,\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000001\",\"plate\":\"杏·00001\",\"model\":0}}},{\"id\":\"x\",\"body\":{\"caravan\":null}}]",
+        "[{\"caravan\":null}]"
+      ],
+      "expected": [
+        1,
+        0
+      ]
+    },
+    {
+      "name": "duplicate-id-partial",
+      "params": [
+        "fixture-self",
+        100,
+        "{\"cid\":\"fixture-self-cid\",\"generation\":1,\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000001\",\"plate\":\"杏·00001\",\"model\":0}}",
+        2,
+        1,
+        "00000000-0000-4000-8000-000000000001",
+        "杏·00001",
+        "{\"format\":2,\"now\":2,\"districts\":[{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]}]}",
+        "[{\"id\":\"fixture-self\",\"body\":{\"cid\":\"fixture-self-cid\",\"generation\":1,\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000001\",\"plate\":\"杏·00001\",\"model\":0}}},{\"id\":\"x\",\"body\":{\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000001\"}}}]",
+        "[{\"caravan\":null}]"
+      ],
+      "expected": [
+        2,
+        0
+      ]
+    },
+    {
+      "name": "duplicate-plate",
+      "params": [
+        "fixture-self",
+        100,
+        "{\"cid\":\"fixture-self-cid\",\"generation\":1,\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000001\",\"plate\":\"杏·00001\",\"model\":0}}",
+        2,
+        1,
+        "00000000-0000-4000-8000-000000000001",
+        "杏·00001",
+        "{\"format\":2,\"now\":2,\"districts\":[{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]}]}",
+        "[{\"id\":\"fixture-self\",\"body\":{\"cid\":\"fixture-self-cid\",\"generation\":1,\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000001\",\"plate\":\"杏·00001\",\"model\":0}}},{\"id\":\"x\",\"body\":{\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000002\",\"plate\":\"杏·00001\"}}}]",
+        "[{\"caravan\":null}]"
+      ],
+      "expected": [
+        2,
+        1
+      ]
+    },
+    {
+      "name": "cap",
+      "params": [
+        "fixture-self",
+        100,
+        "{\"cid\":\"fixture-self-cid\",\"generation\":1,\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000001\",\"plate\":\"杏·00001\",\"model\":0}}",
+        2,
+        1,
+        "00000000-0000-4000-8000-000000000001",
+        "杏·00001",
+        "{\"format\":2,\"now\":2,\"districts\":[{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]}]}",
+        "[{\"id\":\"fixture-self\",\"body\":{\"cid\":\"fixture-self-cid\",\"generation\":1,\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000001\",\"plate\":\"杏·00001\",\"model\":0}}},{\"id\":\"x0\",\"body\":{\"caravan\":null}},{\"id\":\"x1\",\"body\":{\"caravan\":null}},{\"id\":\"x2\",\"body\":{\"caravan\":null}},{\"id\":\"x3\",\"body\":{\"caravan\":null}},{\"id\":\"x4\",\"body\":{\"caravan\":null}},{\"id\":\"x5\",\"body\":{\"caravan\":null}},{\"id\":\"x6\",\"body\":{\"caravan\":null}},{\"id\":\"x7\",\"body\":{\"caravan\":null}},{\"id\":\"x8\",\"body\":{\"caravan\":null}},{\"id\":\"x9\",\"body\":{\"caravan\":null}},{\"id\":\"x10\",\"body\":{\"caravan\":null}},{\"id\":\"x11\",\"body\":{\"caravan\":null}},{\"id\":\"x12\",\"body\":{\"caravan\":null}},{\"id\":\"x13\",\"body\":{\"caravan\":null}},{\"id\":\"x14\",\"body\":{\"caravan\":null}},{\"id\":\"x15\",\"body\":{\"caravan\":null}},{\"id\":\"x16\",\"body\":{\"caravan\":null}},{\"id\":\"x17\",\"body\":{\"caravan\":null}},{\"id\":\"x18\",\"body\":{\"caravan\":null}},{\"id\":\"x19\",\"body\":{\"caravan\":null}},{\"id\":\"x20\",\"body\":{\"caravan\":null}},{\"id\":\"x21\",\"body\":{\"caravan\":null}},{\"id\":\"x22\",\"body\":{\"caravan\":null}},{\"id\":\"x23\",\"body\":{\"caravan\":null}},{\"id\":\"x24\",\"body\":{\"caravan\":null}},{\"id\":\"x25\",\"body\":{\"caravan\":null}},{\"id\":\"x26\",\"body\":{\"caravan\":null}},{\"id\":\"x27\",\"body\":{\"caravan\":null}},{\"id\":\"x28\",\"body\":{\"caravan\":null}},{\"id\":\"x29\",\"body\":{\"caravan\":null}},{\"id\":\"x30\",\"body\":{\"caravan\":null}},{\"id\":\"x31\",\"body\":{\"caravan\":null}},{\"id\":\"x32\",\"body\":{\"caravan\":null}},{\"id\":\"x33\",\"body\":{\"caravan\":null}},{\"id\":\"x34\",\"body\":{\"caravan\":null}},{\"id\":\"x35\",\"body\":{\"caravan\":null}},{\"id\":\"x36\",\"body\":{\"caravan\":null}},{\"id\":\"x37\",\"body\":{\"caravan\":null}},{\"id\":\"x38\",\"body\":{\"caravan\":null}},{\"id\":\"x39\",\"body\":{\"caravan\":null}},{\"id\":\"x40\",\"body\":{\"caravan\":null}},{\"id\":\"x41\",\"body\":{\"caravan\":null}},{\"id\":\"x42\",\"body\":{\"caravan\":null}},{\"id\":\"x43\",\"body\":{\"caravan\":null}},{\"id\":\"x44\",\"body\":{\"caravan\":null}},{\"id\":\"x45\",\"body\":{\"caravan\":null}},{\"id\":\"x46\",\"body\":{\"caravan\":null}},{\"id\":\"x47\",\"body\":{\"caravan\":null}},{\"id\":\"x48\",\"body\":{\"caravan\":null}},{\"id\":\"x49\",\"body\":{\"caravan\":null}},{\"id\":\"x50\",\"body\":{\"caravan\":null}},{\"id\":\"x51\",\"body\":{\"caravan\":null}},{\"id\":\"x52\",\"body\":{\"caravan\":null}},{\"id\":\"x53\",\"body\":{\"caravan\":null}},{\"id\":\"x54\",\"body\":{\"caravan\":null}},{\"id\":\"x55\",\"body\":{\"caravan\":null}},{\"id\":\"x56\",\"body\":{\"caravan\":null}},{\"id\":\"x57\",\"body\":{\"caravan\":null}},{\"id\":\"x58\",\"body\":{\"caravan\":null}},{\"id\":\"x59\",\"body\":{\"caravan\":null}},{\"id\":\"x60\",\"body\":{\"caravan\":null}},{\"id\":\"x61\",\"body\":{\"caravan\":null}},{\"id\":\"x62\",\"body\":{\"caravan\":null}},{\"id\":\"x63\",\"body\":{\"caravan\":null}},{\"id\":\"x64\",\"body\":{\"caravan\":null}},{\"id\":\"x65\",\"body\":{\"caravan\":null}},{\"id\":\"x66\",\"body\":{\"caravan\":null}},{\"id\":\"x67\",\"body\":{\"caravan\":null}},{\"id\":\"x68\",\"body\":{\"caravan\":null}},{\"id\":\"x69\",\"body\":{\"caravan\":null}},{\"id\":\"x70\",\"body\":{\"caravan\":null}},{\"id\":\"x71\",\"body\":{\"caravan\":null}},{\"id\":\"x72\",\"body\":{\"caravan\":null}},{\"id\":\"x73\",\"body\":{\"caravan\":null}},{\"id\":\"x74\",\"body\":{\"caravan\":null}},{\"id\":\"x75\",\"body\":{\"caravan\":null}},{\"id\":\"x76\",\"body\":{\"caravan\":null}},{\"id\":\"x77\",\"body\":{\"caravan\":null}},{\"id\":\"x78\",\"body\":{\"caravan\":null}},{\"id\":\"x79\",\"body\":{\"caravan\":null}},{\"id\":\"x80\",\"body\":{\"caravan\":null}},{\"id\":\"x81\",\"body\":{\"caravan\":null}},{\"id\":\"x82\",\"body\":{\"caravan\":null}},{\"id\":\"x83\",\"body\":{\"caravan\":null}},{\"id\":\"x84\",\"body\":{\"caravan\":null}},{\"id\":\"x85\",\"body\":{\"caravan\":null}},{\"id\":\"x86\",\"body\":{\"caravan\":null}},{\"id\":\"x87\",\"body\":{\"caravan\":null}},{\"id\":\"x88\",\"body\":{\"caravan\":null}},{\"id\":\"x89\",\"body\":{\"caravan\":null}},{\"id\":\"x90\",\"body\":{\"caravan\":null}},{\"id\":\"x91\",\"body\":{\"caravan\":null}},{\"id\":\"x92\",\"body\":{\"caravan\":null}},{\"id\":\"x93\",\"body\":{\"caravan\":null}},{\"id\":\"x94\",\"body\":{\"caravan\":null}},{\"id\":\"x95\",\"body\":{\"caravan\":null}},{\"id\":\"x96\",\"body\":{\"caravan\":null}},{\"id\":\"x97\",\"body\":{\"caravan\":null}},{\"id\":\"x98\",\"body\":{\"caravan\":null}},{\"id\":\"x99\",\"body\":{\"caravan\":null}},{\"id\":\"x100\",\"body\":{\"caravan\":null}},{\"id\":\"x101\",\"body\":{\"caravan\":null}},{\"id\":\"x102\",\"body\":{\"caravan\":null}},{\"id\":\"x103\",\"body\":{\"caravan\":null}},{\"id\":\"x104\",\"body\":{\"caravan\":null}},{\"id\":\"x105\",\"body\":{\"caravan\":null}},{\"id\":\"x106\",\"body\":{\"caravan\":null}},{\"id\":\"x107\",\"body\":{\"caravan\":null}},{\"id\":\"x108\",\"body\":{\"caravan\":null}},{\"id\":\"x109\",\"body\":{\"caravan\":null}},{\"id\":\"x110\",\"body\":{\"caravan\":null}},{\"id\":\"x111\",\"body\":{\"caravan\":null}},{\"id\":\"x112\",\"body\":{\"caravan\":null}},{\"id\":\"x113\",\"body\":{\"caravan\":null}},{\"id\":\"x114\",\"body\":{\"caravan\":null}},{\"id\":\"x115\",\"body\":{\"caravan\":null}},{\"id\":\"x116\",\"body\":{\"caravan\":null}},{\"id\":\"x117\",\"body\":{\"caravan\":null}},{\"id\":\"x118\",\"body\":{\"caravan\":null}},{\"id\":\"x119\",\"body\":{\"caravan\":null}},{\"id\":\"x120\",\"body\":{\"caravan\":null}},{\"id\":\"x121\",\"body\":{\"caravan\":null}},{\"id\":\"x122\",\"body\":{\"caravan\":null}},{\"id\":\"x123\",\"body\":{\"caravan\":null}},{\"id\":\"x124\",\"body\":{\"caravan\":null}},{\"id\":\"x125\",\"body\":{\"caravan\":null}},{\"id\":\"x126\",\"body\":{\"caravan\":null}},{\"id\":\"x127\",\"body\":{\"caravan\":null}},{\"id\":\"x128\",\"body\":{\"caravan\":null}},{\"id\":\"x129\",\"body\":{\"caravan\":null}},{\"id\":\"x130\",\"body\":{\"caravan\":null}},{\"id\":\"x131\",\"body\":{\"caravan\":null}},{\"id\":\"x132\",\"body\":{\"caravan\":null}},{\"id\":\"x133\",\"body\":{\"caravan\":null}},{\"id\":\"x134\",\"body\":{\"caravan\":null}},{\"id\":\"x135\",\"body\":{\"caravan\":null}},{\"id\":\"x136\",\"body\":{\"caravan\":null}},{\"id\":\"x137\",\"body\":{\"caravan\":null}},{\"id\":\"x138\",\"body\":{\"caravan\":null}},{\"id\":\"x139\",\"body\":{\"caravan\":null}},{\"id\":\"x140\",\"body\":{\"caravan\":null}},{\"id\":\"x141\",\"body\":{\"caravan\":null}},{\"id\":\"x142\",\"body\":{\"caravan\":null}},{\"id\":\"x143\",\"body\":{\"caravan\":null}},{\"id\":\"x144\",\"body\":{\"caravan\":null}},{\"id\":\"x145\",\"body\":{\"caravan\":null}},{\"id\":\"x146\",\"body\":{\"caravan\":null}},{\"id\":\"x147\",\"body\":{\"caravan\":null}},{\"id\":\"x148\",\"body\":{\"caravan\":null}},{\"id\":\"x149\",\"body\":{\"caravan\":null}},{\"id\":\"x150\",\"body\":{\"caravan\":null}},{\"id\":\"x151\",\"body\":{\"caravan\":null}},{\"id\":\"x152\",\"body\":{\"caravan\":null}},{\"id\":\"x153\",\"body\":{\"caravan\":null}},{\"id\":\"x154\",\"body\":{\"caravan\":null}},{\"id\":\"x155\",\"body\":{\"caravan\":null}},{\"id\":\"x156\",\"body\":{\"caravan\":null}},{\"id\":\"x157\",\"body\":{\"caravan\":null}},{\"id\":\"x158\",\"body\":{\"caravan\":null}},{\"id\":\"x159\",\"body\":{\"caravan\":null}},{\"id\":\"x160\",\"body\":{\"caravan\":null}},{\"id\":\"x161\",\"body\":{\"caravan\":null}},{\"id\":\"x162\",\"body\":{\"caravan\":null}},{\"id\":\"x163\",\"body\":{\"caravan\":null}},{\"id\":\"x164\",\"body\":{\"caravan\":null}},{\"id\":\"x165\",\"body\":{\"caravan\":null}},{\"id\":\"x166\",\"body\":{\"caravan\":null}},{\"id\":\"x167\",\"body\":{\"caravan\":null}},{\"id\":\"x168\",\"body\":{\"caravan\":null}},{\"id\":\"x169\",\"body\":{\"caravan\":null}},{\"id\":\"x170\",\"body\":{\"caravan\":null}},{\"id\":\"x171\",\"body\":{\"caravan\":null}},{\"id\":\"x172\",\"body\":{\"caravan\":null}},{\"id\":\"x173\",\"body\":{\"caravan\":null}},{\"id\":\"x174\",\"body\":{\"caravan\":null}},{\"id\":\"x175\",\"body\":{\"caravan\":null}},{\"id\":\"x176\",\"body\":{\"caravan\":null}},{\"id\":\"x177\",\"body\":{\"caravan\":null}},{\"id\":\"x178\",\"body\":{\"caravan\":null}},{\"id\":\"x179\",\"body\":{\"caravan\":null}},{\"id\":\"x180\",\"body\":{\"caravan\":null}},{\"id\":\"x181\",\"body\":{\"caravan\":null}},{\"id\":\"x182\",\"body\":{\"caravan\":null}},{\"id\":\"x183\",\"body\":{\"caravan\":null}},{\"id\":\"x184\",\"body\":{\"caravan\":null}},{\"id\":\"x185\",\"body\":{\"caravan\":null}},{\"id\":\"x186\",\"body\":{\"caravan\":null}},{\"id\":\"x187\",\"body\":{\"caravan\":null}},{\"id\":\"x188\",\"body\":{\"caravan\":null}},{\"id\":\"x189\",\"body\":{\"caravan\":null}},{\"id\":\"x190\",\"body\":{\"caravan\":null}},{\"id\":\"x191\",\"body\":{\"caravan\":null}},{\"id\":\"x192\",\"body\":{\"caravan\":null}},{\"id\":\"x193\",\"body\":{\"caravan\":null}},{\"id\":\"x194\",\"body\":{\"caravan\":null}},{\"id\":\"x195\",\"body\":{\"caravan\":null}},{\"id\":\"x196\",\"body\":{\"caravan\":null}},{\"id\":\"x197\",\"body\":{\"caravan\":null}},{\"id\":\"x198\",\"body\":{\"caravan\":null}},{\"id\":\"x199\",\"body\":{\"caravan\":null}},{\"id\":\"x200\",\"body\":{\"caravan\":null}},{\"id\":\"x201\",\"body\":{\"caravan\":null}},{\"id\":\"x202\",\"body\":{\"caravan\":null}},{\"id\":\"x203\",\"body\":{\"caravan\":null}},{\"id\":\"x204\",\"body\":{\"caravan\":null}},{\"id\":\"x205\",\"body\":{\"caravan\":null}},{\"id\":\"x206\",\"body\":{\"caravan\":null}},{\"id\":\"x207\",\"body\":{\"caravan\":null}},{\"id\":\"x208\",\"body\":{\"caravan\":null}},{\"id\":\"x209\",\"body\":{\"caravan\":null}},{\"id\":\"x210\",\"body\":{\"caravan\":null}},{\"id\":\"x211\",\"body\":{\"caravan\":null}},{\"id\":\"x212\",\"body\":{\"caravan\":null}},{\"id\":\"x213\",\"body\":{\"caravan\":null}},{\"id\":\"x214\",\"body\":{\"caravan\":null}},{\"id\":\"x215\",\"body\":{\"caravan\":null}},{\"id\":\"x216\",\"body\":{\"caravan\":null}},{\"id\":\"x217\",\"body\":{\"caravan\":null}},{\"id\":\"x218\",\"body\":{\"caravan\":null}},{\"id\":\"x219\",\"body\":{\"caravan\":null}},{\"id\":\"x220\",\"body\":{\"caravan\":null}},{\"id\":\"x221\",\"body\":{\"caravan\":null}},{\"id\":\"x222\",\"body\":{\"caravan\":null}},{\"id\":\"x223\",\"body\":{\"caravan\":null}},{\"id\":\"x224\",\"body\":{\"caravan\":null}},{\"id\":\"x225\",\"body\":{\"caravan\":null}},{\"id\":\"x226\",\"body\":{\"caravan\":null}},{\"id\":\"x227\",\"body\":{\"caravan\":null}},{\"id\":\"x228\",\"body\":{\"caravan\":null}},{\"id\":\"x229\",\"body\":{\"caravan\":null}},{\"id\":\"x230\",\"body\":{\"caravan\":null}},{\"id\":\"x231\",\"body\":{\"caravan\":null}},{\"id\":\"x232\",\"body\":{\"caravan\":null}},{\"id\":\"x233\",\"body\":{\"caravan\":null}},{\"id\":\"x234\",\"body\":{\"caravan\":null}},{\"id\":\"x235\",\"body\":{\"caravan\":null}},{\"id\":\"x236\",\"body\":{\"caravan\":null}},{\"id\":\"x237\",\"body\":{\"caravan\":null}},{\"id\":\"x238\",\"body\":{\"caravan\":null}},{\"id\":\"x239\",\"body\":{\"caravan\":null}},{\"id\":\"x240\",\"body\":{\"caravan\":null}},{\"id\":\"x241\",\"body\":{\"caravan\":null}},{\"id\":\"x242\",\"body\":{\"caravan\":null}},{\"id\":\"x243\",\"body\":{\"caravan\":null}},{\"id\":\"x244\",\"body\":{\"caravan\":null}},{\"id\":\"x245\",\"body\":{\"caravan\":null}},{\"id\":\"x246\",\"body\":{\"caravan\":null}},{\"id\":\"x247\",\"body\":{\"caravan\":null}},{\"id\":\"x248\",\"body\":{\"caravan\":null}},{\"id\":\"x249\",\"body\":{\"caravan\":null}},{\"id\":\"x250\",\"body\":{\"caravan\":null}},{\"id\":\"x251\",\"body\":{\"caravan\":null}},{\"id\":\"x252\",\"body\":{\"caravan\":null}},{\"id\":\"x253\",\"body\":{\"caravan\":null}},{\"id\":\"x254\",\"body\":{\"caravan\":null}},{\"id\":\"x255\",\"body\":{\"caravan\":null}}]",
+        "[{\"caravan\":null}]"
+      ],
+      "expected": [
+        null,
+        null
+      ]
+    },
+    {
+      "name": "ineligible-no-identifier-skip-coverage",
+      "params": [
+        "fixture-self",
+        100,
+        "{\"cid\":\"fixture-self-cid\",\"generation\":1,\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000001\",\"plate\":\"杏·00001\",\"model\":0}}",
+        2,
+        1,
+        null,
+        null,
+        "{\"format\":2,\"now\":2,\"districts\":[{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]},{\"preowned\":[]}]}",
+        "[{\"id\":\"fixture-self\",\"body\":{\"cid\":\"fixture-self-cid\",\"generation\":1,\"caravan\":{\"vehicleInstanceId\":\"00000000-0000-4000-8000-000000000001\",\"plate\":\"杏·00001\",\"model\":0}}},{\"id\":\"x\",\"body\":{\"caravan\":null}}]",
+        "[{\"caravan\":null}]"
+      ],
+      "expected": [
+        null,
+        null
+      ]
+    }
+  ]
+}
