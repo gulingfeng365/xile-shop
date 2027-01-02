@@ -51,4 +51,16 @@ const cases=[
 ];
 for(const x of cases){const old=measure(a,x),next=measure(b,x);assert.equal(old.pad,x.old);assert.equal(next.pad,x.next);if(x.next>x.old)assert.ok(x.mw-20-x.next-92>=112&&x.mh-63-x.next>=0);assert.equal(next.geometry.size,x.next)}
 for(const x of [{vw:390,vh:844,mw:374,mh:650,full:true},{vw:390,vh:844,mw:374,mh:650,immersive:true}])assert.deepEqual(measure(a,x),measure(b,x));
-console.log(JSON.stringify({source:originalSHA,candidate:candidateSHA,cases:cases.map(({vw,vh,mw,mh,old,next})=>({vw,vh,mw,mh,old,next})),physics:'unchanged raw functions and numeric outputs',game:false}));
+// Same geometry function is preserved, but changing the painted radius
+// changes the normalized command per absolute CSS-pixel displacement.
+const sensitivity=[];
+for(const sizes of [[96,106],[99,110],[110,116]]){
+ const [before,after]=sizes.map(size=>b.stickGeometry(size)),absolute=20;
+ const oldPixels=a.stickFromDelta(absolute,0,before).x,newPixels=b.stickFromDelta(absolute,0,after).x;
+ assert.ok(newPixels<oldPixels&&oldPixels-newPixels>0);
+ const relative=[.2,.3,.4,.5,.6].map(r=>{const old=a.stickFromDelta(before.radius*r,0,before).x,next=b.stickFromDelta(after.radius*r,0,after).x;assert.ok(Math.abs(next-old)<.025);return {ratio:r,old,next}});
+ sensitivity.push({sizes,absolute,oldPixels,newPixels,relative});
+}
+assert.ok(Math.abs(sensitivity[0].oldPixels-.6140350877192983)<1e-12);
+assert.ok(Math.abs(sensitivity[0].newPixels-.5426356589147286)<1e-12);
+console.log(JSON.stringify({sensitivity,source:originalSHA,candidate:candidateSHA,cases:cases.map(({vw,vh,mw,mh,old,next})=>({vw,vh,mw,mh,old,next})),physics:'unchanged algorithm and same-size numeric outputs; larger size reduces output for the same absolute pixels, similar relative-radius travel',game:false}));
