@@ -1,6 +1,6 @@
 // Source-only actual current R1260 street measurement presentation.
 import{createHash}from'node:crypto';import{gzipSync,gunzipSync}from'node:zlib';const sha=x=>createHash('sha256').update(x).digest('hex');
-export const pins=Object.freeze({source:'acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156',candidate:'ececd78211a92bcc95a140a9ff873e3c271f88ffad2b33f5fb9db7d78226fb86',entry:'50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724'});
+export const pins=Object.freeze({source:'acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156',candidate:'1712e25c6dd57c88b49189d177e3d52b8399fe6c181a226a20639323895b0f7c',entry:'50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724'});
 export const edits=Object.freeze([
   {
     "start": 221305,
@@ -13,7 +13,7 @@ export const edits=Object.freeze([
     "start": 318258,
     "end": 318377,
     "before": "  armory.drawReticle(ctx,cam,x,y,w,h,d);\n  // A location cue remains visible when the body is behind a passing vehicle.",
-    "after": "  armory.drawReticle(ctx,cam,x,y,w,h,d);\n  // Only while selecting/inspecting a location in the real measured outdoor\n  // map, never in a vehicle, first-person, or authority/resume scene. The\n  // existing input targets are untouched; no extra activity when idle.\n  if(rebuilt&&world63OwnerPlay&&mapEntryPainted&&!perspective&&!scene&&!car&&!cab&&!indoor()&&!sports.active()&&\n     (pickingDestination||selectedExteriorCue)&&blocks.some(tile=>{\n       const b=tile.rebuild?.bounds;return b&&x>=b[0]&&y>=b[1]&&x<b[0]+b[2]&&y<b[1]+b[3];\n     }))drawMeasuredStreetMetricRuler(ctx,cam,w,h,d);\n  // A location cue remains visible when the body is behind a passing vehicle.",
+    "after": "  armory.drawReticle(ctx,cam,x,y,w,h,d);\n  // Only while selecting/inspecting a location in the real measured outdoor\n  // map, never in a vehicle, first-person, or authority/resume scene. The\n  // existing input targets are untouched; no extra activity when idle.\n  if(rebuilt&&world63OwnerPlay&&mapEntryPainted&&reviewedMapIdentityReady()&&rebuilt.session.scene()==='street'&&!rebuilt.session.locked()&&\n     !perspective&&!scene&&!travelling()&&!indoor()&&!sports.active()&&(pickingDestination||selectedExteriorCue)&&blocks.some(tile=>{\n       const b=tile.rebuild?.bounds;return b&&x>=b[0]&&y>=b[1]&&x<b[0]+b[2]&&y<b[1]+b[3];\n     }))drawMeasuredStreetMetricRuler(ctx,cam,w,h,d);\n  // A location cue remains visible when the body is behind a passing vehicle.",
     "label": "noninteractive only measured inspection, no changes to actual dimensions or touch input"
   }
 ]);
