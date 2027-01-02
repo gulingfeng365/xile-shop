@@ -1,0 +1,204 @@
+{
+  "scope": "exact-original-city-host-restoration-readable-artifact-v1",
+  "sourceOnly": true,
+  "mayActivate": false,
+  "signedMap": false,
+  "parentPin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "inventory": {
+    "head": "1edd246a4406e3847e3e5d928c3683a00f93c823",
+    "path": "development/map-versioning/rebuild/evidence/original-city-host-restoration-v1/draft-inventory.json",
+    "blob": "ea6358414b5f790f776fd14432ebebe0d48ea36b",
+    "same": true,
+    "sha256": "ba9c6e0b415f7a49a29c15af57259bff9e5bf3abddfeada5533dce5e13a01733"
+  },
+  "proof": {
+    "head": "ef3aaa05e2933949444f5a0543020d492c29831f",
+    "path": "development/map-versioning/rebuild/evidence/original-city-host-restoration-v1/restoration-proof.json",
+    "blob": "1e9aa38950b6faf904a75e3f279f2d49aea14551",
+    "same": true,
+    "sha256": "552a91e951b0e88d1a34cddc37c2a67ec04838d706183f529591e2bf67dc14c1"
+  },
+  "districts": [
+    {
+      "district": "YD-BC-01-D01",
+      "candidateBytes": 393956,
+      "candidateSHA": "2e6d47b24d42b3e6529399f4cf9fc30b9ed46af76145edaed4cb81ce5c4d4992",
+      "candidateGzipSHA": "24758d8301978d550b414123c4a7ee0a3de40921fba81f5e393b2ce2ce3e8406",
+      "candidateGzipBytes": 74132,
+      "reviewSHA": "e3da4bbfc297b7a9668e1d2f46ff75bd3e3519c0838c15515acdc5c18085bb82",
+      "reviewBytes": 700327,
+      "reviewGzipSHA": "3611dadecad69ad1d374875f8d80b3691dc0c84b7dfab4a5fb48b63317425cbe",
+      "reviewGzipBytes": 20558,
+      "candidateArtifact": {
+        "head": "8acc6423b51e4d251593004c93591cfac094b424",
+        "path": "development/map-versioning/rebuild/evidence/original-city-host-restoration-v1/districts/YD-BC-01-D01.json.gzip.b64",
+        "blob": "fa6a06f3bbc43654d48671ce944ed3fedb313ba2"
+      },
+      "reviewArtifact": {
+        "head": "56b3e450acd5d43845ce7ad885a5eccb26214b9f",
+        "path": "development/map-versioning/rebuild/evidence/original-city-host-restoration-v1/reviews/YD-BC-01-D01.json.gzip.b64",
+        "blob": "42c125959536fdddebecb12a32e44dc499f781bc"
+      }
+    },
+    {
+      "district": "YD-CG-01-D01",
+      "candidateBytes": 737728,
+      "candidateSHA": "55572cfd3163179abc60692763b1b8ece5407f78b35eb3148c0fa45b291c185d",
+      "candidateGzipSHA": "7d5933afb81bff07b2a302a08d8f9d96ce9352e93735191f456742e5d0601f71",
+      "candidateGzipBytes": 131376,
+      "reviewSHA": "6eedfe97aaf39c86e008e4bf18331388bf21890bb159073799e577ebc613ce3f",
+      "reviewBytes": 1433796,
+      "reviewGzipSHA": "87c55e03cea4e00784838a1c866dde41c7744cb4e1fffa9f1bf10d2256c06b3e",
+      "reviewGzipBytes": 42230,
+      "candidateArtifact": {
+        "head": "0512e3b25fafa1a55b2d7b3ad1d38a3f65824d10",
+        "path": "development/map-versioning/rebuild/evidence/original-city-host-restoration-v1/districts/YD-CG-01-D01.json.gzip.b64",
+        "blob": "0f7ffd7ccdc0cc67b042f7c0f5bd08e93fb28e46"
+      },
+      "reviewArtifact": {
+        "head": "8c4e2ebdd4ad966fe66c8d604432167524d9c78d",
+        "path": "development/map-versioning/rebuild/evidence/original-city-host-restoration-v1/reviews/YD-CG-01-D01.json.gzip.b64",
+        "blob": "b0b8c2bad1b94e03134daae1e59035929753b531"
+      }
+    },
+    {
+      "district": "YD-FY-01-D01",
+      "candidateBytes": 559223,
+      "candidateSHA": "deeff5bc34f46d1c607d0bb8cb53bf483e5dcd003881f2d4d29e546505443417",
+      "candidateGzipSHA": "6637a12778b06c5ea84e2a107012d52e01daf0c6395e11350ed5cd86da40fd7d",
+      "candidateGzipBytes": 96575,
+      "reviewSHA": "9f545a33ae6762dc0fcf59b8d1e921212d8ab6655a1e1d89283bc4c39d1473aa",
+      "reviewBytes": 750734,
+      "reviewGzipSHA": "ce70b7af0e1169b02a8070fa133a330b3e9fd326402931fef5e19cf7717968af",
+      "reviewGzipBytes": 21727,
+      "candidateArtifact": {
+        "head": "7eac65f88789889cd83ed84c7dbaca5563ef422e",
+        "path": "development/map-versioning/rebuild/evidence/original-city-host-restoration-v1/districts/YD-FY-01-D01.json.gzip.b64",
+        "blob": "07c6d9ff47511dd7c5b87d9950336149a960abfd"
+      },
+      "reviewArtifact": {
+        "head": "523947209593d46de6f7b115bd19124fe941fadb",
+        "path": "development/map-versioning/rebuild/evidence/original-city-host-restoration-v1/reviews/YD-FY-01-D01.json.gzip.b64",
+        "blob": "50b9515115af113303eab42cb3e114f54f6af745"
+      }
+    },
+    {
+      "district": "YD-HT-01-D01",
+      "candidateBytes": 721575,
+      "candidateSHA": "7a4498bbe04a54f430d2e44050fa94e427c4cf600b37eb21c87861370d9aca08",
+      "candidateGzipSHA": "4de051b196429113249a081cf68df4c7dac7c92f08e7ba1817053cc8146f2f14",
+      "candidateGzipBytes": 132996,
+      "reviewSHA": "66604825aef38c5f7b10f644231635c60ae71f44771cfcf552278a5c4f90f6eb",
+      "reviewBytes": 1386981,
+      "reviewGzipSHA": "c6d8c8012a6fb44973edb969c524e8590d81ebbef7549bedeb4196a565d67901",
+      "reviewGzipBytes": 41164,
+      "candidateArtifact": {
+        "head": "dda084e24f4ccd9f3e4e604751d971290dc2513d",
+        "path": "development/map-versioning/rebuild/evidence/original-city-host-restoration-v1/districts/YD-HT-01-D01.json.gzip.b64",
+        "blob": "064feee4a737ef4a0cb419e9f4f978149a89d0f1"
+      },
+      "reviewArtifact": {
+        "head": "3a464830bb1abfafc3d93c0121baffe9e2fd112d",
+        "path": "development/map-versioning/rebuild/evidence/original-city-host-restoration-v1/reviews/YD-HT-01-D01.json.gzip.b64",
+        "blob": "0d33340eb2397dcb33dbd1e76d5334f372f059b4"
+      }
+    },
+    {
+      "district": "YD-XL-XLC-YX",
+      "candidateBytes": 1433616,
+      "candidateSHA": "696800e7e99dfa94740cc483439be6ab2a91c1a947822234656aca9a674d587a",
+      "candidateGzipSHA": "10194f79ec649e2a518c43f15070aa116d7798cffa6309bbb834c2a2823ada28",
+      "candidateGzipBytes": 251713,
+      "reviewSHA": "e3d62b408bcb2bcf57afe4500983627b14a06c2c658e86168fce83f96d821bad",
+      "reviewBytes": 2573938,
+      "reviewGzipSHA": "e119365bc77988d8884c1eb586fde7286cde613c0add6dc1c3ba783dd8ec61f1",
+      "reviewGzipBytes": 72173,
+      "candidateArtifact": {
+        "head": "3d1838d203dd18b224d3dc0d49e3c888f96a8666",
+        "path": "development/map-versioning/rebuild/evidence/original-city-host-restoration-v1/districts/YD-XL-XLC-YX.json.gzip.b64",
+        "blob": "4e95797b642a496fa611d10ebb5e59e3b7ed8e53"
+      },
+      "reviewArtifact": {
+        "head": "f6468687912e3dd88dcc6729d4a2e3e7ec2b084f",
+        "path": "development/map-versioning/rebuild/evidence/original-city-host-restoration-v1/reviews/YD-XL-XLC-YX.json.gzip.b64",
+        "blob": "9f9efefcf94a803acb4aa69b87ccd3fad70efc1e"
+      }
+    },
+    {
+      "district": "YD-XL2-01-D01",
+      "candidateBytes": 443780,
+      "candidateSHA": "de884a1729ae8d85d77bf86ca18e34dd49d322dbd6754ce3c3acbad03c4cb119",
+      "candidateGzipSHA": "754d9f59cb7e5de46713403247a42e2ae6d677e5e4f124cc912b6dd583bf76f7",
+      "candidateGzipBytes": 84378,
+      "reviewSHA": "5f9141f3093df6caf948b9c5ca9c92145b515983de21f081daa4dbfc1db78ee5",
+      "reviewBytes": 605721,
+      "reviewGzipSHA": "df13f9ea687f625ecc1a12d8ff6bc57cfed456e65f72383cf97ef7a122de302e",
+      "reviewGzipBytes": 18591,
+      "candidateArtifact": {
+        "head": "f4dcd74aaeb24cd9809a8d57454cebac19643df2",
+        "path": "development/map-versioning/rebuild/evidence/original-city-host-restoration-v1/districts/YD-XL2-01-D01.json.gzip.b64",
+        "blob": "7a819f54f2520347f9acce1c5a0aba335f699f4e"
+      },
+      "reviewArtifact": {
+        "head": "c47cd174fb7b300e0457a54aa6d1a2fbba57668a",
+        "path": "development/map-versioning/rebuild/evidence/original-city-host-restoration-v1/reviews/YD-XL2-01-D01.json.gzip.b64",
+        "blob": "e1a19238e115d808f9cd4f72de18154a05a1a50d"
+      }
+    },
+    {
+      "district": "YD-YL-01-D01",
+      "candidateBytes": 461530,
+      "candidateSHA": "d658918df67d435072efe3629c8b9de01bb427f67fdf2d1c23da4204c22bf4ce",
+      "candidateGzipSHA": "d14782b2e767010564b1579a86a2a70d57882618c2f05da04b6ee6defac51768",
+      "candidateGzipBytes": 90238,
+      "reviewSHA": "90d6acbb1244a5dea17faef4799ac2c2966f48b36452007425f5eff1641b18b5",
+      "reviewBytes": 690151,
+      "reviewGzipSHA": "0b1d9a91de77605ad64587e6015b9f0bdc5271f82dcf777793796d07f9ac8fb2",
+      "reviewGzipBytes": 20384,
+      "candidateArtifact": {
+        "head": "3cc1e674bce908150e986f1a67300e5d5942fdb3",
+        "path": "development/map-versioning/rebuild/evidence/original-city-host-restoration-v1/districts/YD-YL-01-D01.json.gzip.b64",
+        "blob": "f70b1e1842eb5421ffff7d0e76a55462b0cf6f88"
+      },
+      "reviewArtifact": {
+        "head": "47c85266f89da4112cf2f90a26bc2e94718c5568",
+        "path": "development/map-versioning/rebuild/evidence/original-city-host-restoration-v1/reviews/YD-YL-01-D01.json.gzip.b64",
+        "blob": "c75f4bcf500350420bec2bc8578058454ce70c8a"
+      }
+    }
+  ],
+  "all14RoundTrips": true,
+  "independentIdenticalNativeRuns": 2,
+  "negativeExactSourceByteTests": [
+    {
+      "n": "blockers whitespace",
+      "rejected": true,
+      "reason": "original city-host blockers exact bytes mismatch"
+    },
+    {
+      "n": "prior five annex bytes",
+      "rejected": true,
+      "reason": "five annex evidence exact bytes mismatch"
+    },
+    {
+      "n": "prior last annex bytes",
+      "rejected": true,
+      "reason": "last annex evidence exact bytes mismatch"
+    },
+    {
+      "n": "prior original owner source bytes",
+      "rejected": true,
+      "reason": "exact #2461 original impact source bytes required"
+    }
+  ],
+  "formalWriteAuthorized": false,
+  "actualOfficialAcceptance": null
+}
