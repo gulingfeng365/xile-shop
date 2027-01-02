@@ -1,0 +1,176 @@
+{
+  "before": {
+    "id": "fc71b42b-901e-4ad1-b291-5f174cf463e1",
+    "version": "f48c337a-aeb1-45cc-a763-4f5d706b0f12",
+    "percent": 100,
+    "n": 1,
+    "latest": "f48c337a-aeb1-45cc-a763-4f5d706b0f12"
+  },
+  "after": {
+    "id": "fc71b42b-901e-4ad1-b291-5f174cf463e1",
+    "version": "f48c337a-aeb1-45cc-a763-4f5d706b0f12",
+    "percent": 100,
+    "n": 1,
+    "latest": "f48c337a-aeb1-45cc-a763-4f5d706b0f12"
+  },
+  "meta": {
+    "versionId": "f48c337a-aeb1-45cc-a763-4f5d706b0f12",
+    "mainModule": "world63-map296-entry.mjs",
+    "bindingCount": 91,
+    "versionBindingCount": 91,
+    "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "versionBindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+    "scriptEtag": "41ccc48a4cfb20edf2246d8c8a2e66b802e47889f68aec3a0519d6c1c3f33fce",
+    "actualRuntimeCanonicalDigest": "c3dd3f1b57c3e0d5278902ecbcb4289bf81eab7d724dbf99647f58511acb1b26"
+  },
+  "result": [
+    {
+      "selected": [
+        "guided-metro"
+      ],
+      "entry": "288b4a807eb5fde239468e34bd1b864262d82207bc016c475cbea4b69530c447",
+      "bytes": 2938808,
+      "frame": "490abe420872bee65f7e78cbec6c52cbf009610a9a6a4135ccc44f311c053b9f",
+      "roster": "7dc5df6a5e776ba07fc27f4de3447a4ed9d21d458a341a72cc164c14d64bea10",
+      "framed": 36936462,
+      "leaves": [
+        {
+          "name": "city2d-rebuild-guide.js",
+          "sha": "f6e1a2dc3f7d33aaba16792e016f1bb64d74adddf83b44fc4765dd2f2e34f627",
+          "bytes": 35831
+        },
+        {
+          "name": "city2d-rebuild-game.js",
+          "sha": "531211fa899090697e0e343d8aa25c2587eefb9311e6fce3ea9cafa81ecea81c",
+          "bytes": 67474
+        },
+        {
+          "name": "city2d.js",
+          "sha": "612177cfec6a1f83f95e71fe091f11ce60123a7fc09fbf250c8fdedfa881d39c",
+          "bytes": 972707
+        }
+      ],
+      "unchangedPacked": 180
+    },
+    {
+      "selected": [
+        "fare",
+        "guided-metro"
+      ],
+      "entry": "665b0e6e6def45b421acd273d007e60f4d917b9f58ccfc2f4843856db1647aa5",
+      "bytes": 2938996,
+      "frame": "ed2707971e996c5eaa56a07304868e22e6b93a2579bc8c238434f5f88840a905",
+      "roster": "fdcbece5cf0841a5a90f7afc387f64f764d42da35dfb785ce125bf3698f58a36",
+      "framed": 36936650,
+      "leaves": [
+        {
+          "name": "city2d-rebuild-metro-session.js",
+          "sha": "311eec8cd23b926dfdd118b4dd20ff7e42f3b2752f5fa2936bea7851b0e7a402",
+          "bytes": 14546
+        },
+        {
+          "name": "city2d-rebuild-session.js",
+          "sha": "030c32ff7fda2a8c757fb77896a1bdfde2616b015b9f4997e22aebf774141f09",
+          "bytes": 166197
+        },
+        {
+          "name": "city2d-rebuild-game.js",
+          "sha": "0b5c793a8402a83378ba1c6ef77788f413b64373e1a321277e14f695bb115b86",
+          "bytes": 67499
+        },
+        {
+          "name": "city2d.js",
+          "sha": "5976414934e1418749712baeca13724a352120d763c4e70a9afa2e37fd413c26",
+          "bytes": 972757
+        },
+        {
+          "name": "city2d-rebuild-guide.js",
+          "sha": "f6e1a2dc3f7d33aaba16792e016f1bb64d74adddf83b44fc4765dd2f2e34f627",
+          "bytes": 35831
+        }
+      ],
+      "unchangedPacked": 178
+    },
+    {
+      "selected": [
+        "housing",
+        "fare",
+        "bridge",
+        "wage",
+        "found",
+        "market",
+        "guided-metro"
+      ],
+      "entry": "a655f850a200c2f0e181f08c8670d7e704688ad4e6bc9b8599a4f7fc8ac57966",
+      "bytes": 2947708,
+      "frame": "143441488111a2d08da3fc075f6dc56d92abe9cd7cfca3632687ed26acecad54",
+      "roster": "38a03e183702b8c4b02d6cf850ad9f96e24adb6dd729fa31008a7a68c91051b3",
+      "framed": 36945362,
+      "leaves": [
+        {
+          "name": "city2d.js",
+          "sha": "a012d5a501d54447f52853620037c9e390deb25afbfad6cc14d3ed59182a7f0b",
+          "bytes": 983677
+        },
+        {
+          "name": "city2d-rebuild-metro-session.js",
+          "sha": "311eec8cd23b926dfdd118b4dd20ff7e42f3b2752f5fa2936bea7851b0e7a402",
+          "bytes": 14546
+        },
+        {
+          "name": "city2d-rebuild-session.js",
+          "sha": "952e73d6b51258b0f472fac9dc370f3cc2caf0425b24cc48d1160af282d4f2a2",
+          "bytes": 166225
+        },
+        {
+          "name": "city2d-rebuild-game.js",
+          "sha": "56594d754e5d94fedc0c21b5af025b62a955eb5070bfdbb965940fa890b184b2",
+          "bytes": 67527
+        },
+        {
+          "name": "city2d-rebuild-world.js",
+          "sha": "9d00f93f85f89e9b72173f82e1ea99378b84e21c97e8cd085b7271629da75bff",
+          "bytes": 18405
+        },
+        {
+          "name": "city2d-rebuild-exterior.js",
+          "sha": "43596a8847b5df4b6ad6a22ef34f48a3f3a77e3f0fdd38b199397047812299d0",
+          "bytes": 25379
+        },
+        {
+          "name": "city2d-enterprise.js",
+          "sha": "7bcadaad06db71f8aff5eaed4200b42eda224bd10e912394d2c76b3d3b9b6801",
+          "bytes": 22415
+        },
+        {
+          "name": "city2d-society.js",
+          "sha": "8be5677395b29613f89832b6ca3a87b372b7454ce6a0a20c934042ff2a8be390",
+          "bytes": 423677
+        },
+        {
+          "name": "city2d-rebuild-guide.js",
+          "sha": "f6e1a2dc3f7d33aaba16792e016f1bb64d74adddf83b44fc4765dd2f2e34f627",
+          "bytes": 35831
+        }
+      ],
+      "unchangedPacked": 174
+    }
+  ],
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "sourceHeads": {
+    "sixExact": "046efcea35a73bb98debf331a9b8b85fb0b15aad",
+    "guided": "f605b603909949290399dad9ae13c2d478ef186b"
+  },
+  "static": {
+    "node": "v24.24.0",
+    "syntaxChecks": 20,
+    "actualVariants": 3,
+    "actualSourceReverse": true,
+    "actualHostedReadOnlyDryRuns": 2,
+    "localAndHostedExact": true,
+    "awaitedComponentPlan": true
+  }
+}
