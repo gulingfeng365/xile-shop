@@ -1,0 +1,49 @@
+{
+  "actualImmutable": "67aedc28-0067-4056-81fc-8b9e26a67077",
+  "entrySHA": "dfa339fb54e5470c8299847f7c9c83d8f8979fd8208315a1a3db263e686d71aa",
+  "source": "city2d.js",
+  "before": "2238264fb4dcf09b27de2778c92b4022edaa3f172628b0ace668364ac77ba35b",
+  "after": "2a0f0420f4eb3efd32aa0ca218a3863e29609783433bd416a6121431701637da",
+  "spans": [
+    [
+      285763,
+      285848,
+      "ea86987e5f750a08deb447f302970e60d94a66938291293024122f23d2726ec9",
+      "e04e23f8436bf176fe11b3a1d15c2bb10c82ddb72a2aef597bf8bd2b53c1b235"
+    ],
+    [
+      286423,
+      286539,
+      "1142a325b57e0dff912475f81bfbe3dad1ae92a5cdb6f7f67c363a43e59fabb7",
+      "7f92e8d3280d40c8fa4476822fba8523b0e37cf77f35fd06e504c9d3ba28134a"
+    ],
+    [
+      286612,
+      286822,
+      "cac337fc373cc91796e1af3c554c86c2252e9c79b631974a8c46496df83fbd71",
+      "435c2aa56795895c8bef6edb6c069e1c12fce07691d0bb107f770792d36353b9"
+    ],
+    [
+      286835,
+      286908,
+      "6b697d416dca0acfe2c3cc8c601fd1ade319e3a6aa28e251f61e44238c72f6ec",
+      "21f79bcc072abdab7a5edd83f74af847718eddd3636474a409709bcce7144261"
+    ]
+  ],
+  "bytes": 972029,
+  "pureTest": {
+    "selected": [
+      true,
+      false,
+      true,
+      false
+    ],
+    "orderInvariant": true,
+    "ordinalUnchanged": true
+  },
+  "actualBrowserObservation": "root actual QA6 R1264 screenshot 北涧街 9433·11562 1363×936; overlapping model-only captions with ordinal",
+  "scope": "paint only, no figure/identity/position/route/permission changes; suppression of overlapping model-only labels, no ordinary NPC labels changed",
+  "officialCandidateQA": false,
+  "nodeCLIExecuted": false,
+  "fullFramePackaged": false
+}
