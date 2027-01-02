@@ -301,7 +301,12 @@ export async function prepareRebuildGame(binding) {
         return;
       }
       if(type==='train')return;
-      if(type==='district'){ui.invalidate();return}
+      if(type==='district'){
+        if(typeof ui.invalidateDistrict==='function'&&typeof session.world.retainedRenderTiles==='function')
+          ui.invalidateDistrict(session.world.retainedRenderTiles());
+        else ui.invalidate();
+        return;
+      }
       const savedGuide=type==='scene'&&session.guide();
       if(savedGuide&&guide.goal()?.id!==savedGuide&&!guide.pending())
         void guide.resume().then(()=>{gateKey=''});

@@ -91,6 +91,116 @@ function streets(ground,i,j,bounds){
     onRoad:(x,y)=>road.some(r=>contains(r.box,x,y)&&!r.segment.restrictions.includes('no-drive'))};
 }
 
+// Cached measured tiles retain only an owner reference. Every pavement,
+// turn and lazy seam query reads that reference; a previous neighbourhood's
+// ground closure cannot survive a successful rebind.
+const measuredFrames=new WeakMap();
+const equalTileData=(a,b)=>{
+  if(Object.is(a,b))return true;
+  if(a===null||b===null||typeof a!=='object'||typeof b!=='object')return false;
+  const p=Object.getPrototypeOf(a);
+  if(p!==Object.getPrototypeOf(b)||(!Array.isArray(a)&&p!==Object.prototype&&p!==null))return false;
+  if(Array.isArray(a)&&a.length!==b.length)return false;
+  const keys=Object.keys(a);
+  return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&equalTileData(a[k],b[k]));
+};
+function frameTransitions(frame){
+  return frame.transitions??=frame.ground.walkwayTransitions?.(frame.i,frame.j)??[];
+}
+function measuredFrame({ground,i,j,bounds,blocks,streetsAt,bridgeSolids,bridgeWet,bridgeRails,bays,gates,parking,transitions}){
+  const [x,y]=bounds;
+  return {ground,i,j,bounds,blocks,streetsAt,bridgeSolids,bridgeWet,bridgeRails,bays,gates,parking,transitions,
+    footways:[...streetsAt.segments.flatMap(s=>s.sidewalks),...blocks.flatMap(b=>b.walks??[])],
+    waterRects:(bridgeWet??[]).map(([l,t,w,h])=>[l-x,t-y,w,h])};
+}
+function measuredRebuild(ref){
+  const wet=(frame,u,v)=>frame.bridgeWet?.some(r=>contains(r,u,v))??false;
+  function onTransition(frame,u,v){
+    // The longest approach is 144 units and wholly inside this tile.
+    const [left,top,w,h]=frame.bounds,xx=u-left,yy=v-top;
+    if(xx<0||yy<0||xx>w||yy>h||
+       Math.min(xx,w-xx)>144&&Math.min(yy,h-yy)>144)return false;
+    const p=[u,v];
+    for(const {axis,half,points} of frameTransitions(frame)){
+      const along=p[axis],cross=1-axis;
+      for(let k=1;k<points.length;k++){
+        const a=points[k-1],b=points[k],lo=Math.min(a[axis],b[axis]),hi=Math.max(a[axis],b[axis]);
+        if(along<lo||along>hi)continue;
+        const f=(along-a[axis])/(b[axis]-a[axis]);
+        if(Math.abs(p[cross]-a[cross]-(b[cross]-a[cross])*f)<=half)return true;
+      }
+    }
+    return false;
+  }
+  return {
+    get segments(){return ref.current.streetsAt.segments},
+    through:(axis,direction)=>ref.current.streetsAt.through(axis,direction),
+    get crossings(){return ref.current.streetsAt.crossings},
+    get bounds(){return ref.current.bounds},
+    get blocks(){return ref.current.blocks},
+    get bays(){return ref.current.bays},
+    get gates(){return ref.current.gates},
+    get walkwayTransitions(){return frameTransitions(ref.current)},
+    onFootway(u,v){
+      const frame=ref.current;
+      return !wet(frame,u,v)&&(frame.footways.some(r=>contains(r,u,v))||onTransition(frame,u,v));
+    },
+    get waterRects(){return ref.current.waterRects},
+    place(u,v){
+      const frame=ref.current;
+      return wet(frame,u,v)?null:frame.streetsAt.place(u,v);
+    },
+    onRoad(u,v){
+      const frame=ref.current;
+      return !wet(frame,u,v)&&(frame.streetsAt.onRoad(u,v)||frame.parking.some(r=>contains(r,u,v)));
+    },
+    paint(c,flat){
+      const frame=ref.current,[x,y]=frame.bounds;
+      c.save();
+      try {
+        c.translate(-x,-y);
+        drawRebuildExterior(c,{bounds:frame.bounds,blocks:frame.blocks,segments:frame.streetsAt.segments,
+          walkwayTransitions:frameTransitions(frame),flat});
+      } finally {c.restore()}
+    }
+  };
+}
+function nextMeasuredFrame(tile,ground,area,expectedPin=null){
+  const ref=measuredFrames.get(tile),old=ref?.current;
+  // The older revision subscriber may retain an unaffected tile. It still
+  // bears its original pin and is never silently promoted by this cache.
+  if(!old||expectedPin&&(!ref.pin||!sameRevision(ref.pin,expectedPin)))return null;
+  try {
+    const {i,j}=old;
+    const {bounds,changed,bridgeSolids=[],bridgeWet=null,bridgeRails=[]}=ground.lookup(i,j);
+    if(!changed||!equalTileData(old.bounds,bounds)||
+       !equalTileData(old.bridgeSolids,bridgeSolids)||!equalTileData(old.bridgeWet,bridgeWet)||
+       !equalTileData(old.bridgeRails,bridgeRails))return null;
+    // Only the original immutable loaded block objects can reuse the
+    // already materialized native lots, bays, stops and building solids.
+    // An evicted/reconstructed block or changed ordering is a safe miss.
+    const blocks=area.around(expanded(bounds,204));
+    if(blocks.length!==old.blocks.length||blocks.some((b,k)=>b!==old.blocks[k]))return null;
+    const gates=new Map();
+    for(const block of blocks)for(const entry of block.stations??[]){
+      if(!within(bounds,entry.point))continue;
+      const gate=area.metro.gates.get(entry.id),before=old.gates.get(entry.id);
+      if(!gate||!before||Object.keys(gate).length!==Object.keys(before).length||
+         Object.keys(gate).some(k=>!Object.hasOwn(before,k)||gate[k]!==before[k]))return null;
+      gates.set(entry.id,gate);
+    }
+    if(gates.size!==old.gates.size)return null;
+    const streetsAt=streets(ground,i,j,bounds);
+    // Includes all original turns, arrows, closures, signed sidewalks and
+    // bridge metadata, not just the ID or the number of roads.
+    if(!equalTileData(old.streetsAt.segments,streetsAt.segments))return null;
+    const transitions=ground.walkwayTransitions?.(i,j)??[];
+    if(!equalTileData(frameTransitions(old),transitions))return null;
+    return {ref,next:measuredFrame({ground,i,j,bounds,blocks,streetsAt,bridgeSolids,bridgeWet,bridgeRails,
+      bays:old.bays,gates,parking:old.parking,transitions})};
+  }catch{return null}
+}
+
 // A street door lives in exactly one tile. A wall, wide building or bay
 // intersecting a seam supplies collision information on BOTH sides.
 export function measuredTile(ground,area,i,j) {
@@ -110,7 +220,6 @@ export function measuredTile(ground,area,i,j) {
     for(const rect of bridgeWet)solid(rect,'bridge-water');
     for(const rect of bridgeRails)solid(rect,'bridge-bank');
   }else for(const rect of bridgeSolids)solid(rect,'bridge-bank');
-  const wetAt=(u,v)=>bridgeWet?.some(r=>contains(r,u,v))??false;
   for(const block of blocks){
     for(const b of block.lots){
       solid(b.rect,'building');
@@ -135,44 +244,10 @@ export function measuredTile(ground,area,i,j) {
       gates.set(e.id,gate);stops[e.id]=[...e.point,e.name,gate.passage?'过人行地道':'进地铁站',[...e.rect]];
     }
   }
-  // The measured sidewalks sit beyond a real parking apron. Their
-  // centres can be outside the old procedural road's 123-unit threshold.
-  const footways=[...streetsAt.segments.flatMap(s=>s.sidewalks),...blocks.flatMap(b=>b.walks??[])];
-  let transitions;
-  const getTransitions=()=>transitions??=ground.walkwayTransitions?.(i,j)??[];
-  const onTransition=(u,v)=>{
-    // The longest approach is 144 units and wholly inside this tile.
-    // Don't calculate any seam geometry for the normal interior query.
-    const [left,top,w,h]=bounds,xx=u-left,yy=v-top;
-    if(xx<0||yy<0||xx>w||yy>h||
-       Math.min(xx,w-xx)>144&&Math.min(yy,h-yy)>144)return false;
-    const p=[u,v];
-    for(const {axis,half,points} of getTransitions()){
-      const along=p[axis],cross=1-axis;
-      for(let k=1;k<points.length;k++){
-        const a=points[k-1],b=points[k],lo=Math.min(a[axis],b[axis]),hi=Math.max(a[axis],b[axis]);
-        if(along<lo||along>hi)continue;
-        const f=(along-a[axis])/(b[axis]-a[axis]);
-        if(Math.abs(p[cross]-a[cross]-(b[cross]-a[cross])*f)<=half)return true;
-      }
-    }
-    return false;
-  };
-  const rebuild={...streetsAt,bounds,blocks,bays,gates,
-    get walkwayTransitions(){return getTransitions()},
-    onFootway:(u,v)=>!wetAt(u,v)&&(footways.some(r=>contains(r,u,v))||onTransition(u,v)),
-    waterRects:(bridgeWet??[]).map(([l,t,w,h])=>[l-x,t-y,w,h]),
-    place:(u,v)=>wetAt(u,v)?null:streetsAt.place(u,v),
-    onRoad:(u,v)=>!wetAt(u,v)&&(streetsAt.onRoad(u,v)||parking.some(r=>contains(r,u,v))),
-    paint(c,flat){
-      c.save();
-      try {
-        c.translate(-x,-y);
-        drawRebuildExterior(c,{bounds,blocks,segments:streetsAt.segments,walkwayTransitions:getTransitions(),flat});
-      } finally {c.restore()}
-    }};
-  return {x,y,dy:streetInset(j),key,lots,boxes,stops,trees:[],streetLights:[],towers:[],
-    urbanCity:city,area:blocks[0]?.lots[0]?.district??'接驳路',zone:'urban',rural:false,rebuild};
+  const ref={pin:null,current:measuredFrame({ground,i,j,bounds,blocks,streetsAt,bridgeSolids,bridgeWet,bridgeRails,bays,gates,parking})};
+  const tile={x,y,dy:streetInset(j),key,lots,boxes,stops,trees:[],streetLights:[],towers:[],
+    urbanCity:city,area:blocks[0]?.lots[0]?.district??'接驳路',zone:'urban',rural:false,rebuild:measuredRebuild(ref)};
+  measuredFrames.set(tile,ref);return tile;
 }
 
 export function createRebuildWorld(map,{maxTiles=144}={}) {
@@ -182,6 +257,7 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
   let generation=0,rev=map.pin(),lastError=null;
   const tiles=new Map(),doors=new Map(),gates=new Map();
   let newest=null,crosstownScopeArea=null,crosstownScopeToken=null;
+  let retainedRenderTiles=Object.freeze([]);
   function remove(tile) {
     if(newest===tile)newest=null;
     register(tile,false);
@@ -192,9 +268,34 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
     for(const id of tile.rebuild.gates.keys())gates.delete(id);
     tiles.delete(tile.key);
   }
-  function reset(){
-    for(const tile of tiles.values())remove(tile);
-    area=combineRebuildDistricts(active);ground=streetGround(area,native);
+  function reset(reuse=false,nextActive=active){
+    const nextArea=combineRebuildDistricts(nextActive),nextGround=streetGround(nextArea,native);
+    const plans=new Map(),kept=[];
+    // Bound eager proof starts to eight most-recent measured tiles and
+    // a six-ms admission budget. A single proof is synchronous and may
+    // run longer; do not start another after the deadline. All other tiles
+    // follow the original lazy eviction/rebuild path. No cross-pin reuse.
+    const nativeEpoch=native?.busGroundRevision?.();
+    if(reuse){
+      const deadline=performance.now()+6;
+      for(const tile of [...tiles.values()].slice(-8).reverse()){
+        if(performance.now()>=deadline)break;
+        const plan=nextMeasuredFrame(tile,nextGround,nextArea,rev);
+        if(plan)plans.set(tile,plan);
+      }
+      if(nativeEpoch!==native?.busGroundRevision?.())plans.clear();
+    }
+    for(const tile of tiles.values()){
+      const plan=plans.get(tile);
+      if(!plan){remove(tile);continue}
+      // Repoint every retained method/getter in one synchronous commit.
+      // Existing references to tile.rebuild continue to read the new owner.
+      plan.ref.current=plan.next;
+      for(const [id,gate] of plan.next.gates)gates.set(id,gate);
+      kept.push(tile);
+    }
+    active=nextActive;area=nextArea;ground=nextGround;
+    retainedRenderTiles=Object.freeze(kept);
   }
   function install(next,add) {
     if(world)for(const tile of tiles.values())remove(tile);
@@ -240,6 +341,7 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
     const info=ground.lookup(i,j);
     if(!info.changed)return info.tile?.airfieldShaft?info.tile:ground.nativeRoadTile(native.at(x,y),i,j);
     tile=measuredTile(ground,area,i,j);
+    measuredFrames.get(tile).pin=rev;
     if(tiles.size>=maxTiles)remove(tiles.values().next().value);
     for(const lot of tile.lots){
       world.venues.set(lot.plotId,lot);
@@ -287,8 +389,9 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
       return held;
     })).then(loaded=>{
       if(generation!==ticket||!sameRevision(pin,map.pin()))return false;
-      active=loaded;rev=pin;localKey=target.name;
-      reset();lastError=null;
+      // Keep old scene and registration until all new signed district
+      // payloads are verified. Same-pin retained objects are rechecked.
+      reset(!!retained,loaded);rev=pin;localKey=target.name;lastError=null;
       return true;
     }).catch(err=>{
       if(generation!==ticket||!sameRevision(pin,map.pin()))return false;
@@ -298,7 +401,7 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
     return job;
   }
   map.subscribe('scene',event=>{
-    generation++;requested=null;
+    generation++;requested=null;retainedRenderTiles=Object.freeze([]);
     const view=map.view();
     if(directory!==view.manifest.directory.digest){
       directory=view.manifest.directory.digest;projection.invalidate();
@@ -322,6 +425,9 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
   return Object.freeze({
     install,at,ready,ensure,pin:()=>rev,busy:()=>!!requested,error:()=>lastError,
     districtIds:()=>active.map(a=>a.district),ground:()=>ground,area:()=>area,
+    // Return only proof-retained objects that still own their cache key.
+    // The renderer compares its bitmap.sourceTile by exact identity.
+    retainedRenderTiles:()=>Object.freeze(retainedRenderTiles.filter(t=>tiles.get(t.key)===t)),
     project:projection.project,retired:projection.retired,
     door:id=>doors.get(id)??null,gate:id=>gates.get(id)??area?.metro.gates.get(id)??null,
     nearby:([x,y],radius=600)=>{
