@@ -1,0 +1,1669 @@
+{
+  "scope": "actual original and unsigned source, no runtime or route authority",
+  "parentManifest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+  "v3Inventory": "f5f2c8a1e5db01661b1a7594c65fc58544123ac57373d9fe1217d5cd92f0c14c",
+  "supplementInventory": "834864ccffb141da3cb89f34d35af7344c136ee78ebfda15b6d802124377e94e",
+  "v3": {
+    "digest": "fc3400c20fef2adb463493beb8dcf886bcdefce1a33ae5b8f17a6d4f275ecdcc",
+    "counts": {
+      "transfers": 7,
+      "transferOriginalDirect": 0,
+      "transferPureFootway": 7,
+      "transferWithPassage": 7,
+      "shoppingFailedDirect": 57,
+      "shoppingPureFootway": 57,
+      "shoppingWithPassage": 57,
+      "nativePassageSourceChecked": 32,
+      "nativePassagesBlocked": 0
+    },
+    "rowsDigest": "5b4962221fba5caf82c3d0c9d73cb5975305d60f128c9d9d625c0d67ba788876",
+    "rec": {
+      "transfers": [
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 1,
+          "originalRecordDigest": "a0180fe3903163ab1bbe8c0acddb4dfe764a8ec5426d01a4d8efe9f41659b874",
+          "original": {
+            "settlement": "YD-CG-01/town/0044",
+            "from": "xlb-yd-cg-01-town-0044-f2",
+            "to": "xlb-yd-cg-01-town-0044-iz",
+            "start": [
+              11535108,
+              2255120
+            ],
+            "end": [
+              11535108,
+              2258019
+            ],
+            "distanceM": 120.79,
+            "reason": "no-safe-street"
+          },
+          "exactCoordinatesUnchanged": true,
+          "candidateCurrentDoor": [
+            [
+              11535108,
+              2255120
+            ],
+            [
+              11535108,
+              2258019
+            ]
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 143.79166666666666,
+            "returnM": 143.79166666666666,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-f2-xlb-yd-cg-01-town-0044-iz"
+            ],
+            "forwardDigest": "e92cc29e30484393961205a9888f610560b0532e7fa36e1542363ff61b7c1704",
+            "returnDigest": "907ec099245f32377f273a7e6839b0a55f7d88df4bc8a8b8f3450d75e9cb2459"
+          },
+          "originalTransferReasonPreserved": true,
+          "originalTransferOwnerRequired": true,
+          "digest": "ae314c59439d17b6a6d0ee6fd95714d54c5e3c9cda9c1726bd8f291c7689a941"
+        },
+        {
+          "district": "YD-CG-05-D04",
+          "slot": 1,
+          "originalRecordDigest": "622ad16ee3f553166922747bbfbd398e17b7f9b77dd66f612fe30247e19807fe",
+          "original": {
+            "settlement": "YD-CG-05/town/0020",
+            "from": "xlb-yd-cg-05-town-0020-1b",
+            "to": "xlb-yd-cg-05-town-0020-1w",
+            "start": [
+              12269652,
+              3310621.5
+            ],
+            "end": [
+              12269652,
+              3313539.5
+            ],
+            "distanceM": 121.58,
+            "reason": "no-safe-street"
+          },
+          "exactCoordinatesUnchanged": true,
+          "candidateCurrentDoor": [
+            [
+              12269652,
+              3310621.5
+            ],
+            [
+              12269652,
+              3313539.5
+            ]
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 144.58333333333334,
+            "returnM": 144.58333333333334,
+            "uses": [
+              "xlp-xlb-yd-cg-05-town-0020-1b-xlb-yd-cg-05-town-0020-1w"
+            ],
+            "forwardDigest": "fab46bd85b9c1e5182e06b1256f8b06931f9808e7e6afe5feb13cda8b9f92a29",
+            "returnDigest": "381c7d90033a1d81c61f1914cd2807941394fe4d484c3f017f1124bc37ad4b00"
+          },
+          "originalTransferReasonPreserved": true,
+          "originalTransferOwnerRequired": true,
+          "digest": "f11c0373abf33ff6d90c9184f4b7df3829b8ac562a18c27e8df8c0396e7761ae"
+        },
+        {
+          "district": "YD-HT-01-D05",
+          "slot": 0,
+          "originalRecordDigest": "f4bf8229840aedf52dfa68a5490162e41583955746f53d97ff93db9a48218ec9",
+          "original": {
+            "settlement": "YD-HT-01/satellite/0002",
+            "from": "xlb-yd-ht-01-satellite-0002-11g",
+            "to": "xlb-yd-ht-01-satellite-0002-1s0",
+            "start": [
+              6770356.5,
+              1658792
+            ],
+            "end": [
+              6767096,
+              1658792
+            ],
+            "distanceM": 135.85,
+            "reason": "no-safe-street"
+          },
+          "exactCoordinatesUnchanged": true,
+          "candidateCurrentDoor": [
+            [
+              6770356.5,
+              1658792
+            ],
+            [
+              6767096,
+              1658792
+            ]
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 158.85416666666666,
+            "returnM": 158.85416666666666,
+            "uses": [
+              "xlp-xlb-yd-ht-01-satellite-0002-11g-xlb-yd-ht-01-satellite-0002-1s0"
+            ],
+            "forwardDigest": "4d4467f38c21bef9f6aed401afb894e9d312bfec0dda28794034d5fc2865a01c",
+            "returnDigest": "bdbd32cc0633f4decde2e5931290980d18a521652f7ddbac6c1c78d476e1bb0d"
+          },
+          "originalTransferReasonPreserved": true,
+          "originalTransferOwnerRequired": true,
+          "digest": "481cebaa2bfcc40d9878a4a38d4da77b1f43ecb303701fd32a87a589498cc2ba"
+        },
+        {
+          "district": "YD-JH-01-D03",
+          "slot": 1,
+          "originalRecordDigest": "f81ae978fba49658e616a671792f37c86cc37f48282a4be07528db303cfdf37e",
+          "original": {
+            "settlement": "YD-JH-01/satellite/0001",
+            "from": "xlb-yd-jh-01-satellite-0001-13e",
+            "to": "xlb-yd-jh-01-satellite-0001-1kc",
+            "start": [
+              11950908,
+              8976879.5
+            ],
+            "end": [
+              11952972,
+              8976879.5
+            ],
+            "distanceM": 86,
+            "reason": "no-safe-street"
+          },
+          "exactCoordinatesUnchanged": true,
+          "candidateCurrentDoor": [
+            [
+              11950908,
+              8976879.5
+            ],
+            [
+              11952972,
+              8976879.5
+            ]
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 195.45833333333331,
+            "returnM": 195.45833333333331,
+            "uses": [
+              "xlp-xlb-yd-jh-01-satellite-0001-13e-xlb-yd-jh-01-satellite-0001-1kc"
+            ],
+            "forwardDigest": "dc21da60a74712fd0802d30dd93efb574e95c6af25af84d67f1f399eb5a06339",
+            "returnDigest": "ea07691cdc37f4e5f5363d8ff1f23ae289d9cde5f390f219125c5a3f5371cf94"
+          },
+          "originalTransferReasonPreserved": true,
+          "originalTransferOwnerRequired": true,
+          "digest": "96975e392994517de9db8498db06750ef2d7b7e336ec4d109a75db2f6a03155c"
+        },
+        {
+          "district": "YD-XL-XLC-D05",
+          "slot": 2,
+          "originalRecordDigest": "b5e73552f40081366bc840e11709191962f9eb99e28c2461629ec265909b5486",
+          "original": {
+            "settlement": "YD-XL-XLC/satellite/0005",
+            "from": "xlb-yd-xl-xlc-satellite-0005-xe",
+            "to": "xlb-yd-xl-xlc-satellite-0005-1iy",
+            "start": [
+              7427052,
+              8689580.5
+            ],
+            "end": [
+              7427052,
+              8692517
+            ],
+            "distanceM": 122.35,
+            "reason": "no-safe-street"
+          },
+          "exactCoordinatesUnchanged": true,
+          "candidateCurrentDoor": [
+            [
+              7427052,
+              8689580.5
+            ],
+            [
+              7427052,
+              8692517
+            ]
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 145.35416666666666,
+            "returnM": 145.35416666666666,
+            "uses": [
+              "xlp-xlb-yd-xl-xlc-satellite-0005-xe-xlb-yd-xl-xlc-satellite-0005-1iy"
+            ],
+            "forwardDigest": "e623fba79d598b7709131421c82fb24dacb4016143eb14af62d30acb505dcdaf",
+            "returnDigest": "750a7075c7241dbbf3b1570e0f08d661597ff5b7cbcaa15845319dfa008268ba"
+          },
+          "originalTransferReasonPreserved": true,
+          "originalTransferOwnerRequired": true,
+          "digest": "e83c07f96cec9f019e2f16b3804cbe4ab44d12cafd080cf5053927d0eb27fa86"
+        },
+        {
+          "district": "YD-XL-XLC-D05",
+          "slot": 3,
+          "originalRecordDigest": "988060386f36c14da58a7701f75a6e00a38b594c7943edc5a49601a7d636a176",
+          "original": {
+            "settlement": "YD-XL-XLC/satellite/0005",
+            "from": "xlb-yd-xl-xlc-satellite-0005-nm",
+            "to": "xlb-yd-xl-xlc-satellite-0005-16s",
+            "start": [
+              7436748,
+              8689571
+            ],
+            "end": [
+              7437132,
+              8692499
+            ],
+            "distanceM": 123.04,
+            "reason": "no-safe-street"
+          },
+          "exactCoordinatesUnchanged": true,
+          "candidateCurrentDoor": [
+            [
+              7436748,
+              8689571
+            ],
+            [
+              7437132,
+              8692499
+            ]
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 147.21370313914585,
+            "returnM": 147.21370313914588,
+            "uses": [
+              "xlp-xlb-yd-xl-xlc-satellite-0005-nm-xlb-yd-xl-xlc-satellite-0005-16s"
+            ],
+            "forwardDigest": "e4da1f54635ca68dc1329a4d7fc18cdebbfa56f72f33b12f42a18c0328cc46d9",
+            "returnDigest": "331a2ce68c703c4f25b1b675272341d782a916e718b36adad9c590456684d0d7"
+          },
+          "originalTransferReasonPreserved": true,
+          "originalTransferOwnerRequired": true,
+          "digest": "8c33ed4794d08322bf66964b8f2626c84a9d38e852354b5f2a79b3d587a27df9"
+        },
+        {
+          "district": "YD-XL2-04-D03",
+          "slot": 0,
+          "originalRecordDigest": "77deabc9fa9604d088f1656502aced9f3d936a43c5529633253f54ff239a32e2",
+          "original": {
+            "settlement": "YD-XL2-04/town/0011",
+            "from": "xlb-yd-xl2-04-town-0011-1q",
+            "to": "xlb-yd-xl2-04-town-0011-48",
+            "start": [
+              7449684,
+              11566888
+            ],
+            "end": [
+              7449691.5,
+              11568712
+            ],
+            "distanceM": 76,
+            "reason": "no-safe-street"
+          },
+          "exactCoordinatesUnchanged": true,
+          "candidateCurrentDoor": [
+            [
+              7449684,
+              11566888
+            ],
+            [
+              7449691.5,
+              11568712
+            ]
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 153.1875,
+            "returnM": 153.1875,
+            "uses": [
+              "xlp-xlb-yd-xl2-04-town-0011-1q-xlb-yd-xl2-04-town-0011-48"
+            ],
+            "forwardDigest": "5145b20d11304a4192e19ea89e3edb5c01bbac8af439a8d477a63e247b88e158",
+            "returnDigest": "5724ff6e0c7d312422209e9825e909fd67dcd6817b422e59ade310f2b1c12561"
+          },
+          "originalTransferReasonPreserved": true,
+          "originalTransferOwnerRequired": true,
+          "digest": "a18525a3107d6e54d5d5f75fe0d74c895c4dea8c3696b0b547275b1c5e019c8c"
+        }
+      ],
+      "shopping": [
+        {
+          "district": "YD-BC-02-D04",
+          "slot": 0,
+          "originalRecordDigest": "168d7bdd50a30413dbece8b67cc06f34e0465b88154d97af3ecde31aeb49efa4",
+          "originalPair": [
+            "xlb-yd-bc-02-town-0012-4n",
+            "road-727450164"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 298.6343572211367,
+            "returnM": 298.63435722113667,
+            "uses": [
+              "xlp-xlb-yd-bc-02-town-0012-4n-road-727450164"
+            ],
+            "forwardDigest": "b7a6d7ab11c7fce433b3ae459de146d76c51a26633f30e5d1f44445a9217fb9f",
+            "returnDigest": "3e9c9e6e8175cc5f0fe11bbfbd71b85339b6384d2911e6fe518caf3fe3063941"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "e752ab3ad585cd1d87f10c606f732cc9c5a8e66286673b8c0dbbfc688d67cca8"
+        },
+        {
+          "district": "YD-CG-01-D03",
+          "slot": 0,
+          "originalRecordDigest": "03d4f9960a2db1e53a3d85ab02869345c45c469d2564d6213055351608dd7fa3",
+          "originalPair": [
+            "xlb-yd-cg-01-satellite-0002-1h5",
+            "xlb-yd-cg-01-satellite-0002-2lx"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 443.8250151089391,
+            "returnM": 443.82501510893917,
+            "uses": [
+              "xlp-xlb-yd-cg-01-satellite-0002-24l-xlb-yd-cg-01-satellite-0002-2lx"
+            ],
+            "forwardDigest": "931bf8b9451ff57e3408cf09609aeb884a6487fadf003ea86efc290563ab070b",
+            "returnDigest": "66200410d067974e6a76404b6c5ea4347593828c40b7c7fb2e32e8dd46aeb36a"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "5793992364832533890d80372ce76dda70732bd067fde425566c0cbf67b29922"
+        },
+        {
+          "district": "YD-CG-01-D03",
+          "slot": 1,
+          "originalRecordDigest": "4fa2a81dc9931959d98e3098da60e0d60762abb5824ed2afc0d008587416e1e5",
+          "originalPair": [
+            "xlb-yd-cg-01-satellite-0002-1h6",
+            "xlb-yd-cg-01-satellite-0002-2lx"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 428.3041817756058,
+            "returnM": 428.3041817756058,
+            "uses": [
+              "xlp-xlb-yd-cg-01-satellite-0002-24l-xlb-yd-cg-01-satellite-0002-2lx"
+            ],
+            "forwardDigest": "ee1a0080b69342fc2e12b111928d66cf67ba5c7b17e4d7b0256f2f74e52778a2",
+            "returnDigest": "2dd50a8c86d912b00f15f1f2e569af8932970505002fcdd08faf2ea9ec6c41f0"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "20e644b6e7f6b64d2f7d1d7d617aab2e3a905bbe7acff5da28f42c5e3e3ead13"
+        },
+        {
+          "district": "YD-CG-01-D03",
+          "slot": 2,
+          "originalRecordDigest": "ddfe60948f24e34fa9d97a315cb8f865f7d0f7c118cf8b0e4ab37d5fe737da94",
+          "originalPair": [
+            "xlb-yd-cg-01-satellite-0002-1h7",
+            "xlb-yd-cg-01-satellite-0002-2lx"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 407.5958484422725,
+            "returnM": 407.59584844227254,
+            "uses": [
+              "xlp-xlb-yd-cg-01-satellite-0002-24l-xlb-yd-cg-01-satellite-0002-2lx"
+            ],
+            "forwardDigest": "a293e55523f995fc51111e1ac3eb0c4cf1add8fed6e97495be8abe909db77cc2",
+            "returnDigest": "8de6381fdc3c2ca65501a32ca9fb747c7ae709f4abdd7efbdccce575eaee6dba"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "e5a7bd03c1ff9f07867249c7167647f69befc856ec6725997804d5f489ad028d"
+        },
+        {
+          "district": "YD-CG-01-D03",
+          "slot": 3,
+          "originalRecordDigest": "f58d4494e3200c54aeaca4b34c2161e03f64afaf6bc899cc0edeca10deaf91d8",
+          "originalPair": [
+            "xlb-yd-cg-01-satellite-0002-1h8",
+            "xlb-yd-cg-01-satellite-0002-2lx"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 386.8875151089391,
+            "returnM": 386.88751510893917,
+            "uses": [
+              "xlp-xlb-yd-cg-01-satellite-0002-24l-xlb-yd-cg-01-satellite-0002-2lx"
+            ],
+            "forwardDigest": "490e585e0bceebd340f825537f2afb22ec40833dc84df78d7d4e67cb1775edd0",
+            "returnDigest": "15daf1c07ba68be29d251d038fbeb8a7ec64e0de0397aa779b85595b254d623d"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "5b6062d79f872647aa5a624c9a4039a102339dfcceb407f68e00b752b3e0db64"
+        },
+        {
+          "district": "YD-CG-01-D03",
+          "slot": 4,
+          "originalRecordDigest": "1ac5545b5dd5ccca1ba196f264f2b3b6904f123fa70fa66bb14626881dd56fe3",
+          "originalPair": [
+            "xlb-yd-cg-01-satellite-0002-24l",
+            "xlb-yd-cg-01-satellite-0002-2lx"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 297.9083484422725,
+            "returnM": 297.9083484422725,
+            "uses": [
+              "xlp-xlb-yd-cg-01-satellite-0002-24l-xlb-yd-cg-01-satellite-0002-2lx"
+            ],
+            "forwardDigest": "1b8a58e70b4039046c587ff538bcf64f63b9a58df112c43fa7030be2689497cb",
+            "returnDigest": "625d045b67490bbaa0353a3a5bb59b758379e30bea5853f5f31f58686b178cc7"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "d6038f9b8da8cca6e9c826f8a94d5e4869590e06afa830b3d7a2dfa20ded9d02"
+        },
+        {
+          "district": "YD-CG-01-D03",
+          "slot": 5,
+          "originalRecordDigest": "f8ea45f3223209fc5c7f33c0b679e39b50e01c96cf9b2298a83d102abe95b2c9",
+          "originalPair": [
+            "xlb-yd-cg-01-satellite-0002-24m",
+            "xlb-yd-cg-01-satellite-0002-2lx"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 312.57501510893917,
+            "returnM": 312.57501510893917,
+            "uses": [
+              "xlp-xlb-yd-cg-01-satellite-0002-24l-xlb-yd-cg-01-satellite-0002-2lx"
+            ],
+            "forwardDigest": "b3d0f1d2c4c81bf3f8dd53a3831e8b94e44885f2abd0d503366880cd7735d279",
+            "returnDigest": "e555d62b93ad3b3135ca896da510e317ca2ed7dd5b4e90576bd0de3b9fa82d43"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "3796ba374bdb35b6bfa6f8eb5c8e08ffb9169f7ad927846ac2c7d6bc6aca250d"
+        },
+        {
+          "district": "YD-CG-01-D03",
+          "slot": 6,
+          "originalRecordDigest": "3398646ac24b8bdbbe6312fc87cd045189be7edc57d8f001888c3308a348924c",
+          "originalPair": [
+            "xlb-yd-cg-01-satellite-0002-2eo",
+            "xlb-yd-cg-01-satellite-0002-2lx"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 284.9083484422725,
+            "returnM": 284.9083484422725,
+            "uses": [
+              "xlp-xlb-yd-cg-01-satellite-0002-24l-xlb-yd-cg-01-satellite-0002-2lx"
+            ],
+            "forwardDigest": "34e16080b12f62f5cd700d5166c0e0f8a38d1ce527b3e407a577585515de3269",
+            "returnDigest": "2a7802e69561b68f0d225c1db7d3b304521dfb01323d4e08e6ed7d27c39e1017"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "a0fd8ceb000f68c82584047a98136aff50ac5450ed9811fca29dea866c6162b3"
+        },
+        {
+          "district": "YD-CG-01-D03",
+          "slot": 7,
+          "originalRecordDigest": "0de6486bce9b44132192fddbd2277846e3b94ba8c33f80c30087f34ac16ad158",
+          "originalPair": [
+            "xlb-yd-cg-01-satellite-0002-2ep",
+            "xlb-yd-cg-01-satellite-0002-2lx"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 299.57501510893917,
+            "returnM": 299.57501510893917,
+            "uses": [
+              "xlp-xlb-yd-cg-01-satellite-0002-24l-xlb-yd-cg-01-satellite-0002-2lx"
+            ],
+            "forwardDigest": "c2b1760964ebf682bef35a8ab8bcf14cbcb0f6fa96e5a0dd05016532cdf3b4b6",
+            "returnDigest": "498e097cfe77af525c79b94e5a5718acce0c739d04a3694adc287b7e01e65f9a"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "964f6727c616f4cd0f900b62c7fd78e00b5452ff092a8c2dd884db31e409cfcf"
+        },
+        {
+          "district": "YD-CG-01-D03",
+          "slot": 8,
+          "originalRecordDigest": "1597bc2addc88582aab8554aa3c904d9753e8a06a5645cf16f93d3f3ac094a84",
+          "originalPair": [
+            "xlb-yd-cg-01-satellite-0002-2eq",
+            "xlb-yd-cg-01-satellite-0002-2lx"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 314.2416817756058,
+            "returnM": 314.24168177560585,
+            "uses": [
+              "xlp-xlb-yd-cg-01-satellite-0002-24l-xlb-yd-cg-01-satellite-0002-2lx"
+            ],
+            "forwardDigest": "43df682c1253cb1b4372905837659aef9787d3152e41a99dc2984eb749d9d53b",
+            "returnDigest": "f6adbe9cff46e0a268f0653dae72a672a72ac49bce6023d2bac6a28eed20612e"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "b9a338a19a7b8586cf1e1ab8d05fce3c6d3f193be12cf041fbc2975bc849128b"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 0,
+          "originalRecordDigest": "77f290e3be6649fb4ea1b2fa759ee4e49dd129df9a4ffab4cb9ca852b7050cca",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-1m",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 315.0063984710491,
+            "returnM": 315.0063984710491,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "b3c53db433df3c880ca749351a8908e76e0b195b67ebb05cc0abbced01ad2746",
+            "returnDigest": "cc898f1797e0bb0c8fb2adf0df37ac0a71fc98de36b64ab454f555820ff304a0"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "ddcb90253afb2b3ba7698d969b71d15ae4145f8d09a9b74a6711ea689657a118"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 1,
+          "originalRecordDigest": "5ce8795b9d95d4541d8dc03c56306ceb950ae9206a97560307a3a71342842a16",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-1n",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 329.5897318043825,
+            "returnM": 329.5897318043825,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "c7c84f735583b9f8e32e8ee8dd7592c04545cbb80b79a296f78456f641743342",
+            "returnDigest": "f7128cb0124b790b262f511c1a4f6262e51f1eea093f42979a7e5600087652bc"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "625640f106bf268a4b6d3acb8b7c433befee551a281e26c93e49173589ea4c3a"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 2,
+          "originalRecordDigest": "10f1c6f557f5b5825c230474e93ad0d4c3826c80952a25e7b833ec17d6ab03f3",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-1o",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 344.1938984710491,
+            "returnM": 344.1938984710491,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "5225568f83f936a8582f08bf64962639814c04fb6c2545cbf284230c8aee9bea",
+            "returnDigest": "7c1867f546d52725746c46ed3ab345fa17aa0ad9165e951bdd3a884a11697e2c"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "0d128a07a54bf3497c1d8206dc139a97cf466081971f84c8d20fd6fe57f4853b"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 3,
+          "originalRecordDigest": "7699a7414b1480679fae2efc9b12f9c8018752e7c17d58d96fdf4a3004d22660",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-1p",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 358.7980651377158,
+            "returnM": 358.7980651377158,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "0d33b9e5df697c1289790334131c1d7f694480f0905b74da89767f1500852f72",
+            "returnDigest": "de773330bafcd99e164e82a0e0297a5eee600d6a5186464a71226078d0eb2ba1"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "9e19edf48a37e64a2864645222b75fe30ef5ed21bb844c59dba941c0f5dc27fb"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 4,
+          "originalRecordDigest": "bd74d3fde46719aaa24326e8d51223ff44575870280c9855c9351f5784955b6f",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-1q",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 373.4022318043825,
+            "returnM": 373.4022318043825,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "a693638239f309e25528e8f6695bf37e21ede7f94429ee9ee25dd0c895e5be21",
+            "returnDigest": "8dca25068121ac8f6774e367c6a80cac32933c1a797669b4117a8ceac2bc3284"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "797b18be65d28eaf3aab77f7d1f114b281a183cdb6e06e54f3701d19266205a0"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 5,
+          "originalRecordDigest": "b7d41cdfca1abb982a65c25ed6b60948c80aee35237733c22754361a9476e726",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-1r",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 265.2147318043825,
+            "returnM": 265.2147318043825,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "1c26f80a1bf39dbba323bc971cd0bb6f49d9cfc2e45f73d8747823f98f0f10a3",
+            "returnDigest": "127b42063e0a551521f021a37d5940b08e80198a6a6c9b3546d767171c0d0f53"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "4cc69a23a0e9e9a2ca66313abb2a9a8db65e77a5b20cfa98fc758ce0e219cd64"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 6,
+          "originalRecordDigest": "9a90eb9210a232af0904ec31a46f8b3127d1be562a4cf4f3c6fcf6653749382e",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-1s",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 287.2147318043825,
+            "returnM": 287.2147318043825,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "cd8d68b2d31d14896c3e9457b8ec76ff46de99b1d8192a79614816aa76f30341",
+            "returnDigest": "17bc445b84c0bb3db3252f95a7ab858ac1b961f8bed025b6871fb3c640b531e4"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "e117f909573ebf9b04d0ec080f338d2e687e4f97a0b29a218a487207150c859b"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 7,
+          "originalRecordDigest": "415d94ce1984e2739b34b4ea50d020f3843d87a563746294246a09ac86bf6b5f",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-1t",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 309.2147318043825,
+            "returnM": 309.2147318043825,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "ed6d1e46c3803234942d1c2a752a8632d351e7b4d4ce271a9cddff26bb6a7f62",
+            "returnDigest": "9b8b57a94773ce2f21f6ab6314c63e35b220e1e63f554db88090a71c0223b5b4"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "afd36299cd84a18eae34c74592aa56aebb2bc2f6604d0aa133780950d0290fbe"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 8,
+          "originalRecordDigest": "01ec72c21ca68c27c0909fab5c1f65e66a7f49b940d2ecea94eb1a7990c6ee82",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-23",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 391.8397318043825,
+            "returnM": 391.8397318043825,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "54da3523c5192e59f3417d0bc27482ebbfc434ccd2cdd1b00044db2273198dbf",
+            "returnDigest": "0af7bcc318d22ad7252d249c92cbe1845f4b2cd337306685b2998a151a171f0d"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "1cc72bea892472e1289e48d116649f6fe3637ff9a0a64359206c3864655e1a3d"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 9,
+          "originalRecordDigest": "e9ba3b6843022cbe9c45b9b7b933599e8be50dadc76be2ea8e10e1902286bdf5",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-24",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 413.4230651377158,
+            "returnM": 413.4230651377158,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "921393827deb4e95db19d4a3482c176b914adede4099087fb948ff1f4d85f18d",
+            "returnDigest": "939a415df6176993207d51892ab674610aa13e57411adcc17ef22f399b2d4749"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "a7dc2e7a07542ebfcb0314e79d93c999c452136d13bed85af3a665ab125b8e3c"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 10,
+          "originalRecordDigest": "69109c815f50fe462e30c02b6760d2c682bf911fc74baa1c58d0f77841518862",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-25",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 428.3397318043825,
+            "returnM": 428.3397318043825,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "acad1ed38ac0dbd934bd8b3491c1e4380b6af85fbbbdf9f11b183e462b3c86bd",
+            "returnDigest": "44c299ca0e4062e59917aa6a363a9948ecb043982c5cab12746b71a29aa4b749"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "a0f8805d5f918ec3818716274f084eeee49ab90658170d54c444ab4d143a87e4"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 11,
+          "originalRecordDigest": "83e5f32648f10bf3439763998bcc05f2921afef8aa34698f0d785990fb7321fe",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-26",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 443.2563984710491,
+            "returnM": 443.2563984710491,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "cf220fb870de7183030a4705e59af1e850eaca0d35ce51508db229d67e6920d3",
+            "returnDigest": "5fea349935d211484e62dfdc94fce12ef4ffb73949860c068079c90bbeee66c7"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "4cb3133e5b27ef06c4163bd01249dc9db35711557076775095ee552933984dd9"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 12,
+          "originalRecordDigest": "33ab86ec4d95e172e6d66ea96275ae70037836d0f56a7b477b8c12699136a4f8",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-27",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 328.0063984710491,
+            "returnM": 328.0063984710491,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "6fb5314506c54baa14572a80de8caeb2f0a5a8eed98bcec46b89955a384c1c14",
+            "returnDigest": "156ecfd83a3a4db220f90db54e16079ac72eeb44c9d7ce003200ce60acbcbe83"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "31eeb76138b77c80b59f437b3c5428819afbf2210b41c098a576a9bc0e9a89bf"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 13,
+          "originalRecordDigest": "b7f6e49f5458582902d54a5378678fe454b9eb2df626876ec7969a301e401867",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-28",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 342.5897318043825,
+            "returnM": 342.5897318043825,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "ebe139f4cab9fcb1f43f987ca884af60c8a721e751703bde10c9d7fee4534a5b",
+            "returnDigest": "cc31e631e0374df7af228a4f92da2f6dc53a2d1700b6f40603fb79ddd76588d7"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "5121f76f9bbbca9a32a3fa7d1d313c1fa1a523469efc267366d033a5e50ce487"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 14,
+          "originalRecordDigest": "ca736d7317221378b5860f7cbdcbeb680f0528a0688890c5a9d504079b0cb6f0",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-29",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 357.1938984710491,
+            "returnM": 357.1938984710491,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "c948a1df3c5a11730d1165a727d49c4b995e131a71056ec927a0560193b80374",
+            "returnDigest": "1946c0795d5a6abffe13348e6d84c0b03f44b38b53fef00042e29eac30fede8c"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "00c6c76dbe01008cf82aea4f139bb2b0f8351a796f06d9514dcef3b1c1bdb410"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 15,
+          "originalRecordDigest": "9d9ec774444730d67236d6918fbb2f1d73a706ab9b91e08361b6e2ac2f1c436d",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-2a",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 371.7980651377158,
+            "returnM": 371.7980651377158,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "530d040a6f20d3e681ee368c009b56f83c7d661316b939b445e7a9f74ebc6ade",
+            "returnDigest": "d5cc1ef53040794602df5eda5edd77aabc31e23669a71e15fc0c1c25abb74914"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "7da2c3e19e738b900f0fb7f1a6e6d772c049dc41cd376a0d4a53e2676e6ea434"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 16,
+          "originalRecordDigest": "ce9836fe246b58e3ab8c996c064ad3b2af8ae09f687ddbf0650d84bf509e619c",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-2b",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 386.4022318043825,
+            "returnM": 386.4022318043825,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "2b69eb7350b8d6a2fe75361157312bd18281dfd833d735a4e837df3039907507",
+            "returnDigest": "1fbc91c99ce387ac4d546ac4a50f23dd6c65edd7bb55510b7228bdba988e68cd"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "9781737b6f93addcf4f973c429b54ec8be8fe15e3b49f62efd487879a0c9f1a8"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 17,
+          "originalRecordDigest": "47161ce2d1203f64720d064d15aa774b88a7e3bd06abc5b2b070b7ee388d0c39",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-2r",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 245.25639847104912,
+            "returnM": 245.25639847104912,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "d97671450d70f792be2408264ee5322183ab2afe846942611813982b1c97fe76",
+            "returnDigest": "e68d0085f1cf656aa5c6647f7059aec3c9c6a797f53661b2ed59f853b94b5231"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "da6f20bb66e33e33983512f056b27715c8ecca0f50d5a69738e201fc934932f9"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 18,
+          "originalRecordDigest": "7b05da513b2a7bb5a06205424e753d54c01f4cc2535e5e6de264c3334244c883",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-2s",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 260.3397318043825,
+            "returnM": 260.3397318043825,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "e0cb5726ad00f948a0b5de439b1fd648243f807af026473c40f9d20862a84983",
+            "returnDigest": "aa2c265920f4c55c77ef576f0a7bf5cd7da59523b73937585846bbcdaf50469e"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "4a97787d34c5da5ebfecf89cf0ba8055e32e45122df5957e69b5cf52c53c161e"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 19,
+          "originalRecordDigest": "47aa72a2f580f03aaf96b44e311c75fbb78af247f60c045508aa982404dc4054",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-2t",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 281.7563984710491,
+            "returnM": 281.7563984710491,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "69efcd3c7b1929902c2a3110ad7413eca2ada6f710ec78b4f945711ca2fcc3b5",
+            "returnDigest": "85c773569b244aebc014107e37b6a0a10f060c3f7577acae9e283f7fdd79c5a4"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "fa4402131118460126eeabe46c70ee1bf2479610967f9e0bf5c6117964105d53"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 20,
+          "originalRecordDigest": "406077fd3b711b99801eec62f0c66ff8c9904c8e3c59b17f43bb1612b45ecde7",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-2u",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 303.1730651377158,
+            "returnM": 303.1730651377158,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "8465345dbdbf0941de498d48841618d93c2fe70cf62e9c612d213d813dd614da",
+            "returnDigest": "a1983915cc11a929e3511a3803a5632ac0ae61e745f7891e44455734c28398d2"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "f175c469e88ca1ca1fc00986d18732b9b6b00ca6a9b66e8ae63e4aeec820b920"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 21,
+          "originalRecordDigest": "b2b54c4f97da9f10b45dbe17e958d131df18f5d7cfe533e710fd7176499849c2",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-2v",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 300.8397318043825,
+            "returnM": 300.8397318043825,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "d9cfc61efe27c4d3123e247678e3d2bb23cd2199cb51e720f988f29645bf2605",
+            "returnDigest": "187a1d1c8a0ac4819f256a0e739a3a41fb4ea7eab1f815d21014dbd64e412867"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "240c2f8aed5189970dca76dec440233c0a469cf93c2c65bf4e6f7f3bad023c8b"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 22,
+          "originalRecordDigest": "6e04f431a7d66c8cd263c610e815dc86b30b0f7bc90732f8e97ae1e6cf286915",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-2w",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 322.4230651377158,
+            "returnM": 322.4230651377158,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "dd7f5e2631285e1d95cadf20cb63820ad40bd0fcf78d590cd0d5275107ef264e",
+            "returnDigest": "f2c4559be74d7a765317e13c9fcec00b7cd4f8ab3661b36192c35cc9f1bbd90f"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "ce72f3a6cc4b0ef9e5ade03c19c22bed06a25c348dc5ce23ab65daf841628abd"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 23,
+          "originalRecordDigest": "8cef4f112e5c2ecdf4fc790f3bc8d1515b9f6bbf7f1b5484bae734dda72f28d1",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-2x",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 337.3397318043825,
+            "returnM": 337.3397318043825,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "a794858ba9c834ba1098abb5fa83ab5a6d0229f8643591316d6d4c609dd63b8e",
+            "returnDigest": "9f369c872a88bcebb647db14ffe61304b1cbc6c303e6650c2c1dc6c368d65118"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "b2ab2e0e983adcd81600c31d871e953e48e68663fa254016df4b62d06c053f50"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 24,
+          "originalRecordDigest": "d7f56db42c81ac3fe21f0fa799dc88a5b92715fc11be461868c8ab788c522d2f",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-2y",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 352.2563984710491,
+            "returnM": 352.2563984710491,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "49eaa1d5e59368f988c65568ee29f064bcfb981496fad0f70def08d98ef4e165",
+            "returnDigest": "d99691ec669c2c63ead65d4499bc32339355d6ac11d1748fe4478077e827ceb4"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "d8ea916561520f7409987d8d0668cd94aa9dead288bd4c05adb5cda26b5e8955"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 25,
+          "originalRecordDigest": "fbab2f7ca3da0865e1298722e86552fd8365ec3ee2abfcf65690c207c9812977",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-3j",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 398.2147318043825,
+            "returnM": 398.2147318043825,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "9059333fd8382a6533f607bbc3731f618f9a4d67e7c454911ada84c3ccb7b75c",
+            "returnDigest": "2824adcee917474dfcf05bb77ec5b1bbce4edf91cccfa5285d0ce5114829f631"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "8c08f8c72b1cfeab38cb5a662be870bb2c98a5006563d61c1f1d3bdfbc898fa8"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 26,
+          "originalRecordDigest": "104524c9284b6071465fbdd91b76f9f7cfc17986495ea674ee18ec680b879abf",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-3k",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 419.7147318043825,
+            "returnM": 419.7147318043825,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "44d8278493ed5e583ad39f2bac10f2056477566e5e1bf66bb54f7f1d2d02dddf",
+            "returnDigest": "3d146c61be0139f34bd580e5e576320f198bd313b00d409ec22259e7c5b8e03b"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "2af12a71099e8432de4b29ca92dde889f781841f86535f04dca05b93e1e5aa06"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 27,
+          "originalRecordDigest": "9845dfbbcce570c8e5e3e1f4d32a32346f08f68896a7f77f1dc4cf22a5adb913",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-3l",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 441.2147318043825,
+            "returnM": 441.2147318043825,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "63b23b075d8350c8d472a146eabc6931b97bfd2c62e3a7b2817f5998b86e9ca9",
+            "returnDigest": "ec4641ca3283c4168c6e7af3c3dbfd40e5cae68828585268f7da34dd8f8a1f18"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "57aaecea51c3fe8bb5670a04a085c1e5c9922c8efa1da21bfb801a0c046e4228"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 28,
+          "originalRecordDigest": "3766eed5f0e1b0a1b1e76a6101fc81800faa7e056e8788b93414be20dc22e75e",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-3m",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 456.2147318043825,
+            "returnM": 456.2147318043825,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "9f12f0ce69169f973f43d4bd19cf4780d1001f2395928bdbfd7e049911692b03",
+            "returnDigest": "55fc8e23290824048dc1c54d785609c3805bf3c7da7a6f2dd602bdb2169c1956"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "10170f84b7071a426b13c95a954af0a444aebe6b16ff87cd1b5df818429f548e"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 29,
+          "originalRecordDigest": "b52f2223c06542fbb3be141b687c2de7e01c349ac293a65ae40394935fc3318d",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-3n",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 307.0063984710491,
+            "returnM": 307.0063984710491,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "c6754bc732d88c2a592cc30f3baa31c7129713df173a71bcd009681a1a9d0a7c",
+            "returnDigest": "ca3fecd9b975b97c9ab3ab4f6f3118766dda90584f5efe4e08f87fa1600577df"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "d67e4d67c18e061543d867256a9432154609e3e75f8dabb1bd98a7448ae12eda"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 30,
+          "originalRecordDigest": "c9d28287779dffc68d775c9079424f756e063b8dc1125e90ff0b00882821a2d0",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-3o",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 321.5897318043825,
+            "returnM": 321.5897318043825,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "961a3c1f1f77b45f4d71cb5a591af0ddf5835c071e3c066feb062160e8a2dc3f",
+            "returnDigest": "a66aec7a0a8357715b87d0ba2b67a4e197b2b19f335730b252c3fc17db59e8dd"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "4ffa7bb47a85501ca18551cccdc07d599681f2ffa015e32aa823c9e8ae782c0d"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 31,
+          "originalRecordDigest": "6d5b86b119aad60c7e44bc9bb4a6d87e1dd90e446e3d7db93ae961969ffc7cca",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-3p",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 336.1938984710491,
+            "returnM": 336.1938984710491,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "780b6de730b1a984a6501d22e93de47426886dba1ceec45f76f740a4740d94f8",
+            "returnDigest": "4575e0caf67cc34e666048480a67c00c02a4ec472d687a2dcb4e9fa44b1df762"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "44e5c3437577ccb068296ccdeffe5cfd43c6d7d8c0a19860220bf355adaf9ab5"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 32,
+          "originalRecordDigest": "070284c051690140eb3ac1cc323d911c6a0def40706ffcd6b9bd9c5d12595ac8",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-3q",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 350.7980651377158,
+            "returnM": 350.7980651377158,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "9500fdf1d36d6e1d5b06b755c44142913d124d0c2b674e7148789a5900751030",
+            "returnDigest": "c6cbae405bd22398ef8d831e2c8ee9534364f46ea88b2b5f6e6c8153f1d60719"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "8a84ebbe32e9f1fc1600412541734b4304e8903da6132b225b18be54e3045993"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 33,
+          "originalRecordDigest": "ca722eac84f314299943a10b87490b67d0cf45b1b51f053886917d012a12e6e9",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-3r",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 365.4022318043825,
+            "returnM": 365.4022318043825,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "c417e792c95e09d570f12b25d5b884f5ace4490038c2b1d1797b2aeabe416692",
+            "returnDigest": "fd68be1797a65303ace2cc259fd38049d5f53af685b856af5b421c4a171ed687"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "a64bdac07c4b19e5fc398425e8ebf19fb7d1ac66eed7402aaccbc4c0038c7963"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 34,
+          "originalRecordDigest": "8664eb0cf5909e6f14b0bd942bf802cf7ff36a0c298c16ed06c9c5e27bb0e81c",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-61",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 348.7980651377158,
+            "returnM": 348.7980651377158,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "306379aef3726ce8b6e7e9c9b920abeaae9d7935e8b5c856ef077859e8f37b74",
+            "returnDigest": "f301e2ededccdfc21023b30d129bcbbe22a66a5108ee55d16796fe84208f1629"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "dce1a4e7cd42f273658fcc6a9f170c15bc886939767bad8925e44599fa0b770d"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 35,
+          "originalRecordDigest": "aca48674b5e55e833742df7ad49b8cb89bd1272f3b64701fc89eb3b29fcc131c",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-62",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 364.9647318043825,
+            "returnM": 364.9647318043825,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "d62594d0b60d37df39ff1ec4ba632cabc9a92d2eb477d6bf7ffe62fc4e99fd5a",
+            "returnDigest": "4e282e05b61957638ac12c264f915bac1ab50f992b08770d1f84e317a280e023"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "6399549397c48f09be29137830e0f01d0d519b30a882a487c1a688e1ee9854df"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 36,
+          "originalRecordDigest": "6dc73e5b2ac8da1de05aef99089e62028e2a167fa8c36473617de4f92724f276",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-6u",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 340.2563984710491,
+            "returnM": 340.2563984710491,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "5cda661e8a3a1ddc29f69ebd7fe42ef32bdadab0cc834664c91f156bdd9933a8",
+            "returnDigest": "b582022d93d2cd0857e95484d203262bdc3b0abe253577b0de612e1cecd25c07"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "e0f840f4a89eeefe1f653e0c9ebde710dd2b85d61ff934ffa4c21a794cdd92ae"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 37,
+          "originalRecordDigest": "83040a9e29e1752e84b8d9db220daa488a38d680805e1ace57893937c51ca1d1",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-6v",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 359.6730651377158,
+            "returnM": 359.6730651377158,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "bca91487efa2f7de438fb46b225b9ec6bc3125215b04f3a2d883bbfaf51ef61b",
+            "returnDigest": "c50e476b5669dd1e7caf8a280d6dc4ac0a3bf082be33760cc0e256293f3896d9"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "7ef7597777a4cc7eb586f61a3431138eddadbecf6fbedb47a8c12a0d13ccfd61"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 38,
+          "originalRecordDigest": "cf1ac6ec3e2864d1d9156ab4b3246ab52d0694f38415d6c69434598ffc4438ff",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-6w",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 373.4230651377158,
+            "returnM": 373.4230651377158,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "4616666406435b2fa25042c5eeea49ca595db800fdd46c2283ce69b34b489439",
+            "returnDigest": "3a82539aac1c6253ecfb58f97c6ea5c1f0cfd6985d9cf4caf4d989f3c2e13f63"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "fa54dd240aae0deca205220ecc57a0d908b483d20fff86ad1f74e3ad0611259f"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 39,
+          "originalRecordDigest": "a9ea7f9d8f82a5329b6bdb33ae736205e82aac5771baac80c23f90f79cd124aa",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-6y",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 384.0063984710491,
+            "returnM": 384.0063984710491,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "282e4a832703f50740a80238afc0b6bfe540b1c8a595a351bf9562f448ef8037",
+            "returnDigest": "ebb09209f6c9c889091b2a9ae8514a89e43701c8197125e1fc92aaaf43da602a"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "2fb351afc2c8a66eb130063c5d8c57faed1b06f73a62e9bb6864af11b32b06b1"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 40,
+          "originalRecordDigest": "aee50f3583c183cc04a1dac63effd34a2d296405ddfef260cfbe1ce0fc059835",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-6z",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 398.5897318043825,
+            "returnM": 398.5897318043825,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "e6773961ca4d6adf079c9e1d7414020e747e81c05f53e02e70ac75a0ca6b5340",
+            "returnDigest": "ac3eac7d341c5a5ca8470dc830290eded927522ff52a183ad3901f2dab5ce766"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "15c3ac11854e91ac3a1cea96693d8cff64c3aba5cb2299b722d5586a61d9215f"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 41,
+          "originalRecordDigest": "e66965ef19519fb37c11696f15ddf497ca7bbbfd2b3cba94564290d1d0e4ce83",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-70",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 413.1938984710491,
+            "returnM": 413.1938984710491,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "437509561b827d19802a8404e2884d85f44a4038275d0731d9294807ae6e928f",
+            "returnDigest": "8b034af282b913bd832fb1f23a9022cb9194973a233241980fb192840b5910a1"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "2167616a73ee8364d12b323362171b15ead440128401be0e8f30004e7cd255d7"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 42,
+          "originalRecordDigest": "ce5fc292a068af41f53844eb933ee9e94c81f593ef1fd166686d7e753fc4f7ba",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-71",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 427.7980651377158,
+            "returnM": 427.7980651377158,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "083a5485a08f332d58d3a5fa939a9796af50c7d4547969a37eed276bd7d5af4d",
+            "returnDigest": "01d7dba5dbb5e40c399e1d4f194f5b97a93b43ace68e452b11e0c6d3ede1ab8f"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "bf640a096f71b18fe68152c3711b0c471b0e327522895cc1beabc9839b28bf40"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 43,
+          "originalRecordDigest": "9bfa1a726860d9574b7c61f68f685c5883cd03424b99f2e789691e186916fa4a",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-81",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 397.5063984710491,
+            "returnM": 397.5063984710491,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "5784f552296983ad5b3e18d0d9c98f68979f3f2f16d7d1c9cd0782693abd44ca",
+            "returnDigest": "92f81462e4a21f6cddb30d29ee9ae2f6e71450a0322bf812bafab97b362e6764"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "7abaee5ad61be9a716be15a7fa54ac5cbf3363ee7ab87386ab0ae0550a7362b8"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 44,
+          "originalRecordDigest": "bcffba8044636b56fadd9d78eb972f55d6ca2d46ef03ba5a583bd0e2ef5baba4",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-82",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 413.0897318043825,
+            "returnM": 413.0897318043825,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "4f2bf5f3d7f8e81dfd47d136c187ca807bf2758e866a0e3646dd342a9fa6c181",
+            "returnDigest": "46fcb5f54d2857d59bd6071042c59485f1310be9a058e71434e83299bad59aea"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "c1959384e35a5c44b001834cbb6d7837e82bba3adcc8602eb1f61de3270ff3c2"
+        },
+        {
+          "district": "YD-CG-01-D06",
+          "slot": 45,
+          "originalRecordDigest": "b02714b617be33e8805123236579291e4a31b3b4466bf3b76b3760c1dbb61109",
+          "originalPair": [
+            "xlb-yd-cg-01-town-0044-83",
+            "road-260957372"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 434.0063984710491,
+            "returnM": 434.0063984710491,
+            "uses": [
+              "xlp-xlb-yd-cg-01-town-0044-1s-road-260957372"
+            ],
+            "forwardDigest": "a9d0780ca13626548af7a8d31f707e8e8e7bcded1e9dc570c8c72a488b3685aa",
+            "returnDigest": "0e3cbced01d8095f2ec649aaabe243db1f8ec1972dde7960e9c198c7ad5e952f"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "1aca2a5de35d2c4fc75eb0090f293aa269b98fcb259744a26d3c0677041b6d52"
+        },
+        {
+          "district": "YD-SY-05-D01",
+          "slot": 10,
+          "originalRecordDigest": "0869ee6ca9ce2ba98854893be14832911624f557bb173255bad7a86e953bd1fd",
+          "originalPair": [
+            "road-1145398426",
+            "road-1146898115"
+          ],
+          "originalDirect": false,
+          "pureFootway": {
+            "forwardM": 397.78894155653774,
+            "returnM": 397.78894155653774,
+            "uses": [
+              "xlp-xlb-yd-sy-05-main-0001-bw-road-1146898115"
+            ],
+            "forwardDigest": "afaa60818ec3214bb4951867c58a135d2730c0ec85fce9fc88385f80ddaac780",
+            "returnDigest": "dc41b18469448e8b20b4fcc3ad333b2445ae6ddef0650dc620e1c580f4a5b9fe"
+          },
+          "sourceOnly": true,
+          "originalShoppingOwnerRequired": true,
+          "preservesOriginalHouseAndShop": true,
+          "digest": "057fce3dcea7856208dd5f3ec84766a62f4e968666fe0731bb0d120eb568217a"
+        }
+      ],
+      "blockedPassages": []
+    }
+  },
+  "supplement": {
+    "digest": "c9f62e21aa90d1c8afec4534b10c30cc6ae8603fe4a9097572c7c7934f8a04bf",
+    "counts": {
+      "transfers": 0,
+      "transferOriginalDirect": 0,
+      "transferPureFootway": 0,
+      "transferWithPassage": 0,
+      "shoppingFailedDirect": 0,
+      "shoppingPureFootway": 0,
+      "shoppingWithPassage": 0,
+      "nativePassageSourceChecked": 3,
+      "nativePassagesBlocked": 0
+    },
+    "rowsDigest": "633c0728b4ab481e2fae4ab7ea2685f19b9aabba19d1d7ee4db95dd9f072b47e",
+    "rec": {
+      "transfers": [],
+      "shopping": [],
+      "blockedPassages": []
+    }
+  },
+  "actualTravel": null,
+  "mayActivate": false
+}
