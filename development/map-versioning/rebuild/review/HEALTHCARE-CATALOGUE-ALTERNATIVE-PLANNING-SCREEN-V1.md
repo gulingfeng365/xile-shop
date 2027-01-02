@@ -1,0 +1,29 @@
+# Healthcare original-site alternatives — partial original planning geometry only
+
+The exact #2828 result is **0 / 1,159 existing clinic plots that can physically accept the original full comprehensive-hospital minimum shell without changing their existing parcel and valid neighbouring geometry**. All current signed clinics remain. This independent follow-up searches for planning geometry possibility within the same original main settlement, not a vacant-title catalogue, chosen new site or an approved hospital.
+
+## Actual source and bounded screen
+
+All 1,159 original clinic identities correspond to 61 original city main/0001 settlements. The exact original `settlement-footprints.geojson` and `settlements.json` lines for all 61 were fetched using the same original Git source blobs `10628fc4...` and `5809312b...` used by #2769; each original ID/district and row hash was verified. Main line indices derive from the actual 18,138 settlement counts and original city ordering, with every retrieved original row matched. Full original administrative boundaries, hydrology and transport source bytes were read and pinned. The original signed 61 district raw resources (22,992,970 bytes) were independently fetched, matched exact SHA and used to exclude entire current native occupied blocks, not only buildings.
+
+The original land planner's `sites` branch uses strict existing settlement polygons and same-district expanded boundary; `landCells` is used separately for `additionalSites` outside all settlements. The actual original `land-cells.json` Git blob is pinned, but no outside expansion cells are used here: there is no unified reservation/land authority. We do not infer a parcel is legally unassigned from a map hole.
+
+Each old clinic independently considered only minimum 3×2 horizontal or 2×3 vertical original native blocks (two frontage directions), with the existing original hospital shell (1348×476 units), a real `layoutBlock` geometry-only gate, and a **straight-line** distance ≤800m from its exact original signed door. No alternate building is actually inserted. Explicit original signed public street/bridge/metro edges through block interiors were excluded, and conservative 8-unit planar projection of the enumerated actual station/terminal footprints, track/returnTrack/access/returnAccess/transfer/anchor paths was protected. Original `siteConstraints` **partial terrain branch** read real original national road, river, lake, airport and intercity rail sources. Its complete fixed-junction owner and separate native railAxes were intentionally not applied, and all unknown legal/owner/network protections remain hard prerequisites. This means the screen is neither full original `landIndex.eligible` nor proof of a route, foundation, ownership, occupancy, availability or publishable site.
+
+## Actual result
+
+- 1,143,474 distinct district/block orientation tests in restricted windows: 572,966 already occupied, 80 explicit original edge, 20,339 enumerated signed projection, 106,400 partial original terrain, 125,376 original main polygon rejected. 318,313 passed this partial geometry screen; not all are within 800m of an original door.
+- 1,159/1,159 have at least one independent remaining comparison geometry within that straight-line limit; 144–2,594 per old door (median 1,151). Nearest comparison straight-line distance is 16–294.03m (median 32.18m), not an official walking path.
+- 244,713 distinct restricted comparison blocks appeared for at least one old door, but many overlap spatially and cannot all coexist. Summing per-door choices produces 1,358,556 **non-additive independent choices**, not available properties or possible simultaneous hospitals.
+- The 1,159 nearest comparisons occupy only 744 distinct district/block keys; 415 are repeated choices across different original clinic owners, 280 shared-nearest groups, up to seven old clinics selecting the same nearest geometry. This specifically shows why no blanket automatic allocation is justified.
+- 889,268 signed occupied lattice cells were protected; 257 explicit original edges; 5,711 enumerated signed paths and 2,893 rectangles; 31,737 nearby cells conservatively protected by signed projections. Zero unknown shapes in those enumerated fields does **not** imply complete national route/yard/foundation/authority coverage.
+
+Each row contains up to three nearest comparison geometries, **not assignments or reservations**, plus null actual original route, unified reservation inventory, legal unassigned parcel, title, site and capacity. No candidate may be reserved, signed or activated. Actual new sites and beds remain zero. Even geometry candidates passing a later full source gate still require legitimate land owner, current map rights, independently verified all reservation owners (schools, industry, fire, civic, station, bridge, airport and others), actual route and structural clearance, room/role/old-door compatibility, map publisher CAS and signed child + official acceptance. No current signed old clinic, room, public service or route is disturbed.
+
+The durable proof has all 61 exact original main source rows, 1,159 independently evaluated rows, per-district actual source pins and counts, four negative cases (raw pin, main scope, administrative scope, old settlement), and a syntax-checked reproducibility driver. Actual full 61-source comparison ran with pinned native static source and exact actual original geometry; no game environment was executed. Canonical row SHA `1746266f2b528621f9ba8303731ed97c18b35f4876a10557e9486a823688a58e`, original source-line SHA `b21b8de395ae2ff665e11cc430e148b3f6b8bb731bd5db422a282252f98d49ce`.
+
+```sh
+node development/map-versioning/rebuild/review/audit-healthcare-alternative-planning-screen.mjs SIGNED_ARCHIVE_ROOT ORIGINAL_PLANNING_ROOT FIT_PROOF_ROOT
+```
+
+No new plot or capacity is produced, claimed, assigned, or published.
