@@ -54,7 +54,7 @@ try{
  assert.ok(box.write(before,req,[[7,2]],false,true));assert.equal(box.read().readOnlyRefusal,true);assert.equal(box.read().draft,undefined);
  assert.equal(box.write(before,req,[[7,2]],true,true),false);assert.equal(box.read().readOnlyRefusal,true);
  const reloaded=makeBox('b'.repeat(64),pin,'c'.repeat(64),same);assert.equal(reloaded.read().readOnlyRefusal,true);
- assert.match(out,/pending.readOnlyRefusal===true\?\{readOnlyRefusal:true\}:\{awaitingCommit:true,coldObservation:true\}/);assert.match(out,/else if\(pending.readOnlyRefusal===true\)/);assert.match(out,/saved.door===pending.saved.door&&saved.level===pending.saved.level/);
+ assert.match(out,/pending.readOnlyRefusal===true\?\{readOnlyRefusal:true\}:\{awaitingCommit:true,coldObservation:true\}/);assert.match(out,/else if\(pending.readOnlyRefusal===true\)/);assert.match(out,/saved.door===pending.saved.door&&saved.level===pending.saved.level/);assert.match(out,/prior.readOnlyRefusal===true\?\{readOnlyRefusal:true\}:\{awaitingCommit:true,coldObservation:true\}/);assert.match(out,/prior.draft!==true&&prior.readOnlyRefusal!==true&&p.seq===before.seq\+1/);
 }finally{if(oldWindow===undefined)delete globalThis.window;else globalThis.window=oldWindow;if(oldStorage===undefined)delete globalThis.sessionStorage;else globalThis.sessionStorage=oldStorage}
 const actualRetire=segment('  function retireMovementFault(','\n  // The original walk');
 const retired=new Function('candidate','source','ok',`let movementFault=candidate,retainedFlight=null,draftStored=true,fault='old';let attempts=0;const preserveOriginalOrdinaryEvidence=()=>{attempts++;return ok};eval('('+source+')')(false);return {movementFault,fault,attempts,draftStored}`);
@@ -66,5 +66,5 @@ console.log('Ordinary movement pure source contracts passed: owner-bound archive
 if(process.argv[4]){
  const {composeR1260OrdinaryMovementEvidenceEntry}=await import('./compose-r1260-ordinary-movement-evidence.mjs');
  const p=composeR1260OrdinaryMovementEvidenceEntry(readFileSync(process.argv[4],'utf8'));
- assert.equal(p.sha,'7670b4f94b7831f95af4af706eb7e738a0fccbc60ca87648413bf8d8048abff8');assert.deepEqual(p.cacheEdges,[1,2]);assert.ok(p.inverseExact);assert.equal(p.session,out);
+ assert.equal(p.sha,'fbfed5cea2a8f79b8436bc58daf8a6190b93c7eb10968d1ff0d2d10b3a3ba845');assert.deepEqual(p.cacheEdges,[1,2]);assert.ok(p.inverseExact);assert.equal(p.session,out);
 }
