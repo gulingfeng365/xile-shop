@@ -20,14 +20,18 @@
 
 | 叶文件 | 现役 SHA256 | 候选 SHA256 |
 |---|---|---|
-| session | `999851e743676f2434096668991f8e04d6ad48eaacc75ff15594625b64e4dd2a` | `33145e387ae0ff68ff57c347ab8e557f837d1a42fd726e34a987d155b417e679` |
-| game | `8d21bc55d8717b7514c4202f2e4bfbaf771ae2ee0ac0a5bc25fe0021f6f5b6c7` | `c4c71be12c2a6a6270f640c5c3f4922fea675a17bcfc91578175fc9b93ed9cc4` |
-| city | `acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156` | `8d986dd1d141b5faeed23796b4a9c3969c13e072b1e74d3607171370bd52808f` |
+| session | `999851e743676f2434096668991f8e04d6ad48eaacc75ff15594625b64e4dd2a` | `910d9d3061ee09669a2135c744b3ca47f7fad5da135de93a4444052f89bcd8d2` |
+| game | `8d21bc55d8717b7514c4202f2e4bfbaf771ae2ee0ac0a5bc25fe0021f6f5b6c7` | `ba41a7d1b22b3225dc3f5fa89a9ca150b60f351100d9fa2e21c78978a0ca6ee3` |
+| city | `acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156` | `668a08c9888b1087fc940a92a48d8c816724b596a32a5d26bb6cd794c7dd83ae` |
 
 - 1 个原 session 精确区块编辑，game 1 个缓存 pin，city 2 个缓存 pins；原完整 entry 可逆恢复逐字一致。
 - 4 项 Node module syntax 检查通过（entry/session/game/city）；未执行游戏模块。
-- 原三个压缩资源 deterministic repack，实际候选 entry SHA `d89283c62f291d7be98041d0a34f82be5ab43b244dfcfc0dea025e5560a59e1c`，2910028 bytes。原 entry 及叶 SHA 漂移和非唯一源锚均拒；实际 tampered base 负例拒绝。
+- 原三个压缩资源 deterministic repack，实际候选 entry SHA `c7013709b097c5240b89818a83a8798f481b7ce3dee41cce90d56f9985df9b3c`，2910032 bytes。原 entry 及叶 SHA 漂移和非唯一源锚均拒；实际 tampered base 负例拒绝。
 - 同一原 entry 仅三个对应压缩 asset 槽被修改；其他所有原 module、原用户、定位、票款、世界状态均未写。
 - 原正式 QA 后续：在既有专用正式角色完成原真实地铁候车、上车、正常下车与出站；若实际出现未知下车响应，核实相同原 ride/seq 的 GET 恢复正常乘车控制，不自动 POST、不跳原点、不假称下车。实际到站才接受原平台，出站位置仍走原 ground 双 CAS。尚未进行官网实操或发布，不能标为已验收。
 
 源码工具：`tools/stage-r1260-metro-alight-waiting-owner.mjs`。没有另建或运行任何游戏环境。
+
+## V2 独审整改
+
+真实 `prepareMetro` 里的 `onGroundOwnerChange` 会在后台请求期间赋值“原地铁行程已在其他页面改变，请重新连接核对当前位置。”。V2 在 recover 开始**立即捕获原 fault**，current 判定在每次 awaited GET 前、返回后以及 prepare 后的安装均要求该 fault 仍是原值；异 fault、其他 recovery candidate、ground、owner 或失去前景均拒。提取实际源的 current 纯谓词及真实 foreign fault 文本的 6 项 source-only checks 通过（初始准入、foreign fault、candidate、ground、owner、后台均正确）。旧回执不能清除新的故障。候选重新对现役 entry 逐字组成，4 syntax、deterministic gzip、inverse、tampered base 拒绝均再次通过。
