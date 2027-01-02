@@ -8,53 +8,61 @@ export const sourcePlan=Object.freeze({
     "city2d-world-calendar.js": {
       "owner": "worker.js",
       "sourceSHA": "4ac688361b35ab210daf60755fac3412f7b7f18ae505e3c06a2beaf21967223c",
-      "candidateSHA": "5b1c54320ef55f9029fb15f25bd16be11ff19e5442fb38fce8f0c60d71bd299f",
+      "candidateSHA": "6e1e3dce83e3649d875c0ca2e155d5412c6b0fe4b4602ded872f77ff55900a01",
       "sourceLen": 6828,
-      "candidateLen": 7476,
+      "candidateLen": 7944,
       "slot": {
         "start": 3854464,
         "end": 3858436,
         "originalEncodedSHA": "f9c9c5fd85347b7da40b3dcbc49c0f710587a6de19a64ba949abb4cd5bb6cce4",
-        "candidateEncodedSHA": "f899fd9602696edffbf107500bb9ee872ac8198ee1655eb07bb3520703e8fb7e"
+        "candidateEncodedSHA": "6d22851a1de55ba8365d1a7470aa949ccf9703dca7e2b1045271c4e6b6ada8f8"
       },
       "edits": [
         {
           "start": 1423,
           "end": 1461,
           "beforeSHA": "4cee0c954bdfb64ca56205d47696ab72a1f624229e32abcabdc18807023528af",
-          "afterSHA": "a5bc0027dda447c7b8c3c9ee2654dcd953dea0336066a898d97096853170761a",
+          "afterSHA": "c75b9883bccca3ef391737d9e9967485000178e7da29529afe070ee0e5032019",
           "beforeLen": 38,
-          "afterLen": 71
+          "afterLen": 96
+        },
+        {
+          "start": 1926,
+          "end": 1990,
+          "beforeSHA": "afc116d2a3725097de8b955d5dfbb9d99880ff6e739cd44b617a7fba294e6b5f",
+          "afterSHA": "0a74dfa31d9f96bf82beb0ff8a4381aee9dee57a27bad9837eeeb37ca77019b3",
+          "beforeLen": 64,
+          "afterLen": 419
         },
         {
           "start": 2971,
           "end": 3022,
           "beforeSHA": "486064ad88d959021019079e064a84c5ffac324eea90f57b469bf58528a00db9",
-          "afterSHA": "3ca1d918a085f643f9f16fcb2f4dad1286dbd7733e1fb2fd0413806f67f337ed",
+          "afterSHA": "f68141beb8472b196cd18e07789383cae21a598717be243e80b97e3b1ee6ee1c",
           "beforeLen": 51,
-          "afterLen": 126
+          "afterLen": 151
         },
         {
           "start": 3044,
           "end": 3067,
           "beforeSHA": "f78046da1b65ea00d148586f345eb89459316828324776e598b1589c75f0f48d",
-          "afterSHA": "7b3e52b61a7fdcd0a523bd831028d0cb27fa3e9aa65e4fafe03727484bfa9118",
+          "afterSHA": "7ca937dead633ee99dc4db135547737a44b2081aded55e23aaae8a0fdfa89679",
           "beforeLen": 23,
-          "afterLen": 563
+          "afterLen": 626
         }
       ]
     },
     "city2d-society.js": {
       "owner": "world63-map296-entry.mjs",
       "sourceSHA": "e11644c0db295577afe8a6b98d5041eef47f66c02a7b6f4a137a90a3eb8cb27e",
-      "candidateSHA": "1e210b2b4f98b57ab232597404a6150e0c9779da1c8c53ee9b05930139b1c8da",
+      "candidateSHA": "a94c52078d2a5418963af1d1a145f290a564f13f68544e9c7f54d59eca10fe26",
       "sourceLen": 376349,
-      "candidateLen": 377583,
+      "candidateLen": 379285,
       "slot": {
         "start": 2562845,
         "end": 2737153,
         "originalEncodedSHA": "626702331c472c5e5899d3012a9e5075201d11d2df0aa7151a3b8cee006cd603",
-        "candidateEncodedSHA": "6eb3bba4e1627bee67df6682c8fdcac169adcf45efdb4f8c928196f77582fd3c"
+        "candidateEncodedSHA": "f0e116953b56dc55998fffd9f73abf2dd8361bce2a34e94af3e2b6866bbd7c50"
       },
       "edits": [
         {
@@ -69,9 +77,17 @@ export const sourcePlan=Object.freeze({
           "start": 193320,
           "end": 193432,
           "beforeSHA": "5feb4ab0134c1d6edbec86e6800a71921b0786fca96b711126fa6f4e232ad948",
-          "afterSHA": "d94407acebc3c9e03a2a72ad339f605b871a96e16d8ade284b23ea466c35877c",
+          "afterSHA": "a3a3661bfbf67b8346c10749c3090ef2bb28ac54a3418985b246235081410aba",
           "beforeLen": 112,
-          "afterLen": 1307
+          "afterLen": 2948
+        },
+        {
+          "start": 349143,
+          "end": 349215,
+          "beforeSHA": "6e115fd09d56221c4ec4516420c184dde6751beaa128f07700a6e24a6d241f36",
+          "afterSHA": "6bd18d80c3637b62735fc9a58044919f3c0dd0823e5653d1471c17ee04fefc4e",
+          "beforeLen": 72,
+          "afterLen": 133
         },
         {
           "start": 375267,
@@ -164,23 +180,23 @@ export const sourcePlan=Object.freeze({
     "city2d-rebuild-walkers.js": {
       "owner": "world63-map296-entry.mjs",
       "sourceSHA": "f7b613bc107b4476a93331b7ec5884b97e14d36ca0e3a7372db6c33a94a69a56",
-      "candidateSHA": "2fbdbf0d78b087922dc00e54a5a0b777be8b37e648d1202a6b63bc09d1a253d1",
+      "candidateSHA": "42dd6b2f9b4a5840252d8cc0d53a5fc26b6e1d28e7c6ec52376be3a0e5fb225e",
       "sourceLen": 17183,
-      "candidateLen": 20470,
+      "candidateLen": 20797,
       "slot": {
         "start": 1408205,
         "end": 1417121,
         "originalEncodedSHA": "e637de27bacb212828d4f379ba7297c6e519365350c632555a76bc83bf340e19",
-        "candidateEncodedSHA": "dbe6cf05de5429edba1cda8dbe0fb86bd73f6d0abeffbbf9805f6cccd0413737"
+        "candidateEncodedSHA": "a0cc80477b0fa4fcb835fe9aedb197de8db7ecca16a876beeda3c811ec607abc"
       },
       "edits": [
         {
           "start": 6751,
           "end": 6813,
           "beforeSHA": "f98e4562ee39e6daf668dc7d6bcab352cccb285f870d5739089b0f305751f412",
-          "afterSHA": "acc876920aaf71999476a28aa25882b3b5e07413a01788300e4c09f28505ed09",
+          "afterSHA": "bd7010b2a15588b0bafed6c769bba84c29a740ca7c5f457d4a4495e01903b8a6",
           "beforeLen": 62,
-          "afterLen": 2060
+          "afterLen": 2371
         },
         {
           "start": 9836,
@@ -218,9 +234,9 @@ export const sourcePlan=Object.freeze({
           "start": 13904,
           "end": 13986,
           "beforeSHA": "421689a1d223c09e235be80f08f33116a9e359e6b4039f3ce2e8e7dd982b5d38",
-          "afterSHA": "49c7c69b658caef3d060dd8d0fe9aff8eb65672de7f936d7edcd630a0c0337a8",
+          "afterSHA": "e156e8835b0c6c599f82c648d094862ac55212028c03bed1990d8dd714b2cebc",
           "beforeLen": 82,
-          "afterLen": 891
+          "afterLen": 907
         },
         {
           "start": 14614,
@@ -234,27 +250,12 @@ export const sourcePlan=Object.freeze({
     }
   },
   "proof": {
-    "worker.js": {
-      "source": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
-      "candidate": "31b5a30bae3be753b771aec6ca9bf994e2c1a9c97c4310b893628cb17226b74d",
-      "sourceLen": 5813319,
-      "candidateLen": 5813567,
-      "candidateBytes": 5824194,
-      "slots": [
-        {
-          "name": "city2d-world-calendar.js",
-          "start": 3854464,
-          "end": 3858436
-        }
-      ],
-      "exactInverse": true
-    },
     "world63-map296-entry.mjs": {
       "source": "966e99f1a78de84164177093fc330a9c35dd4b3dfe7743fa3710810f727e8a6d",
-      "candidate": "eb348f23e58185eaccde0320d9231d334dcf4b85e824703c87afba457d51f06f",
+      "candidate": "803aeddb085dc3794ceb91b0018c0f4488e5b8b5dfacc06c2ac8e6792eb120f6",
       "sourceLen": 2917956,
-      "candidateLen": 2920076,
-      "candidateBytes": 2920076,
+      "candidateLen": 2920800,
+      "candidateBytes": 2920800,
       "slots": [
         {
           "name": "city2d-rebuild-game.js",
@@ -278,6 +279,21 @@ export const sourcePlan=Object.freeze({
         }
       ],
       "exactInverse": true
+    },
+    "worker.js": {
+      "source": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+      "candidate": "ca0dc36a1d9e82dd0dfe91647dcce3eb75b30ebf6f8475d986ef6a784e134392",
+      "sourceLen": 5813319,
+      "candidateLen": 5813775,
+      "candidateBytes": 5824402,
+      "slots": [
+        {
+          "name": "city2d-world-calendar.js",
+          "start": 3854464,
+          "end": 3858436
+        }
+      ],
+      "exactInverse": true
     }
   }
 });
@@ -285,21 +301,25 @@ const configured=Object.freeze({
   "city2d-world-calendar.js": [
     [
       " let sample=null;\n const clockWorldMs=",
-      " let sample=null,walkGeneration=Object.freeze({});\n const clockWorldMs="
+      " let sample=null,walkGeneration=Object.freeze({}),walkRejectedAnchor=false;\n const clockWorldMs="
     ],
     [
       "   sample={...next,offset,floorWorldMs,receivedAt};",
-      "   if(!sample||sample.epoch!==next.epoch)walkGeneration=Object.freeze({});\n   sample={...next,offset,floorWorldMs,receivedAt};"
+      "   if(!sample||sample.epoch!==next.epoch)walkGeneration=Object.freeze({});\n   sample={...next,offset,floorWorldMs,receivedAt};walkRejectedAnchor=false;"
     ],
     [
       "  clear(){sample=null},",
-      "  // Private visual phase only. No scene/business clock or persisted time is changed.\n  localWalkProjection(frameAt){\n   if(sample?.epoch!=='world63-dual-phase-v1'||!Number.isFinite(frameAt)||frameAt<sample.receivedAt)return null;\n   const phase=sample.phase+(sample.paused?0:Math.min(36000,frameAt-sample.receivedAt));\n   return Object.freeze({token:walkGeneration,epoch:sample.epoch,revision:sample.revision,\n    anchorWorldMs:sample.worldMs,anchorMotionMs:sample.phase,phase,paused:sample.paused});\n  },\n  clear(){sample=null;walkGeneration=Object.freeze({})},"
+      "  // Private visual phase only. No scene/business clock or persisted time is changed.\n  localWalkProjection(frameAt){\n   if(sample?.epoch!=='world63-dual-phase-v1'||!Number.isFinite(frameAt)||frameAt<sample.receivedAt)return null;\n   const phase=sample.phase+(sample.paused?0:Math.min(36000,frameAt-sample.receivedAt));\n   return Object.freeze({token:walkGeneration,epoch:sample.epoch,revision:sample.revision,\n    anchorWorldMs:sample.worldMs,anchorMotionMs:sample.phase,phase,paused:sample.paused,\n    contradiction:walkRejectedAnchor});\n  },\n  clear(){sample=null;walkGeneration=Object.freeze({});walkRejectedAnchor=false},"
+    ],
+    [
+      "   if(!clockAnchorAccepted(sample,next,receivedAt))return false;",
+      "   if(!clockAnchorAccepted(sample,next,receivedAt)){\n    // This is the original owner's actual raw-anchor rejection, not an\n    // inferred missing data read. It is private to local walker projection.\n    if(sample?.epoch==='world63-dual-phase-v1'&&next?.epoch===sample.epoch&&\n       (next.revision<sample.revision||next.worldMs<sample.worldMs||next.phase<sample.phase))walkRejectedAnchor=true;\n    return false;\n   }"
     ]
   ],
   "city2d-society.js": [
     [
       " const npcWorldTime=()=>world63OwnerPlay||world63ReadOnly?sceneClock.worldMs(performance.now()):incident.time();",
-      " const npcWorldTime=()=>world63OwnerPlay||world63ReadOnly?sceneClock.worldMs(performance.now()):incident.time();\n // The local signed-door artwork may use only the current authenticated\n // scene's already accepted dual-phase observation. No model packet or\n // authoritative movement permission is created.\n const npcWalkProjection=()=>{\n  const scope=visualReturnScope,me=data?.me,generation=roleGeneration(data);\n  if(!world63OwnerPlay||world63ReadOnly||sessionRejected||document.hidden||sceneWakePending||sceneAsleep||!me||me.suspended||\n   typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||data.visualReturnScope!==scope||\n   typeof me.cid!=='string'||!me.cid||!Number.isSafeInteger(generation)||generation<1||\n   !Number.isSafeInteger(data.worldVersion)||data.worldVersion<1||!Number.isSafeInteger(sceneWakeEpoch)||sceneWakeEpoch<0)return null;\n  const observed=sceneClock.localWalkProjection?.(performance.now()),clock=readPublicClock(data.trafficClock);\n  if(!observed||!clock||clock.epoch!==observed.epoch||clock.revision!==observed.revision||\n   clock.worldMs!==observed.anchorWorldMs||clock.phase!==observed.anchorMotionMs||clock.paused!==observed.paused)return null;\n  return Object.freeze({...observed,scope,cid:me.cid,generation,scene:sceneWakeEpoch,worldVersion:data.worldVersion});\n };"
+      " const npcWorldTime=()=>world63OwnerPlay||world63ReadOnly?sceneClock.worldMs(performance.now()):incident.time();\n // A private local-artwork fence is bound only to an already accepted\n // original scene clock and the original current identity. Rejected raw\n // anchors must not disappear into the ordinary legacy/missing proof path.\n let nativeWalkClockOwner=null;\n const nativeWalkIdentity=result=>{\n  const scope=visualReturnScope,me=result?.me,generation=roleGeneration(result);\n  if(!world63OwnerPlay||world63ReadOnly||sessionRejected||document.hidden||sceneWakePending||sceneAsleep||!me||me.suspended||\n   typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||result.visualReturnScope!==scope||\n   typeof me.cid!=='string'||!me.cid||!Number.isSafeInteger(generation)||generation<1||\n   !Number.isSafeInteger(result.worldVersion)||result.worldVersion<1||!Number.isSafeInteger(sceneWakeEpoch)||sceneWakeEpoch<0)return null;\n  return {scope,cid:me.cid,generation,scene:sceneWakeEpoch,worldVersion:result.worldVersion};\n };\n const sameNativeWalkOwner=(a,b)=>!!a&&!!b&&a.scope===b.scope&&a.cid===b.cid&&a.generation===b.generation&&a.scene===b.scene;\n const nativeWalkMatches=(clock,observed)=>!!clock&&!!observed&&clock.epoch===observed.epoch&&clock.revision===observed.revision&&\n  clock.worldMs===observed.anchorWorldMs&&clock.phase===observed.anchorMotionMs&&clock.paused===observed.paused;\n const rememberNativeWalkClockOwner=(result,accepted)=>{\n  const identity=nativeWalkIdentity(result);\n  if(nativeWalkClockOwner&&!sameNativeWalkOwner(nativeWalkClockOwner,identity))nativeWalkClockOwner=null;\n  if(accepted!==true||!identity)return;\n  const observed=sceneClock.localWalkProjection?.(performance.now()),clock=readPublicClock(result.trafficClock);\n  if(!observed||observed.contradiction||!nativeWalkMatches(clock,observed))return;\n  if(nativeWalkClockOwner?.token===observed.token&&sameNativeWalkOwner(nativeWalkClockOwner,identity)&&\n     identity.worldVersion<nativeWalkClockOwner.worldVersion)return;\n  nativeWalkClockOwner=Object.freeze({...identity,token:observed.token});\n };\n const npcWalkProjection=()=>{\n  const identity=nativeWalkIdentity(data),observed=sceneClock.localWalkProjection?.(performance.now()),owner=nativeWalkClockOwner;\n  if(!identity||!observed||!owner||owner.token!==observed.token||!sameNativeWalkOwner(owner,identity))return null;\n  // The original scene-clock owner explicitly rejected a lower raw anchor.\n  // Even if the ordinary overview subsequently installs that result into\n  // data, this typed marker stays bound to the previously accepted owner.\n  if(observed.contradiction||identity.worldVersion<owner.worldVersion)\n   return Object.freeze({...observed,...identity,worldVersion:owner.worldVersion,contradiction:true});\n  if(identity.worldVersion!==owner.worldVersion||!nativeWalkMatches(readPublicClock(data.trafficClock),observed))return null;\n  return Object.freeze({...observed,...identity});\n };"
     ],
     [
       "sceneTime:incident.time,npcWorldTime,residentAgeTime,trafficTime,",
@@ -308,6 +328,10 @@ const configured=Object.freeze({
     [
       "'./city2d-world-calendar.js?v=w63owner2-r149-pr71'",
       "'./city2d-world-calendar.js?v=w63owner2-r149-pr71-native-door-phase-v1'"
+    ],
+    [
+      "   data=result;\n   verifiedCaseSnapshot=effortClockAccepted?result:null;",
+      "   data=result;\n   rememberNativeWalkClockOwner(result,effortClockAccepted);\n   verifiedCaseSnapshot=effortClockAccepted?result:null;"
     ]
   ],
   "city2d.js": [
@@ -329,7 +353,7 @@ const configured=Object.freeze({
   "city2d-rebuild-walkers.js": [
     [
       "export function createRebuildWalkers({ground,person,pin}={}) {",
-      "// Pure, private visual clock reconciliation. Use only the exact current\n// authenticated clock owner's token and monotonically accepted anchor.\n// The already observed visual phase may wait for a lower estimate to catch\n// up after pause/rate/revision corrections; it never creates elapsed time.\nfunction nativeWalkPhase(previous,evidence){\n  if(!evidence||typeof evidence.token!=='object'||evidence.token===null||\n    evidence.epoch!=='world63-dual-phase-v1'||typeof evidence.scope!=='string'||!/^[a-f0-9]{64}$/.test(evidence.scope)||\n    typeof evidence.cid!=='string'||!evidence.cid||!Number.isSafeInteger(evidence.generation)||evidence.generation<1||\n    !Number.isSafeInteger(evidence.revision)||evidence.revision<0||\n    !Number.isSafeInteger(evidence.scene)||evidence.scene<0||!Number.isSafeInteger(evidence.worldVersion)||evidence.worldVersion<1||\n    !Number.isSafeInteger(evidence.anchorWorldMs)||evidence.anchorWorldMs<0||\n    !Number.isSafeInteger(evidence.anchorMotionMs)||evidence.anchorMotionMs<0||\n    typeof evidence.paused!=='boolean'||!Number.isFinite(evidence.phase)||\n    evidence.phase<evidence.anchorMotionMs||evidence.phase-evidence.anchorMotionMs>36000||\n    evidence.paused&&evidence.phase!==evidence.anchorMotionMs)return null;\n  const same=!!previous&&previous.token===evidence.token&&previous.epoch===evidence.epoch&&\n    previous.scope===evidence.scope&&previous.cid===evidence.cid&&previous.generation===evidence.generation&&previous.scene===evidence.scene;\n  if(same&&(evidence.revision<previous.revision||evidence.worldVersion<previous.worldVersion||evidence.anchorWorldMs<previous.anchorWorldMs||\n    evidence.anchorMotionMs<previous.anchorMotionMs))return {invalid:true};\n  if(previous&&!same)return {continuous:false,reset:true,state:{...evidence,high:evidence.phase},seconds:0};\n  const high=same?Math.max(previous.high,evidence.phase):evidence.phase;\n  return {continuous:same,reset:false,state:{...evidence,high},seconds:same?(high-previous.high)/1000:0};\n}\nexport function createRebuildWalkers({ground,person,pin}={}) {"
+      "// Pure, private visual clock reconciliation. Use only the exact current\n// authenticated clock owner's token and monotonically accepted anchor.\n// The already observed visual phase may wait for a lower estimate to catch\n// up after pause/rate/revision corrections; it never creates elapsed time.\nfunction nativeWalkPhase(previous,evidence){\n  if(!evidence||typeof evidence.token!=='object'||evidence.token===null||\n    evidence.epoch!=='world63-dual-phase-v1'||typeof evidence.scope!=='string'||!/^[a-f0-9]{64}$/.test(evidence.scope)||\n    typeof evidence.cid!=='string'||!evidence.cid||!Number.isSafeInteger(evidence.generation)||evidence.generation<1||\n    !Number.isSafeInteger(evidence.revision)||evidence.revision<0||\n    !Number.isSafeInteger(evidence.scene)||evidence.scene<0||!Number.isSafeInteger(evidence.worldVersion)||evidence.worldVersion<1||\n    !Number.isSafeInteger(evidence.anchorWorldMs)||evidence.anchorWorldMs<0||\n    !Number.isSafeInteger(evidence.anchorMotionMs)||evidence.anchorMotionMs<0||\n    typeof evidence.paused!=='boolean'||!Number.isFinite(evidence.phase)||\n    evidence.phase<evidence.anchorMotionMs||evidence.phase-evidence.anchorMotionMs>36000||\n    evidence.paused&&evidence.phase!==evidence.anchorMotionMs)return null;\n  const same=!!previous&&previous.token===evidence.token&&previous.epoch===evidence.epoch&&\n    previous.scope===evidence.scope&&previous.cid===evidence.cid&&previous.generation===evidence.generation&&previous.scene===evidence.scene;\n  if(same&&(evidence.revision<previous.revision||evidence.worldVersion<previous.worldVersion||evidence.anchorWorldMs<previous.anchorWorldMs||\n    evidence.anchorMotionMs<previous.anchorMotionMs))return {invalid:true,fence:previous};\n  // A true original owner rejection keeps an accepted fence even before\n  // the first tile has admitted any local visual path.\n  if(evidence.contradiction===true)return {invalid:true,fence:{...evidence,contradiction:false,\n    high:same?Math.max(previous.high,evidence.phase):evidence.phase}};\n  if(previous&&!same)return {continuous:false,reset:true,state:{...evidence,high:evidence.phase},seconds:0};\n  const high=same?Math.max(previous.high,evidence.phase):evidence.phase;\n  return {continuous:same,reset:false,state:{...evidence,high},seconds:same?(high-previous.high)/1000:0};\n}\nexport function createRebuildWalkers({ground,person,pin}={}) {"
     ],
     [
       "  let artAnchor=0,motionAnchor=0,suspended=false,rebindDeparture=null,frameDeparture=null;",
@@ -349,7 +373,7 @@ const configured=Object.freeze({
     ],
     [
       "    if(ms<previousMs)reset();\n    if(previousScale!==null&&scale!==previousScale){",
-      "    const observed=pinKey?nativeWalkPhase(walkPhase,clockEvidence):null;\n    // Genuine clear/identity/anchor reversal invalidates prior admissions.\n    // An absent or unsupported clock proof retains the old conservative\n    // behavior. Only same-owner accepted phase can bridge projection drift.\n    if(observed?.invalid){\n      // Do not let another tile in this same contradictory frame become a\n      // fresh first admission. Retain the last accepted clock fence only.\n      const last=walkPhase;reset();walkPhase=last;walkPhaseRejected=true;return [];\n    }\n    if(!observed&&walkPhaseRejected)return [];\n    const provenContinuation=!!observed?.continuous&&walkPhasePresent;\n    if(observed?.reset||ms<previousMs&&!provenContinuation)reset();\n    const phaseContinuous=provenContinuation&&previousMotion!==null;\n    if(previousScale!==null&&scale!==previousScale&&!phaseContinuous){"
+      "    const observed=pinKey?nativeWalkPhase(walkPhase,clockEvidence):null;\n    // Genuine clear/identity/anchor reversal invalidates prior admissions.\n    // An absent or unsupported clock proof retains the old conservative\n    // behavior. Only same-owner accepted phase can bridge projection drift.\n    if(observed?.invalid){\n      // Do not let another tile in this same contradictory frame become a\n      // fresh first admission. Retain the last accepted clock fence only.\n      const last=observed.fence??walkPhase;reset();walkPhase=last;walkPhaseRejected=true;return [];\n    }\n    if(!observed&&walkPhaseRejected)return [];\n    const provenContinuation=!!observed?.continuous&&walkPhasePresent;\n    if(observed?.reset||ms<previousMs&&!provenContinuation)reset();\n    const phaseContinuous=provenContinuation&&previousMotion!==null;\n    if(previousScale!==null&&scale!==previousScale&&!phaseContinuous){"
     ],
     [
       "    const motion=motionAnchor+(t-artAnchor)/scale;",
