@@ -1,0 +1,38 @@
+{
+  "kind": "actual-source-only-private-replay-negative-check",
+  "sourceOnly": true,
+  "signedMap": false,
+  "mayActivate": false,
+  "formalWriteAuthorized": false,
+  "sourceBlob": "4058bbf57ddb73c26458fd6332cf048279e370d7",
+  "district": "YD-JH-04-D01",
+  "sourceRef": "3f8337f05e92cbd448813c92dc3ef54f8463a970",
+  "originalRawSHA": "7113e36c6bef0084d6723af27875528bc470177f54e52c5df07a8318df5a0828",
+  "actualCandidateRef": "fdb0a353a8c37a84ccc50902ebbcbc08d4446162",
+  "actualCandidateBlob": "a97e628b856a404f1632b5a14b0f644b4b61e33a",
+  "actualCandidateRawSHA": "08c1525db4da44669c978ae3ba630fec55f3d164e89b13aaea196dc6031399c6",
+  "actualNativeReviewBlob": "3df38511e3b2b21d27774274a717f34e5c11b2f4",
+  "actualNativeReviewRawSHA": "7b6b1cfe32433f9e2433df98664af4015778eabfa429911948116e415298bf6d",
+  "actualTypedPlanSHA": "c02963641e9978cf23bffb78bdb86abcb33ab5be54534b071fc8f59c0f337c93",
+  "matchesNationalPriorProof": true,
+  "actualPureReplayOutputSHA": "08c1525db4da44669c978ae3ba630fec55f3d164e89b13aaea196dc6031399c6",
+  "checks": [
+    {
+      "case": "missing native impact operation",
+      "refused": true
+    },
+    {
+      "case": "stale before-sequence SHA",
+      "refused": true
+    },
+    {
+      "case": "changed actual candidate coordinate without approved digest",
+      "refused": true
+    },
+    {
+      "case": "invented draft mask on unmasked reviewed source",
+      "refused": true
+    }
+  ],
+  "method": "Node24.24.0 exact private replay function extracted from immutable source blob, same sha/hash/enc/check bindings, actual original raw and candidate/review gzip Git readbacks. Reconstructed typed operations from actual native review and compared full plan SHA to national ledger before running. No local game execution."
+}
