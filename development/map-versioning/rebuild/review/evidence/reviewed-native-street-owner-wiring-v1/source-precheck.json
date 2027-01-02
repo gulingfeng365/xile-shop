@@ -1,0 +1,424 @@
+{
+  "format": "xl-reviewed-native-street-owner-wiring-source-candidate-v1",
+  "sourceOnly": true,
+  "mayActivate": false,
+  "configuredManifest": null,
+  "actualRoadAuthority": null,
+  "actualMapPin": null,
+  "actualFormalReceipt": null,
+  "actualPositionContinuityReceipt": null,
+  "ordinaryRuntimeSourceComparison": {
+    "counts": {
+      "ordinarySegments": 9,
+      "ordinaryWalkPairs": 18,
+      "forgedHookIgnored": 9,
+      "threeArgTurns": 44,
+      "unbrandedViews": 4,
+      "negative": 9
+    },
+    "rows": [
+      {
+        "district": "YD-CG-05-D04",
+        "targets": 2
+      },
+      {
+        "district": "YD-HT-01-D05",
+        "targets": 2
+      },
+      {
+        "district": "YD-XL2-04-D03",
+        "targets": 3
+      },
+      {
+        "district": "YD-SY-05-D01",
+        "targets": 2
+      }
+    ],
+    "sourceOnly": true,
+    "mayActivate": false
+  },
+  "actualDraftShapeReview": {
+    "districts": 137,
+    "draftsRejected": 137,
+    "hypotheticalReviewedShapeOnlyValidated": 137,
+    "targets": 638,
+    "affectedArms": 2923,
+    "deterministicInvalidations": 2923,
+    "duplicateInvalidations": 0
+  },
+  "syntax": {
+    "javascriptModules": 13,
+    "pythonAST": true,
+    "modules": [
+      {
+        "path": "site/city2d-reviewed-map-gate.js",
+        "imports": [
+          "./city2d-map-contract.js"
+        ],
+        "sha": "b4f59bd93ac43499cad6332671314d1776614ad96f9b916d8cb6c706c906d4f5"
+      },
+      {
+        "path": "site/city2d-reviewed-retention-contract.js",
+        "imports": [
+          "./city2d-grid.js",
+          "./city2d-rebuild-block.js",
+          "./city2d-rebuild-streets.js",
+          "./city2d-map-contract.js"
+        ],
+        "sha": "69cb7aeb59a10c3d5b0194780cf3984f57a82bb17a1bad3c4f5d175d922b51a3"
+      },
+      {
+        "path": "site/city2d-reviewed-map-reader-core.js",
+        "imports": [
+          "./city2d-grid.js",
+          "./city2d-district-infill-geography.js",
+          "./city2d-rebuild-district.js",
+          "./city2d-map-contract.js",
+          "./city2d-map-updates.js",
+          "./city2d-reviewed-map-gate.js",
+          "./city2d-reviewed-retention-contract.js"
+        ],
+        "sha": "7a7e3a1d2b2bc1a3dda59e87a4bb4ada8330e3954dafc0676fbb6a5809eaefe4"
+      },
+      {
+        "path": "site/city2d-map-reader.js",
+        "imports": [
+          "./city2d-reviewed-map-reader-core.js"
+        ],
+        "sha": "3f1b0e0d851e5325533ad90065466a1a000a71a1538186657fd50e2a8b860fb7"
+      },
+      {
+        "path": "site/city2d-rebuild-ground.js",
+        "imports": [
+          "./city2d-grid.js",
+          "./city2d-rebuild-block.js",
+          "./city2d-rebuild-physics.js",
+          "./city2d-rebuild-streets.js?v=mixed-walkway-v3",
+          "./city2d-streets.js",
+          "./city2d-rebuild-links.js",
+          "./city2d-rebuild-air-airport.js",
+          "./city2d-corridors.js",
+          "./city2d-coast-port-access.js",
+          "./city2d-reviewed-map-reader-core.js"
+        ],
+        "sha": "177f2874a48a7acebcd63450798f55aa770e01410de773f1e2ed44d6fb9d66ce"
+      },
+      {
+        "path": "site/city2d-rebuild-streets.js",
+        "imports": [
+          "./city2d-grid.js",
+          "./city2d-rebuild-block.js",
+          "./city2d-rebuild-physics.js",
+          "./city2d-map-contract.js"
+        ],
+        "sha": "cd3a81b8f221d5099ba4cbfc85bf9666ea95266494f93ab6f6654df35e18539b"
+      },
+      {
+        "path": "site/city2d-rebuild-world.js",
+        "imports": [
+          "./city2d-grid.js",
+          "./city2d-nation.js",
+          "./city2d-district-infill-polygons.js",
+          "./city2d-rebuild-block.js",
+          "./city2d-rebuild-ground.js?v=mixed-walkway-seam-approach-v1",
+          "./city2d-rebuild-exterior.js?v=mixed-walkway-seam-approach-v1",
+          "./city2d-rebuild-housing.js",
+          "./city2d-map-contract.js",
+          "./city2d-rebuild-native.js",
+          "./city2d-reviewed-map-reader-core.js"
+        ],
+        "sha": "db9175efeb8dc1a797d980dc87017ba66f9e20472d20032ac2a5f6bf0768c37b"
+      },
+      {
+        "path": "site/city2d-rebuild-session.js",
+        "imports": [
+          "./city2d-map-contract.js?v=w63owner3-nation296",
+          "./city2d-grid.js?v=w63owner3-nation296",
+          "./city2d-map-reader.js?v=w63owner3-nation296",
+          "./city2d-rebuild-world.js?v=w63owner3-nation296-street-window-owner-v1-mixed-walkway-v3-single-arm-bridge-eye-r1057",
+          "./city2d-rebuild-floor.js?v=w63owner3-nation296",
+          "./city2d-rebuild-itinerary.js?v=w63owner3-nation296",
+          "./city2d-rebuild-guide.js?v=w63owner3-nation296",
+          "./city2d-rebuild-metro-session.js?v=w63owner3-nation296-metro-entry-owner-v1-metro-passive-ground-v1-metro-idle-owner-v1-metro-active-ground-v1-metro-alight-intent-v1",
+          "./city2d-rebuild-native.js?v=w63owner3-nation296",
+          "./city2d-rebuild-air-airport.js"
+        ],
+        "sha": "efd421c49fa214c93e60ef31344421a9a5d711215ac0937e2c4ccc2ce009c77c"
+      },
+      {
+        "path": "development/map-versioning/rebuild/worker-bundle-map.mjs",
+        "imports": [
+          "../../../site/city2d-reviewed-map-gate.js"
+        ],
+        "sha": "48383b62a2b0b50ba779808384c3c669d420aa8250a5cd5bbb8550bfafe8d575"
+      },
+      {
+        "path": "development/map-versioning/rebuild/official/entry.mjs",
+        "imports": [
+          "../../../society/world63-armory-field.mjs",
+          "../../../society/world63-vehicle-water-map.mjs",
+          "../worker-bundle-map.mjs",
+          "../owner-scene.mjs",
+          "../../../../site/city2d-map-reader.js",
+          "../../../../site/city2d-map-contract.js",
+          "../../../../site/city2d-roam.js",
+          "../../../../site/city2d-region.js",
+          "../../../../site/city2d-rebuild-native.js",
+          "./registered-park-handoff.mjs",
+          "./actor.mjs",
+          "./search.mjs",
+          "./public-asset-byte-cache.mjs",
+          "./qa5-map-identity.mjs"
+        ],
+        "sha": "14e54926bc3240986ff66208ed25d641505d8b957eaf019703f442b2602d552f"
+      },
+      {
+        "path": "development/map-versioning/rebuild/verify-bundle.mjs",
+        "imports": [
+          "node:fs",
+          "node:path",
+          "node:util",
+          "../../../site/city2d-grid.js",
+          "../../../site/city2d-map-contract.js",
+          "../../../site/city2d-rebuild-block.js",
+          "../../../site/city2d-rebuild-district.js",
+          "../../../site/city2d-rebuild-physics.js",
+          "../../../site/city2d-rebuild-housing.js",
+          "../../../site/city2d-rebuild-services.js",
+          "../../society/world63-c38-income-read-runtime.mjs",
+          "./artifact.mjs",
+          "./build.mjs",
+          "./housing-design.mjs",
+          "./housing.mjs",
+          "./services.mjs",
+          "./sources.mjs",
+          "./land.mjs",
+          "./shopping.mjs",
+          "./passage-plan.mjs",
+          "./settlement-plan.mjs",
+          "./compat-ledger.mjs",
+          "./regional.mjs",
+          "./metro-plan.mjs",
+          "./placement.mjs",
+          "./revise.mjs",
+          "./station-verify.mjs",
+          "../../../site/city2d-reviewed-map-gate.js",
+          "../../../site/city2d-reviewed-retention-contract.js"
+        ],
+        "sha": "8e86481e47c84df558aedf84da12ab308ebc9e1796e7004aa327f58646bf07d4"
+      },
+      {
+        "path": "development/map-versioning/rebuild/revise.mjs",
+        "imports": [
+          "node:fs",
+          "node:path",
+          "node:util",
+          "../../../site/city2d-grid.js",
+          "../../../site/city2d-map-contract.js",
+          "../../../site/city2d-map-updates.js",
+          "../../../site/city2d-rebuild-district.js",
+          "../../../site/city2d-rebuild-housing.js",
+          "../../../site/city2d-rebuild-services.js",
+          "../../../site/city2d-rebuild-physics.js",
+          "../../../site/city2d-rebuild-streets.js",
+          "./artifact.mjs",
+          "./rail-amendment.mjs",
+          "../../../site/city2d-reviewed-map-gate.js",
+          "../../../site/city2d-reviewed-retention-contract.js",
+          "./build.mjs",
+          "./housing-design.mjs",
+          "./land.mjs",
+          "./shopping.mjs",
+          "./passage-plan.mjs",
+          "./settlement-plan.mjs",
+          "./metro-plan.mjs",
+          "./placement.mjs",
+          "./services.mjs"
+        ],
+        "sha": "4b48ebeff7d92ea2e395b280c1e397ad28baa1e189f31becbfca25fb67c497f5"
+      },
+      {
+        "path": "development/map-versioning/rebuild/worker-bundle.mjs",
+        "imports": [
+          "node:worker_threads",
+          "node:child_process",
+          "node:fs",
+          "node:util",
+          "node:url",
+          "node:path",
+          "node:zlib",
+          "../../../site/city2d-grid.js",
+          "../../../site/city2d-map-contract.js",
+          "../../../site/city2d-map-reader.js",
+          "../../../site/city2d-reviewed-map-gate.js",
+          "./artifact.mjs",
+          "./verify-bundle.mjs"
+        ],
+        "sha": "b0f6d02e828bdefc3c34e96517c4181ba86fd8971f7240767c8b0f34915ffcb9"
+      }
+    ]
+  },
+  "importClosure": {
+    "relativeImports": 115,
+    "newCandidateReferences": 22,
+    "uniqueExistingOriginalSourcePaths": 49,
+    "missing": 0,
+    "browserAssetReferences": 47,
+    "missingBuilderWhitelist": 0
+  },
+  "base": "8ed7b0f00893c9fc21976fc4b3eae69f6752d71b",
+  "files": [
+    {
+      "path": "site/city2d-reviewed-map-gate.js",
+      "blob": "8084babe31fe3e70e2732e46b32daf12f42478d5",
+      "head": "ce31570ac871ce30642e3edc09dcf43bab8ad109",
+      "bytes": 19222
+    },
+    {
+      "path": "site/city2d-reviewed-retention-contract.js",
+      "blob": "7c731d351c00e2fedf1db2ef365975b80dd5117a",
+      "head": "f0d06187491077ac823317d819fec5e795991b97",
+      "bytes": 7962
+    },
+    {
+      "path": "site/city2d-reviewed-map-reader-core.js",
+      "blob": "6097ccf0674d4786f397f2dbb39deb6025bc2e8c",
+      "head": "c9af18bdb86938c6b24277e7bc72c7fcfc276466",
+      "bytes": 18326
+    },
+    {
+      "path": "site/city2d-map-reader.js",
+      "blob": "8e6c9d8547b132a89ffd634e1fd5126255c4f0f9",
+      "head": "4cfc0d33bce3e5c46b422e2cd11b1e97a977557c",
+      "bytes": 255
+    },
+    {
+      "path": "site/city2d-rebuild-ground.js",
+      "blob": "bc12e49ca0ac45cc2a715917dbb3dd9839084f9b",
+      "head": "5dafd30b9d77fdb6ee5affb5d9b5a7dcdaf1db60",
+      "bytes": 32098
+    },
+    {
+      "path": "site/city2d-rebuild-streets.js",
+      "blob": "b17beaf22cc88157399a69a9861e2fe3a6b07c21",
+      "head": "975cc505ca4271aba0358a45bb6398cf1249a8bc",
+      "bytes": 20727
+    },
+    {
+      "path": "site/city2d-rebuild-world.js",
+      "blob": "9ccedfb5f6e82ef250c2d0676be5c04830d65e78",
+      "head": "8c499adc129948b06af905b4751327923cc65a83",
+      "bytes": 16273
+    },
+    {
+      "path": "site/city2d-rebuild-session.js",
+      "blob": "5431f30b12af2ce8717f7255e4aa90b24e183dae",
+      "head": "c7c2ed47c58bf0843020c5effdf1e7738b7c9828",
+      "bytes": 135151
+    },
+    {
+      "path": "development/map-versioning/rebuild/worker-bundle-map.mjs",
+      "blob": "4ba6969a7a8cc10d39217dc40a50d7fe0a3d5e19",
+      "head": "92d2f9b82d2afb92946fc170d938dc6a353f6109",
+      "bytes": 224
+    },
+    {
+      "path": "development/map-versioning/rebuild/official/entry.mjs",
+      "blob": "8612f1002daf680e5b0aa6a35f4cf1c32d68fc67",
+      "head": "4bceb280fb34ffd315656546acfda6b693d84f56",
+      "bytes": 10662
+    },
+    {
+      "path": "development/map-versioning/rebuild/verify-bundle.mjs",
+      "blob": "bfca6cde9846523625680e738171609bb3d50797",
+      "head": "27942c91bcc8119f23fdc73f52321af0ef10df84",
+      "bytes": 33363
+    },
+    {
+      "path": "development/map-versioning/rebuild/revise.mjs",
+      "blob": "1c3f0a48bba79195cad4c15ed773c73431be19df",
+      "head": "3e319f01c38d4a800aa1a2b4c4584129af88ace3",
+      "bytes": 22905
+    },
+    {
+      "path": "development/map-versioning/rebuild/worker-bundle.mjs",
+      "blob": "c3369bffc21c98afae0ea1d84252502777974683",
+      "head": "c2ef3a2575ef14df070b211095f08751f0ffe81f",
+      "bytes": 12179
+    },
+    {
+      "path": "tools/build-city2d-worker.py",
+      "blob": "23462a85e63652c61b8068bb50ab55e89c3a0aad",
+      "head": "c4f46a0fe2fd764e004ab5daf1f43998ce22f3c0",
+      "bytes": 29677
+    }
+  ],
+  "unchangedBaseComparison": [
+    {
+      "path": "site/city2d-map-reader.js",
+      "base": "567a38fd475638e810b8df17fbe3ba72d248e93e",
+      "latest": "567a38fd475638e810b8df17fbe3ba72d248e93e",
+      "same": true
+    },
+    {
+      "path": "site/city2d-rebuild-ground.js",
+      "base": "c3feff850c478d2be00bebea5b48d2057f31f2ee",
+      "latest": "c3feff850c478d2be00bebea5b48d2057f31f2ee",
+      "same": true
+    },
+    {
+      "path": "site/city2d-rebuild-streets.js",
+      "base": "18cd024353053a285c5d9e87cc079c4915ece93b",
+      "latest": "18cd024353053a285c5d9e87cc079c4915ece93b",
+      "same": true
+    },
+    {
+      "path": "site/city2d-rebuild-world.js",
+      "base": "0aa6c8c3280d4884e5ca793d0c4efd402f73f1ab",
+      "latest": "0aa6c8c3280d4884e5ca793d0c4efd402f73f1ab",
+      "same": true
+    },
+    {
+      "path": "site/city2d-rebuild-session.js",
+      "base": "0264992c0989d794fcfb6130ade73a494d0a64bb",
+      "latest": "0264992c0989d794fcfb6130ade73a494d0a64bb",
+      "same": true
+    },
+    {
+      "path": "development/map-versioning/rebuild/worker-bundle-map.mjs",
+      "base": "8a91fa620dbca1511d1795e6bf87223055523aba",
+      "latest": "8a91fa620dbca1511d1795e6bf87223055523aba",
+      "same": true
+    },
+    {
+      "path": "development/map-versioning/rebuild/official/entry.mjs",
+      "base": "1f8a0c26834eb0980f52fcedb72e266145ac23a0",
+      "latest": "1f8a0c26834eb0980f52fcedb72e266145ac23a0",
+      "same": true
+    },
+    {
+      "path": "development/map-versioning/rebuild/verify-bundle.mjs",
+      "base": "b98e9b5cee4053cf3e372117db87f354259c7493",
+      "latest": "b98e9b5cee4053cf3e372117db87f354259c7493",
+      "same": true
+    },
+    {
+      "path": "development/map-versioning/rebuild/revise.mjs",
+      "base": "0b660ea7e6b29ac3936e52c0ad807bc6c002ac13",
+      "latest": "0b660ea7e6b29ac3936e52c0ad807bc6c002ac13",
+      "same": true
+    },
+    {
+      "path": "development/map-versioning/rebuild/worker-bundle.mjs",
+      "base": "a4754debf663e2f4a83d0178e7d0194fbbd325bb",
+      "latest": "a4754debf663e2f4a83d0178e7d0194fbbd325bb",
+      "same": true
+    },
+    {
+      "path": "tools/build-city2d-worker.py",
+      "base": "3679a0ffe025edadbed96a26e949cfebaed94512",
+      "latest": "3679a0ffe025edadbed96a26e949cfebaed94512",
+      "same": true
+    }
+  ]
+}
