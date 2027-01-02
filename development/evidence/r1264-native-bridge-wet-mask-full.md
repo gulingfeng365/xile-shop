@@ -1,0 +1,13 @@
+# R1264 current native bridge wet visual parity — standalone exact source pack
+
+Rebase independently reviewed source-only #2847 (head 080c2f3c…, merged c83ca363…). The actual active R1264 immutable release 67aedc28-0067-4056-81fc-8b9e26a67077, deployment165aaefb-0e26-4586-8e22-5fd12cce75d3, was queried read-only, 100%, actual modern main, 72 modules/91 bindings; metadata unchanged before/after the source computation. Original frame cc089721…/36,931,526 bytes, roster ebd96a96…, entry dfa339fb…. This is not the old R1263 full pack.
+
+Precisely reuse the original four exterior semantic edits and one measured-world call edit. Current R1264 exterior f6460e3… already contains the published shoulder and transition material; exact independent compatibility result 43596a88… reproduced. Current world3950d6a… exterior reference retains original transition and shoulder cache tags; only append new material cache tag to existing four real parent edges (five imports incl retry). Scope, crossing, position, movement, owner, public route, interior, rights and other R1264 source unchanged. Full inverse current original; only modern entry replaced, 71 other actual modules identical.
+
+Current actual native links, ground and eye-renderer packed slots are identical to the independently reviewed #2847 original. Original two actual signed bridge tiles (YD-BC-01-D03 [16494,6319,0]) and 45 deck-subtracted wet strips remain the same verified native geometry, immutable original map sha306a19…, district60ae4ba9…, native helper632a71fc…. Reuse previously independently checked exact mask, shore/deck negatives and original lot/station draw ordering; no need rerun unchanged geometry. The candidate only adjusts 2D water artwork to match actual existing signed wet mask, not a new bridge, pavement, collision or permission.
+
+Two source-only actual full-frame replays on immutable R1264: candidate entry `00d033899782022360bb4631ee54fd6e68d4d24da5c67e2fbbeb82c817c8183b` 2934484B, roster `491ea43a5e26a48d7a1c337ca4b5aa8d49d4dd4ffc6f37edf17c856d973390cf`, frame `1e23aea32215e6d20b129eb7cedc15c53303586c3a7dc852ae97da936afafd24` 36932138B. Actual exact current before/after immutable metadata rechecked. Corrupted entry and wrong percentage rejected. Local syntax CLI supplied but not executed (cloud unavailable); source-only hosted replay is not game/official browser acceptance.
+
+`node tools/compose-r1264-native-bridge-wet-mask.test.mjs <actual immutable R1264 modern entry>`
+
+No deployment, account operation, signed geography/real positions, business or permission change. Actual official visual acceptance pending under original release process; no publication until authorized.
