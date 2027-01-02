@@ -57,6 +57,6 @@ test('missing, stale, mixed layer, identity and lane/turn/zebra constraints fail
   x=>x.segments[0].from='junction-10000'
  ];
  for(const edit of cases){const x=copy(fixture());edit(x);const r=draftMeasuredSignalFacility(x);
-  assert.equal(r.status,'blocked-draft');assert.equal(r.maySign,false);assert.equal(r.mayDeploy,false);assert.equal(r.formalWrites,0);
+  assert.equal(r.status,'blocked-draft');for(const k of ['sourceAuthenticated','maySign','mayDeploy','officialSignal','stopRuleEnabled'])assert.equal(r[k],false);assert.equal(r.phasePlan,null);assert.equal(r.poleLocations,null);assert.equal(r.formalWrites,0);
  }
 });
