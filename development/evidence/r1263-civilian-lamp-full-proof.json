@@ -1,0 +1,1836 @@
+{
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "formalWrites": 0,
+  "metadata": {
+    "versionId": "4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf",
+    "deploymentId": "ea276459-809b-482b-b8ab-b68c22863c9c",
+    "mainModule": "world63-map296-entry.mjs",
+    "percentage": 100,
+    "bindingCount": 91,
+    "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+    "runtimeDigest": "bb52ec22e802d2ff250fa11e51092091baa6a33199dfe5d83023165830d0bc86",
+    "scriptEtag": "aed4c2e7be798acf8729417d51cd2768a044661fec8ee315bc096379d0042d81",
+    "keepOriginalAssets": true
+  },
+  "original": {
+    "roster": "db7a96fab6c53d1f5af8e9b3bd9b5913ecac8d0fbda40cbd89716934363ea158",
+    "frame": "0843209e075692f6a96fe5f8f8e969cea3edea4022af8ca88448997867d180b8",
+    "framed": 36913936
+  },
+  "candidate": {
+    "roster": "aa6a299881dfca542f58b078a4df57a5a61184cfedede9bd08fc30f15356ebba",
+    "frame": "ea9aff78de6f96a002cedfdedb00d55e0e4c9f87b4226d52afd15c8a86b8d318",
+    "framed": 36914648,
+    "changed": [
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2918668,
+        "sha": "2ed1f05978962b6025ae36fb1744cefd70f0c2d211f91d43c50f61bc4e5f2b99"
+      }
+    ]
+  },
+  "leaf": {
+    "original": "4b4ea26b8a2093bd2cddd7c424488cdd6379b962e867dda0fbc943f1f5daa1ce",
+    "candidate": "9b5952470a5ede566bd0207e3e8e0cd8bc0ec6359a5a4eae3c5f7b39c09016d1",
+    "start": 1946351,
+    "end": 1963219,
+    "originalEncodedSHA": "2802dc89759487818de235b0b35a47f0afb78f6c2e21e311258fc4d885a4d559",
+    "candidateEncodedSHA": "f54d5fe7eb55ac6fbc7e74d8086eb5bf4b9d9d3b4e38f540d3e56ef2709f06af",
+    "originalBytes": 32276,
+    "candidateBytes": 35318
+  },
+  "parents": [
+    {
+      "name": "/city2d-highway.js",
+      "owner": "worker.js",
+      "tags": [
+        "w63owner2-r149-pr71"
+      ]
+    },
+    {
+      "name": "/city2d.js",
+      "owner": "world63-map296-entry.mjs",
+      "tags": [
+        "w63owner2-r338"
+      ]
+    },
+    {
+      "name": "/city2d-art.js",
+      "owner": "world63-map296-entry.mjs",
+      "tags": [
+        "w63owner2-r149-pr71"
+      ]
+    },
+    {
+      "name": "/city2d-armory-ui.js",
+      "owner": "world63-map296-entry.mjs",
+      "tags": [
+        null
+      ]
+    },
+    {
+      "name": "/city2d-combat-parking.js",
+      "owner": "world63-map296-entry.mjs",
+      "tags": [
+        "w63owner2-r149-pr71"
+      ]
+    },
+    {
+      "name": "/city2d-npc-street-mobility.js",
+      "owner": "world63-map296-entry.mjs",
+      "tags": [
+        "w63owner2-r149-pr71"
+      ]
+    },
+    {
+      "name": "/city2d-perspective.js",
+      "owner": "world63-map296-entry.mjs",
+      "tags": [
+        null
+      ]
+    },
+    {
+      "name": "/city2d-quay.js",
+      "owner": "worker.js",
+      "tags": [
+        "w63owner2-r149-pr71"
+      ]
+    },
+    {
+      "name": "/city2d-incident.js",
+      "owner": "world63-map296-entry.mjs",
+      "tags": [
+        "w63owner2-r149-pr71"
+      ]
+    },
+    {
+      "name": "/city2d-cab.js",
+      "owner": "worker.js",
+      "tags": [
+        "w63owner2-r149-pr71"
+      ]
+    },
+    {
+      "name": "/city2d-boulevard.js",
+      "owner": "world63-map296-entry.mjs",
+      "tags": [
+        "w63owner2-r149-pr71"
+      ]
+    },
+    {
+      "name": "/city2d-road-camera.js",
+      "owner": "worker.js",
+      "tags": [
+        "w63owner2-r149-pr71"
+      ]
+    },
+    {
+      "name": "/city2d-traffic.js",
+      "owner": "world63-map296-entry.mjs",
+      "tags": [
+        "w63owner2-r338"
+      ]
+    },
+    {
+      "name": "/city2d-depot-bays.js",
+      "owner": "worker.js",
+      "tags": [
+        "w63owner2-r149-pr71"
+      ]
+    },
+    {
+      "name": "/city2d-physical-bus.js",
+      "owner": "worker.js",
+      "tags": [
+        "w63owner2-r149-pr71"
+      ]
+    },
+    {
+      "name": "/city2d-xuelin-bus.js",
+      "owner": "worker.js",
+      "tags": [
+        "w63owner2-r149-pr71"
+      ]
+    },
+    {
+      "name": "/city2d-bus-schedule.js",
+      "owner": "worker.js",
+      "tags": [
+        "w63owner2-r149-pr71"
+      ]
+    },
+    {
+      "name": "/city2d-regional-bus.js",
+      "owner": "worker.js",
+      "tags": [
+        "w63owner2-r149-pr71"
+      ]
+    },
+    {
+      "name": "/city2d-transit.js",
+      "owner": "world63-map296-entry.mjs",
+      "tags": [
+        "w63owner2-r149-pr71"
+      ]
+    },
+    {
+      "name": "/city2d-society.js",
+      "owner": "world63-map296-entry.mjs",
+      "tags": [
+        "w63owner2-r149-pr71"
+      ]
+    },
+    {
+      "name": "/city2d-rebuild-link-tram.js",
+      "owner": "world63-map296-entry.mjs",
+      "tags": [
+        "w63owner3-nation296"
+      ]
+    },
+    {
+      "name": "/city2d-rebuild-metro-view.js",
+      "owner": "world63-map296-entry.mjs",
+      "tags": [
+        "w63owner3-nation296"
+      ]
+    },
+    {
+      "name": "/city2d-rebuild-metro.js",
+      "owner": "world63-map296-entry.mjs",
+      "tags": [
+        "w63owner3-nation296"
+      ]
+    },
+    {
+      "name": "/city2d-rebuild-yard.js",
+      "owner": "world63-map296-entry.mjs",
+      "tags": [
+        "w63owner3-nation296"
+      ]
+    }
+  ],
+  "unchangedModules": 71,
+  "exactInverse": true,
+  "modernPathNoStore": true,
+  "priorPathNoStore": true,
+  "signedBundleAndLinksUnchanged": true,
+  "currentAtReadback": true,
+  "standaloneEntryCLI": {
+    "actualEntry": "2ed1f05978962b6025ae36fb1744cefd70f0c2d211f91d43c50f61bc4e5f2b99",
+    "fullSyntax": 2,
+    "originalInverse": true
+  },
+  "dependencyGraph": {
+    "directCount": 24,
+    "direct": [
+      {
+        "name": "/city2d-highway.js",
+        "owner": "worker.js",
+        "tags": [
+          "w63owner2-r149-pr71"
+        ],
+        "route": "prior",
+        "literalReachableFromMain": true
+      },
+      {
+        "name": "/city2d.js",
+        "owner": "world63-map296-entry.mjs",
+        "tags": [
+          "w63owner2-r338"
+        ],
+        "route": "patched",
+        "literalReachableFromMain": true
+      },
+      {
+        "name": "/city2d-art.js",
+        "owner": "world63-map296-entry.mjs",
+        "tags": [
+          "w63owner2-r149-pr71"
+        ],
+        "route": "patched",
+        "literalReachableFromMain": true
+      },
+      {
+        "name": "/city2d-armory-ui.js",
+        "owner": "world63-map296-entry.mjs",
+        "tags": [
+          null
+        ],
+        "route": "patched",
+        "literalReachableFromMain": true
+      },
+      {
+        "name": "/city2d-combat-parking.js",
+        "owner": "world63-map296-entry.mjs",
+        "tags": [
+          "w63owner2-r149-pr71"
+        ],
+        "route": "patched",
+        "literalReachableFromMain": true
+      },
+      {
+        "name": "/city2d-npc-street-mobility.js",
+        "owner": "world63-map296-entry.mjs",
+        "tags": [
+          "w63owner2-r149-pr71"
+        ],
+        "route": "patched",
+        "literalReachableFromMain": true
+      },
+      {
+        "name": "/city2d-perspective.js",
+        "owner": "world63-map296-entry.mjs",
+        "tags": [
+          null
+        ],
+        "route": "patched",
+        "literalReachableFromMain": true
+      },
+      {
+        "name": "/city2d-quay.js",
+        "owner": "worker.js",
+        "tags": [
+          "w63owner2-r149-pr71"
+        ],
+        "route": "prior",
+        "literalReachableFromMain": true
+      },
+      {
+        "name": "/city2d-incident.js",
+        "owner": "world63-map296-entry.mjs",
+        "tags": [
+          "w63owner2-r149-pr71"
+        ],
+        "route": "patched",
+        "literalReachableFromMain": true
+      },
+      {
+        "name": "/city2d-cab.js",
+        "owner": "worker.js",
+        "tags": [
+          "w63owner2-r149-pr71"
+        ],
+        "route": "prior",
+        "literalReachableFromMain": true
+      },
+      {
+        "name": "/city2d-boulevard.js",
+        "owner": "world63-map296-entry.mjs",
+        "tags": [
+          "w63owner2-r149-pr71"
+        ],
+        "route": "patched",
+        "literalReachableFromMain": true
+      },
+      {
+        "name": "/city2d-road-camera.js",
+        "owner": "worker.js",
+        "tags": [
+          "w63owner2-r149-pr71"
+        ],
+        "route": "prior",
+        "literalReachableFromMain": true
+      },
+      {
+        "name": "/city2d-traffic.js",
+        "owner": "world63-map296-entry.mjs",
+        "tags": [
+          "w63owner2-r338"
+        ],
+        "route": "patched",
+        "literalReachableFromMain": true
+      },
+      {
+        "name": "/city2d-depot-bays.js",
+        "owner": "worker.js",
+        "tags": [
+          "w63owner2-r149-pr71"
+        ],
+        "route": "prior",
+        "literalReachableFromMain": true
+      },
+      {
+        "name": "/city2d-physical-bus.js",
+        "owner": "worker.js",
+        "tags": [
+          "w63owner2-r149-pr71"
+        ],
+        "route": "prior",
+        "literalReachableFromMain": true
+      },
+      {
+        "name": "/city2d-xuelin-bus.js",
+        "owner": "worker.js",
+        "tags": [
+          "w63owner2-r149-pr71"
+        ],
+        "route": "prior",
+        "literalReachableFromMain": true
+      },
+      {
+        "name": "/city2d-bus-schedule.js",
+        "owner": "worker.js",
+        "tags": [
+          "w63owner2-r149-pr71"
+        ],
+        "route": "prior",
+        "literalReachableFromMain": true
+      },
+      {
+        "name": "/city2d-regional-bus.js",
+        "owner": "worker.js",
+        "tags": [
+          "w63owner2-r149-pr71"
+        ],
+        "route": "prior",
+        "literalReachableFromMain": true
+      },
+      {
+        "name": "/city2d-transit.js",
+        "owner": "world63-map296-entry.mjs",
+        "tags": [
+          "w63owner2-r149-pr71"
+        ],
+        "route": "patched",
+        "literalReachableFromMain": true
+      },
+      {
+        "name": "/city2d-society.js",
+        "owner": "world63-map296-entry.mjs",
+        "tags": [
+          "w63owner2-r149-pr71"
+        ],
+        "route": "patched",
+        "literalReachableFromMain": true
+      },
+      {
+        "name": "/city2d-rebuild-link-tram.js",
+        "owner": "world63-map296-entry.mjs",
+        "tags": [
+          "w63owner3-nation296"
+        ],
+        "route": "patched",
+        "literalReachableFromMain": true
+      },
+      {
+        "name": "/city2d-rebuild-metro-view.js",
+        "owner": "world63-map296-entry.mjs",
+        "tags": [
+          "w63owner3-nation296"
+        ],
+        "route": "patched",
+        "literalReachableFromMain": true
+      },
+      {
+        "name": "/city2d-rebuild-metro.js",
+        "owner": "world63-map296-entry.mjs",
+        "tags": [
+          "w63owner3-nation296"
+        ],
+        "route": "patched",
+        "literalReachableFromMain": true
+      },
+      {
+        "name": "/city2d-rebuild-yard.js",
+        "owner": "world63-map296-entry.mjs",
+        "tags": [
+          "w63owner3-nation296"
+        ],
+        "route": "patched",
+        "literalReachableFromMain": true
+      }
+    ],
+    "reverseCount": 84,
+    "mainLiteralReachableCount": 327,
+    "vehicleReachable": true,
+    "reverseGraph": [
+      {
+        "name": "/city2d-rural-parcel-mount.js",
+        "owner": "worker.js",
+        "refs": [
+          {
+            "name": "/city2d-rural-housing.js",
+            "tag": "rural-feeder-typed-ruralFeederTyped595v1"
+          },
+          {
+            "name": "/city2d-rural-feeder.js",
+            "tag": "rural-feeder-typed-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1"
+          },
+          {
+            "name": "/city2d-rural-feeder-mount.js",
+            "tag": "rural-feeder-typed-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rural-feeder.js",
+        "owner": "worker.js",
+        "refs": [
+          {
+            "name": "/city2d-drive-ground.js",
+            "tag": null
+          },
+          {
+            "name": "/city2d-rural-housing.js",
+            "tag": "rural-feeder-typed-ruralFeederTyped595v1"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rural-feeder-mount.js",
+        "owner": "worker.js",
+        "refs": [
+          {
+            "name": "/city2d-rural-feeder.js",
+            "tag": "rural-feeder-typed-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rural-housing.js",
+        "owner": "worker.js",
+        "refs": [
+          {
+            "name": "/city2d-drive-ground.js",
+            "tag": null
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rural-housing-mount.js",
+        "owner": "worker.js",
+        "refs": [
+          {
+            "name": "/city2d-rural-housing.js",
+            "tag": "rural-layout-ruralIndependent572v1-ruralFeederTyped595v1"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rural-existing.js",
+        "owner": "worker.js",
+        "refs": [
+          {
+            "name": "/city2d-drive-ground.js",
+            "tag": "w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-birth-trial.js",
+        "owner": "worker.js",
+        "refs": [
+          {
+            "name": "/city2d-roam.js",
+            "tag": "w63owner2-r329-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-housing1060-v1-housing705-R797-v1"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-routine.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-footfall.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-legacy-street-density-v1-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-housing1060-v1-housing705-R797-v1"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-footfall.js",
+        "owner": "worker.js",
+        "refs": [
+          {
+            "name": "/city2d-roam.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-housing1060-v1-housing705-R797-v1"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-highway.js",
+        "owner": "worker.js",
+        "refs": [
+          {
+            "name": "/city2d-vehicles.js",
+            "tag": "w63owner2-r149-pr71"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-steering.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-highway.js",
+            "tag": "w63owner2-r149-pr71"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-apricot-network.js",
+        "owner": "worker.js",
+        "refs": [
+          {
+            "name": "/city2d-physical-bus.js",
+            "tag": "w63owner2-r328-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34"
+          },
+          {
+            "name": "/city2d-traffic.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8"
+          },
+          {
+            "name": "/city2d-bus-schedule.js",
+            "tag": "w63owner2-r149-pr71-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-apricot-transfer.js",
+        "owner": "worker.js",
+        "refs": [
+          {
+            "name": "/city2d-physical-bus.js",
+            "tag": "w63owner2-r328-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34"
+          },
+          {
+            "name": "/city2d-bus-schedule.js",
+            "tag": "w63owner2-r149-pr71-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34"
+          },
+          {
+            "name": "/city2d-apricot-civic-bus.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-rideContinuity1341-1388"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-apricot-previous.js",
+        "owner": "worker.js",
+        "refs": [
+          {
+            "name": "/city2d-physical-bus.js",
+            "tag": "w63owner2-r328-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34"
+          },
+          {
+            "name": "/city2d-traffic.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8"
+          },
+          {
+            "name": "/city2d-bus-schedule.js",
+            "tag": "w63owner2-r149-pr71-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-crosstown.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-traffic.js",
+            "tag": "w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2-own-civil-portal-solid-v1-contact-episode-r1072-v1-retained-junction-live-signal-v1-quiet-queue-cue-v1"
+          },
+          {
+            "name": "/city2d-drive-ground.js",
+            "tag": "w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-fixtureCue-aa6c9b3d0391"
+          }
+        ]
+      },
+      {
+        "name": "/city2d.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rural-parcel-mount.js",
+            "tag": "rural-parcel-batch-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1"
+          },
+          {
+            "name": "/city2d-apricot-previous.js",
+            "tag": "w63owner2-r328-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34"
+          },
+          {
+            "name": "/city2d-bus-continuation.js",
+            "tag": "w63owner2-r149-pr71-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34"
+          },
+          {
+            "name": "/city2d-apricot-network.js",
+            "tag": "w63owner2-r357-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-original-run-ea67d8b5f2ee"
+          },
+          {
+            "name": "/city2d-apricot-transfer.js",
+            "tag": "w63owner2-r328-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-rideContinuity1341-1388"
+          },
+          {
+            "name": "/city2d-apricot-short-bus.js",
+            "tag": "w63owner2-r149-pr71-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34"
+          },
+          {
+            "name": "/city2d-regional-bus.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34"
+          },
+          {
+            "name": "/city2d-apricot-civic-bus.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-civicRideProof-r838"
+          },
+          {
+            "name": "/city2d-interlined-bus.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34"
+          },
+          {
+            "name": "/city2d-physical-bus.js",
+            "tag": "w63owner2-r328-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34"
+          },
+          {
+            "name": "/city2d-xuelin-bus.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-rideContinuity1341-1388"
+          },
+          {
+            "name": "/city2d-depot-bays.js",
+            "tag": "w63owner2-r347-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-heavyYard-d8a55aa1c993"
+          },
+          {
+            "name": "/city2d-npc-street-mobility.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-legacy-street-density-v1-signed-bay-v1-visible-clock-carry-v1-road-clock-hold-v1-ambient-bus-pace-v1-shared-door-v1"
+          },
+          {
+            "name": "/city2d-drive-ground.js",
+            "tag": "w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-fixtureCue-aa6c9b3d0391"
+          },
+          {
+            "name": "/city2d-road-camera.js",
+            "tag": "w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8"
+          },
+          {
+            "name": "/city2d-traffic-desk.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-g10ticket-3f51eb02a93d-g10fc-937781edd5ec"
+          },
+          {
+            "name": "/city2d-physical-bus.js",
+            "tag": "w63owner2-r328-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34"
+          },
+          {
+            "name": "/city2d-highway.js",
+            "tag": "road297-toll81c04cfb"
+          },
+          {
+            "name": "/city2d-routine.js",
+            "tag": "w63owner2-r361-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-legacy-street-density-v1-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-g10yunbu-389d80357e3b-housing1060-v1-housing705-R797-v1-obliqueCross1340"
+          },
+          {
+            "name": "/city2d-armory-ui.js",
+            "tag": "pursuit-1183"
+          },
+          {
+            "name": "/city2d-combat-parking.js",
+            "tag": "w63owner2-r347-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-heavyYard-d8a55aa1c993-measured-curb-v1"
+          },
+          {
+            "name": "/city2d-quay.js",
+            "tag": "w63owner2-r149-pr71"
+          },
+          {
+            "name": "/city2d-incident.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-hospital-clock-r1056-custody-clock-r1060"
+          },
+          {
+            "name": "/city2d-cab.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8"
+          },
+          {
+            "name": "/city2d-boulevard.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-nativeTramEye-v1910-nativeStationPlatform-v1"
+          },
+          {
+            "name": "/city2d-footbridge-nav.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8"
+          },
+          {
+            "name": "/city2d-vehicles.js",
+            "tag": "w63owner2-r338"
+          },
+          {
+            "name": "/city2d-traffic.js",
+            "tag": "w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2-own-civil-portal-solid-v1-contact-episode-r1072-v1-retained-junction-live-signal-v1-quiet-queue-cue-v1-ambient-bus-pace-v1-shared-door-v1"
+          },
+          {
+            "name": "/city2d-traffic.js",
+            "tag": "w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2-own-civil-portal-solid-v1-contact-episode-r1072-v1-retained-junction-live-signal-v1-quiet-queue-cue-v1-ambient-bus-pace-v1-shared-door-v1"
+          },
+          {
+            "name": "/city2d-ambient-motion.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2-actualContactHoldR1015v1-measured-opposing-turn-v1-measured-coach-exit-v1-own-civil-portal-solid-v1-watched-outage-view-v1-ambient-bus-pace-v1-shared-door-v1"
+          },
+          {
+            "name": "/city2d-ambient-motion.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-acceptedRoadClosureR1014v2-actualContactHoldR1015v1-measured-opposing-turn-v1-measured-coach-exit-v1-own-civil-portal-solid-v1-watched-outage-view-v1-ambient-bus-pace-v1-shared-door-v1"
+          },
+          {
+            "name": "/city2d-transit.js",
+            "tag": "w63owner2-r354-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-railqueryfix-30fec83c68cd-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-xl58-railrole-v1-housing1060-v1-housing705-R797-v1-obliqueCross1340-xl32through-r868-v2-civilRailBridgeEye-v1"
+          },
+          {
+            "name": "/city2d-society.js",
+            "tag": "case-clock-1180-retail-1c997a6c3baa-recruitment-stride-market-v1-wage-reference-cd018590464e-compare-stable-67df89e57271-r1260-narrow-ui-73e470eceedc78da"
+          },
+          {
+            "name": "/city2d-roam.js",
+            "tag": "w63owner2-r329-xl32rail507-54fbdc7d3533-inside-07fd2b062d-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-housing1060-v1-housing705-R797-v1"
+          },
+          {
+            "name": "/city2d-crosstown.js",
+            "tag": "w63owner2-r345-compact-route-v1-live-closure-v1"
+          },
+          {
+            "name": "/city2d-rebuild-game.js",
+            "tag": "retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-driver-art-v1-curb-status-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-street-order-6a11b972e8f1-park-confirmed-read-7e92fb8316f4-signed-walk-apron-53a1dc648aa8-walk-failure-03b6ea2c6be8-sliced-walk-033754a989f9-cold-final-9bfec6e4c95a-service-floor-104209c632a0-signed-building-vertical-v1-r1260-narrow-ui-73e470eceedc78da-r1262-readonly-scene-route-clock-a-v1"
+          },
+          {
+            "name": "/city2d-rebuild-game.js",
+            "tag": "retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-driver-art-v1-curb-status-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-street-order-6a11b972e8f1-park-confirmed-read-7e92fb8316f4-signed-walk-apron-53a1dc648aa8-walk-failure-03b6ea2c6be8-sliced-walk-033754a989f9-cold-final-9bfec6e4c95a-service-floor-104209c632a0-signed-building-vertical-v1-r1260-narrow-ui-73e470eceedc78da-r1262-readonly-scene-route-clock-a-v1&retry=1"
+          },
+          {
+            "name": "/city2d-perspective.js",
+            "tag": "w63owner2-r149-pr71-door533-314145bc5f-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215-perspective-touch-v1-sealed-street-perspective-v1-nativeTramEye-v1910-coastFerryEye-v1-nativeStationPlatform-v1-civilRailBridgeEye-v1-signedStaticGround-r1059-signed-building-vertical-v1"
+          },
+          {
+            "name": "/city2d-steering.js",
+            "tag": "street-dr-2"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-art.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-boulevard.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-nativeTramEye-v1910-nativeStationPlatform-v1"
+          },
+          {
+            "name": "/city2d-vehicles.js",
+            "tag": "w63owner2-r149-pr71"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-armory-ui.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-vehicles.js",
+            "tag": null
+          }
+        ]
+      },
+      {
+        "name": "/city2d-combat-parking.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-vehicles.js",
+            "tag": "w63owner2-r149-pr71"
+          },
+          {
+            "name": "/city2d-depot-bays.js",
+            "tag": "w63owner2-r347-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-heavyYard-d8a55aa1c993"
+          },
+          {
+            "name": "/city2d-drive-ground.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-npc-street-mobility.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-vehicles.js",
+            "tag": "w63owner2-r149-pr71"
+          },
+          {
+            "name": "/city2d-traffic.js",
+            "tag": "w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2-own-civil-portal-solid-v1-contact-episode-r1072-v1-retained-junction-live-signal-v1-quiet-queue-cue-v1-ambient-bus-pace-v1-shared-door-v1"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-perspective.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-boulevard.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-nativeTramEye-v1910-nativeStationPlatform-v1"
+          },
+          {
+            "name": "/city2d-vehicles.js",
+            "tag": null
+          }
+        ]
+      },
+      {
+        "name": "/city2d-roam.js",
+        "owner": "worker.js",
+        "refs": [
+          {
+            "name": "/city2d-rural-parcel-mount.js",
+            "tag": "rural-parcel-batch-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1"
+          },
+          {
+            "name": "/city2d-rural-feeder-mount.js",
+            "tag": "rural-feeder-typed-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1"
+          },
+          {
+            "name": "/city2d-rural-housing-mount.js",
+            "tag": "rural-layout-ruralIndependent572v1-ruralFeederTyped595v1"
+          },
+          {
+            "name": "/city2d-rural-existing.js",
+            "tag": "rural-layout-ruralIndependent572v1"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-quay.js",
+        "owner": "worker.js",
+        "refs": [
+          {
+            "name": "/city2d-vehicles.js",
+            "tag": "w63owner2-r149-pr71"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-incident.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-vehicles.js",
+            "tag": "w63owner2-r149-pr71"
+          },
+          {
+            "name": "/city2d-art.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-cab.js",
+        "owner": "worker.js",
+        "refs": [
+          {
+            "name": "/city2d-vehicles.js",
+            "tag": "w63owner2-r149-pr71"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-boulevard.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-vehicles.js",
+            "tag": "w63owner2-r149-pr71"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-footbridge-nav.js",
+        "owner": "worker.js",
+        "refs": [
+          {
+            "name": "/city2d-boulevard.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-traffic-desk.js",
+        "owner": "worker.js",
+        "refs": [
+          {
+            "name": "/city2d-road-camera.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-road-camera.js",
+        "owner": "worker.js",
+        "refs": [
+          {
+            "name": "/city2d-boulevard.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8"
+          },
+          {
+            "name": "/city2d-vehicles.js",
+            "tag": "w63owner2-r149-pr71"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-traffic.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-boulevard.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8"
+          },
+          {
+            "name": "/city2d-vehicles.js",
+            "tag": "w63owner2-r338"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-ambient-motion.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-traffic.js",
+            "tag": "w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-acceptedRoadClosureR1014v2-own-civil-portal-solid-v1-contact-episode-r1072-v1-retained-junction-live-signal-v1-quiet-queue-cue-v1-ambient-bus-pace-v1-shared-door-v1"
+          },
+          {
+            "name": "/city2d-drive-ground.js",
+            "tag": null
+          }
+        ]
+      },
+      {
+        "name": "/city2d-drive-ground.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-traffic.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-depot-bays.js",
+        "owner": "worker.js",
+        "refs": [
+          {
+            "name": "/city2d-vehicles.js",
+            "tag": "w63owner2-r149-pr71"
+          },
+          {
+            "name": "/city2d-drive-ground.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-physical-bus.js",
+        "owner": "worker.js",
+        "refs": [
+          {
+            "name": "/city2d-drive-ground.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34"
+          },
+          {
+            "name": "/city2d-vehicles.js",
+            "tag": "w63owner2-r149-pr71"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-xuelin-bus.js",
+        "owner": "worker.js",
+        "refs": [
+          {
+            "name": "/city2d-physical-bus.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34"
+          },
+          {
+            "name": "/city2d-apricot-civic-bus.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-rideContinuity1341-1388"
+          },
+          {
+            "name": "/city2d-traffic.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8"
+          },
+          {
+            "name": "/city2d-vehicles.js",
+            "tag": "w63owner2-r149-pr71"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-bus-continuation.js",
+        "owner": "worker.js",
+        "refs": [
+          {
+            "name": "/city2d-physical-bus.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-apricot-civic-bus.js",
+        "owner": "worker.js",
+        "refs": [
+          {
+            "name": "/city2d-physical-bus.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-bus-schedule.js",
+        "owner": "worker.js",
+        "refs": [
+          {
+            "name": "/city2d-physical-bus.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34"
+          },
+          {
+            "name": "/city2d-vehicles.js",
+            "tag": "w63owner2-r149-pr71"
+          },
+          {
+            "name": "/city2d-traffic.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-apricot-short-bus.js",
+        "owner": "worker.js",
+        "refs": [
+          {
+            "name": "/city2d-traffic.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8"
+          },
+          {
+            "name": "/city2d-physical-bus.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34"
+          },
+          {
+            "name": "/city2d-bus-schedule.js",
+            "tag": "w63owner2-r149-pr71-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-interlined-bus.js",
+        "owner": "worker.js",
+        "refs": [
+          {
+            "name": "/city2d-physical-bus.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-regional-bus.js",
+        "owner": "worker.js",
+        "refs": [
+          {
+            "name": "/city2d-interlined-bus.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34"
+          },
+          {
+            "name": "/city2d-physical-bus.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34"
+          },
+          {
+            "name": "/city2d-vehicles.js",
+            "tag": "w63owner2-r149-pr71"
+          },
+          {
+            "name": "/city2d-traffic.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-vehicles.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": []
+      },
+      {
+        "name": "/city2d-transit.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-vehicles.js",
+            "tag": "w63owner2-r149-pr71"
+          },
+          {
+            "name": "/city2d-roam.js",
+            "tag": "w63owner2-r149-pr71-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-housing1060-v1-housing705-R797-v1"
+          },
+          {
+            "name": "/city2d-art.js",
+            "tag": "w63owner2-r326-zebra-foot-4d0cf160bec8"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-society.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-traffic-desk.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-g10ticket-3f51eb02a93d-g10fc-937781edd5ec"
+          },
+          {
+            "name": "/city2d-art.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8"
+          },
+          {
+            "name": "/city2d-incident.js",
+            "tag": "w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-hospital-clock-r1056-custody-clock-r1060"
+          },
+          {
+            "name": "/city2d-vehicles.js",
+            "tag": "w63owner2-r149-pr71"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-air-art.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-art.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-air-board.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-air-career.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-jet-art.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-art.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-air-career.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-air-art.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-air-chart.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-air-art.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-air-chase.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-air-cockpit.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-art.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-air-cockpit.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-air-art.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-air-crew-view.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-air-jet-art.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-art.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-air-game.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-air-terminal-view.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-view.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-ui.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-air-hall.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-air-art.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-jet-art.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-air-hops-view.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-air-board.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-art.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-air-jet-art.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-air-art.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-air-routes.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-air-board.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-air-service-view.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-air-chart.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-jet-art.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-crew-view.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-cockpit.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-window.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-board.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-art.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-air-shuttle-view.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-air-jet-art.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-hall.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-board.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-art.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-air-sim-view.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-air-cockpit.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-chart.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-chase.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-jet-art.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-art.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-air-terminal-view.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-air-career.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-board.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-shuttle-view.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-service-view.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-hall.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-crew-view.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-cockpit.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-art.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-air-ui.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-air-hops-view.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-routes.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-career.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-jet-art.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-art.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-air-view.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-air-chart.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-air-art.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-air-window.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-air-art.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-game.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-link-game.js",
+            "tag": "w63owner3-nation296-link-wait-owner-recovery-v1-projected-ack-owner-v1-native-mode-f36ade91f9a1-r1262-readonly-scene-route-clock-a-v1"
+          },
+          {
+            "name": "/city2d-rebuild-air-game.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-session.js",
+            "tag": "w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-signed-walk-apron-828a277a3bab-walk-failure-74a2b133fc7e-sliced-walk-799c4d30632d-cold-final-20253da6126d-signed-building-vertical-v1-r1260-narrow-ui-73e470eceedc78da-r1262-readonly-scene-route-clock-a-v1"
+          },
+          {
+            "name": "/city2d-rebuild-guide.js",
+            "tag": "w63owner3-nation296-shop-guide-e6034cdef3e9-walk-failure-22ea0c98c321-sliced-walk-3fdff5a85717-nearest-4eaf39747529-r1262-readonly-scene-route-clock-a-v1"
+          },
+          {
+            "name": "/city2d-rebuild-metro-atlas.js",
+            "tag": "w63owner3-nation296-metro-near-match-v1-r1262-readonly-scene-route-clock-a-v1"
+          },
+          {
+            "name": "/city2d-rebuild-line-panel.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-guide.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-itinerary.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-metro.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-itinerary.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-metro.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-line-panel.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-metro.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-yard.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-link-game.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-link-visit.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-link-guide.js",
+            "tag": "w63owner3-nation296-r1262-readonly-scene-route-clock-a-v1"
+          },
+          {
+            "name": "/city2d-rebuild-link-view.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-link-guide.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-guide.js",
+            "tag": "w63owner3-nation296-r1262-readonly-scene-route-clock-a-v1"
+          },
+          {
+            "name": "/city2d-rebuild-itinerary.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-metro.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-link-rail-view.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-link-visit.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-link-surface-view.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-link-tram.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-link-tram.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-npc-street-mobility.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-vehicles.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-link-view.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-art.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-link-visit.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-link-surface-view.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-link-rail-view.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-link-visit.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-link-tram.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-metro-atlas.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-metro-book.js",
+            "tag": "w63owner3-nation296-metro-near-match-v1"
+          },
+          {
+            "name": "/city2d-rebuild-line-panel.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-guide.js",
+            "tag": "w63owner3-nation296-r1262-readonly-scene-route-clock-a-v1"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-metro-book.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-metro.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-metro-session.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-metro.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-passage-trip.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-metro-trip.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-itinerary.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-metro-trip.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-metro.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-metro-view.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-metro-view.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-art.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-vehicles.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-metro.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-vehicles.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-passage-trip.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-metro-view.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-session.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-rebuild-itinerary.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-rebuild-guide.js",
+            "tag": "w63owner3-nation296-walk-failure-22ea0c98c321-sliced-walk-3fdff5a85717-nearest-4eaf39747529-r1262-readonly-scene-route-clock-a-v1"
+          },
+          {
+            "name": "/city2d-rebuild-metro-session.js",
+            "tag": "w63owner3-nation296-metro-entry-owner-v1-metro-passive-ground-v1-metro-idle-owner-v1-metro-active-ground-v1-metro-alight-intent-v1"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-transit.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-transit.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-bus-continuation.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-physical-bus.js",
+            "tag": "w63owner3-nation296"
+          },
+          {
+            "name": "/city2d-traffic.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      },
+      {
+        "name": "/city2d-rebuild-yard.js",
+        "owner": "world63-map296-entry.mjs",
+        "refs": [
+          {
+            "name": "/city2d-vehicles.js",
+            "tag": "w63owner3-nation296"
+          }
+        ]
+      }
+    ],
+    "note": "literal relative/absolute JS references overapproximate runtime dependency graph; actual imports route based on unchanged patched/prior pathname and no-store"
+  }
+}
