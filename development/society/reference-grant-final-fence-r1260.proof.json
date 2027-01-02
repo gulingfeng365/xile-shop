@@ -1,0 +1,40 @@
+{
+  "status": "source-only-dormant",
+  "base": "0554519d1a7b6c097a0b91187d02e2f73836c148",
+  "originalOfficial": {
+    "mainVersion": "R1260",
+    "formalInitializedPartitionPresent": true,
+    "referenceReaderPresent": false,
+    "referenceServiceBindingPresent": false,
+    "modelOwner": "xile-national-life-owner-v17",
+    "originalSourceMatches": true,
+    "typedReferenceDirectoryBindingPresent": false,
+    "typedReferenceScopePresent": false,
+    "typedReferencePublicKeyPresent": false
+  },
+  "originalDenseProof": {
+    "catalogueRoot": "a3bdaddd5a666f73c5cdba4efb56d01e1c54ac7963c0fdddf28e76d4882221e5",
+    "directoryRoot": "1e7314e2640b030d66273add824b19541a5b29eb2ebb3566058824a954d2df96",
+    "coordinates": 25000000,
+    "oldIsolatedEvidenceNotAcceptance": true
+  },
+  "pureChecks": {
+    "oldRevokedAccepted": true,
+    "newRevokedDenied": true,
+    "newExpiresDuringDigestDenied": true,
+    "scopeGate4Denied": true,
+    "oldTailAcceptedAfterRevoke": true,
+    "newTailDeniedAfterRevoke": true,
+    "syntax": 3
+  },
+  "candidateSHAs": [
+    "316f1a6674a8a1f04891ab0496af54382b7d116978e8f52f8b17a5c2fa4ff7f1",
+    "3781c8abca3ee76769cbf7165bef1965577b328bc16c580759e4f57eb94b53dd",
+    "0740f3df4ab35acfa3d6b8d1bfc7f754bf83a12073c579cdab54179082090a31"
+  ],
+  "officialWrites": 0,
+  "activationAuthorized": false,
+  "actualFormalResidentAdmission": 0,
+  "actualFormalResidentAdmissionMeaning": "this source change creates none; not national population count",
+  "queueRestarted": false
+}
