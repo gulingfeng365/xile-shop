@@ -13,7 +13,7 @@
     "standalone": 3,
     "combined2832": 3
   },
-  "fullFixedWrapperReplayAfterReconnect": "pending",
+  "fullFixedWrapperReplayAfterReconnect": "PASS",
   "historicalRuntimeDigestNotRecomputed": true,
   "actualRuntimeDirectReadback": {
     "digest": "f4362c6db884a36ffa310bf3fb9e7d9a5a9dc617e30aa4f699fccd4418452e12",
@@ -155,5 +155,221 @@
         "afterSHA": "cc65a7fe44c26d19de0ba6ae4e1327c324e7b274f3ea4911e3d7bcfd3790e17f"
       }
     ]
-  }
+  },
+  "replayedExactGitWrapperCommit": "c01f38f081a2155837d6cd58acb4bf519a0a5bfe",
+  "actualImmutableReplay": {
+    "status": "exact Git wrapper full immutable source replay PASS",
+    "actualModules": 72,
+    "actualBindings": 91,
+    "versionActive": "4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf",
+    "deploymentActive": "ea276459-809b-482b-b8ab-b68c22863c9c",
+    "percent": 100,
+    "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+    "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "scriptEtag": "aed4c2e7be798acf8729417d51cd2768a044661fec8ee315bc096379d0042d81",
+    "runtimeDigestHistoricalReferenceOnly": "bb52ec22e802d2ff250fa11e51092091baa6a33199dfe5d83023165830d0bc86",
+    "runtimeDigestActualExplicit": "f4362c6db884a36ffa310bf3fb9e7d9a5a9dc617e30aa4f699fccd4418452e12",
+    "runtimeDigestActualAfter": "f4362c6db884a36ffa310bf3fb9e7d9a5a9dc617e30aa4f699fccd4418452e12",
+    "runtimeShapeSafe": {
+      "mainModule": "world63-map296-entry.mjs",
+      "compatibilityDate": "2026-12-12",
+      "flagCount": 0,
+      "usageModel": "standard",
+      "handlerCount": 2,
+      "assetsPresent": true
+    },
+    "standalone": {
+      "sourceOnly": true,
+      "mayDeploy": false,
+      "officialAcceptance": false,
+      "formalWrites": 0,
+      "historicalRuntimeDigestNotRecomputed": true,
+      "metadata": {
+        "versionId": "4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf",
+        "deploymentId": "ea276459-809b-482b-b8ab-b68c22863c9c",
+        "mainModule": "world63-map296-entry.mjs",
+        "percentage": 100,
+        "bindingCount": 91,
+        "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+        "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+        "runtimeDigest": "bb52ec22e802d2ff250fa11e51092091baa6a33199dfe5d83023165830d0bc86",
+        "scriptEtag": "aed4c2e7be798acf8729417d51cd2768a044661fec8ee315bc096379d0042d81",
+        "keepOriginalAssets": true
+      },
+      "actualRuntimeDigest": "f4362c6db884a36ffa310bf3fb9e7d9a5a9dc617e30aa4f699fccd4418452e12",
+      "original": {
+        "roster": "db7a96fab6c53d1f5af8e9b3bd9b5913ecac8d0fbda40cbd89716934363ea158",
+        "frame": "0843209e075692f6a96fe5f8f8e969cea3edea4022af8ca88448997867d180b8",
+        "framed": 36913936
+      },
+      "candidate": {
+        "roster": "b5ba2ade29c8c55cc4dad65e3dd5f31154bafadc9d827db1c617dd76c9f4e011",
+        "frame": "044f82b125f5d157af1302e51bf53edb7910a2e30084b7be94ad947ddbf9730f",
+        "framed": 36915064,
+        "changed": [
+          {
+            "name": "world63-map296-entry.mjs",
+            "bytes": 2919084,
+            "sha": "0df8be556486f2f6d95649839cd1c017038fd751983aeb5eb1d7e6ff48919f0e"
+          }
+        ]
+      },
+      "unchangedOtherModules": 71,
+      "wholeModuleInverse": true,
+      "slots": [
+        {
+          "name": "city2d.js",
+          "original": "e31da5a4a535b2f852cfcc69ec066cf3c53ab0a0be51cf5689f0769de1e69e6d",
+          "candidate": "41a2b2fa54a7a09517d71ecbe671f4038b33dc38e6ed5613e2510a9d5064a74e",
+          "start": 1967550,
+          "end": 2382394,
+          "candidateEncodedLength": 415512
+        },
+        {
+          "name": "city2d-rebuild-guide.js",
+          "original": "96f51b06f9cad26c9a3e3e4d59132a8250927fbbd1ddf3772661d9b7bde2e280",
+          "candidate": "c47118bf9ef07e60db978cbbd1414bfe14b67a452fa4d002ec0a1fff5044a68f",
+          "start": 1064825,
+          "end": 1080313,
+          "candidateEncodedLength": 15948
+        }
+      ],
+      "wholePackedInverse": true
+    },
+    "combined": {
+      "sourceOnly": true,
+      "mayDeploy": false,
+      "officialAcceptance": false,
+      "formalWrites": 0,
+      "historicalRuntimeDigestNotRecomputed": true,
+      "metadata": {
+        "versionId": "4a1afcb1-6b3b-471b-a9cf-616c2c92e4bf",
+        "deploymentId": "ea276459-809b-482b-b8ab-b68c22863c9c",
+        "mainModule": "world63-map296-entry.mjs",
+        "percentage": 100,
+        "bindingCount": 91,
+        "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+        "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+        "runtimeDigest": "bb52ec22e802d2ff250fa11e51092091baa6a33199dfe5d83023165830d0bc86",
+        "scriptEtag": "aed4c2e7be798acf8729417d51cd2768a044661fec8ee315bc096379d0042d81",
+        "keepOriginalAssets": true
+      },
+      "actualRuntimeDigest": "f4362c6db884a36ffa310bf3fb9e7d9a5a9dc617e30aa4f699fccd4418452e12",
+      "original": {
+        "roster": "db7a96fab6c53d1f5af8e9b3bd9b5913ecac8d0fbda40cbd89716934363ea158",
+        "frame": "0843209e075692f6a96fe5f8f8e969cea3edea4022af8ca88448997867d180b8",
+        "framed": 36913936
+      },
+      "prior2832": {
+        "roster": "921f3b3f121824a1dc5c818d4a89a63e5da045bff10b560df8582fc17bcbf8b2",
+        "frame": "09cea53259102218a3e2984231accf78179ee0c1b4ee16c337d90a841cad33fc",
+        "framed": 36929534,
+        "changed": [
+          {
+            "name": "pop-formal-workforce-capacity-runtime.mjs",
+            "bytes": 33712,
+            "sha": "fc021247064a102b1d702dbc4cc2bd14b6b0ec0080a0ac9fe6ca4c53e8fefe16"
+          },
+          {
+            "name": "worker.js",
+            "bytes": 5824402,
+            "sha": "ca0dc36a1d9e82dd0dfe91647dcce3eb75b30ebf6f8475d986ef6a784e134392"
+          },
+          {
+            "name": "world63-map296-entry.mjs",
+            "bytes": 2931880,
+            "sha": "80266da99c66eff2544e65ccb5120c02242341f8766fe34f76867ecac3f6922f"
+          },
+          {
+            "name": "world63-statistics-runtime.mjs",
+            "bytes": 553416,
+            "sha": "d6854186e65705b3eedc62870f7b8d23ca5580ac1b673c853f94a2367e61fff8"
+          }
+        ]
+      },
+      "candidate": {
+        "roster": "30646c646967dd6b9c8e7f48b3b7c882873824d91bacfa0a057eb3e7725f1141",
+        "frame": "da47a419f9bc6bbf586e30edb057cded8a2af0adb08cbc178c06ed46b543a031",
+        "framed": 36930718,
+        "changed": [
+          {
+            "name": "pop-formal-workforce-capacity-runtime.mjs",
+            "bytes": 33712,
+            "sha": "fc021247064a102b1d702dbc4cc2bd14b6b0ec0080a0ac9fe6ca4c53e8fefe16"
+          },
+          {
+            "name": "worker.js",
+            "bytes": 5824402,
+            "sha": "ca0dc36a1d9e82dd0dfe91647dcce3eb75b30ebf6f8475d986ef6a784e134392"
+          },
+          {
+            "name": "world63-map296-entry.mjs",
+            "bytes": 2933064,
+            "sha": "3a95246024ff63667de0ec6789b3aa895c0673e787cae239885c2b72e93db641"
+          },
+          {
+            "name": "world63-statistics-runtime.mjs",
+            "bytes": 553416,
+            "sha": "d6854186e65705b3eedc62870f7b8d23ca5580ac1b673c853f94a2367e61fff8"
+          }
+        ]
+      },
+      "deltaVsPrior": [
+        {
+          "name": "world63-map296-entry.mjs",
+          "bytes": 2933064,
+          "sha": "3a95246024ff63667de0ec6789b3aa895c0673e787cae239885c2b72e93db641"
+        }
+      ],
+      "unchangedOtherModules": 68,
+      "wholeParentModuleInverse": true,
+      "anchors": [
+        {
+          "id": 0,
+          "originalStart": 181153,
+          "priorStart": 181796,
+          "beforeSHA": "c8a138f3a06fad30899f6bb1396892d959f56e4d48de77036d7702f85565ab11",
+          "afterSHA": "2b2cd6920287760f6b478560527d0bf9abcd48019f73909b0b3b5c904b8f1ed9"
+        },
+        {
+          "id": 1,
+          "originalStart": 203786,
+          "priorStart": 204429,
+          "beforeSHA": "44e1924cc4f21eca214574c17bd146df40b09fb56f11e01deffa6de3e38617bb",
+          "afterSHA": "20dfc56166bc13e92ac7d3d04aa1f6c97fbdf396a25e56fcfe6c83c142ee4ad5"
+        },
+        {
+          "id": 2,
+          "originalStart": 204345,
+          "priorStart": 204988,
+          "beforeSHA": "70350b40586cdfdf9c2df5113040bc92d1bc19a227304b493c54d9883820b1ee",
+          "afterSHA": "cc65a7fe44c26d19de0ba6ae4e1327c324e7b274f3ea4911e3d7bcfd3790e17f"
+        }
+      ],
+      "slots": [
+        {
+          "name": "city2d.js",
+          "original": "399b63f7b20d43510632d767d25637e488f3ee5b4e38d933826c56ff8585f770",
+          "candidate": "891f8ffda9b2556483e5008f602027212d334e2a94cfc226ef1381d7fa8df74b",
+          "start": 1974290,
+          "end": 2391182,
+          "candidateEncodedLength": 417616
+        },
+        {
+          "name": "city2d-rebuild-guide.js",
+          "original": "96f51b06f9cad26c9a3e3e4d59132a8250927fbbd1ddf3772661d9b7bde2e280",
+          "candidate": "c47118bf9ef07e60db978cbbd1414bfe14b67a452fa4d002ec0a1fff5044a68f",
+          "start": 1067449,
+          "end": 1082937,
+          "candidateEncodedLength": 15948
+        }
+      ],
+      "sourceBothOrdersSame": true,
+      "wholePackedInverse": true
+    },
+    "formalWrites": 0,
+    "deployed": false
+  },
+  "actualMetadataAfterReconnect": "exact same active R1263 100%, settings/bindings/etag/runtime before and after",
+  "wrapperParsedAndExecuted": "actual Cloudflare read-only V8 source proof, no game"
 }
