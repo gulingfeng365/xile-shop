@@ -20,7 +20,10 @@
       "development/map-versioning/rebuild/artifact.mjs": "859e3018c19dd8f6ac2092ab25de10d55d1941bd",
       "development/map-versioning/rebuild/build.mjs": "0480ed35c9678bc179f5ddadc16addb5ea9ec273",
       "development/map-versioning/rebuild/release-gate.mjs": "2597e32a78729365dd9768da56ba676447a47a2f",
-      "site/city2d-map-contract.js": "2ff5b9053a114a3d6d6f7736ae8fe73f1ba37a65"
+      "site/city2d-map-contract.js": "2ff5b9053a114a3d6d6f7736ae8fe73f1ba37a65",
+      "development/map-versioning/rebuild/land.mjs": "be81f6fe8e48e2a28406b4cd0070d0001243c286",
+      "site/city2d-rebuild-block.js": "1abda6743b78cc5a0a1c58754abd95cfe88b81a8",
+      "site/city2d-grid.js": "cddbf6363768f7f649f90759a3458a46eca63b5e"
     },
     "priorCompilerAndAssemblyFiles": {
       "development/map-versioning/rebuild/river-reach-compiler.mjs": "f6ef717d3fdf79c049f5106faa444c778c1ea227",
@@ -64,7 +67,8 @@
       "reachActive": false,
       "reason": "no-admitted-river-reach-geometry"
     },
-    "negativeTests": 17,
+    "negativeTests": 22,
+    "nativeBoundarySnapshotReads": 1,
     "actualAuthority": null,
     "mayActivate": false
   }
