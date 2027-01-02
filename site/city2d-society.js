@@ -4642,7 +4642,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  [towns.length>3?'全国':'三城','招聘','企业','我的','案件','市集','街坊','熟人','勤务','车队','法典',...(towns.length>3?['学业','结社']:[]),'交警'].forEach((name,i)=>button(tabs,name,()=>show(i)));
  document.querySelector('#civic').onclick=()=>open();
  document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden&&!data?.me.incident&&(data?.me.work||data?.me.assignment)&&!data.paused)sync({type:'pulse'})
+  // Foreground recovery is not itself a settlement command. Reuse the
+  // existing heartbeat policy for an actual career/assignment, never a
+  // completed or exhausted retained work record. Other wake reads remain.
+  if((data?.me.work||data?.me.assignment)&&automaticSocietyRefresh(data,{
+   officialNational:world63OwnerPlay,readOnly:world63ReadOnly,hidden:document.hidden,syncAfterError
+  })==='pulse')sync({type:'pulse'})
  });
  const effortDisplay=createEffortDisplay();
  let effortShown=null,haltedEffort=null,effortAck=0,effortClock=null,strideOwner=null,strideNeedsRead=false;
