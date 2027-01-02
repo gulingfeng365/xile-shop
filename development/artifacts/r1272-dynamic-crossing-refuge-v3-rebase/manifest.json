@@ -1,0 +1,663 @@
+{
+  "before": {
+    "id": "1f17b7cc-1d98-453c-ade0-f1a95fd7d784",
+    "version": "ee848244-1bd8-42f7-ae0b-907018891764",
+    "percent": 100,
+    "n": 1,
+    "latest": "ee848244-1bd8-42f7-ae0b-907018891764"
+  },
+  "after": {
+    "id": "1f17b7cc-1d98-453c-ade0-f1a95fd7d784",
+    "version": "ee848244-1bd8-42f7-ae0b-907018891764",
+    "percent": 100,
+    "n": 1,
+    "latest": "ee848244-1bd8-42f7-ae0b-907018891764"
+  },
+  "meta": {
+    "versionId": "ee848244-1bd8-42f7-ae0b-907018891764",
+    "mainModule": "world63-map296-entry.mjs",
+    "bindingCount": 91,
+    "versionBindingCount": 91,
+    "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "versionBindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+    "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+    "scriptEtag": "929aedc0ace8a3d890f4a24b8e08da2b991857c13fcee8f4ed01966b5fdcc196",
+    "actualRuntimeCanonicalDigest": "c3dd3f1b57c3e0d5278902ecbcb4289bf81eab7d724dbf99647f58511acb1b26"
+  },
+  "base": {
+    "entry": "7a18d2256d5315f516c3f2446e15bb7fd4000b1403f5e3cdf8a8e32e8d126a4b",
+    "frame": "04e439ee71604a9172899c9afd08225f4d29ec9399d481dbc2e6a374d023c423",
+    "roster": "6b65a9d54d593bdf8331c5baec87503d89dd7cf955bd8af8299bebdedfaed1c6",
+    "framed": 36951893,
+    "city": "16ab6fbb3fbb6f9171f195edafda8f13bbe4fc7b86367eae9080b29dd27b186e"
+  },
+  "candidate": {
+    "entry": "d98a8557421043b57a8aa27cb8ec8dd10d29a5d3bb351cd20d9df9c532d06031",
+    "entryBytes": 2960484,
+    "frame": "3c6eccc0efca79409c8d873bada470cc3cf2098c7c819981323b3f3287990738",
+    "roster": "861064301800ec71eae6c8d86a47d1140fb3b37de0c1a2f89e135cfc5adf1bc7",
+    "framed": 36958933,
+    "leaf": {
+      "name": "city2d.js",
+      "oldSHA": "16ab6fbb3fbb6f9171f195edafda8f13bbe4fc7b86367eae9080b29dd27b186e",
+      "sha": "a684d53dce68c7aa9a78f2e9760fedda629c41846de38cc4d2de67f7a2fdb812",
+      "oldBytes": 985870,
+      "bytes": 1001777,
+      "oldPackedSHA": "63983f962b3bf1952ca1e768e98cf59e73210acf9778427bb985efd187ef2c7c",
+      "packedSHA": "cd19e6b01ce432165abe0a6e0fe13eafed130a04959a7ce16d4b5ca48549b88d"
+    }
+  },
+  "spans": [
+    {
+      "start": 184455,
+      "end": 184475,
+      "beforeSHA": "9c1adcba7c95a9745ac4a268448fe4955d45a7033fdb6587bcc529d15d01b58c",
+      "afterSHA": "d4bdd72e4796bb40d200e82eade740e2fa670bfd9616f5c093ce81dc79a9b439"
+    },
+    {
+      "start": 205736,
+      "end": 205813,
+      "beforeSHA": "9c5dcf5da444cddee55a0e630d6fde671fb7c8a51f0d9098b2828f15b9eb2ee5",
+      "afterSHA": "aa330b2f46d289a39793be413f93a7e690f68db433416e42a7f74e2aaecdbc4c"
+    },
+    {
+      "start": 206119,
+      "end": 206227,
+      "beforeSHA": "34ea62ac0b861041f04c0f00bc7a1934698e54afb2bdeaf93e3a77db91e51220",
+      "afterSHA": "0424a7cd319091b33b7d05d54087808109b8c9fb1aae694c40dbb2a0cae72c4d"
+    },
+    {
+      "start": 206511,
+      "end": 206616,
+      "beforeSHA": "131283847cda9714c80de215f80449692d5ea333d6c969d60bf55a7a7e9f7217",
+      "afterSHA": "90e518e1827b10b5aa414b288b692bacb5d34800032c75d78f2a661993a21dd0"
+    },
+    {
+      "start": 206915,
+      "end": 207073,
+      "beforeSHA": "0ea88ad6e325e66a6a23c8a6862e25b468ddaff2ce8f4bbbd42c1fba3238a05c",
+      "afterSHA": "979e43686c079e296eac98dbe649f238ed9718e676a7329fea9134a4fdc47768"
+    },
+    {
+      "start": 207472,
+      "end": 207522,
+      "beforeSHA": "8e12dbfc2737058656ff5eb2fedf4e10a94add64ba4683fef93528cc297668d7",
+      "afterSHA": "34b0a6b7656ce5ffca00d91efb96a4e81f416237cac8cbf447cbc06377669471"
+    },
+    {
+      "start": 207600,
+      "end": 207686,
+      "beforeSHA": "0fbb29865b3c18f801d76452b36f105fe06375394b2c5c50dfd8c27ca35e1226",
+      "afterSHA": "de477c129d5943f97635f667cfc3301f7255a01a864626c5d4c2bcc9f9bdae0e"
+    },
+    {
+      "start": 251638,
+      "end": 251705,
+      "beforeSHA": "577337fd08920d371c84b87884e210bb3a4ca5dc96713bff5682a7f520b90ccd",
+      "afterSHA": "e50acb1552a32dfb8746d9faac69346336a22d80a5c11a47f018396e375c476b"
+    },
+    {
+      "start": 20205,
+      "end": 20267,
+      "beforeSHA": "c8513e1758520c85cc9c2e249682cb45db84dab101c164cc9cbc3fe2cc04c123",
+      "afterSHA": "81238de671e68d3f2dec51d70382e70e1ad9f78b3253ff85056bed7fb297a7ab"
+    },
+    {
+      "start": 55545,
+      "end": 55615,
+      "beforeSHA": "efdf604ba3c7028037b73866b9cc331c26cba45e5bc4ad63ea3eddc342633a8a",
+      "afterSHA": "07d876c4eb0ac1f3ec19a500d82a44f18ad4e3542ff8849db6ab117ba03a35cc"
+    },
+    {
+      "start": 889067,
+      "end": 889138,
+      "beforeSHA": "e74ab00cf705f772c024368346588c3c82b092109a56d094299371bc94717df6",
+      "afterSHA": "713fc01e69b45d4c21af41127176ac86f30f00495643a9c5b509d36d3afa4eed"
+    },
+    {
+      "start": 224906,
+      "end": 224965,
+      "beforeSHA": "1b01a8a591decf8a729a45915b0018017067c1f3a48a21f784a4ecbecafd681c",
+      "afterSHA": "7e561870e8a6221091618d9bcb840278abb9a98c6e5f5e6110b9452df318ceaa"
+    },
+    {
+      "start": 226671,
+      "end": 226765,
+      "beforeSHA": "56eec1bc9479f4f7bd6e96b083ae858eb19c0b0ecab33b5e1ca929d2e4cec81c",
+      "afterSHA": "cb794cb5cdbe1eae0cd76f12223fd3b594b21b6b312c366f6d024618d6c62a06"
+    },
+    {
+      "start": 227354,
+      "end": 227523,
+      "beforeSHA": "a1bbef759f379f7bf51e99aaa68d23214e0987a5600b59fd23a9eaf2708550c6",
+      "afterSHA": "ae222667f7282e0ecdf8a58043c8b3aae38311e2b061d551ecc4e04459be31b8"
+    },
+    {
+      "start": 312979,
+      "end": 313108,
+      "beforeSHA": "aaf3f7880c559b5aa5ffc627a09062852862a3476c2a176a2001a0fcd37818d3",
+      "afterSHA": "c31098473cf39ce8150aa643bae44c3c8c38e54b8ad506927f5fbd6dbc56522e"
+    },
+    {
+      "start": 324646,
+      "end": 324692,
+      "beforeSHA": "9e7744b9f51c9e9a9891338ad1da6da40ff82973f469eaa6fbdfdf089458dafb",
+      "afterSHA": "87c78b6e10fa2c03f9803f1c4cc96cc531f3b4ac8d3eee532e830bd21c5ac9ad"
+    },
+    {
+      "start": 400925,
+      "end": 401103,
+      "beforeSHA": "1a7746fb8a301e929889962a78601fa0948d4a6bb73d7541eb3953271ce20a94",
+      "afterSHA": "302ac19ea31a9d0422205e7169da9ae2998488e2936c90546bf5954d6fb177c4"
+    }
+  ],
+  "compatibility": [
+    {
+      "label": "R1271 actual deployed combined cancel/arrival; ten same-parent city spans including normalized combined cache URLs",
+      "spanCount": 10,
+      "bothOrders": true,
+      "inverse": true
+    },
+    {
+      "label": "R1272 actual deployed bridge visual two city cache aliases; five other actual changed bridge leaves exact pins preserved",
+      "spanCount": 2,
+      "bothOrders": true,
+      "inverse": true
+    }
+  ],
+  "otherPackedUnchanged": 182,
+  "otherOuterUnchanged": 71,
+  "inverse": true,
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "roster": [
+    {
+      "name": "current-household-coverage-reader.mjs",
+      "bytes": 10777,
+      "sha": "f47f680ede60a3b05a00b718f007a058cbb6400bed6dc8e07516449eb505eb19"
+    },
+    {
+      "name": "formal-household-economy.mjs",
+      "bytes": 155068,
+      "sha": "a8661ac830fca47b806710d0b14f12779f106c72faa8248115b8e348ee55d244"
+    },
+    {
+      "name": "national-opening-r2-reader.mjs",
+      "bytes": 11676,
+      "sha": "6964c392a21d434454506e9a48961b11ebae879713bc193c3655d6e99aa3c62e"
+    },
+    {
+      "name": "npc-formal-anchor-current-owner.mjs",
+      "bytes": 5538,
+      "sha": "9b28ca3ff55cc3729022d7cdfc8107b00cb66397498e1e4daa689c6f4e6de00b"
+    },
+    {
+      "name": "pop-c38-formal-runtime.mjs",
+      "bytes": 89729,
+      "sha": "134c8f38baa05e1607362fcf28170a64f4c176e65a1c44e855e528c3971dd8d3"
+    },
+    {
+      "name": "pop-campus-vocational-runtime.mjs",
+      "bytes": 1042672,
+      "sha": "393c3fbbf82dfaa5eba7a9364cf370afffc64a395ce2288b080a896719dab846"
+    },
+    {
+      "name": "pop-catalog-demand-runtime.mjs",
+      "bytes": 39181,
+      "sha": "1fe5cdbfc837015688ed7596e39cda54760de912a34cbf0abc1be3bb561f8c63"
+    },
+    {
+      "name": "pop-catalog-staffing-runtime.mjs",
+      "bytes": 1191078,
+      "sha": "4b27037c729d6e0e8004ea8089eecd1b8ed90a4da76ef9ef0c12e3de83431e18"
+    },
+    {
+      "name": "pop-compact-simulation-admission-pilot-runtime.mjs",
+      "bytes": 175850,
+      "sha": "0f8b2db1d79c08ed9bb7851916aaa9cff3f9e36551a4abc4e090ed2bf379c3bb"
+    },
+    {
+      "name": "pop-formal-append-scene-runtime.mjs",
+      "bytes": 7664,
+      "sha": "2486bbb8933ce312313adafb2d7bcfc4b6c0b1305c3403f19dbe588ad926eb6c"
+    },
+    {
+      "name": "pop-formal-bulk-scheduler-pilot-runtime.mjs",
+      "bytes": 197614,
+      "sha": "ec3529aef9147141329eeba8aa8416261515f007e90592d2d72b46ff2e18db49"
+    },
+    {
+      "name": "pop-formal-current-activity-owner-runtime.mjs",
+      "bytes": 381259,
+      "sha": "cecb9b43227ccfb7d2d79af70e3fd6cd993efb278e55567d2096a5f9744baa63"
+    },
+    {
+      "name": "pop-formal-current-activity-private.mjs",
+      "bytes": 1147392,
+      "sha": "163d4a829a8ed0465da3a5e0891ef8917256a1cb12162f00b6c8ba65c38b4453"
+    },
+    {
+      "name": "pop-formal-current-activity-scene-readout-runtime.mjs",
+      "bytes": 30174,
+      "sha": "5d5b8a8dbd11cf14b742dd1caa853a58ab4f7d9e7fc9d2150f0c9b0fa7933351"
+    },
+    {
+      "name": "pop-formal-economic-pressure-runtime.mjs",
+      "bytes": 290215,
+      "sha": "2a31c5bde5c33d4456e932ad99d0038188599fab63cce5e09de4213a8032d531"
+    },
+    {
+      "name": "pop-formal-entry-employer-runtime.mjs",
+      "bytes": 84555,
+      "sha": "c4f3a5457f0837dfec0ab70f12330d2894d927fac87995b1831ff083358fb9ba"
+    },
+    {
+      "name": "pop-formal-generated-runtime.mjs",
+      "bytes": 122595,
+      "sha": "9e3d465bee577c852747a48f0b8fa8444d8ed6d6c2d12ec8ddacf020a9ae7352"
+    },
+    {
+      "name": "pop-formal-income-runtime.mjs",
+      "bytes": 377090,
+      "sha": "15554792b576aa5178029ab3e5913d3d3c18d3711a4365ac1328c68dc4323cc4"
+    },
+    {
+      "name": "pop-formal-initial-simulation-runtime.mjs",
+      "bytes": 195344,
+      "sha": "fcd141a0ecdd979f250f8b11cf793ce9f68b2424cd6a3793ade5710e4d4b7970"
+    },
+    {
+      "name": "pop-formal-legacy-runtime.mjs",
+      "bytes": 18898,
+      "sha": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    },
+    {
+      "name": "pop-formal-local-scene-runtime.mjs",
+      "bytes": 1233026,
+      "sha": "568f2bc297ed72c471f320a2c0914d1baf818746b04bda90efb41f13267e414a"
+    },
+    {
+      "name": "pop-formal-motion-encounter-runtime.mjs",
+      "bytes": 56040,
+      "sha": "cc510c9380202d7c427d90457927dede2185c70f4dbc49d3180b508525c40c1b"
+    },
+    {
+      "name": "pop-formal-national-600k-runtime.mjs",
+      "bytes": 201868,
+      "sha": "77f7e7640cbdb1aebd57bcb2affd46d5885e577feff19b0eb90ce0176e753173"
+    },
+    {
+      "name": "pop-formal-national-activation-private.mjs",
+      "bytes": 797876,
+      "sha": "7ebdec7b15682ad9608fa3009d4b93eacc225fec01808cb4af43b037b366f61d"
+    },
+    {
+      "name": "pop-formal-national-activity-owner-runtime.mjs",
+      "bytes": 321854,
+      "sha": "5e68ea8e48e57e2651d411a2dfcb413a1dfaafb5fb1bf822d80ff7ddc96e2c6e"
+    },
+    {
+      "name": "pop-formal-physical-worksites-runtime.mjs",
+      "bytes": 13407,
+      "sha": "c25d568ccf094abef4e88801be43beaef20c3c566d31515f175e8f5f5cb73660"
+    },
+    {
+      "name": "pop-formal-population-review-inspection-runtime.mjs",
+      "bytes": 38256,
+      "sha": "2762b0daa21857ddf988cb50697d4b63ffc04cf110886ec22bb8f926d83fb3ad"
+    },
+    {
+      "name": "pop-formal-workforce-capacity-runtime.mjs",
+      "bytes": 33712,
+      "sha": "fc021247064a102b1d702dbc4cc2bd14b6b0ec0080a0ac9fe6ca4c53e8fefe16"
+    },
+    {
+      "name": "pop-formal-world-catchup-runtime.mjs",
+      "bytes": 11173,
+      "sha": "fd4ab91bf8a3f81c55f2e4f12382a40e3ab9706b5f7043967de3f4f72b76b775"
+    },
+    {
+      "name": "pop-lifecycle-pilot-runtime.mjs",
+      "bytes": 967904,
+      "sha": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    },
+    {
+      "name": "pop-named-market-runtime.mjs",
+      "bytes": 926241,
+      "sha": "f4305db56e8bb4fb24de853cacfa1e39bd7a821783b2ea3a680e8b56866b126d"
+    },
+    {
+      "name": "pop-national-runtime.mjs",
+      "bytes": 970760,
+      "sha": "6663b6b5e64decc2c7ab77ef7cad4ee9fe2447a06e9b621c3598969deb5d108f"
+    },
+    {
+      "name": "pop-pilot-runtime.mjs",
+      "bytes": 1290042,
+      "sha": "82b46042f445bd91e19b715b8090a9acb5fc88016063e537d47ff19d3dde57a4"
+    },
+    {
+      "name": "pop-retail-pilot-runtime.mjs",
+      "bytes": 1345397,
+      "sha": "a4c8573b14d28a111c6cd7c5847a6b611aad1836ba92f2a723cdfb29f8054c6a"
+    },
+    {
+      "name": "pop-service-pilot-runtime.mjs",
+      "bytes": 1360991,
+      "sha": "88bc6e6c07bc6c5afa6d6a52b84b5b336f4ec60d924560a372b1d4000aa0e02d"
+    },
+    {
+      "name": "public-services-runtime.mjs",
+      "bytes": 1247061,
+      "sha": "6f5e3e4304ef53b38dd743de7cc810897868a056b0fc9c3c9fc23c5a7e9843e4"
+    },
+    {
+      "name": "rescue-depot-bays-runtime.mjs",
+      "bytes": 312386,
+      "sha": "e4c50765ba2120abed0fc952b2285ca7ec9eb2ce05c95412030c2823076df412"
+    },
+    {
+      "name": "vehicle-parking-runtime.mjs",
+      "bytes": 990575,
+      "sha": "651649fe98336be5f6d1fb426c64adb7973b8f9d85644098711dce681a25bc1a"
+    },
+    {
+      "name": "worker.js",
+      "bytes": 5824402,
+      "sha": "ca0dc36a1d9e82dd0dfe91647dcce3eb75b30ebf6f8475d986ef6a784e134392"
+    },
+    {
+      "name": "world63-address-inventory-control.mjs",
+      "bytes": 22837,
+      "sha": "326a50b37df5eb2a5bf64999a736ef9082a934cabb60e19477a50d97b292265e"
+    },
+    {
+      "name": "world63-address-inventory-current-frame.mjs",
+      "bytes": 5162,
+      "sha": "48115f45eac9aed939ec2653f5a8c99385b7c1d1dea22867cd8acc6b62438252"
+    },
+    {
+      "name": "world63-address-inventory-owner-core.mjs",
+      "bytes": 23208,
+      "sha": "af60cf0efc1ebda20385d03cf7164598f630cda1ee3430fbaba305c6f41ca3f1"
+    },
+    {
+      "name": "world63-address-inventory-runtime.mjs",
+      "bytes": 106075,
+      "sha": "0c4c81702f07e809126448f2b32cddb8f06e5b50e996943720aaf9401e99c68f"
+    },
+    {
+      "name": "world63-farm-cost-owner-read.mjs",
+      "bytes": 15821,
+      "sha": "8ff570751a4d48284e0677a673976cf6be08ad3a7d092bffd185f1a050c01c99"
+    },
+    {
+      "name": "world63-history-mobility-owner-read.mjs",
+      "bytes": 10470,
+      "sha": "aa1d2eb0109b4700888f8f7b1b6bb050c377d537506e381623c844d2c1322ee3"
+    },
+    {
+      "name": "world63-initial-housing-runtime.mjs",
+      "bytes": 1368471,
+      "sha": "ed625dbe4eaacf6dec33c090948a3b7df226eb370594c57e0e334d50228d8fcb"
+    },
+    {
+      "name": "world63-manufacturing-lot-cost-owner-read.mjs",
+      "bytes": 21720,
+      "sha": "d1e009083670895dd178e628a8570231f04a94c4d8faa4c673eb71a0cf8b948a"
+    },
+    {
+      "name": "world63-map296-entry.mjs",
+      "bytes": 2960484,
+      "sha": "d98a8557421043b57a8aa27cb8ec8dd10d29a5d3bb351cd20d9df9c532d06031"
+    },
+    {
+      "name": "world63-map296-runtime.mjs",
+      "bytes": 2213288,
+      "sha": "b072979b72da1aa4c68a8de530c3412c232b8b625a5ab79003ce299155acab69"
+    },
+    {
+      "name": "world63-owner-rural-rights-runtime.mjs",
+      "bytes": 1632113,
+      "sha": "b6088703e897500a8cfb9b1ec36b56a2e21da5e63b40fd161eeb8038ed57fd9a"
+    },
+    {
+      "name": "world63-pop-approved-national-jobset.mjs",
+      "bytes": 23272,
+      "sha": "04abe67f8a998e3f92a1f1ac0d446a7a8ca2f3db3c7aee61777b9975e4dc4eed"
+    },
+    {
+      "name": "world63-pop-first-continuous-national-plan.mjs",
+      "bytes": 5703,
+      "sha": "44e70c08fe2af72c18f6152025e28462939871682bea7a9534357b90f3c6dcba"
+    },
+    {
+      "name": "world63-pop-first-pilot-completion-read.mjs",
+      "bytes": 8712,
+      "sha": "6644ab522623390b2e78f4211df6c24d33420cf51c14780d8e43a6334b6126c9"
+    },
+    {
+      "name": "world63-pop-frozen-continuation-preflight.mjs",
+      "bytes": 10537,
+      "sha": "2e69e7278351a32f1c2225a27194a6f73987f9239eb956aee70a65a0ae213478"
+    },
+    {
+      "name": "world63-pop-historical-national-due-directory.mjs",
+      "bytes": 5985,
+      "sha": "df0dbb30fc89c52c2af517afeed866dd475059c896bc8688ba964161e97a5b44"
+    },
+    {
+      "name": "world63-pop-national-continuous-owner-host.mjs",
+      "bytes": 9058,
+      "sha": "bbf7d68ec8761323518e64902a730ba64b53f2337e3184e01d70c54b1f1514da"
+    },
+    {
+      "name": "world63-pop-national-historical-clock-fence.mjs",
+      "bytes": 2281,
+      "sha": "118b90763187a89bfb3b254808df21f100366ce68e88ae2ba169b77f3b5c3fc3"
+    },
+    {
+      "name": "world63-pop-post-pilot-remaining-plan.mjs",
+      "bytes": 6775,
+      "sha": "9bbe5b889c57a06002bc2ef40d6e13ddea73b888d2e10435b0a731dfb60995d3"
+    },
+    {
+      "name": "world63-residential-inventory-manifest.mjs",
+      "bytes": 11244,
+      "sha": "91a9962dc4e43dc8171bd95aad4977d9e9ecdd0fd4a52118b89108fce1c4799c"
+    },
+    {
+      "name": "world63-residential-inventory-preflight-core.mjs",
+      "bytes": 9147,
+      "sha": "b8c3167050eca22ca3ceaf6d8e0c8a0cae3f4a5466ace156314cdeb00e2f5fc2"
+    },
+    {
+      "name": "world63-reviewed-park-handoff.mjs",
+      "bytes": 30190,
+      "sha": "3b82db957b13af72142a01cddef290fd0bbb06b8f74fae9804123d894fd47510"
+    },
+    {
+      "name": "world63-rural-rights-catalogue-data.mjs",
+      "bytes": 1704533,
+      "sha": "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6"
+    },
+    {
+      "name": "world63-rural-rights-extension-data.mjs",
+      "bytes": 2182667,
+      "sha": "54216e6b7ac79dc1b1deca50da6a33590e4960205a0156ef0d8b73d802d11cca"
+    },
+    {
+      "name": "world63-statistics-runtime.mjs",
+      "bytes": 553432,
+      "sha": "926de419a9c608b60f38e4fd1cbf616c0c95cf22f79271a11e6460642319c11e"
+    },
+    {
+      "name": "world63-vehicle-water-map-shared.mjs",
+      "bytes": 442533,
+      "sha": "34c1f055b2a40fce55c7ef2936a298aa1d7cbc55750574f08d9be5b29cb94fcc"
+    },
+    {
+      "name": "xlrt-npc-static-reverify-owner.mjs",
+      "bytes": 14104,
+      "sha": "960a4dcb6841e8a767d2b0a363eb214ccb893352ecc016853d44cebf9ad43f8c"
+    },
+    {
+      "name": "xlrt-observed-access.mjs",
+      "bytes": 1924,
+      "sha": "e753c31ccda1fc2903f620e531de10148d011c52d73b75eb12cbcb7505ca7f29"
+    },
+    {
+      "name": "xlrt-observed-host.mjs",
+      "bytes": 4498,
+      "sha": "518bd0b915e5e5ef5bc6ce6332731aa28455aee77246dd9d4abddb696dcc91d8"
+    },
+    {
+      "name": "xlrt-observed-protocol.mjs",
+      "bytes": 2423,
+      "sha": "a999cc1b9b035565144661cb38add90c973d9a9289548228925dc13b8f321d01"
+    },
+    {
+      "name": "xlrt-observed-stream.mjs",
+      "bytes": 13088,
+      "sha": "c5ef3fcdc89f610a61d8a8007a1562a8f4c74e0f98cf5c58f06c06633a3eb786"
+    },
+    {
+      "name": "xlrt-qa-formal-proof.mjs",
+      "bytes": 7551,
+      "sha": "2f2e0cf3a3ab51443955707c6c28100891e779108f2c64003a6b83790614f0b6"
+    },
+    {
+      "name": "xlrt-qa-formal-write-gate.mjs",
+      "bytes": 6611,
+      "sha": "92d83bc68a2dc7f0aef42d642271355fe0e6d960abdc4fa354d3ae467a7d0064"
+    }
+  ],
+  "static": {
+    "results": {
+      "horizontal": {
+        "retreat": [
+          8023953,
+          8348116
+        ],
+        "goal": [
+          8024280,
+          8348116
+        ],
+        "cases": [
+          "actual native UI follow with null waypoint",
+          "continuous 30s fresh frames",
+          "duplicate/stale/hidden/dropped frame",
+          "no far coverage and clipped viewport/unknown far hull",
+          "long coach outside410 private witness",
+          "strict endpoint despite escape",
+          "distinct complete actual frame resume and aged immediate recheck refusal",
+          "CID-generation/current pin/goal change and path cancellation"
+        ]
+      },
+      "vertical": {
+        "refuge": [
+          8028456,
+          8332426
+        ],
+        "goal": [
+          8028456,
+          8332100
+        ],
+        "persistentHold": true,
+        "actualNativeOwner": true
+      },
+      "taper": {
+        "retreat": [
+          8023979,
+          8348116
+        ],
+        "goal": [
+          8024280,
+          8348116
+        ],
+        "actualNativeOwner": true
+      },
+      "narrow": {
+        "narrowFallback": true,
+        "retainedGoal": [
+          8024280,
+          8348116
+        ],
+        "used": true,
+        "coveredOccupiedHeld": true,
+        "unknownStaleDroppedHeld": true,
+        "zoomChangeReset": true,
+        "immediateRecheck": true
+      }
+    },
+    "actualSameMountedParts": true,
+    "originalCandidateSyntax": true,
+    "gateArrivalSameRoute": true,
+    "actualOriginalV3Source": "03d106dbcb24d9128613d8372e0cbf841e7986a5",
+    "actualR1270Source": "8772022bf55a7b5aabbf1b6736b07428cbd74b09",
+    "actualR1271Source": "6fd1f9c3db5d49957025d1303a51a06ae1cca908",
+    "actualR1271ReleaseSource": "8c8b56bf3e7fdd5404fd5c697961cc83822ff249",
+    "actualR1272BridgeReleaseSource": "3ea4eed088765b2ea6ae39aac52e4c8fbfc390a0",
+    "bridgeSixPackedAndRawActual": [
+      {
+        "name": "city2d-rebuild-ground.js",
+        "oldSHA": "5170d15902351e12ea47b067a40492f19893db44201c45d47dae9553097ac1e3",
+        "sha": "1d2a21c695cabd15514d3679b99b8a46aff2c29e2735552708f4bcf8afcd334a",
+        "oldBytes": 27741,
+        "bytes": 27767,
+        "oldPackedSHA": "0036d7e0deaf65043ddaa5f64f526a883cce9df3927b114a5b280cebe0f8ad19",
+        "packedSHA": "c4177966eab0f24bb70369977f847354963e3bb7651cf97beca742bbd730a01d"
+      },
+      {
+        "name": "city2d-rebuild-world.js",
+        "oldSHA": "9d00f93f85f89e9b72173f82e1ea99378b84e21c97e8cd085b7271629da75bff",
+        "sha": "d310ef9a195f266f7ebed1feac58c9eac9543a69eddf06a1f74550e088d58347",
+        "oldBytes": 18405,
+        "bytes": 18506,
+        "oldPackedSHA": "9237ff30e08a2582c33445fdd8312c38f402214a271cfe2148c85aa212767e48",
+        "packedSHA": "f3b00166f7e2a46702d3c961ee3560eb43b8ae5e4276d9aa3868fe96fb83923c"
+      },
+      {
+        "name": "city2d-rebuild-exterior.js",
+        "oldSHA": "43596a8847b5df4b6ad6a22ef34f48a3f3a77e3f0fdd38b199397047812299d0",
+        "sha": "9b97c80c87aa46bec0c25375d3f9f7c2bb6a1cdb215733cc3b69fbe9a3910489",
+        "oldBytes": 25379,
+        "bytes": 26347,
+        "oldPackedSHA": "79a5a03134fc3fb5fd742a299489673f8964c3d364b8fac7ba963dee9de0f346",
+        "packedSHA": "803b874b5c4f8104b477858efd66d3fc55b1386a06f242248e24febcf011e18f"
+      },
+      {
+        "name": "city2d-rebuild-session.js",
+        "oldSHA": "716b062575a76ac5fd0ad2505909882aefd3da10d720d8f5bcd34ac55b382998",
+        "sha": "f12410cf7f450af375d3da4ddc1a8a2831fa2eda9d2bd4adb48c8ae2ee2484de",
+        "oldBytes": 167093,
+        "bytes": 167129,
+        "oldPackedSHA": "e26f2d3e728b6e94ce16327a1e3bf89296569bb3bd71b53473aa8b811d9b292d",
+        "packedSHA": "7154827affe1a4a5861901d5e15b30d556116ee2dac31e8c1dd460a4fc60a783"
+      },
+      {
+        "name": "city2d-rebuild-game.js",
+        "oldSHA": "dc81f296ca41dd51e28c42b66e253eb61a2a734a03691005abbbaaf43dcdde74",
+        "sha": "c1b9a358bd03829583d26af3d1fc8128ce6ca5550fce0c8d884ffeb41beafabb",
+        "oldBytes": 72381,
+        "bytes": 72417,
+        "oldPackedSHA": "dbc6de1c0e44e14a21777f95483d45a027abaad9926043c6eb002cb9177bc06d",
+        "packedSHA": "d4c2c690bc366c62eb97e21a336a891ee37b1902976a46e34b8967222839272b"
+      },
+      {
+        "name": "city2d.js",
+        "oldSHA": "87ecbbf2547b18e7c98fb2341ef0f146707222c85da81799369debe2611fc0dd",
+        "sha": "16ab6fbb3fbb6f9171f195edafda8f13bbe4fc7b86367eae9080b29dd27b186e",
+        "oldBytes": 985798,
+        "bytes": 985870,
+        "oldPackedSHA": "33af9718d767364aca63baf75ad63bd8a178e9a93935e2a07157778d6e7da47f",
+        "packedSHA": "63983f962b3bf1952ca1e768e98cf59e73210acf9778427bb985efd187ef2c7c"
+      }
+    ],
+    "actualCurrentGuideSHA": "ccdc16b70726021d0554eacf5fa3f16a6a034dd150f15e19e538be27b1ed77bd",
+    "sameNativeGuardSHA": "2d7c2bd67283f8544feac32354998ad8369c3dd5590461c0c397a5328cad8e14",
+    "nodeCLI": "Author V8 actual-source four profiles executed incl current gateArrival same route; portable Node updated for fresh independent verification, not author-run"
+  },
+  "constraints": "R1272 source-only standalone, no deployment or official candidate runtime, current bridge underlay verified by actual parent QA and unchanged in this candidate. No geometry/road topology or collision edit."
+}
