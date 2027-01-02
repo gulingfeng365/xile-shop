@@ -1,0 +1,1108 @@
+{
+  "scope": "independent-shared-industry-exact-signed-projection-screen-v1",
+  "parentPin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "sharedSummaryRawSHA256": "010e21f6fef6f57d50bbbc65830438a00829e237afddd52804f4bf5a537c5493",
+  "sharedSummaryGitBlob": "4116563b81f4e7b4a737721a6e1fb3f9f12f574e",
+  "priorSharedFullCanonicalSHA256": "67b8c975eed2318d90ad35954fb7ca606348d49493e9c563d2e5785f01d343f5",
+  "originalSourceHelperGitBlob": "7a96630a5f0b93bac0991255fce7e2b097275613",
+  "screened": 1537,
+  "screenedNearbyGeometry": 343,
+  "fullContactCount": 77,
+  "innerContactCount": 35,
+  "fullOnlyContactCount": 42,
+  "unchangedOther": 1460,
+  "contacts": [
+    {
+      "d": "YD-BC-01-D01",
+      "q": [
+        16804,
+        7445,
+        2,
+        2
+      ],
+      "full": "YD-BC-01-D01/xlu-yd-bc-01-main-0001-l1/track",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-BC-01-D01",
+      "q": [
+        16757,
+        7429,
+        2,
+        2
+      ],
+      "full": "YD-BC-01-D01/xlr-through-992e68bbbc92919b6bff/track",
+      "inner": "YD-BC-01-D01/xlr-through-992e68bbbc92919b6bff/track",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-CG-01-D01",
+      "q": [
+        14388,
+        3153,
+        1,
+        2
+      ],
+      "full": "YD-CG-01-D01/xlu-yd-cg-01-main-0001-l5/returnTrack",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-CG-01-D01",
+      "q": [
+        14304,
+        3088,
+        1,
+        2
+      ],
+      "full": "YD-CG-01-D01/footways/roads/4",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-CG-01-D01",
+      "q": [
+        14228,
+        3145,
+        1,
+        2
+      ],
+      "full": "nativeAirport/metro-66448010/tunnel",
+      "inner": "nativeAirport/metro-66448010/tunnel",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-CG-01-D03",
+      "q": [
+        13897,
+        2897,
+        2,
+        2
+      ],
+      "full": "YD-CG-01-D03/xlr-yd-cg-01-village-0071/track",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-FY-01-D01",
+      "q": [
+        12106,
+        17830,
+        1,
+        2
+      ],
+      "full": "YD-FY-01-D01/xlu-yd-fy-01-main-0001-l2/track",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-FY-01-D01",
+      "q": [
+        12053,
+        17830,
+        1,
+        2
+      ],
+      "full": "YD-FY-01-D01/xlu-yd-fy-01-main-0001-l2/track",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-FY-01-D01",
+      "q": [
+        12034,
+        17748,
+        1,
+        2
+      ],
+      "full": "YD-FY-01-D01/xlu-yd-fy-01-main-0001-l3/returnTrack",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-FY-01-D01",
+      "q": [
+        12113,
+        17830,
+        1,
+        2
+      ],
+      "full": "YD-FY-01-D01/xlu-yd-fy-01-main-0001-l2/track",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-FY-01-D01",
+      "q": [
+        12033,
+        17840,
+        1,
+        2
+      ],
+      "full": "YD-FY-01-D01/xlu-yd-fy-01-main-0001-l3/track",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-FY-01-D01",
+      "q": [
+        12034,
+        17832,
+        1,
+        2
+      ],
+      "full": "YD-FY-01-D01/xlu-yd-fy-01-main-0001-l2/returnTrack",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-FY-01-D01",
+      "q": [
+        12129,
+        17726,
+        1,
+        2
+      ],
+      "full": "YD-FY-01-D01/xlu-yd-fy-01-main-0001-l5/track",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-FY-01-D01",
+      "q": [
+        12127,
+        17872,
+        1,
+        2
+      ],
+      "full": "YD-FY-01-D01/xlr-local-xlb-yd-fy-01-main-0001-njx/track",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-FY-01-D01",
+      "q": [
+        12078,
+        17684,
+        1,
+        2
+      ],
+      "full": "YD-FY-01-D01/xly-xlu-yd-fy-01-main-0001-l4-0/yardEnvelope/0",
+      "inner": "YD-FY-01-D01/xly-xlu-yd-fy-01-main-0001-l4-0/yardEnvelope/0",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-FY-01-D01",
+      "q": [
+        12112,
+        17880,
+        1,
+        2
+      ],
+      "full": "YD-FY-01-D01/xlr-local-xlb-yd-fy-01-main-0001-njx/track",
+      "inner": "YD-FY-01-D01/xlr-local-xlb-yd-fy-01-main-0001-njx/track",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-FY-02-D01",
+      "q": [
+        10931,
+        16040,
+        1,
+        2
+      ],
+      "full": "YD-FY-02-D01/xlr-local-xlb-yd-fy-02-main-0001-91n/track",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-FY-02-D01",
+      "q": [
+        11007,
+        16027,
+        2,
+        2
+      ],
+      "full": "YD-FY-02-D01/xlr-local-xlb-yd-fy-02-main-0001-diy/track",
+      "inner": "YD-FY-02-D01/xlr-local-xlb-yd-fy-02-main-0001-diy/track",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-FY-02-D01",
+      "q": [
+        10939,
+        16044,
+        1,
+        2
+      ],
+      "full": "YD-FY-02-D01/xlr-local-xlb-yd-fy-02-main-0001-cs6/track",
+      "inner": "YD-FY-02-D01/xlr-local-xlb-yd-fy-02-main-0001-cs6/track",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-FY-03-D01",
+      "q": [
+        13259,
+        16106,
+        2,
+        2
+      ],
+      "full": "YD-FY-03-D01/xlr-local-xlb-yd-fy-03-main-0001-35i/track",
+      "inner": "YD-FY-03-D01/xlr-local-xlb-yd-fy-03-main-0001-35i/track",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-FY-04-D01",
+      "q": [
+        13670,
+        19094,
+        1,
+        2
+      ],
+      "full": "YD-FY-04-D01/xlr-through-75dbbc09a3d197273517/track",
+      "inner": "YD-FY-04-D01/xlr-through-75dbbc09a3d197273517/track",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-HT-01-D01",
+      "q": [
+        8101,
+        1464,
+        1,
+        2
+      ],
+      "full": "YD-HT-01-D01/xlu-yd-ht-01-main-0001-l1/returnTrack",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-HT-03-D01",
+      "q": [
+        9559,
+        2642,
+        1,
+        2
+      ],
+      "full": "YD-HT-03-D01/xlr-local-xlb-yd-ht-03-main-0001-8om/track",
+      "inner": "YD-HT-03-D01/xlr-local-xlb-yd-ht-03-main-0001-8om/track",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-JC-01-D01",
+      "q": [
+        17335,
+        16986,
+        1,
+        2
+      ],
+      "full": "YD-JC-01-D01/xlu-yd-jc-01-main-0001-l4/returnTrack",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-JC-01-D01",
+      "q": [
+        17276,
+        17072,
+        1,
+        2
+      ],
+      "full": "YD-JC-01-D01/xlu-yd-jc-01-main-0001-l2/track",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-JC-01-D01",
+      "q": [
+        17336,
+        17072,
+        1,
+        2
+      ],
+      "full": "YD-JC-01-D01/xlu-yd-jc-01-main-0001-l2/track",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-JC-01-D01",
+      "q": [
+        17364,
+        17074,
+        1,
+        2
+      ],
+      "full": "YD-JC-01-D01/xlu-yd-jc-01-main-0001-l2/returnTrack",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-JC-01-D01",
+      "q": [
+        17216,
+        17055,
+        2,
+        2
+      ],
+      "full": "YD-JC-01-D01/xly-xlr-local-xlb-yd-jc-01-main-0001-pf7-0/yardEnvelope/0",
+      "inner": "YD-JC-01-D01/xly-xlr-local-xlb-yd-jc-01-main-0001-pf7-0/yardEnvelope/0",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-JC-01-D01",
+      "q": [
+        17241,
+        16952,
+        1,
+        2
+      ],
+      "full": "YD-JC-01-D01/xlr-local-xlb-yd-jc-01-main-0001-p32/track",
+      "inner": "YD-JC-01-D01/xlr-local-xlb-yd-jc-01-main-0001-p32/track",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-JC-01-D01",
+      "q": [
+        17223,
+        17072,
+        1,
+        2
+      ],
+      "full": "YD-JC-01-D01/xly-xlu-yd-jc-01-main-0001-l2-0/yardEnvelope/0",
+      "inner": "YD-JC-01-D01/xly-xlu-yd-jc-01-main-0001-l2-0/yardEnvelope/0",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-JC-01-D01",
+      "q": [
+        17235,
+        16960,
+        1,
+        2
+      ],
+      "full": "YD-JC-01-D01/xly-xlr-local-xlb-yd-jc-01-main-0001-p32-0/yardEnvelope/0",
+      "inner": "YD-JC-01-D01/xly-xlr-local-xlb-yd-jc-01-main-0001-p32-0/yardEnvelope/0",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-JC-02-D01",
+      "q": [
+        16229,
+        15470,
+        1,
+        2
+      ],
+      "full": "YD-JC-02-D01/xlr-local-xlb-yd-jc-02-main-0001-8oy/track",
+      "inner": "YD-JC-02-D01/xlr-local-xlb-yd-jc-02-main-0001-8oy/track",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-JC-05-D01",
+      "q": [
+        17395,
+        18919,
+        1,
+        2
+      ],
+      "full": "YD-JC-05-D01/xlr-through-85a68a48a835d7767854/track",
+      "inner": "YD-JC-05-D01/xlr-through-85a68a48a835d7767854/track",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-JH-01-D01",
+      "q": [
+        14214,
+        11890,
+        1,
+        2
+      ],
+      "full": "YD-JH-01-D01/xlu-yd-jh-01-main-0001-l1/returnTrack",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-JH-03-D01",
+      "q": [
+        15679,
+        10919,
+        1,
+        2
+      ],
+      "full": "YD-JH-03-D01/xlr-through-3bfd7ff831d5d8efa68e/track",
+      "inner": "YD-JH-03-D01/xlr-through-3bfd7ff831d5d8efa68e/track",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-JH-04-D01",
+      "q": [
+        15413,
+        13464,
+        2,
+        2
+      ],
+      "full": "YD-JH-04-D01/xlr-local-xlb-yd-jh-04-main-0001-5c8/track",
+      "inner": "YD-JH-04-D01/xlr-local-xlb-yd-jh-04-main-0001-5c8/track",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-JH-04-D01",
+      "q": [
+        15428,
+        13464,
+        1,
+        2
+      ],
+      "full": "YD-JH-04-D01/xlr-local-xlb-yd-jh-04-main-0001-17u/xlr-local-xlb-yd-jh-04-main-0001-17u-from/transfers/0/signedVia",
+      "inner": "YD-JH-04-D01/xlr-local-xlb-yd-jh-04-main-0001-17u/xlr-local-xlb-yd-jh-04-main-0001-17u-from/transfers/0/signedVia",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-QL-01-D01",
+      "q": [
+        4922,
+        7749,
+        1,
+        2
+      ],
+      "full": "YD-QL-01-D01/xlu-yd-ql-01-main-0001-l2/track",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-QL-01-D01",
+      "q": [
+        4915,
+        7749,
+        1,
+        2
+      ],
+      "full": "YD-QL-01-D01/xlu-yd-ql-01-main-0001-l2/track",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-QL-01-D01",
+      "q": [
+        4875,
+        7675,
+        1,
+        2
+      ],
+      "full": "YD-QL-01-D01/xlu-yd-ql-01-main-0001-l3/returnTrack",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-QL-01-D01",
+      "q": [
+        4891,
+        7749,
+        1,
+        2
+      ],
+      "full": "YD-QL-01-D01/xlu-yd-ql-01-main-0001-l2/track",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-QL-01-D01",
+      "q": [
+        4884,
+        7749,
+        1,
+        2
+      ],
+      "full": "YD-QL-01-D01/xlu-yd-ql-01-main-0001-l2/track",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-QL-01-D01",
+      "q": [
+        4894,
+        7749,
+        1,
+        2
+      ],
+      "full": "YD-QL-01-D01/xlu-yd-ql-01-main-0001-l2/track",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-QL-01-D01",
+      "q": [
+        4937,
+        7665,
+        1,
+        2
+      ],
+      "full": "YD-QL-01-D01/xlu-yd-ql-01-main-0001-l1/returnTrack",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-QL-01-D02",
+      "q": [
+        4914,
+        6669,
+        1,
+        2
+      ],
+      "full": "YD-QL-01-D02/xlr-yd-ql-01-hamlet-0018/track",
+      "inner": "YD-QL-01-D02/xlr-yd-ql-01-hamlet-0018/returnTrack",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-QL-02-D01",
+      "q": [
+        3399,
+        6565,
+        2,
+        2
+      ],
+      "full": "YD-QL-02-D01/xly-xlr-through-13a6bb0bb5ab6e82b2cd-0/yardEnvelope/0",
+      "inner": "YD-QL-02-D01/xly-xlr-through-13a6bb0bb5ab6e82b2cd-0/yardEnvelope/0",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-QL-02-D04",
+      "q": [
+        3546,
+        7455,
+        2,
+        2
+      ],
+      "full": "YD-QL-02-D04/xlr-through-f5c63e58ab6b381948e1/track",
+      "inner": "YD-QL-02-D04/xlr-through-f5c63e58ab6b381948e1/track",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-QL-03-D01",
+      "q": [
+        6254,
+        6789,
+        2,
+        2
+      ],
+      "full": "YD-QL-03-D01/xly-xlr-local-xlb-yd-ql-03-main-0001-6ko-0/yardEnvelope/0",
+      "inner": "YD-QL-03-D01/xly-xlr-local-xlb-yd-ql-03-main-0001-6ko-0/yardEnvelope/0",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-XL-02-D05",
+      "q": [
+        11303,
+        10780,
+        1,
+        2
+      ],
+      "full": "YD-XL-02-D05/xlr-yd-xl-02-village-0267/track",
+      "inner": "YD-XL-02-D05/xlr-yd-xl-02-village-0267/track",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-XL-05-D01",
+      "q": [
+        9974,
+        13199,
+        1,
+        2
+      ],
+      "full": "YD-XL-05-D01/xlr-local-xlb-yd-xl-05-main-0001-8fp/track",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-XL-05-D01",
+      "q": [
+        9942,
+        13170,
+        2,
+        2
+      ],
+      "full": "YD-XL-05-D01/xlr-through-d246b38737266f0ec986/track",
+      "inner": "YD-XL-05-D01/xlr-through-d246b38737266f0ec986/track",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-XL-05-D01",
+      "q": [
+        10064,
+        13143,
+        1,
+        2
+      ],
+      "full": "YD-XL-05-D01/xly-xlr-local-xlb-yd-xl-05-main-0001-7tc-0/yardEnvelope/0",
+      "inner": "YD-XL-05-D01/xly-xlr-local-xlb-yd-xl-05-main-0001-7tc-0/yardEnvelope/0",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-XL-05-D01",
+      "q": [
+        9945,
+        13181,
+        1,
+        2
+      ],
+      "full": "YD-XL-05-D01/xlr-through-d246b38737266f0ec986/track",
+      "inner": "YD-XL-05-D01/xlr-through-d246b38737266f0ec986/track",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-XL-XLC-D06",
+      "q": [
+        9415,
+        12467,
+        1,
+        2
+      ],
+      "full": "YD-XL-XLC-D06/footways/roads/19",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-XL-XLC-SQ",
+      "q": [
+        9620,
+        10793,
+        1,
+        2
+      ],
+      "full": "YD-XL-XLC-SQ/xlr-through-86dac7b4baec6260d8aa/track",
+      "inner": "YD-XL-XLC-SQ/xlr-through-86dac7b4baec6260d8aa/track",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-XL-XLC-YX",
+      "q": [
+        9478,
+        11565,
+        1,
+        2
+      ],
+      "full": "YD-XL-XLC-YX/xlu-yd-xl-xlc-main-0001-l7/track",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-XL-XLC-YX",
+      "q": [
+        9479,
+        11523,
+        1,
+        2
+      ],
+      "full": "YD-XL-XLC-YX/xlu-yd-xl-xlc-main-0001-l7/returnTrack",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-XL-XLC-YX",
+      "q": [
+        9492,
+        11639,
+        1,
+        2
+      ],
+      "full": "YD-XL-XLC-YX/xlu-yd-xl-xlc-main-0001-l3/returnTrack",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-XL-XLC-YX",
+      "q": [
+        9478,
+        11519,
+        1,
+        2
+      ],
+      "full": "YD-XL-XLC-YX/xlu-yd-xl-xlc-main-0001-l7/track",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-XL-XLC-YX",
+      "q": [
+        9286,
+        11561,
+        1,
+        2
+      ],
+      "full": "YD-XL-XLC-YX/xlu-yd-xl-xlc-main-0001-l2/returnTrack",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-XL-XLC-YX",
+      "q": [
+        9686,
+        11760,
+        1,
+        2
+      ],
+      "full": "YD-XL-XLC-YX/xlr-local-xlb-yd-xl-xlc-town-0012-1na/track",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-XL2-01-D01",
+      "q": [
+        7119,
+        16066,
+        1,
+        2
+      ],
+      "full": "YD-XL2-01-D01/xlu-yd-xl2-01-main-0001-l2/returnTrack",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-XL2-01-D01",
+      "q": [
+        7179,
+        16073,
+        1,
+        2
+      ],
+      "full": "YD-XL2-01-D01/xlu-yd-xl2-01-main-0001-l4/returnTrack",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-XL2-01-D01",
+      "q": [
+        7103,
+        15985,
+        1,
+        2
+      ],
+      "full": "YD-XL2-01-D01/xlu-yd-xl2-01-main-0001-l1/returnTrack",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-XL2-02-D01",
+      "q": [
+        5712,
+        15626,
+        2,
+        2
+      ],
+      "full": "YD-XL2-02-D01/xly-xlr-local-xlb-yd-xl2-02-main-0001-4p9-0/yardEnvelope/0",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-XL2-02-D01",
+      "q": [
+        5613,
+        16120,
+        1,
+        2
+      ],
+      "full": "YD-XL2-02-D01/xlr-local-xlb-yd-xl2-02-satellite-0001-1zl/track",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-XL2-03-D01",
+      "q": [
+        8116,
+        14759,
+        1,
+        2
+      ],
+      "full": "YD-XL2-03-D01/xlr-local-xlb-yd-xl2-03-main-0001-4mp/track",
+      "inner": "YD-XL2-03-D01/xlr-local-xlb-yd-xl2-03-main-0001-4mp/track",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-XL2-03-D01",
+      "q": [
+        8121,
+        14847,
+        1,
+        2
+      ],
+      "full": "YD-XL2-03-D01/xlr-local-xlb-yd-xl2-03-main-0001-4ru/track",
+      "inner": "YD-XL2-03-D01/xlr-local-xlb-yd-xl2-03-main-0001-4ru/track",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-YJ-01-D06",
+      "q": [
+        2613,
+        3763,
+        2,
+        2
+      ],
+      "full": "YD-YJ-01-D06/xlr-yd-yj-01-hamlet-0071/track",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-YJ-02-D01",
+      "q": [
+        3952,
+        3688,
+        1,
+        2
+      ],
+      "full": "YD-YJ-02-D01/xlr-through-1076319f3fa8971a962d/xlr-local-xlb-yd-yj-02-main-0001-4p9-to/transfers/0/signedVia",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-YJ-02-D01",
+      "q": [
+        4012,
+        3676,
+        1,
+        2
+      ],
+      "full": "YD-YJ-02-D01/xlr-local-xlb-yd-yj-02-main-0001-6k8/track",
+      "inner": "YD-YJ-02-D01/xlr-local-xlb-yd-yj-02-main-0001-6k8/track",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-YJ-04-D01",
+      "q": [
+        1185,
+        4292,
+        2,
+        2
+      ],
+      "full": "YD-YJ-04-D01/xlr-local-xlb-yd-yj-04-main-0001-51p/track",
+      "inner": "YD-YJ-04-D01/xlr-local-xlb-yd-yj-04-main-0001-51p/track",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-YL-01-D01",
+      "q": [
+        10251,
+        6846,
+        1,
+        2
+      ],
+      "full": "YD-YL-01-D01/xlr-through-7ad12304295d21c35a35/track",
+      "inner": "YD-YL-01-D01/xlr-through-7ad12304295d21c35a35/track",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-YL-01-D01",
+      "q": [
+        10251,
+        6840,
+        1,
+        2
+      ],
+      "full": "YD-YL-01-D01/xlu-yd-yl-01-main-0001-l2/returnTrack",
+      "inner": null,
+      "kind": "boundary-only-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-YL-02-D01",
+      "q": [
+        8536,
+        5769,
+        1,
+        2
+      ],
+      "full": "YD-YL-02-D01/xly-xlr-local-xlb-yd-yl-02-main-0001-blu-0/yardEnvelope/0",
+      "inner": "YD-YL-02-D01/xly-xlr-local-xlb-yd-yl-02-main-0001-blu-0/yardEnvelope/0",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-YL-03-D01",
+      "q": [
+        11836,
+        5819,
+        1,
+        2
+      ],
+      "full": "YD-YL-03-D01/xlr-local-xlb-yd-yl-03-main-0001-5pr/track",
+      "inner": "YD-YL-03-D01/xlr-local-xlb-yd-yl-03-main-0001-5pr/track",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    },
+    {
+      "d": "YD-YL-03-D01",
+      "q": [
+        11820,
+        5831,
+        1,
+        2
+      ],
+      "full": "YD-YL-03-D01/xlr-through-123ea601cdac97649a58/track",
+      "inner": "YD-YL-03-D01/xlr-through-123ea601cdac97649a58/track",
+      "kind": "inner-projected-contact-owner-review-required",
+      "fullLocatorIsFirstMatch": true,
+      "innerLocatorIsFirstMatch": true
+    }
+  ],
+  "actualThreeDimensionalCollision": null,
+  "actualTrafficOrConstructionApproval": null,
+  "actualOperatingCapacity": null,
+  "sourceOnly": true,
+  "mayActivate": false,
+  "formalWriteAuthorized": false
+}
