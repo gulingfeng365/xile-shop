@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {spawnSync} from "node:child_process";
+import {stageRegisteredParkTransition,replacements} from "./stage-r1265-registered-park-transition.mjs";
+const raw=await readFile(process.argv[2],"utf8"),candidate=stageRegisteredParkTransition(raw);
+assert.equal(candidate.includes("const parkedTransitionProjectionEnabled=false,"),true);
+assert.equal(candidate.includes("...F8(A,h,R,f.previous),..._xlRegisteredParkingCAS.parkedTransitionWrites"),true);
+assert.throws(()=>stageRegisteredParkTransition(raw+"\n"));
+for(const s of [raw,candidate]){const q=spawnSync(process.execPath,["--input-type=module","--check"],{input:s,encoding:"utf8"});assert.equal(q.status,0,q.stderr)}
+function api(source){const a=source.indexOf("const _xlRegisteredParkingCAS="),b=source.indexOf("const _xlCareerPresenceV1=",a);assert(a>=0&&b>a);return new Function(source.slice(a,b)+"return _xlRegisteredParkingCAS;")()}
+const old=api(raw),disabled=api(candidate),draft=api(candidate.replace("const parkedTransitionProjectionEnabled=false,","const parkedTransitionProjectionEnabled=true,"));
+const person=()=>({cid:"role-fixture",generation:1,caravan:{vehicleInstanceId:"vehicle-fixture",plate:"fixture",purchased:10,model:1,city:0,vehicleParking:{status:"driving",revision:2,pose:{x:10000,y:10000,angle:0}}}});
+const parked=(p,status="parked")=>({...p,caravan:{...p.caravan,vehicleParking:{status,revision:3,pose:{x:10200,y:10040,angle:0}}}});
+const spot={room:"street",vehicle:1,x:10200,y:10040,angle:0,seen:10,parkingContext:{epochId:"national-initial-world.formal.v2",epochAt:2}};
+const command={type:"vehicleParking",op:"park",request:"request-fixture"},actor="actor-fixture",version=19;
+const a=old.parkingCommit(actor,spot,person(),command,null),b=disabled.parkingCommit(actor,spot,person(),command,null);
+assert.deepEqual(b,a);
+const forbidden={prepare(){throw Error("no DB prepare in disabled source")}};
+assert.deepEqual(disabled.parkedTransitionWrites(forbidden,b.plan,actor,command,parked(person()),version,true),[]);
+assert.deepEqual(disabled.parkedTransitionWrites(forbidden,null,actor,command,{},version,false),[]);
+const prepared=[];const db={prepare(sql){return{bind(...args){assert.equal((sql.match(/\?/g)??[]).length,args.length);const q={sql,args};prepared.push(q);return q}}}};
+const start=(p=person())=>draft.parkingCommit(actor,spot,p,command,null);
+const c=start(),ok=draft.parkedTransitionWrites(db,c.plan,actor,command,parked(person()),version,true);
+assert.deepEqual(c,a);assert.equal(ok.length,3);
+assert.match(ok[0].sql,/THEN \? ELSE NULL END/);assert.match(ok[0].sql,/JOIN society_world w ON w.singleton=1 AND w.version=r.version/);
+assert.match(ok[0].sql,/JOIN society_entities v ON v.kind='people' AND v.entity_id=r.actor AND v.revision=r.version/);
+assert.equal(ok[0].args.at(-1),0);assert.equal(ok[1].args.length,6);
+assert.match(ok[1].sql,/category='registered-parked'/);assert.deepEqual(ok[1].args.slice(-4),c.plan.bounds);
+assert.deepEqual(ok[2].args,ok[1].args);
+const d=start();assert.equal(draft.parkedTransitionWrites(db,d.plan,actor,command,parked(person(),"stopped"),version,true).length,3);
+const legacy=person();delete legacy.caravan.vehicleInstanceId;const l=start(legacy);assert.equal(draft.parkedTransitionWrites(db,l.plan,actor,command,parked(legacy),version,true)[0].args.at(-1),1);
+assert.deepEqual(draft.parkedTransitionWrites(forbidden,c.plan,actor,command,parked(person()),version,false),[]);
+assert.deepEqual(draft.parkedTransitionWrites(forbidden,c.plan,actor,{...command,op:"depart"},parked(person()),version,true),[]);
+const bad=[()=>draft.parkedTransitionWrites(forbidden,{...c.plan},actor,command,parked(person()),version,true),
+ ()=>draft.parkedTransitionWrites(forbidden,c.plan,"other",command,parked(person()),version,true),
+ ()=>draft.parkedTransitionWrites(forbidden,c.plan,actor,{...command,request:"other"},parked(person()),version,true),
+ ()=>draft.parkedTransitionWrites(forbidden,c.plan,actor,command,parked({...person(),generation:2}),version,true),
+ ()=>draft.parkedTransitionWrites(forbidden,c.plan,actor,command,parked(person(),"driving"),version,true),
+ ()=>draft.parkedTransitionWrites(forbidden,c.plan,actor,command,{...parked(person()),caravan:{...parked(person()).caravan,vehicleParking:{...parked(person()).caravan.vehicleParking,revision:4}}},version,true),
+ ()=>draft.parkedTransitionWrites(forbidden,c.plan,actor,command,person(),version,true),
+ ()=>draft.parkedTransitionWrites(forbidden,c.plan,actor,command,parked(person()),0,true)];
+for(const attempt of bad)assert.throws(attempt,/parked transition original staged source changed/);
+const mutated=start();mutated.plan.bounds[0]++;assert.throws(()=>draft.parkedTransitionWrites(forbidden,mutated.plan,actor,command,parked(person()),version,true),/parked transition original staged source changed/);
+const epochChanged=start();epochChanged.plan.epoch={id:'national-initial-world.formal.v1',worldMs:2};assert.throws(()=>draft.parkedTransitionWrites(forbidden,epochChanged.plan,actor,command,parked(person()),version,true),/parked transition original staged source changed/);
+assert.throws(()=>draft.parkedTransitionWrites(forbidden,null,actor,command,parked(person()),version,true),/parked transition original staged source changed/);
+assert.equal(prepared.length,9);
+console.log(JSON.stringify({wholeSyntax:2,disabledOriginalFenceExact:true,disabledNoPrepare:true,ordinaryNonParkNoPrepare:true,draftKnownParkAndStopped:2,draftUnknownIdentity:1,rejectedDraft:11,sqlBindArity:true,actualSqlExecuted:false,gameRun:false}));
