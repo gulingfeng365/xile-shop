@@ -20,15 +20,24 @@ function rejectFields(o,fields,location){
 // Target precisely the old national manifest/row metadata locations. The
 // old source waterDigest, summary counts and all other existing domains
 // remain unchanged. Do not impose a global generic widthM ban.
+function rejectSummary(summary,location){
+ rejectFields(summary,legacyUnsupportedRiverFields,location);
+ // sumDistricts consumes exactly these three original summary owners.
+ for(const k of ['housing','services','streets'])
+  rejectFields(summary?.[k],legacyUnsupportedRiverFields,location+'.'+k);
+}
 export function rejectLegacyRiverReachManifest(manifest){
  if(owns(manifest,'format')&&manifest.format?.minor!==0)throw Error('legacy map seal/read cannot admit new river reach format');
  rejectFields(manifest,legacyUnsupportedRiverFields,'manifest');
  rejectFields(manifest?.amendment,legacyUnsupportedRiverFields,'manifest.amendment');
+ // artifact.railSurvey resolves stationReview OR amendment.railSurvey.
+ // Both known review containers have the same v1.0 water denial.
  rejectFields(manifest?.stationReview,legacyUnsupportedRiverFields,'manifest.stationReview');
- rejectFields(manifest?.summary?.streets,legacyUnsupportedRiverFields,'manifest.summary.streets');
+ rejectFields(manifest?.amendment?.railSurvey,legacyUnsupportedRiverFields,'manifest.amendment.railSurvey');
+ rejectSummary(manifest?.summary,'manifest.summary');
  for(const row of manifest?.districts??[]){
   rejectFields(row,legacyUnsupportedRiverFields,'manifest.district');
-  rejectFields(row?.summary?.streets,legacyUnsupportedRiverFields,'manifest.district.summary.streets');
+  rejectSummary(row?.summary,'manifest.district.summary');
  }
 }
 export function rejectLegacyRiverReachDistrict(shard){
