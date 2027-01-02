@@ -21,11 +21,7 @@ const src=source('development/map-versioning/xl-map-02-a-manifest.mjs').replace(
 const createMapManifest=new Function('createHash','metre',src+'\nreturn createMapManifest')(createHash,24);
 const ruralIndex=new Function(source('site/city2d-rural-shard-index.js').replace(/^export\s+/gm,'')+'\nreturn ruralDistrictShards')();
 const adminIndex=createMapManifest({regions:JSON.parse(source('design/world/regions.json')),boundaries:JSON.parse(source('design/world/administrative-boundaries.geojson')),spatialIndex:JSON.parse(source('design/world/spatial-index.json')),ruralIndex,revision:m.sourceRevision});
-const block=source('site/city2d-rebuild-block.js'),overlapSource=block.slice(block.indexOf('export function overlaps'),block.indexOf('export function contains')).replace('export ','');
-const overlaps=new Function(overlapSource+'\nreturn overlaps')();
-const land=source('development/map-versioning/rebuild/land.mjs'),surfaceSource=land.slice(land.indexOf('const worldPoint'),land.indexOf('function protectedJunctions')).replace(/export /g,'');
-const surface=new Function('pixelsPerKm','overlaps',surfaceSource+'\nreturn surface')(24000,overlaps);
-const ctx={parentPin,manifestText,hydrologyText:source('design/world/hydrology.json'),adminIndex,districtTextById:new Map([[profile.scope.district,db.toString('utf8')]]),surface};
+const ctx={parentPin,manifestText,hydrologyText:source('design/world/hydrology.json'),adminIndex,districtTextById:new Map([[profile.scope.district,db.toString('utf8')]])};
 const result=reviewSidecar(ctx,profile),{sidecar,...summary}=result;
 assert.deepEqual(summary,e.proof);
 const frozen=readFileSync(new URL('./sidecar.review.json',import.meta.url),'utf8');
