@@ -1,0 +1,21 @@
+{
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "formalWrites": 0,
+  "completeNonFreezing": false,
+  "requiresTrueMovingTailAuthority": true,
+  "requiresOfficialOwnCarQA": true,
+  "baseline": {
+    "entry": "966e99f1a78de84164177093fc330a9c35dd4b3dfe7743fa3710810f727e8a6d",
+    "worker": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+    "city": "02dd2e8a3ebf209637fd3c46b90d58193a3c058d77b45a9bf2f1ecd92c8d7e72"
+  },
+  "candidate": "f0124b47c75c860364318a76a733b5e33d6002fbdf48cfe14b69184e8907cd29",
+  "candidateBytes": 963001,
+  "reusedOriginalEdits": 16,
+  "exactPositionalInverse": true,
+  "fullNodeSyntax": true,
+  "actualSourceTest": true,
+  "remaining": "Mismatched genuine local tail still stops drive; no fake old owner coordinate or legal exit claim. Separate external release/real arrival authority remains unresolved.",
+  "actualGameplay": false
+}

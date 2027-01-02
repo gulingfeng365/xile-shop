@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {composeR1263RegisteredDriveGap,r1263Pins} from './compose-r1263-registered-drive-gap-same-pose.mjs';
+const sha=s=>createHash('sha256').update(s).digest('hex');
+test('actual R1263 exact source rebase remains explicitly incomplete without moving-tail authority',{skip:!process.env.XL_R1263_ENTRY||!process.env.XL_R1263_WORKER},()=>{
+ const entry=readFileSync(process.env.XL_R1263_ENTRY,'utf8'),worker=readFileSync(process.env.XL_R1263_WORKER,'utf8');
+ assert.equal(sha(entry),r1263Pins.entry);assert.equal(sha(worker),r1263Pins.worker);
+ const tag='"/city2d.js":"',i=entry.indexOf(tag);assert.ok(i>=0&&entry.lastIndexOf(tag)===i);
+ const start=i+tag.length,raw=gunzipSync(Buffer.from(entry.slice(start,entry.indexOf('"',start)),'base64')).toString('utf8');
+ const x=composeR1263RegisteredDriveGap(raw);assert.equal(sha(x.source),r1263Pins.candidate);assert.equal(Buffer.byteLength(x.source),963001);
+ assert.ok(raw.includes('恢复核实位置')&&!x.source.includes('恢复核实位置')&&!x.source.includes('核对车辆位置'));
+ const gap=x.source.slice(x.source.indexOf('async function reviewRegisteredDriveGap(hold)'),x.source.indexOf('function registeredDriveGapFrame'));
+ assert.ok(!gap.includes('x=u;y=v;heading=bodyYaw=angle'));
+ assert.ok(gap.includes('if(!exact(q)){')&&gap.includes('等待原行驶记录恢复')&&gap.includes('return false'));
+ assert.ok(x.source.includes('if(reviewedRegisteredDriveGap()){pumpRegisteredDriveGap();throttle=0;return}'));
+ assert.equal(x.completeNonFreezing,false);assert.equal(x.requiresTrueMovingTailAuthority,true);
+ assert.equal(x.formalWrites,0);assert.equal(x.mayDeploy,false);
+ assert.throws(()=>composeR1263RegisteredDriveGap(raw+' '));assert.throws(()=>composeR1263RegisteredDriveGap(x.source));
+});
