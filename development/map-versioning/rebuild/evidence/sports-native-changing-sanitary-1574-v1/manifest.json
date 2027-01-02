@@ -1,0 +1,67 @@
+{
+  "schema": "original-independent-sports-changing-sanitary-national-source-evidence-v1",
+  "sourceBase": "24f56b9a1e3d05c3ccbf7d785e1e2c99e0f4d019",
+  "originalSignedShardsScanned": 296,
+  "originalSportsVenues": 1574,
+  "originalVenueDistricts": 243,
+  "originalExactSpecProfiles": 1,
+  "nativeExactProfileReconstructed": 1,
+  "sourceBoundRows": 1574,
+  "originalDesignTrainingPlaces": 62960,
+  "originalTrainingMatsRetained": 62960,
+  "originalChangingAndSanitaryBasinFixturesRetained": 6296,
+  "originalRoomApproachesBySourceBinding": 9444,
+  "proposedLockersBySourceBinding": 62960,
+  "proposedBenchesBySourceBinding": 6296,
+  "proposedToiletsBySourceBinding": 6296,
+  "proposedShowersBySourceBinding": 6296,
+  "proposedPrivacyScreensBySourceBinding": 62960,
+  "originalGrossM2PerVenue": 1479.8055555555557,
+  "originalUsableM2PerVenue": 1156,
+  "originalWalkableM2PerVenue": 921.1145833333334,
+  "proposedWalkableM2PerVenue": 835.0173611111111,
+  "actualFixtureInstallation": null,
+  "actualNewTrainingPlaces": 0,
+  "actualOperatingCapacity": null,
+  "actualSportsOpening": null,
+  "formalWriteAuthorized": false,
+  "mayActivate": false,
+  "staticTests": {
+    "passed": 2,
+    "total": 2,
+    "actualOriginalSignedSource": true,
+    "gameRuntimeUsed": false
+  },
+  "source": {
+    "path": "development/map-versioning/rebuild/sports-native-changing-sanitary-candidate.mjs",
+    "blob": "d13701c97df5c1f9b5f03b357c4bd316d25e2cec",
+    "commit": "cfd4c0aa88a8cf69157ff2fea13cb9a174c0a5cf"
+  },
+  "test": {
+    "path": "development/map-versioning/rebuild/sports-native-changing-sanitary-candidate.test.mjs",
+    "blob": "1428f585bf4a2faf23d8a96acda23bfd59e37330",
+    "commit": "d88824316d707223a7f354f2a30fab05e43ff2b2"
+  },
+  "encoding": "Concatenate parts in listed order, base64 decode once, gunzip once, parse exact JSON",
+  "rawSha256": "0f0603637cef5f900509135cc193268505c968d20362e6494c36908c0a506ff7",
+  "rawBytes": 2337337,
+  "gzipSha256": "9bed5b3df194193ac05a1f7ae2bc2be6b79db91cf8f5688df9a24e31b8162292",
+  "gzipBytes": 89167,
+  "parts": [
+    {
+      "path": "development/map-versioning/rebuild/evidence/sports-native-changing-sanitary-1574-v1/part-000.b64",
+      "blob": "8c5d19de56a28967ffacafe86410719724f3671f",
+      "commit": "58bf4893ad6910b276d4cb7958b2d9ebe979ff92"
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/sports-native-changing-sanitary-1574-v1/part-001.b64",
+      "blob": "892abe4a153534f69fed9827e962b3016e4faf3e",
+      "commit": "3610dd33ba21f9a64956775c3b5ff5953f5eb5c1"
+    },
+    {
+      "path": "development/map-versioning/rebuild/evidence/sports-native-changing-sanitary-1574-v1/part-002.b64",
+      "blob": "37572a24ce0e80d4de4b398e82bf74d4198a7833",
+      "commit": "005652757fd16260ac97679c4e976c66cc22f0d7"
+    }
+  ]
+}
