@@ -1,0 +1,169 @@
+{
+  "sourceOnly": true,
+  "actualWorkerSha": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+  "actualSignedWaterOwnerSha": "34c1f055b2a40fce55c7ef2936a298aa1d7cbc55750574f08d9be5b29cb94fcc",
+  "actualProcessedClockOwnerSha": "fd4ab91bf8a3f81c55f2e4f12382a40e3ab9706b5f7043967de3f4f72b76b775",
+  "actualRosterCount": 72,
+  "dependency": "#2641 exact 2d38b1a458df84fa78114535598da6e829e25211",
+  "#1497CoordinatorBlob": "5d46ee56d4b84ae382e46550fdd4a9fdab3a7623",
+  "#2401NativeManifestSourceBlob": "e22c480e805c2e3527dec82152c2d7814439414c",
+  "actualAggregateCounts": [
+    {
+      "table": "world63_region_source_watermark_v1",
+      "n": 0,
+      "rowsWritten": 0
+    },
+    {
+      "table": "world63_region_frame_head_v1",
+      "n": 0,
+      "rowsWritten": 0
+    },
+    {
+      "table": "world63_region_frame_event_v1",
+      "n": 0,
+      "rowsWritten": 0
+    },
+    {
+      "table": "world63_region_lease_v1",
+      "n": 0,
+      "rowsWritten": 0
+    },
+    {
+      "table": "world63_region_lease_intent_v1",
+      "n": 0,
+      "rowsWritten": 0
+    },
+    {
+      "table": "world63_region_lease_outcome_v1",
+      "n": 0,
+      "rowsWritten": 0
+    },
+    {
+      "table": "world63_family_vehicle_live_v1",
+      "n": 0,
+      "rowsWritten": 0
+    }
+  ],
+  "actualSchemaPins": [
+    {
+      "name": "world63_region_frame_event_v1",
+      "sha256": "bc4ef3d9325f9b5022ae5b3333a332a81e35e7e785e2e7e145240bad49ace448"
+    },
+    {
+      "name": "world63_region_frame_head_v1",
+      "sha256": "ac4d8eb20efb217d0e1c03a85f025f4cf65e622061fbd7306ee9448988b23094"
+    },
+    {
+      "name": "world63_region_lease_cell_v1",
+      "sha256": "4bdf9c5bd7722c2486aca2d3599026be359c3d869c92204dfcbff8fd0170cdf8"
+    },
+    {
+      "name": "world63_region_lease_insert_guard_v1",
+      "sha256": "16586187eb05329f979f0ba8a372e9a0b7de08b78bd88f03c1dfebb480ca1d05"
+    },
+    {
+      "name": "world63_region_lease_intent_guard_v1",
+      "sha256": "3b274bef04beaac604957b58a04c6633b9a1e85fcae3eec06a6035d9dd4cac82"
+    },
+    {
+      "name": "world63_region_lease_v1",
+      "sha256": "b9e6de365fe8faf48f36791fa355b4bcaee5acd816e544c978b27987dfb53cac"
+    },
+    {
+      "name": "world63_region_source_watermark_v1",
+      "sha256": "79a5a40ee138fd0d88843a594925834f0bf2bdaa918122ebb92236b1cb64cde6"
+    },
+    {
+      "name": "world63_region_frame_insert_guard_v1",
+      "sha256": "66f436d7653bc9e317062e258ddbd2926e18741ab13c502710febef7c3d7bf32"
+    },
+    {
+      "name": "world63_region_source_watermark_insert_guard_v1",
+      "sha256": "d37b4a70b585cab8d45eaa624b2f03759405ffa04b07006c28656a5ea9a1ad17"
+    },
+    {
+      "name": "world63_region_source_watermark_update_guard_v1",
+      "sha256": "643e6fe8136990fe912c1272209080eede4345868d2e1c769a53822d6f8ae49f"
+    }
+  ],
+  "actualExplainOnly": [
+    {
+      "name": "world",
+      "ok": true,
+      "planRows": 5,
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "binds": 0
+    },
+    {
+      "name": "frames",
+      "ok": true,
+      "planRows": 4,
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "binds": 3
+    },
+    {
+      "name": "marks",
+      "ok": true,
+      "planRows": 3,
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "binds": 3
+    },
+    {
+      "name": "leases",
+      "ok": true,
+      "planRows": 6,
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "binds": 3
+    },
+    {
+      "name": "exactFutureFence",
+      "ok": true,
+      "planRows": 21,
+      "rowsRead": 0,
+      "rowsWritten": 0,
+      "binds": 23
+    }
+  ],
+  "workerPhaseCandidate": {
+    "base": "d04cd303cf21fb2af9c80c2494b019ae119ab69e0187fec7960afc2878533972",
+    "candidate": "261d36ada00c59efc681f94bce77a1add8617e978da733de5b67ffae9ee5c8c2",
+    "spans": [
+      [
+        2273900,
+        2273973
+      ],
+      [
+        2283954,
+        2284052
+      ],
+      [
+        2284142,
+        2284297
+      ],
+      [
+        2284761,
+        2284841
+      ],
+      [
+        2285421,
+        2285702
+      ],
+      [
+        2285977,
+        2286069
+      ]
+    ]
+  },
+  "ownerPhaseCandidate": {
+    "base": "8d238fd8dce073544429c48551ecda73bb3413c97514a97e644a8c0a1c3c7c26",
+    "candidate": "8fd89a5c2d71564554446016f215159179d5231c6085760b70f9862f0f195865"
+  },
+  "pureSourceContracts": 3,
+  "noGameRuntime": true,
+  "productionWrites": 0,
+  "committable": false
+}
