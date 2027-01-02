@@ -1,0 +1,56 @@
+{
+  "sourceOnly": true,
+  "mayDeploy": false,
+  "officialAcceptance": false,
+  "requiredMainModule": "world63-map296-entry.mjs",
+  "original": {
+    "frame": "0843209e075692f6a96fe5f8f8e969cea3edea4022af8ca88448997867d180b8",
+    "roster": "db7a96fab6c53d1f5af8e9b3bd9b5913ecac8d0fbda40cbd89716934363ea158",
+    "framed": 36913936
+  },
+  "candidate": {
+    "frame": "e207a29020b91363877a5ba2313902adcc329a0287b684924e8b4d68765e6a88",
+    "roster": "8b74e9ccb48c6305424d4ce92dceb42d067654b8a8c7b24804070adf41d8844d",
+    "framed": 36914940,
+    "changed": [
+      {
+        "name": "world63-map296-entry.mjs",
+        "bytes": 2918960,
+        "sha": "643174308ebaa0e5bee55af78553a55bd7484549539d81ffe6b6f6c4e7a3f0a0"
+      }
+    ]
+  },
+  "leaf": {
+    "old": "02dd2e8a3ebf209637fd3c46b90d58193a3c058d77b45a9bf2f1ecd92c8d7e72",
+    "new": "9b4569a3b97c495816073033af39608b00a12317e9515aac07d3f4f47a75aac7",
+    "oldBytes": 961683,
+    "newBytes": 963617,
+    "gzip": "e7be0dcaea4a56efe9522ba6d859a67d90a1401edc7f60fd099120f5cbff2fcc"
+  },
+  "completeInverse": true,
+  "otherModulesUnchanged": 71,
+  "geometryInputs": {
+    "city2d-orbit.js": {
+      "sha": "570d33d3d4314a3bf3f8f38ba23807f508d6f13f11629d129d31a28734adb14e",
+      "bytes": 44278,
+      "packedOwner": "world63-map296-entry.mjs"
+    },
+    "city2d-projection.js": {
+      "sha": "2c9c4f9a6c985400d64133561e22c46d0dfd08d9705b0d3f475da7c08d80b6f4",
+      "bytes": 6332,
+      "packedOwner": "world63-map296-entry.mjs"
+    },
+    "city2d-grid.js": {
+      "sha": "cc1eebfd4ebaca7d15c3ebbd04a38a06b34a64eb911b73dadcef1a40b734dd0e",
+      "bytes": 2888,
+      "packedOwner": "worker.js"
+    }
+  },
+  "metricTests": {
+    "cases": 175,
+    "maxError": 9.769962616701378e-15,
+    "invalid": 5,
+    "unit": 0.041666666666666664,
+    "drawer": true
+  }
+}
