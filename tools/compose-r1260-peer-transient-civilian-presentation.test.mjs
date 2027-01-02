@@ -1,0 +1,26 @@
+// Pure static source contract. Read only the caller-provided, exact official raw sources.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+import {compose,inverse} from './compose-r1260-peer-transient-civilian-presentation.mjs';
+const [onlinePath,cityPath]=process.argv.slice(2);
+if(!onlinePath||!cityPath)throw Error('exact R1260 online and city2d raw sources required');
+const rawOnline=readFileSync(onlinePath,'utf8'),rawCity=readFileSync(cityPath,'utf8');
+const online=compose('online',rawOnline),city=compose('city2d',rawCity);
+assert.equal(inverse('online',online),rawOnline);assert.equal(inverse('city2d',city),rawCity);
+for(const body of [online,city])assert.equal(spawnSync(process.execPath,['--input-type=module','--check'],{input:body}).status,0);
+const m=await import('data:text/javascript;base64,'+Buffer.from(online).toString('base64'));
+const p={room:'street',last:1000,x:12,y:34,vehicle:0,alias:'private peer',name:'private'},a={x:0,y:0},pos={room:'street',x:0,y:0};
+let rows=m.rememberCivilianPresentation([p,{...p,vehicle:1,style:'sedan',angle:0},{...p,vehicle:1,style:'tram',angle:0},{...p,room:'indoor'},{...p,encounter:{}},{...p,last:0}],a,7001);
+assert.equal(rows.length,2);
+assert(!('alias'in rows[0])&&!('room'in rows[0])&&!('name'in rows[0]));
+assert(rows[1].vehicle===true&&rows[1].style==='sedan');
+assert.deepEqual(m.projectCivilianPresentation(rows,7001)[0],{x:12,y:34,vehicle:false,style:null,angle:0,opacity:.45*(1-6001/7000)});
+assert.equal(m.retainCivilianPresentation(rows,pos,7999).length,2);
+assert.equal(m.retainCivilianPresentation(rows,pos,8000).length,0);
+assert.equal(m.retainCivilianPresentation(rows,{...pos,x:241},7001).length,0);
+assert.equal(m.retainCivilianPresentation(rows,{...pos,room:'else'},7001).length,0);
+assert(!m.transientPeerHttp(403)&&!m.transientPeerHttp(401)&&!m.transientPeerHttp(404)&&m.transientPeerHttp(503)&&m.transientPeerHttp(408)&&m.transientPeerHttp(429));
+assert(m.transientPeerTransport(false,'TimeoutError')&&!m.transientPeerTransport(true,'SyntaxError')&&!m.transientPeerTransport(true,'TypeError'));
+assert.throws(()=>compose('online',rawOnline+'\n'));
+console.log('Exact original candidates, inverse, two full source syntax and ten pure presentation assertions; no game executed');
