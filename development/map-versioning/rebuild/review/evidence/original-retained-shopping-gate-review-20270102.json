@@ -1,0 +1,1121 @@
+{
+  "sourceOnly": true,
+  "signedMapChanged": false,
+  "mayActivate": false,
+  "authorizesWrite": false,
+  "actualTravel": null,
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "water": "335921f0351490b01f432ad2f046cddcc079b4c0998298341d24541334fa2fc2",
+  "directory": "a1b4c3f20c7db8ea4c0f5ca9523a349791af9be25c7e887693cec1447ed3e117",
+  "sourcePins": {
+    "development/map-versioning/rebuild/shopping.mjs": "fc036f3c01cff038fccbaa0e14f2e8c86ef059e3f3daed8f06bb1854389f7058",
+    "development/map-versioning/rebuild/settlement-audit.mjs": "ad92604b6fdb16271898825c60f05bab29a3dea7bc1ba27ae2370ad80716c490",
+    "development/map-versioning/rebuild/services-passages.mjs": "ca1b685bb2c91acae1856a4ad9b403c2b05ae28861900ee311cb12ed94980d2e",
+    "development/map-versioning/rebuild/artifact.mjs": "0a297dbbaeefef7ae83933d12893bfb581869ab3e45f076e342727a442a116bf",
+    "site/city2d-rebuild-district.js": "006267b3f879071579fecc55171f2b9b16a64b5b0a07ef5149b7cc95f4c8a942",
+    "site/city2d-rebuild-ground.js": "6cf94755e11e2b43d48f4ec0c2d7746b98f82397c9489f7ba6e5fea1c147025c",
+    "site/city2d-rebuild-streets.js": "85e605b4db9e42de889d9ac5dd722231c8597fd95bfc37d60c0bf06951c40e02",
+    "site/city2d-rebuild-native.js": "a4650387b77cb15ecc20a2b3134091f6451713ac6e74251d4823252311b14024",
+    "site/city2d-region.js": "675a93f5bf0fa0645d7d659301f29ba02ff0bf3e1470baff5b6cfec4c39d7f23",
+    "site/city2d-roam.js": "fd45dbdc8ccdd6bc3e6abe0ed7ef6e24c9f5d85b75295fcf3046c170a3ccea6a",
+    "site/city2d-grid.js": "0e557c0ef0b01c1e2603ff207a95dbedd1dcca157d4fc905ba22f7a7f99e46bb",
+    "site/city2d-map-contract.js": "b5fb659b3b19babed9d2c2d8f9157244ae706a1ff4eb75c83070b2645509bebe"
+  },
+  "recognizedRetainedCompiler": true,
+  "exactOriginalRoutesRecovered": 42,
+  "remainingOriginalOverBudget": 1,
+  "results": [
+    {
+      "kind": "old",
+      "key": "l3-s8",
+      "gate": [
+        7886988,
+        8381623
+      ],
+      "cap": 681.8824595692216,
+      "verified": 19,
+      "unresolved": [
+        [
+          "xlb-yd-xl-xlc-main-0001-2xk",
+          7880652,
+          8391537,
+          null,
+          null,
+          null,
+          "xlu-yd-xl-xlc-main-0001-l3-s8",
+          490.24,
+          "street"
+        ]
+      ],
+      "pass": 19,
+      "via": [],
+      "failed": [
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-2xk",
+          "f": 688.7308941492207,
+          "r": 689.6298226106343
+        }
+      ],
+      "maxM": 654.983989277301,
+      "rowHash": "9cfb0480ee89d46533fe0871b9e287b9ee0b18e205f7b2db68cb2fdbe06a1869",
+      "compact": [
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-27v",
+          "p": [
+            7885692,
+            8390759
+          ],
+          "check": true,
+          "f": 444.0498158656153,
+          "r": 444.04981586561524,
+          "digest": "7bbdcca1eae6fe285f3aa20c0e1718a34db22010e98d6dc49098c7546998d9c1"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-27y",
+          "p": [
+            7886988,
+            8390264
+          ],
+          "check": true,
+          "f": 367.2581491989486,
+          "r": 367.25814919894856,
+          "digest": "057a85792894dbf72e8e5777f886b5c5a5864d93c89bf7d6b15576e090a71725"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-29t",
+          "p": [
+            7884012,
+            8389576
+          ],
+          "check": true,
+          "f": 464.75814919894856,
+          "r": 464.7581491989485,
+          "digest": "836129ca9611f34b1ce931ee2063e722ba4f1776fc9fc49ea90374c6c0b596a6"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-29u",
+          "p": [
+            7884012,
+            8390120
+          ],
+          "check": true,
+          "f": 487.42481586561524,
+          "r": 487.42481586561513,
+          "digest": "a896383515ae42f2ed98fceab2c502558aeb312bc71545078f8b3fa3e614e856"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-29v",
+          "p": [
+            7884012,
+            8390464
+          ],
+          "check": true,
+          "f": 501.75814919894856,
+          "r": 501.75814919894856,
+          "digest": "14b82237a232ae15404f3019f6b05c63762d4a2bc8a1f21db516a0867e3e6ad2"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-29w",
+          "p": [
+            7884012,
+            8390796
+          ],
+          "check": true,
+          "f": 515.5914825322819,
+          "r": 515.5914825322819,
+          "digest": "557e58ffd0383255596e0f338f91150149a7b96c2e404ffff198c8d4f7c252ea"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-29x",
+          "p": [
+            7885308,
+            8389376
+          ],
+          "check": true,
+          "f": 399.42481586561524,
+          "r": 399.42481586561524,
+          "digest": "72c666fbdaf9ee2df551b5bb240fc0bbceb5b435151f022cbcacb64dd0f7677c"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-29y",
+          "p": [
+            7885308,
+            8389720
+          ],
+          "check": true,
+          "f": 413.75814919894856,
+          "r": 413.75814919894856,
+          "digest": "0fb721f7b3d61020dbba3b46bf2f8e188e5faa0c3dc374c9f83be7b1e7611475"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-29z",
+          "p": [
+            7885308,
+            8390264
+          ],
+          "check": true,
+          "f": 436.42481586561524,
+          "r": 436.42481586561524,
+          "digest": "f43580f992830c29400bb892d8e2226e0345b1a2f5f731b05b10de17347cc5db"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-2a0",
+          "p": [
+            7885308,
+            8390796
+          ],
+          "check": true,
+          "f": 458.591482532282,
+          "r": 458.5914825322819,
+          "digest": "d6b9b07de4aed235bc63027ba71bc55b8c159d6fd9bdf9b1b10cf574b155d654"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-2o3",
+          "p": [
+            7885692,
+            8391561
+          ],
+          "check": true,
+          "f": 477.466482532282,
+          "r": 477.4664825322819,
+          "digest": "5a6859856a94bbe248190bf9f1ae147349dcb95ee219feb2b0401797e36d834f"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-2qi",
+          "p": [
+            7884012,
+            8391736.5
+          ],
+          "check": true,
+          "f": 554.7789825322819,
+          "r": 554.7789825322819,
+          "digest": "6d6c6911109038427377ab7faf41ab7e0840c0506c84aee87b2724b1cf1dbe01"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-2qj",
+          "p": [
+            7884012,
+            8392289.5
+          ],
+          "check": true,
+          "f": 577.8206491989487,
+          "r": 577.8206491989486,
+          "digest": "7ae320a240289db06ea629d1a4973c5fb009032d04dce51c07eea2ecc508fc18"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-2ql",
+          "p": [
+            7885308,
+            8391728
+          ],
+          "check": true,
+          "f": 497.4248158656153,
+          "r": 497.42481586561524,
+          "digest": "7be597b0629a8ad9de6f0aaf6ddf163490cc2cf1aee525fd8ed3c4a7d6a5f7ce"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-2tf",
+          "p": [
+            7882332,
+            8391561
+          ],
+          "check": true,
+          "f": 619.7308941492207,
+          "r": 620.6298226106344,
+          "digest": "7ff61e2dd3df65cde8e03339d7f9e064975dfc362bbddfca18f1a4a96fb0a2d7"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-2th",
+          "p": [
+            7883628,
+            8391728
+          ],
+          "check": true,
+          "f": 567.4248158656153,
+          "r": 567.4248158656152,
+          "digest": "a594b957c25177325cbfd9fc1faba124ab412a5d5fcd841df81b94def934cf0f"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-2ti",
+          "p": [
+            7883628,
+            8392264
+          ],
+          "check": true,
+          "f": 589.7581491989487,
+          "r": 589.7581491989486,
+          "digest": "f520ae9476483d6642b1390085d441d48743d68eabaf64b61ea9632042e548f4"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-2xk",
+          "p": [
+            7880652,
+            8391537
+          ],
+          "check": false,
+          "f": 688.7308941492207,
+          "r": 689.6298226106343,
+          "digest": null
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-2xo",
+          "p": [
+            7881948,
+            8391536.5
+          ],
+          "check": true,
+          "f": 631.7100608158875,
+          "r": 632.608989277301,
+          "digest": "a88f07f2d7ef107a9d9ee02e99b3943426cd3fc8d3cac7d230964781a06f4704"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-2xp",
+          "p": [
+            7881948,
+            8392073.5
+          ],
+          "check": true,
+          "f": 654.0850608158875,
+          "r": 654.983989277301,
+          "digest": "e6c12d60cb2d8eccf7f31e6892541ddca08e13965270627dddf1854b9d54ea2b"
+        }
+      ],
+      "diagnosticOnly1000m": {
+        "recovered": [
+          [
+            "xlb-yd-xl-xlc-main-0001-2xk",
+            7880652,
+            8391537,
+            null,
+            "xlu-yd-xl-xlc-main-0001-l3-s8",
+            804.5840229630576
+          ]
+        ],
+        "over": [],
+        "unresolved": []
+      }
+    },
+    {
+      "kind": "old",
+      "key": "l6-s7",
+      "gate": [
+        7885692,
+        8321303
+      ],
+      "cap": 692.3216711064474,
+      "verified": 23,
+      "unresolved": [],
+      "pass": 23,
+      "via": [],
+      "failed": [],
+      "maxM": 681.0029358296762,
+      "rowHash": "9ce663139a29b5f6c582da229cd9a0f35e8766d9167bbeb7bf27f1e03506a351",
+      "compact": [
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-101",
+          "p": [
+            7876908,
+            8320468
+          ],
+          "check": true,
+          "f": 426.33626916300955,
+          "r": 426.3362691630095,
+          "digest": "51a897247f34876711d7dc6a5a343c6c6b531e1d683dde68765819905d1ef597"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-102",
+          "p": [
+            7876908,
+            8320916
+          ],
+          "check": true,
+          "f": 445.00293582967623,
+          "r": 445.0029358296761,
+          "digest": "2c30b47d3a520aea86e1216091c7b677b6dd43aa3f1dfc557aff4668f52ec2c8"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-103",
+          "p": [
+            7876908,
+            8321568
+          ],
+          "check": true,
+          "f": 419.58626916300955,
+          "r": 419.58626916300955,
+          "digest": "ef65bdae59c7b329c893f1d8b0dfd3c7e207b68d2dba511aba9da847cad4cfe3"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-18o",
+          "p": [
+            7875612,
+            8318464
+          ],
+          "check": true,
+          "f": 544.1696024963429,
+          "r": 544.1696024963428,
+          "digest": "ec2d056b9a07dfb0a7846c718d2a55e8bd13c0a00fee6c05c6a2652ce2149168"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-18p",
+          "p": [
+            7875612,
+            8319016
+          ],
+          "check": true,
+          "f": 521.1696024963429,
+          "r": 521.1696024963428,
+          "digest": "11e755d1d10bc2a8c311624a9a63a588d8e75e9f01cdd6df009c14ebfc78ce00"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-18q",
+          "p": [
+            7875612,
+            8319512
+          ],
+          "check": true,
+          "f": 500.50293582967623,
+          "r": 500.5029358296761,
+          "digest": "de8392c7c38fc050e020bb47a5f0ee44b884fa92f751f8390bd74da28c948544"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-18r",
+          "p": [
+            7876908,
+            8318280.5
+          ],
+          "check": true,
+          "f": 494.81543582967623,
+          "r": 494.8154358296761,
+          "digest": "133573bb34c8d20a87c48098e1b7dd432dd46387436df85afd290e795f667808"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-18s",
+          "p": [
+            7876908,
+            8318673.5
+          ],
+          "check": true,
+          "f": 478.44043582967623,
+          "r": 478.4404358296761,
+          "digest": "f13a6c100ecceb2e6f206665eaa951d52a29fdad8b61b78999dc85d61f82e20d"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1cr",
+          "p": [
+            7873932,
+            8318257
+          ],
+          "check": true,
+          "f": 622.7946024963429,
+          "r": 622.7946024963428,
+          "digest": "d62a9eaa25e1d46547748126c6d4521850de3a1f0dd464507852726ee8f8dd32"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1cs",
+          "p": [
+            7873932,
+            8318603
+          ],
+          "check": true,
+          "f": 608.3779358296762,
+          "r": 608.3779358296762,
+          "digest": "d922f7dab774e161e8c05dc113dfffd382fbe910e7fa29e07ee225209b799f75"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1ct",
+          "p": [
+            7873932,
+            8318949
+          ],
+          "check": true,
+          "f": 593.9612691630095,
+          "r": 593.9612691630094,
+          "digest": "1a57d1d6a7a28ea42354ee1548b894759d435281f3b99202f7534f91f7a7b91a"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1cu",
+          "p": [
+            7873932,
+            8319479
+          ],
+          "check": true,
+          "f": 571.8779358296762,
+          "r": 571.8779358296762,
+          "digest": "423a20b381a8fd4dfc5bb7eb2e9ddebd5b3f4f13471a196d12835c656c7cf65e"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1cv",
+          "p": [
+            7875228,
+            8318256
+          ],
+          "check": true,
+          "f": 565.8362691630095,
+          "r": 565.8362691630094,
+          "digest": "42a558e268e21995de2b5f1748c35496833f58e56b1f104c0a6b8d7a00cc6261"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1cw",
+          "p": [
+            7875228,
+            8318800
+          ],
+          "check": true,
+          "f": 543.1696024963429,
+          "r": 543.1696024963428,
+          "digest": "b2a042e6cd6c97dd54e884de642f96c2655628f8a74feb672912cd4a26bc4437"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1cx",
+          "p": [
+            7875228,
+            8319344
+          ],
+          "check": true,
+          "f": 520.5029358296762,
+          "r": 520.5029358296762,
+          "digest": "d518a5c341a700b75e06d6cd8819f880ac2039ef8151db64d98bff364a065456"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1cy",
+          "p": [
+            7875228,
+            8319676
+          ],
+          "check": true,
+          "f": 506.66960249634286,
+          "r": 506.6696024963428,
+          "digest": "65a7f9b66f3639670389054d9ac7df029ea278097ddb7d452a7ba84e4bda563f"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1nt",
+          "p": [
+            7873932,
+            8316840
+          ],
+          "check": true,
+          "f": 681.0029358296762,
+          "r": 681.0029358296762,
+          "digest": "8a519310d0fc55a8fad75f53c025232cc8c137d823b76966785dc2856dde4f36"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1nu",
+          "p": [
+            7873932,
+            8317184
+          ],
+          "check": true,
+          "f": 666.6696024963429,
+          "r": 666.6696024963428,
+          "digest": "4beb4244169dcc1c27fa9b3d0377bcf1dc63d2a8b23adcdfcc15f58913fbef45"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1nv",
+          "p": [
+            7873932,
+            8317516
+          ],
+          "check": true,
+          "f": 652.8362691630095,
+          "r": 652.8362691630094,
+          "digest": "74b5c744dbe508fcf072bba1448b2c0fc87fe0e4dd1cd8c63be61aaebef9ac48"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1nw",
+          "p": [
+            7875228,
+            8316096
+          ],
+          "check": true,
+          "f": 655.0029358296762,
+          "r": 655.0029358296762,
+          "digest": "dbe55fa013b91999b537e7323f5bb4753ad44e3c040e9e58031d24ab0fe36dfa"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1nx",
+          "p": [
+            7875228,
+            8316440
+          ],
+          "check": true,
+          "f": 640.6696024963429,
+          "r": 640.6696024963428,
+          "digest": "1ba828530f9f6a4043a3e05f22f07a6a0b5cb9b93f29450c0d9daa5e9b89e265"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1ny",
+          "p": [
+            7875228,
+            8316984
+          ],
+          "check": true,
+          "f": 618.0029358296762,
+          "r": 618.0029358296762,
+          "digest": "5c98939a710c9d44197ed7ec4d35be8de725b8877f3df39a1bfab8b69e692318"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1nz",
+          "p": [
+            7875228,
+            8317516
+          ],
+          "check": true,
+          "f": 595.8362691630095,
+          "r": 595.8362691630094,
+          "digest": "3ce03e2255c4dbb67bcf60c1e4171737edaa4ecac033bcc199c3aa6135b4a648"
+        }
+      ],
+      "diagnosticOnly1000m": null
+    },
+    {
+      "kind": "candidate",
+      "key": "l3-s8",
+      "gate": [
+        7886988,
+        8381623
+      ],
+      "cap": 681.8824595692216,
+      "verified": 19,
+      "unresolved": [
+        [
+          "xlb-yd-xl-xlc-main-0001-2xk",
+          7880652,
+          8391537,
+          null,
+          null,
+          null,
+          "xlu-yd-xl-xlc-main-0001-l3-s8",
+          490.24,
+          "street"
+        ]
+      ],
+      "pass": 19,
+      "via": [],
+      "failed": [
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-2xk",
+          "f": 688.7308941492207,
+          "r": 689.6298226106343
+        }
+      ],
+      "maxM": 654.983989277301,
+      "rowHash": "9cfb0480ee89d46533fe0871b9e287b9ee0b18e205f7b2db68cb2fdbe06a1869",
+      "compact": [
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-27v",
+          "p": [
+            7885692,
+            8390759
+          ],
+          "check": true,
+          "f": 444.0498158656153,
+          "r": 444.04981586561524,
+          "digest": "7bbdcca1eae6fe285f3aa20c0e1718a34db22010e98d6dc49098c7546998d9c1"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-27y",
+          "p": [
+            7886988,
+            8390264
+          ],
+          "check": true,
+          "f": 367.2581491989486,
+          "r": 367.25814919894856,
+          "digest": "057a85792894dbf72e8e5777f886b5c5a5864d93c89bf7d6b15576e090a71725"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-29t",
+          "p": [
+            7884012,
+            8389576
+          ],
+          "check": true,
+          "f": 464.75814919894856,
+          "r": 464.7581491989485,
+          "digest": "836129ca9611f34b1ce931ee2063e722ba4f1776fc9fc49ea90374c6c0b596a6"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-29u",
+          "p": [
+            7884012,
+            8390120
+          ],
+          "check": true,
+          "f": 487.42481586561524,
+          "r": 487.42481586561513,
+          "digest": "a896383515ae42f2ed98fceab2c502558aeb312bc71545078f8b3fa3e614e856"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-29v",
+          "p": [
+            7884012,
+            8390464
+          ],
+          "check": true,
+          "f": 501.75814919894856,
+          "r": 501.75814919894856,
+          "digest": "14b82237a232ae15404f3019f6b05c63762d4a2bc8a1f21db516a0867e3e6ad2"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-29w",
+          "p": [
+            7884012,
+            8390796
+          ],
+          "check": true,
+          "f": 515.5914825322819,
+          "r": 515.5914825322819,
+          "digest": "557e58ffd0383255596e0f338f91150149a7b96c2e404ffff198c8d4f7c252ea"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-29x",
+          "p": [
+            7885308,
+            8389376
+          ],
+          "check": true,
+          "f": 399.42481586561524,
+          "r": 399.42481586561524,
+          "digest": "72c666fbdaf9ee2df551b5bb240fc0bbceb5b435151f022cbcacb64dd0f7677c"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-29y",
+          "p": [
+            7885308,
+            8389720
+          ],
+          "check": true,
+          "f": 413.75814919894856,
+          "r": 413.75814919894856,
+          "digest": "0fb721f7b3d61020dbba3b46bf2f8e188e5faa0c3dc374c9f83be7b1e7611475"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-29z",
+          "p": [
+            7885308,
+            8390264
+          ],
+          "check": true,
+          "f": 436.42481586561524,
+          "r": 436.42481586561524,
+          "digest": "f43580f992830c29400bb892d8e2226e0345b1a2f5f731b05b10de17347cc5db"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-2a0",
+          "p": [
+            7885308,
+            8390796
+          ],
+          "check": true,
+          "f": 458.591482532282,
+          "r": 458.5914825322819,
+          "digest": "d6b9b07de4aed235bc63027ba71bc55b8c159d6fd9bdf9b1b10cf574b155d654"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-2o3",
+          "p": [
+            7885692,
+            8391561
+          ],
+          "check": true,
+          "f": 477.466482532282,
+          "r": 477.4664825322819,
+          "digest": "5a6859856a94bbe248190bf9f1ae147349dcb95ee219feb2b0401797e36d834f"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-2qi",
+          "p": [
+            7884012,
+            8391736.5
+          ],
+          "check": true,
+          "f": 554.7789825322819,
+          "r": 554.7789825322819,
+          "digest": "6d6c6911109038427377ab7faf41ab7e0840c0506c84aee87b2724b1cf1dbe01"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-2qj",
+          "p": [
+            7884012,
+            8392289.5
+          ],
+          "check": true,
+          "f": 577.8206491989487,
+          "r": 577.8206491989486,
+          "digest": "7ae320a240289db06ea629d1a4973c5fb009032d04dce51c07eea2ecc508fc18"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-2ql",
+          "p": [
+            7885308,
+            8391728
+          ],
+          "check": true,
+          "f": 497.4248158656153,
+          "r": 497.42481586561524,
+          "digest": "7be597b0629a8ad9de6f0aaf6ddf163490cc2cf1aee525fd8ed3c4a7d6a5f7ce"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-2tf",
+          "p": [
+            7882332,
+            8391561
+          ],
+          "check": true,
+          "f": 619.7308941492207,
+          "r": 620.6298226106344,
+          "digest": "7ff61e2dd3df65cde8e03339d7f9e064975dfc362bbddfca18f1a4a96fb0a2d7"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-2th",
+          "p": [
+            7883628,
+            8391728
+          ],
+          "check": true,
+          "f": 567.4248158656153,
+          "r": 567.4248158656152,
+          "digest": "a594b957c25177325cbfd9fc1faba124ab412a5d5fcd841df81b94def934cf0f"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-2ti",
+          "p": [
+            7883628,
+            8392264
+          ],
+          "check": true,
+          "f": 589.7581491989487,
+          "r": 589.7581491989486,
+          "digest": "f520ae9476483d6642b1390085d441d48743d68eabaf64b61ea9632042e548f4"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-2xk",
+          "p": [
+            7880652,
+            8391537
+          ],
+          "check": false,
+          "f": 688.7308941492207,
+          "r": 689.6298226106343,
+          "digest": null
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-2xo",
+          "p": [
+            7881948,
+            8391536.5
+          ],
+          "check": true,
+          "f": 631.7100608158875,
+          "r": 632.608989277301,
+          "digest": "a88f07f2d7ef107a9d9ee02e99b3943426cd3fc8d3cac7d230964781a06f4704"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-2xp",
+          "p": [
+            7881948,
+            8392073.5
+          ],
+          "check": true,
+          "f": 654.0850608158875,
+          "r": 654.983989277301,
+          "digest": "e6c12d60cb2d8eccf7f31e6892541ddca08e13965270627dddf1854b9d54ea2b"
+        }
+      ],
+      "diagnosticOnly1000m": {
+        "recovered": [
+          [
+            "xlb-yd-xl-xlc-main-0001-2xk",
+            7880652,
+            8391537,
+            null,
+            "xlu-yd-xl-xlc-main-0001-l3-s8",
+            804.5840229630576
+          ]
+        ],
+        "over": [],
+        "unresolved": []
+      }
+    },
+    {
+      "kind": "candidate",
+      "key": "l6-s7",
+      "gate": [
+        7885692,
+        8321303
+      ],
+      "cap": 692.3216711064474,
+      "verified": 23,
+      "unresolved": [],
+      "pass": 23,
+      "via": [],
+      "failed": [],
+      "maxM": 681.0029358296762,
+      "rowHash": "9ce663139a29b5f6c582da229cd9a0f35e8766d9167bbeb7bf27f1e03506a351",
+      "compact": [
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-101",
+          "p": [
+            7876908,
+            8320468
+          ],
+          "check": true,
+          "f": 426.33626916300955,
+          "r": 426.3362691630095,
+          "digest": "51a897247f34876711d7dc6a5a343c6c6b531e1d683dde68765819905d1ef597"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-102",
+          "p": [
+            7876908,
+            8320916
+          ],
+          "check": true,
+          "f": 445.00293582967623,
+          "r": 445.0029358296761,
+          "digest": "2c30b47d3a520aea86e1216091c7b677b6dd43aa3f1dfc557aff4668f52ec2c8"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-103",
+          "p": [
+            7876908,
+            8321568
+          ],
+          "check": true,
+          "f": 419.58626916300955,
+          "r": 419.58626916300955,
+          "digest": "ef65bdae59c7b329c893f1d8b0dfd3c7e207b68d2dba511aba9da847cad4cfe3"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-18o",
+          "p": [
+            7875612,
+            8318464
+          ],
+          "check": true,
+          "f": 544.1696024963429,
+          "r": 544.1696024963428,
+          "digest": "ec2d056b9a07dfb0a7846c718d2a55e8bd13c0a00fee6c05c6a2652ce2149168"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-18p",
+          "p": [
+            7875612,
+            8319016
+          ],
+          "check": true,
+          "f": 521.1696024963429,
+          "r": 521.1696024963428,
+          "digest": "11e755d1d10bc2a8c311624a9a63a588d8e75e9f01cdd6df009c14ebfc78ce00"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-18q",
+          "p": [
+            7875612,
+            8319512
+          ],
+          "check": true,
+          "f": 500.50293582967623,
+          "r": 500.5029358296761,
+          "digest": "de8392c7c38fc050e020bb47a5f0ee44b884fa92f751f8390bd74da28c948544"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-18r",
+          "p": [
+            7876908,
+            8318280.5
+          ],
+          "check": true,
+          "f": 494.81543582967623,
+          "r": 494.8154358296761,
+          "digest": "133573bb34c8d20a87c48098e1b7dd432dd46387436df85afd290e795f667808"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-18s",
+          "p": [
+            7876908,
+            8318673.5
+          ],
+          "check": true,
+          "f": 478.44043582967623,
+          "r": 478.4404358296761,
+          "digest": "f13a6c100ecceb2e6f206665eaa951d52a29fdad8b61b78999dc85d61f82e20d"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1cr",
+          "p": [
+            7873932,
+            8318257
+          ],
+          "check": true,
+          "f": 622.7946024963429,
+          "r": 622.7946024963428,
+          "digest": "d62a9eaa25e1d46547748126c6d4521850de3a1f0dd464507852726ee8f8dd32"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1cs",
+          "p": [
+            7873932,
+            8318603
+          ],
+          "check": true,
+          "f": 608.3779358296762,
+          "r": 608.3779358296762,
+          "digest": "d922f7dab774e161e8c05dc113dfffd382fbe910e7fa29e07ee225209b799f75"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1ct",
+          "p": [
+            7873932,
+            8318949
+          ],
+          "check": true,
+          "f": 593.9612691630095,
+          "r": 593.9612691630094,
+          "digest": "1a57d1d6a7a28ea42354ee1548b894759d435281f3b99202f7534f91f7a7b91a"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1cu",
+          "p": [
+            7873932,
+            8319479
+          ],
+          "check": true,
+          "f": 571.8779358296762,
+          "r": 571.8779358296762,
+          "digest": "423a20b381a8fd4dfc5bb7eb2e9ddebd5b3f4f13471a196d12835c656c7cf65e"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1cv",
+          "p": [
+            7875228,
+            8318256
+          ],
+          "check": true,
+          "f": 565.8362691630095,
+          "r": 565.8362691630094,
+          "digest": "42a558e268e21995de2b5f1748c35496833f58e56b1f104c0a6b8d7a00cc6261"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1cw",
+          "p": [
+            7875228,
+            8318800
+          ],
+          "check": true,
+          "f": 543.1696024963429,
+          "r": 543.1696024963428,
+          "digest": "b2a042e6cd6c97dd54e884de642f96c2655628f8a74feb672912cd4a26bc4437"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1cx",
+          "p": [
+            7875228,
+            8319344
+          ],
+          "check": true,
+          "f": 520.5029358296762,
+          "r": 520.5029358296762,
+          "digest": "d518a5c341a700b75e06d6cd8819f880ac2039ef8151db64d98bff364a065456"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1cy",
+          "p": [
+            7875228,
+            8319676
+          ],
+          "check": true,
+          "f": 506.66960249634286,
+          "r": 506.6696024963428,
+          "digest": "65a7f9b66f3639670389054d9ac7df029ea278097ddb7d452a7ba84e4bda563f"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1nt",
+          "p": [
+            7873932,
+            8316840
+          ],
+          "check": true,
+          "f": 681.0029358296762,
+          "r": 681.0029358296762,
+          "digest": "8a519310d0fc55a8fad75f53c025232cc8c137d823b76966785dc2856dde4f36"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1nu",
+          "p": [
+            7873932,
+            8317184
+          ],
+          "check": true,
+          "f": 666.6696024963429,
+          "r": 666.6696024963428,
+          "digest": "4beb4244169dcc1c27fa9b3d0377bcf1dc63d2a8b23adcdfcc15f58913fbef45"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1nv",
+          "p": [
+            7873932,
+            8317516
+          ],
+          "check": true,
+          "f": 652.8362691630095,
+          "r": 652.8362691630094,
+          "digest": "74b5c744dbe508fcf072bba1448b2c0fc87fe0e4dd1cd8c63be61aaebef9ac48"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1nw",
+          "p": [
+            7875228,
+            8316096
+          ],
+          "check": true,
+          "f": 655.0029358296762,
+          "r": 655.0029358296762,
+          "digest": "dbe55fa013b91999b537e7323f5bb4753ad44e3c040e9e58031d24ab0fe36dfa"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1nx",
+          "p": [
+            7875228,
+            8316440
+          ],
+          "check": true,
+          "f": 640.6696024963429,
+          "r": 640.6696024963428,
+          "digest": "1ba828530f9f6a4043a3e05f22f07a6a0b5cb9b93f29450c0d9daa5e9b89e265"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1ny",
+          "p": [
+            7875228,
+            8316984
+          ],
+          "check": true,
+          "f": 618.0029358296762,
+          "r": 618.0029358296762,
+          "digest": "5c98939a710c9d44197ed7ec4d35be8de725b8877f3df39a1bfab8b69e692318"
+        },
+        {
+          "id": "xlb-yd-xl-xlc-main-0001-1nz",
+          "p": [
+            7875228,
+            8317516
+          ],
+          "check": true,
+          "f": 595.8362691630095,
+          "r": 595.8362691630094,
+          "digest": "3ce03e2255c4dbb67bcf60c1e4171737edaa4ecac033bcc199c3aa6135b4a648"
+        }
+      ],
+      "diagnosticOnly1000m": null
+    }
+  ]
+}
