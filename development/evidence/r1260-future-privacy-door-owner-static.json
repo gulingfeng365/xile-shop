@@ -48,14 +48,25 @@
     }
   },
   "staticVerification": {
-    "passed": 6,
+    "passed": 8,
     "failed": 0,
     "skipped": 0,
     "actualOriginalSourceTests": 1,
-    "pureSchemaOnlyTests": 5,
+    "pureSchemaOnlyTests": 7,
     "actualDoorOperation": null,
     "actualOwnerBinding": null,
-    "realPlayerOrChildRecordsAccessed": false
+    "realPlayerOrChildRecordsAccessed": false,
+    "egressDirectedCases": {
+      "readableChangedIdentityOrHeadDenied": true,
+      "partialReadableChangedCidDenied": true,
+      "sameCurrentIdentityNewMotionInsideAdvisory": true,
+      "alreadyOutsideDenied": true,
+      "temporaryReadGapOnlyConditionalLocalContinuity": true,
+      "olderMotionOrSameRevisionDifferentReceiptNotCurrent": true,
+      "missingCurrentHeadOnlyConditional": true,
+      "readTimeoutNominalMs": 750,
+      "occupancyAndDoorStateReads": 0
+    }
   },
   "futureRequirements": {
     "schema": "xl-signed-privacy-stall-door-v1",
@@ -65,7 +76,10 @@
     "opaqueLatchableDoorEgressGeometryRequired": true,
     "otherOccupancyIdentifiersReturned": false,
     "ordinaryPositionSyncMustRemainNonBlocking": true,
-    "localEmergencyEgressMustNotWaitOnPrivateOccupancy": true
+    "localEmergencyEgressMustNotWaitOnPrivateOccupancy": true,
+    "currentIdentityAndHeadRecheckAfterAsyncFloor": true,
+    "explicitChangedCurrentIdentityOrHeadDenied": true,
+    "readGapNotCurrentAuthority": true
   },
   "formalWriteAuthorized": false,
   "mayActivate": false
