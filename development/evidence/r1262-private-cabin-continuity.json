@@ -1,0 +1,60 @@
+{
+  "status": "source-only",
+  "base": {
+    "version": 1262,
+    "versionId": "7db2dd30-0db7-45de-b030-d7ce558401c9",
+    "deploymentId": "650a8e3d-0ad6-4b1a-8c87-72e1a67d4c61",
+    "actualReadbackMainModule": "world63-map296-entry.mjs",
+    "percentage": 100,
+    "rosterSHA": "6fc923d5a383fbba71c10b4ee673e15e51c74a8dfd541eb5fe1c2c0124a3f556",
+    "entrySHA": "c472c0fcd19c6102d65bf7662ff7da60a84f7b183b363598cbbc3404045fc4b9",
+    "rawModuleBytes": 36906396,
+    "actualFullFrameSHA": "4c3be5aee1669fdc78d7e3135dcbfcd5120f150ba6c55c6214e9efed58fcb24c",
+    "actualFullFrameBytes": 36912072
+  },
+  "reuse": {
+    "registeredObservation": {
+      "pr": 2678,
+      "head": "7e372c9296394d1ddd7428dc51f91867ee89dfd1",
+      "sourceSHA": "1e31330ae800c59bcf7e82872d496049d1efbff799795db0049092c3156973aa",
+      "spans": 3
+    },
+    "unsignedPassive": {
+      "pr": 2679,
+      "head": "206678975aa497fb1ef170f6d2b94c81ed4fadf4",
+      "sourceBlob": "df90e9a343b5be282131f09f08689fa149d62bd1"
+    }
+  },
+  "candidate": {
+    "entrySHA": "a2a827bdc857b45702b1dfcb7b800d35ef1af2877a9e4249ada7abd93febb080",
+    "entryBytes": 2917796,
+    "rosterSHA": "d915f6ab6a69fa2a2649120d22d75d03a73e2ed236650953eb3236948f45d527",
+    "moduleCount": 72,
+    "changedModules": 1,
+    "rawModuleBytes": 36907320,
+    "framedBytes": 36912996,
+    "fullCandidateFrameSHA": null,
+    "changedAssets": 2,
+    "packedAssetCount": 186,
+    "citySHA": "0b46b2cde3fb1d8137c771ca8fb763d48ddcabd0b38776d42d10a84dedd65a3e",
+    "resumeSHA": "e46f4d78eca611b7840aa8eb1cc45498f5ba2250bc13dff1fa87aa5511dc5b6d",
+    "preservedExistingCityCacheReferences": 5,
+    "newCacheEdge": "city2d.js -> city2d-rebuild-vehicle-resume.js?v=unsigned-cabin-passive-e46f4d78eca6",
+    "syntaxChecks": 3,
+    "packedInverse": true,
+    "bothSourceOrders": true,
+    "allOtherAssetsAndModulesIdentical": true
+  },
+  "scope": {
+    "localPrivateObservationOnly": true,
+    "formalPositionWriteAdded": false,
+    "formalPositionReadAuthorityAdded": false,
+    "formalRestoreAdded": false,
+    "formalOwnerGuardsChanged": false,
+    "manualUnsignedBlockingDialogRemoved": true,
+    "formalSaveAuthorityMissing": true,
+    "officialAcceptance": false,
+    "productionWrites": 0,
+    "mayDeploy": false
+  }
+}
