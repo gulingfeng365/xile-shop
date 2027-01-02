@@ -1,0 +1,365 @@
+{
+  "schema": "r1260-same-pin-resident-window-motion-source-v1",
+  "gitSourceBase": "8d7fb46f1506e4ce2c86a169cec95cd8bda6a046",
+  "dependsOn": "#2660",
+  "sourceOnly": true,
+  "officialGameplayAcceptance": false,
+  "actualStandalonePacked": {
+    "world": {
+      "before": "cf8e0d370205f9eeefd5c780f4808e8fd96c0b0292552a194d63402e1c5b126a",
+      "after": "8ced6fbca6a3040720e5da1752492a678a2b0e52d7f6436b6200daa0fce6edbd",
+      "beforeBytes": 23872,
+      "afterBytes": 26150,
+      "syntax": true,
+      "inverse": true,
+      "anchors": 4
+    },
+    "session": {
+      "before": "eb6d1366f607b0e40d5afef97343fc53882c36df7969c0b63c8fc20464cef044",
+      "after": "bf3bd6d6227a822d57d518d002e24072ac2e47c2111f5b8394eea719a5aa56c2",
+      "beforeBytes": 166061,
+      "afterBytes": 166952,
+      "syntax": true,
+      "inverse": true,
+      "anchors": 10
+    },
+    "game": {
+      "before": "0182c902cc5d3a9d7640d01a5f1ef2d0ce99784f2bdc6361320a370cb77d27f4",
+      "after": "6139ce0e2701595d15261f9a8253c92cd51227a7ca79a02ba84022d98e9d755a",
+      "beforeBytes": 61860,
+      "afterBytes": 63155,
+      "syntax": true,
+      "inverse": true,
+      "anchors": 8
+    },
+    "city": {
+      "before": "ae7b294139c046b3d76919aac059008271642aaecf9a4675f1c752c043de776f",
+      "after": "2343edef78d2f98556195f5666319a5d05545d7032386d6aae653dc185226153",
+      "beforeBytes": 961984,
+      "afterBytes": 962581,
+      "syntax": true,
+      "inverse": true,
+      "anchors": 11
+    },
+    "cache": {
+      "session": {
+        "old": "city2d-rebuild-world.js?v=w63owner3-nation296-street-window-owner-v1-mixed-walkway-v3-single-arm-bridge-eye-r1057-walk-failure-4bb2c7340a18-sliced-walk-e3009e67880f-samepin-tile-rebind-cf8e0d370205",
+        "new": "city2d-rebuild-world.js?v=w63owner3-nation296-street-window-owner-v1-mixed-walkway-v3-single-arm-bridge-eye-r1057-walk-failure-4bb2c7340a18-sliced-walk-e3009e67880f-samepin-tile-rebind-cf8e0d370205-resident-window-motion-8ced6fbca6a3",
+        "count": 1
+      },
+      "game": {
+        "old": "city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-signed-walk-apron-828a277a3bab-walk-failure-74a2b133fc7e-sliced-walk-799c4d30632d-cold-final-20253da6126d-signed-building-vertical-v1-samepin-tile-rebind-eb6d1366f607",
+        "new": "city2d-rebuild-session.js?v=w63owner3-nation296-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-signed-walk-apron-828a277a3bab-walk-failure-74a2b133fc7e-sliced-walk-799c4d30632d-cold-final-20253da6126d-signed-building-vertical-v1-samepin-tile-rebind-eb6d1366f607-resident-window-motion-bf3bd6d6227a",
+        "count": 1
+      },
+      "city": {
+        "old": "city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-driver-art-v1-curb-status-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-street-order-6a11b972e8f1-park-confirmed-read-7e92fb8316f4-signed-walk-apron-53a1dc648aa8-walk-failure-03b6ea2c6be8-sliced-walk-033754a989f9-cold-final-9bfec6e4c95a-service-floor-104209c632a0-signed-building-vertical-v1-samepin-tile-rebind-0182c902cc5d",
+        "new": "city2d-rebuild-game.js?v=retail-current-model-v1-pickup-foot-hold-v1-link-landing-recovery-v1-metro-landing-recovery-v1-air-landing-recovery-v1-air-first-outside-owner-v1-store-counter-offer-v1-link-wait-owner-recovery-v1-link-active-owner-recovery-v1-building-scene-recovery-v1-building-late-owner-v1-same-walk-cas-v1-explicit-move-limit-v1-late-walk-owner-v1-street-window-owner-v1-runtime-window-retry-v1-runtime-window-deadline-v1-building-reject-owner-v1-metro-entry-owner-v1-metro-passive-ground-v1-passive-civilian-ground-v1-active-civilian-visit-v1-metro-touch-intent-v1-metro-idle-owner-v1-mixed-walkway-v3-idle-civilian-owner-v1-dock-car-false-v1-walk-active-owner-v1-park-exact-owner-v1-native-handoff-owner-v1-rail-passive-owner-v1-legacy-land-owner-v1-legacy-active-owner-v1-ordinary-passive-owner-v1-projected-ack-owner-v1-metro-active-ground-v1-single-arm-bridge-eye-r1057-metro-near-match-v1-metro-alight-intent-v1-move-cas-not-committed-v1-ordinary-landing-readonly-v1-ordinary-local-sync-continuity-v1-driver-art-v1-curb-status-v1-ordinary-link-landing-map-retry-v1-metro-exterior-map-retry-v1-street-order-6a11b972e8f1-park-confirmed-read-7e92fb8316f4-signed-walk-apron-53a1dc648aa8-walk-failure-03b6ea2c6be8-sliced-walk-033754a989f9-cold-final-9bfec6e4c95a-service-floor-104209c632a0-signed-building-vertical-v1-samepin-tile-rebind-0182c902cc5d-resident-window-motion-6139ce0e2701",
+        "count": 2
+      }
+    },
+    "actualSourceSeams": "ordinary resident-window retry/owner/foot source seams 13/13"
+  },
+  "actualSourcePairs": {
+    "world": [
+      [
+        "  function ready(x,y) {",
+        "  // A full neighbourhood includes nine overscan tiles. A distant\n  // not-yet-loaded district must not freeze already proved local ground.\n  // This is movement admission only, never the full-window ready/route/\n  // door/transaction owner. Include complete touched cells plus every\n  // immediate neighbour plus its own native taper dependencies.\n  let motionCoverageArea=null,motionCoveragePin=null;\n  const motionCoverage=new Map();\n  function residentMotionSegment(a,b=a){\n    if(!world||!area||!localKey||!Array.isArray(a)||a.length!==2||\n      !Array.isArray(b)||b.length!==2||![...a,...b].every(Number.isFinite))return false;\n    const pin=map.pin();\n    if(!sameRevision(rev,pin))return false;\n    // The original streetGround enables its bank/water-axis checks when\n    // the loaded source contains real roads or transfers. Do not admit\n    // fallback movement if an arriving neighbour could first enable it.\n    if(!area.footways?.roads?.length&&!area.footways?.transfers?.length)return false;\n    const i0=Math.min(column(a[0]),column(b[0])),i1=Math.max(column(a[0]),column(b[0]));\n    const j0=Math.min(streetRow(a[1]),streetRow(b[1])),j1=Math.max(streetRow(a[1]),streetRow(b[1]));\n    if(i0<2||j0<2||i1>=across-2||j1>=deep-2||i1-i0>1||j1-j0>1)return false;\n    if(motionCoverageArea!==area||motionCoveragePin!==pin){\n      motionCoverageArea=area;motionCoveragePin=pin;motionCoverage.clear();\n    }\n    const key=[i0,j0,i1,j1].join('/');\n    if(motionCoverage.has(key))return motionCoverage.get(key);\n    const scope=world.crosstownGroundScope();\n    const covered=!!scope.area&&sameRevision(scope.pin,pin)&&scope.covers(\n      (i0-2)*840,streetTop(j0-2),(i1+3)*840,\n      streetTop(j1+2)+560+streetInset(j1+2));\n    if(motionCoverage.size>=128)motionCoverage.delete(motionCoverage.keys().next().value);\n    motionCoverage.set(key,covered);\n    return covered;\n  }\n  function ready(x,y) {"
+      ],
+      [
+        "    install,at,ready,ensure,pin:()=>rev,busy:()=>!!requested,error:()=>lastError,",
+        "    install,at,ready,residentMotionSegment,ensure,pin:()=>rev,busy:()=>!!requested,error:()=>lastError,"
+      ],
+      [
+        "    requested={name:target.name,job,pin};",
+        "    requested={name:target.name,job,pin,ownerToken:Object.freeze({})};"
+      ],
+      [
+        "    install,at,ready,residentMotionSegment,ensure,pin:()=>rev,busy:()=>!!requested,error:()=>lastError,",
+        "    install,at,ready,residentMotionSegment,ensure,pin:()=>rev,busy:()=>!!requested,error:()=>lastError,\n    // A caller may retire only its exact ordinary scene-load ownership.\n    // The immutable already authorized download can still populate cache.\n    windowOwnerToken:()=>requested?.ownerToken??null,\n    supersedeWindow:token=>{\n      if(!token||requested?.ownerToken!==token)return false;\n      generation++;requested=null;return true;\n    },"
+      ]
+    ],
+    "session": [
+      [
+        "      if(streetWindowRetry?.key!==key)streetWindowRetry={key,attempts:0,nextAt:0,offline:false};\n      const attempt=streetWindowRetry;",
+        "      const windowPin=map.pin();\n      if(streetWindowRetry?.key!==key||!sameRevision(streetWindowRetry.pin,windowPin))\n        streetWindowRetry={key,pin:windowPin,attempts:0,nextAt:0,offline:false};\n      const attempt=streetWindowRetry;"
+      ],
+      [
+        "      if(!world.busy()&&(!fault||localMovementAllowed())&&performance.now()>=attempt.nextAt){",
+        "      if(!offline&&!world.busy()&&(!fault||localMovementAllowed())&&performance.now()>=attempt.nextAt){"
+      ],
+      [
+        "          if(streetWindowRetry!==attempt)return;\n          streetWindowRetry=null;if(ok)onChange('district')",
+        "          if(streetWindowRetry!==attempt||!sameRevision(attempt.pin,map.pin()))return;\n          streetWindowRetry=null;if(ok)onChange('district')"
+      ],
+      [
+        "          if(streetWindowRetry!==attempt)return;\n          if(temporaryMapFailure(e)){\n            // Network loss is not an invalid district. Retain one retry\n            // per active window, at most every 30s on a sustained outage.\n            attempt.nextAt=performance.now()+Math.min(30000,750*2**Math.min(attempt.attempts-1,6));\n            return\n          }\n          streetWindowRetry=null;\n          fault='周边地图核验失败。请重新连接，原存档会保留。'",
+        "          if(streetWindowRetry!==attempt||!sameRevision(attempt.pin,map.pin()))return;\n          // Map payload verification is separate from the original actor\n          // receipt. An invalid digest/authorization never admits new\n          // geometry, but also cannot turn the already proved same-life\n          // street into a global movement fault. Slow harder failures,\n          // retry only the same desired window/verified reader, and let\n          // a genuine identity/session rejection retain its original guard.\n          const transient=temporaryMapFailure(e)||e?.mapStartupMissing===true||[429,500].includes(e?.status);\n          const delay=750*2**Math.min(attempt.attempts-1,7);\n          attempt.nextAt=performance.now()+Math.min(transient?30000:60000,transient?delay:Math.max(5000,delay));"
+      ],
+      [
+        "    if(world.busy()&&!locked&&!sending&&!fault)void world.ensure(x,y)\n      .catch(()=>{fault='周边地图核验失败。请重新连接，原存档会保留。'});",
+        "    if(world.busy()&&!locked&&!sending&&!fault)void world.ensure(x,y)\n      .catch(()=>{/* A stale window read cannot fault the current verified street. */});"
+      ],
+      [
+        "  let streetWindowRetry=null;\n  function ready(x,y) {",
+        "  let streetWindowRetry=null;\n  function retireOrdinaryWindow(attempt){\n    if(attempt?.ownerToken&&!locked&&!nativePending&&!riding()&&!floor&&!metro.pose()&&!metro.pending())\n      world.supersedeWindow?.(attempt.ownerToken);\n  }\n  function ready(x,y) {"
+      ],
+      [
+        "      if(streetWindowRetry?.key!==key||!sameRevision(streetWindowRetry.pin,windowPin))\n        streetWindowRetry={key,pin:windowPin,attempts:0,nextAt:0,offline:false};",
+        "      if(streetWindowRetry?.key!==key||!sameRevision(streetWindowRetry.pin,windowPin)){\n        retireOrdinaryWindow(streetWindowRetry);\n        streetWindowRetry={key,pin:windowPin,attempts:0,nextAt:0,offline:false};\n      }"
+      ],
+      [
+        "        void world.ensure(x,y).then(ok=>{",
+        "        const job=world.ensure(x,y);\n        attempt.ownerToken=world.windowOwnerToken?.()??null;\n        void job.then(ok=>{"
+      ],
+      [
+        "    streetWindowRetry=null;\n    // A genuine return to the current resident scene supersedes an",
+        "    retireOrdinaryWindow(streetWindowRetry);streetWindowRetry=null;\n    // A genuine return to the current resident scene supersedes an"
+      ]
+    ],
+    "game": [
+      [
+        "const walkSync='位置正在同步，仍可正常行走。',driveSync='位置同步中';",
+        "const walkSync='位置正在同步，仍可正常行走。',driveSync='位置同步中';\nconst windowLocalNotice='周边地图加载中，已核街面可以行走。',windowWaitNotice='周边地图正在自动核验，原位置保留。';"
+      ],
+      [
+        "  if(el.id==='xlMapInformation')el.classList.toggle('streetSyncHint',value===walkSync||value===driveSync);",
+        "  if(el.id==='xlMapInformation')el.classList.toggle('streetSyncHint',[walkSync,driveSync,windowLocalNotice,windowWaitNotice].includes(value));"
+      ],
+      [
+        "    if(session.locked()||['air','link'].includes(current()))return true;",
+        "    if(session.locked()||['air','link'].includes(current()))return true;\n    if(current()==='street'&&!context.travelling?.()&&!world.ready(...context.point()))return true;"
+      ],
+      [
+        "  function frame(options) {",
+        "  function localWindowFoot(p,options){\n    return options.onFoot&&!options.nativeTrip&&session.scene()==='street'&&\n      !nativeArrivalViewActive()&&!session.nativeArrivalNotice?.()&&\n      session.localMovementAllowed?.()===true&&world.residentMotionSegment?.(p,p)===true;\n  }\n  function frame(options) {"
+      ],
+      [
+        "      if(!options.onFoot){\n        // Native interiors/passenger views can bypass street drawing.",
+        "      if(!options.onFoot){\n        if(readout&&[windowLocalNotice,windowWaitNotice].includes(readout.textContent))readout.hidden=true;\n        // Native interiors/passenger views can bypass street drawing."
+      ],
+      [
+        "        return session.ready(...p)?'ordinary-sync-view':'native-arrival-hold';",
+        "        return session.ready(...p)?'ordinary-sync-view':localWindowFoot(p,options)?'resident-window-view':'native-arrival-hold';"
+      ],
+      [
+        "      if(!session.ready(...p))return true;\n      session.mark(p);",
+        "      if(!session.ready(...p)){\n        const local=localWindowFoot(p,options);\n        if(readout){readout.hidden=false;set(readout,local?windowLocalNotice:windowWaitNotice)}\n        // No arrival, door or business dispatch before the full verified\n        // window is available. The same local physical view may keep moving.\n        access.refresh(null,false);choices.hidden=true;gateKey='';gatePreview.reset();\n        return local?'resident-window-view':true;\n      }\n      if(readout&&[windowLocalNotice,windowWaitNotice].includes(readout.textContent))readout.hidden=true;\n      session.mark(p);"
+      ]
+    ],
+    "city": [
+      [
+        "function steer(a,b,manual=false){",
+        "function steer(a,b,manual=false,residentGuard=null){"
+      ],
+      [
+        "  const fits=(u,v)=>{\n   const wet=world63OwnerPlay",
+        "  const fits=(u,v)=>{\n   if(residentGuard&&!residentGuard([x,y],[u,v]))return false;\n   const wet=world63OwnerPlay"
+      ],
+      [
+        "function steerPlannedFoot(a,b){",
+        "function steerPlannedFoot(a,b,residentGuard=null){"
+      ],
+      [
+        " const nx=x+a,ny=y+b,hit=pedestrianVehicleBlocked(roadBodies,x,y,nx,ny);\n canvas.dataset.blockedByVehicle=String(hit);",
+        " const nx=x+a,ny=y+b,hit=pedestrianVehicleBlocked(roadBodies,x,y,nx,ny);\n if(residentGuard&&!residentGuard([x,y],[nx,ny]))return;\n canvas.dataset.blockedByVehicle=String(hit);"
+      ],
+      [
+        " const session=rebuilt?.session;\n if(!session||!reviewedGroundWalk()||session.localMovementAllowed?.()!==true||\n    session.nativeArrivalNotice?.()&&!session.nativeArrivalCanWalk?.()||\n    document.hidden||!session.ready(x,y))return false;",
+        " const session=rebuilt?.session,residentWindow=scene==='resident-window-view';\n const residentGuard=residentWindow?(a,b)=>rebuilt?.world.residentMotionSegment?.(a,b)===true:null;\n if(!session||!reviewedGroundWalk()||session.localMovementAllowed?.()!==true||\n    session.nativeArrivalNotice?.()&&!session.nativeArrivalCanWalk?.()||\n    document.hidden||residentWindow&&!mapEntryPainted||!(residentWindow?residentGuard([x,y],[x,y]):session.ready(x,y)))return false;"
+      ],
+      [
+        "   if(a||b){if(path.length)stop();const d=dt*pace/Math.max(1,Math.hypot(a,b));steer(a*d,b*d,true);}",
+        "   if(a||b){if(path.length)stop();const d=dt*pace/Math.max(1,Math.hypot(a,b));steer(a*d,b*d,true,residentGuard);}"
+      ],
+      [
+        "     const step=Math.min(budget,d,4),bx=x,by=y;steerPlannedFoot((u-x)*step/d,(v-y)*step/d);",
+        "     const step=Math.min(budget,d,4),bx=x,by=y;steerPlannedFoot((u-x)*step/d,(v-y)*step/d,residentGuard);"
+      ],
+      [
+        " canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);\n reconcileWalkControls();\n syncFootEquipment();",
+        " canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);\n if(!residentWindow)reconcileWalkControls();\n syncFootEquipment();"
+      ],
+      [
+        "  if(scene==='ordinary-sync-view'||scene==='native-arrival-view'||scene==='native-arrival-paint'||scene==='native-arrival-hold'){",
+        "  if(scene==='ordinary-sync-view'||scene==='resident-window-view'||scene==='native-arrival-view'||scene==='native-arrival-paint'||scene==='native-arrival-hold'){"
+      ],
+      [
+        "   if((scene==='native-arrival-view'||scene==='ordinary-sync-view')&&pendingLocalFootFrame(t,scene))return;\n   if(scene==='ordinary-sync-view'||scene==='native-arrival-view')syncFootEquipment();",
+        "   if((scene==='native-arrival-view'||scene==='ordinary-sync-view'||scene==='resident-window-view')&&pendingLocalFootFrame(t,scene))return;\n   if(scene==='ordinary-sync-view'||scene==='resident-window-view'||scene==='native-arrival-view')syncFootEquipment();"
+      ]
+    ]
+  },
+  "gitSourcePairs": {
+    "world": [
+      [
+        "  function ready(x,y) {",
+        "  // A full neighbourhood includes nine overscan tiles. A distant\n  // not-yet-loaded district must not freeze already proved local ground.\n  // This is movement admission only, never the full-window ready/route/\n  // door/transaction owner. Include complete touched cells plus every\n  // immediate neighbour plus its own native taper dependencies.\n  let motionCoverageArea=null,motionCoveragePin=null;\n  const motionCoverage=new Map();\n  function residentMotionSegment(a,b=a){\n    if(!world||!area||!localKey||!Array.isArray(a)||a.length!==2||\n      !Array.isArray(b)||b.length!==2||![...a,...b].every(Number.isFinite))return false;\n    const pin=map.pin();\n    if(!sameRevision(rev,pin))return false;\n    // The original streetGround enables its bank/water-axis checks when\n    // the loaded source contains real roads or transfers. Do not admit\n    // fallback movement if an arriving neighbour could first enable it.\n    if(!area.footways?.roads?.length&&!area.footways?.transfers?.length)return false;\n    const i0=Math.min(column(a[0]),column(b[0])),i1=Math.max(column(a[0]),column(b[0]));\n    const j0=Math.min(streetRow(a[1]),streetRow(b[1])),j1=Math.max(streetRow(a[1]),streetRow(b[1]));\n    if(i0<2||j0<2||i1>=across-2||j1>=deep-2||i1-i0>1||j1-j0>1)return false;\n    if(motionCoverageArea!==area||motionCoveragePin!==pin){\n      motionCoverageArea=area;motionCoveragePin=pin;motionCoverage.clear();\n    }\n    const key=[i0,j0,i1,j1].join('/');\n    if(motionCoverage.has(key))return motionCoverage.get(key);\n    const scope=world.crosstownGroundScope();\n    const covered=!!scope.area&&sameRevision(scope.pin,pin)&&scope.covers(\n      (i0-2)*840,streetTop(j0-2),(i1+3)*840,\n      streetTop(j1+2)+560+streetInset(j1+2));\n    if(motionCoverage.size>=128)motionCoverage.delete(motionCoverage.keys().next().value);\n    motionCoverage.set(key,covered);\n    return covered;\n  }\n  function ready(x,y) {"
+      ],
+      [
+        "    install,at,ready,ensure,pin:()=>rev,busy:()=>!!requested,error:()=>lastError,",
+        "    install,at,ready,residentMotionSegment,ensure,pin:()=>rev,busy:()=>!!requested,error:()=>lastError,"
+      ],
+      [
+        "    requested={name:target.name,job,pin};",
+        "    requested={name:target.name,job,pin,ownerToken:Object.freeze({})};"
+      ],
+      [
+        "    install,at,ready,residentMotionSegment,ensure,pin:()=>rev,busy:()=>!!requested,error:()=>lastError,",
+        "    install,at,ready,residentMotionSegment,ensure,pin:()=>rev,busy:()=>!!requested,error:()=>lastError,\n    // A caller may retire only its exact ordinary scene-load ownership.\n    // The immutable already authorized download can still populate cache.\n    windowOwnerToken:()=>requested?.ownerToken??null,\n    supersedeWindow:token=>{\n      if(!token||requested?.ownerToken!==token)return false;\n      generation++;requested=null;return true;\n    },"
+      ]
+    ],
+    "session": [
+      [
+        "      if(streetWindowRetry?.key!==key)streetWindowRetry={key,attempts:0,nextAt:0,offline:false};\n      const attempt=streetWindowRetry;",
+        "      const windowPin=map.pin();\n      if(streetWindowRetry?.key!==key||!sameRevision(streetWindowRetry.pin,windowPin))\n        streetWindowRetry={key,pin:windowPin,attempts:0,nextAt:0,offline:false};\n      const attempt=streetWindowRetry;"
+      ],
+      [
+        "      if(!world.busy()&&(!fault||localMovementAllowed())&&performance.now()>=attempt.nextAt){",
+        "      if(!offline&&!world.busy()&&(!fault||localMovementAllowed())&&performance.now()>=attempt.nextAt){"
+      ],
+      [
+        "          if(streetWindowRetry!==attempt)return;\n          streetWindowRetry=null;if(ok)onChange('district')",
+        "          if(streetWindowRetry!==attempt||!sameRevision(attempt.pin,map.pin()))return;\n          streetWindowRetry=null;if(ok)onChange('district')"
+      ],
+      [
+        "          if(streetWindowRetry!==attempt)return;\n          if(temporaryMapFailure(e)){\n            // Network loss is not an invalid district. Retain one retry\n            // per active window, at most every 30s on a sustained outage.\n            attempt.nextAt=performance.now()+Math.min(30000,750*2**Math.min(attempt.attempts-1,6));\n            return\n          }\n          streetWindowRetry=null;\n          fault='周边地图核验失败。请重新连接，原存档会保留。'",
+        "          if(streetWindowRetry!==attempt||!sameRevision(attempt.pin,map.pin()))return;\n          // Map payload verification is separate from the original actor\n          // receipt. An invalid digest/authorization never admits new\n          // geometry, but also cannot turn the already proved same-life\n          // street into a global movement fault. Slow harder failures,\n          // retry only the same desired window/verified reader, and let\n          // a genuine identity/session rejection retain its original guard.\n          const transient=temporaryMapFailure(e)||e?.mapStartupMissing===true||[429,500].includes(e?.status);\n          const delay=750*2**Math.min(attempt.attempts-1,7);\n          attempt.nextAt=performance.now()+Math.min(transient?30000:60000,transient?delay:Math.max(5000,delay));"
+      ],
+      [
+        "    if(world.busy()&&!locked&&!sending&&!fault)void world.ensure(x,y)\n      .catch(()=>{fault='周边地图核验失败。请重新连接，原存档会保留。'});",
+        "    if(world.busy()&&!locked&&!sending&&!fault)void world.ensure(x,y)\n      .catch(()=>{/* A stale window read cannot fault the current verified street. */});"
+      ],
+      [
+        "  let streetWindowRetry=null;\n  function ready(x,y) {",
+        "  let streetWindowRetry=null;\n  function retireOrdinaryWindow(attempt){\n    if(attempt?.ownerToken&&!locked&&!nativePending&&!riding()&&!floor&&!metro.pose()&&!metro.pending())\n      world.supersedeWindow?.(attempt.ownerToken);\n  }\n  function ready(x,y) {"
+      ],
+      [
+        "      if(streetWindowRetry?.key!==key||!sameRevision(streetWindowRetry.pin,windowPin))\n        streetWindowRetry={key,pin:windowPin,attempts:0,nextAt:0,offline:false};",
+        "      if(streetWindowRetry?.key!==key||!sameRevision(streetWindowRetry.pin,windowPin)){\n        retireOrdinaryWindow(streetWindowRetry);\n        streetWindowRetry={key,pin:windowPin,attempts:0,nextAt:0,offline:false};\n      }"
+      ],
+      [
+        "        void world.ensure(x,y).then(ok=>{",
+        "        const job=world.ensure(x,y);\n        attempt.ownerToken=world.windowOwnerToken?.()??null;\n        void job.then(ok=>{"
+      ],
+      [
+        "    streetWindowRetry=null;\n    // A genuine return to the current resident scene supersedes an",
+        "    retireOrdinaryWindow(streetWindowRetry);streetWindowRetry=null;\n    // A genuine return to the current resident scene supersedes an"
+      ]
+    ],
+    "game": [
+      [
+        "const $=id=>document.getElementById(id);\nconst set=(el,value)=>{",
+        "const $=id=>document.getElementById(id);\nconst windowLocalNotice='周边地图加载中，已核街面可以行走。',windowWaitNotice='周边地图正在自动核验，原位置保留。';\nconst set=(el,value)=>{"
+      ],
+      [
+        "  if(el.id==='xlMapInformation')el.classList.toggle('streetSyncHint',value==='位置正在同步，仍可正常行走。');",
+        "  if(el.id==='xlMapInformation')el.classList.toggle('streetSyncHint',['位置正在同步，仍可正常行走。',windowLocalNotice,windowWaitNotice].includes(value));"
+      ],
+      [
+        "    if(session.locked()||['air','link'].includes(current()))return true;",
+        "    if(session.locked()||['air','link'].includes(current()))return true;\n    if(current()==='street'&&!context.travelling?.()&&!world.ready(...context.point()))return true;"
+      ],
+      [
+        "  function frame(options) {",
+        "  function localWindowFoot(p,options){\n    return options.onFoot&&!options.nativeTrip&&session.scene()==='street'&&\n      !nativeArrivalViewActive()&&!session.nativeArrivalNotice?.()&&\n      session.localMovementAllowed?.()===true&&world.residentMotionSegment?.(p,p)===true;\n  }\n  function frame(options) {"
+      ],
+      [
+        "      if(!options.onFoot){\n        // Native interiors/passenger views can bypass street drawing.",
+        "      if(!options.onFoot){\n        if(readout&&[windowLocalNotice,windowWaitNotice].includes(readout.textContent))readout.hidden=true;\n        // Native interiors/passenger views can bypass street drawing."
+      ],
+      [
+        "        return session.ready(...p)?'ordinary-sync-view':'native-arrival-hold';",
+        "        return session.ready(...p)?'ordinary-sync-view':localWindowFoot(p,options)?'resident-window-view':'native-arrival-hold';"
+      ],
+      [
+        "      if(!session.ready(...p))return true;\n      session.mark(p);",
+        "      if(!session.ready(...p)){\n        const local=localWindowFoot(p,options);\n        if(readout){readout.hidden=false;set(readout,local?windowLocalNotice:windowWaitNotice)}\n        // No arrival, door or business dispatch before the full verified\n        // window is available. The same local physical view may keep moving.\n        access.refresh(null,false);choices.hidden=true;gateKey='';gatePreview.reset();\n        return local?'resident-window-view':true;\n      }\n      if(readout&&[windowLocalNotice,windowWaitNotice].includes(readout.textContent))readout.hidden=true;\n      session.mark(p);"
+      ]
+    ],
+    "city": [
+      [
+        "function steer(a,b,manual=false){",
+        "function steer(a,b,manual=false,residentGuard=null){"
+      ],
+      [
+        "  const fits=(u,v)=>{\n   const wet=world63OwnerPlay",
+        "  const fits=(u,v)=>{\n   if(residentGuard&&!residentGuard([x,y],[u,v]))return false;\n   const wet=world63OwnerPlay"
+      ],
+      [
+        "function steerPlannedFoot(a,b){",
+        "function steerPlannedFoot(a,b,residentGuard=null){"
+      ],
+      [
+        " const nx=x+a,ny=y+b,hit=pedestrianVehicleBlocked(roadBodies,x,y,nx,ny);\n canvas.dataset.blockedByVehicle=String(hit);",
+        " const nx=x+a,ny=y+b,hit=pedestrianVehicleBlocked(roadBodies,x,y,nx,ny);\n if(residentGuard&&!residentGuard([x,y],[nx,ny]))return;\n canvas.dataset.blockedByVehicle=String(hit);"
+      ],
+      [
+        " const session=rebuilt?.session;\n if(!session||!reviewedGroundWalk()||session.localMovementAllowed?.()!==true||\n    session.nativeArrivalNotice?.()&&!session.nativeArrivalCanWalk?.()||\n    document.hidden||!session.ready(x,y))return false;",
+        " const session=rebuilt?.session,residentWindow=scene==='resident-window-view';\n const residentGuard=residentWindow?(a,b)=>rebuilt?.world.residentMotionSegment?.(a,b)===true:null;\n if(!session||!reviewedGroundWalk()||session.localMovementAllowed?.()!==true||\n    session.nativeArrivalNotice?.()&&!session.nativeArrivalCanWalk?.()||\n    document.hidden||residentWindow&&!mapEntryPainted||!(residentWindow?residentGuard([x,y],[x,y]):session.ready(x,y)))return false;"
+      ],
+      [
+        "   if(a||b){if(path.length)stop();const d=dt*pace/Math.max(1,Math.hypot(a,b));steer(a*d,b*d,true);}",
+        "   if(a||b){if(path.length)stop();const d=dt*pace/Math.max(1,Math.hypot(a,b));steer(a*d,b*d,true,residentGuard);}"
+      ],
+      [
+        "     const step=Math.min(budget,d,4),bx=x,by=y;steerPlannedFoot((u-x)*step/d,(v-y)*step/d);",
+        "     const step=Math.min(budget,d,4),bx=x,by=y;steerPlannedFoot((u-x)*step/d,(v-y)*step/d,residentGuard);"
+      ],
+      [
+        "  if(scene==='ordinary-sync-view'||scene==='native-arrival-view'||scene==='native-arrival-paint'||scene==='native-arrival-hold'){",
+        "  if(scene==='ordinary-sync-view'||scene==='resident-window-view'||scene==='native-arrival-view'||scene==='native-arrival-paint'||scene==='native-arrival-hold'){"
+      ],
+      [
+        "   if((scene==='native-arrival-view'||scene==='ordinary-sync-view')&&pendingLocalFootFrame(t,scene))return;",
+        "   if((scene==='native-arrival-view'||scene==='ordinary-sync-view'||scene==='resident-window-view')&&pendingLocalFootFrame(t,scene))return;"
+      ]
+    ]
+  },
+  "actualSignedGeometry": {
+    "staticOnly": true,
+    "signedManifest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27",
+    "oldIDs": [
+      "YD-XL-XLC-YX"
+    ],
+    "nextIDs": [
+      "YD-XL-XLC-NW",
+      "YD-XL-XLC-YX"
+    ],
+    "actualOldRoads": 29,
+    "actualOldTransfers": 3,
+    "admittedCrossWindow": {
+      "i": 9660,
+      "j": 11825,
+      "point": [
+        8114820,
+        8514280
+      ]
+    },
+    "deniedUntilTruePeerLoaded": {
+      "i": 9667,
+      "j": 11806,
+      "q": [
+        8120700,
+        8500600
+      ]
+    },
+    "actualCoverageChecks": 10
+  },
+  "sourceSeams": 13,
+  "policy": {
+    "samePinOnly": true,
+    "coverageRings": 2,
+    "noNewGeometryUntilVerified": true,
+    "coverageCacheLimit": 128,
+    "existingCollision": true,
+    "actualPositionMarkUnchanged": true,
+    "formalBusinessUnchanged": true,
+    "transientRetryCapMs": 30000,
+    "hardRetryCapMs": 60000,
+    "hardMinimumDelayMs": 5000,
+    "offlineNoRequest": true,
+    "opaqueRequestOwnerToken": true,
+    "activation": false
+  }
+}

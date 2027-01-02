@@ -358,6 +358,38 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
     const ids=districtWindow(x,y);
     return focus={key,ids,name:ids.join('|')};
   }
+  // A full neighbourhood includes nine overscan tiles. A distant
+  // not-yet-loaded district must not freeze already proved local ground.
+  // This is movement admission only, never the full-window ready/route/
+  // door/transaction owner. Include complete touched cells plus every
+  // immediate neighbour plus its own native taper dependencies.
+  let motionCoverageArea=null,motionCoveragePin=null;
+  const motionCoverage=new Map();
+  function residentMotionSegment(a,b=a){
+    if(!world||!area||!localKey||!Array.isArray(a)||a.length!==2||
+      !Array.isArray(b)||b.length!==2||![...a,...b].every(Number.isFinite))return false;
+    const pin=map.pin();
+    if(!sameRevision(rev,pin))return false;
+    // The original streetGround enables its bank/water-axis checks when
+    // the loaded source contains real roads or transfers. Do not admit
+    // fallback movement if an arriving neighbour could first enable it.
+    if(!area.footways?.roads?.length&&!area.footways?.transfers?.length)return false;
+    const i0=Math.min(column(a[0]),column(b[0])),i1=Math.max(column(a[0]),column(b[0]));
+    const j0=Math.min(streetRow(a[1]),streetRow(b[1])),j1=Math.max(streetRow(a[1]),streetRow(b[1]));
+    if(i0<2||j0<2||i1>=across-2||j1>=deep-2||i1-i0>1||j1-j0>1)return false;
+    if(motionCoverageArea!==area||motionCoveragePin!==pin){
+      motionCoverageArea=area;motionCoveragePin=pin;motionCoverage.clear();
+    }
+    const key=[i0,j0,i1,j1].join('/');
+    if(motionCoverage.has(key))return motionCoverage.get(key);
+    const scope=world.crosstownGroundScope();
+    const covered=!!scope.area&&sameRevision(scope.pin,pin)&&scope.covers(
+      (i0-2)*840,streetTop(j0-2),(i1+3)*840,
+      streetTop(j1+2)+560+streetInset(j1+2));
+    if(motionCoverage.size>=128)motionCoverage.delete(motionCoverage.keys().next().value);
+    motionCoverage.set(key,covered);
+    return covered;
+  }
   function ready(x,y) {
     return sameRevision(rev,map.pin())&&localKey===desired(x,y).name&&!!area;
   }
@@ -397,7 +429,7 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
       if(generation!==ticket||!sameRevision(pin,map.pin()))return false;
       lastError=err;throw err
     }).finally(()=>{if(generation===ticket)requested=null});
-    requested={name:target.name,job,pin};
+    requested={name:target.name,job,pin,ownerToken:Object.freeze({})};
     return job;
   }
   map.subscribe('scene',event=>{
@@ -423,7 +455,14 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
     }
   });
   return Object.freeze({
-    install,at,ready,ensure,pin:()=>rev,busy:()=>!!requested,error:()=>lastError,
+    install,at,ready,residentMotionSegment,ensure,pin:()=>rev,busy:()=>!!requested,error:()=>lastError,
+    // A caller may retire only its exact ordinary scene-load ownership.
+    // The immutable already authorized download can still populate cache.
+    windowOwnerToken:()=>requested?.ownerToken??null,
+    supersedeWindow:token=>{
+      if(!token||requested?.ownerToken!==token)return false;
+      generation++;requested=null;return true;
+    },
     districtIds:()=>active.map(a=>a.district),ground:()=>ground,area:()=>area,
     // Return only proof-retained objects that still own their cache key.
     // The renderer compares its bitmap.sourceTile by exact identity.
