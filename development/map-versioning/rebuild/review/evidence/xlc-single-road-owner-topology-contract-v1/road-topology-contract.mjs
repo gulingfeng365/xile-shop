@@ -31,7 +31,7 @@ export function riverSurveyShape(s,scope){
 }
 export function prepareDiagnosticOneEdge(raw,proposal,{streetId,openDistrict,parkingSpaces}){
  const g=proposal?.geometry,s=proposal?.scope;
- ck(proposal?.format==='single-reviewed-road-topology-amendment-draft-v1'&&oldScope(s)&&proposal.sourceOnly===true&&proposal.authorizesWrite===false&&proposal.mayActivate===false,'not exact read-only proposal');
+ ck(proposal?.format==='single-reviewed-road-topology-amendment-draft-v1'&&oldScope(s)&&g.preferredOnly===false&&g.selectionStatus==='superseded-under-30m-water-planning-not-selected'&&proposal.sourceOnly===true&&proposal.authorizesWrite===false&&proposal.mayActivate===false,'not exact read-only proposal');
  ck(raw?.district===s.district&&raw?.format?.unitsPerMetre===24&&same(g.edge,[9559,11562,0]),'wrong original district/edge');
  ck(typeof streetId==='function'&&typeof openDistrict==='function'&&typeof parkingSpaces==='function','original geometry functions required');
  const key=e=>streetId(...e),wanted=key(g.edge),sort=(a,b)=>cmp(key(a),key(b));
@@ -55,5 +55,5 @@ export function prepareDiagnosticOneEdge(raw,proposal,{streetId,openDistrict,par
  ck(lot&&same(lot.point,prior.point)&&same(parkingSpaces(lot),originalBays),'physical parking records/door moved in diagnostic');
  const back=clone(next);back.footways.roads=back.footways.roads.filter(e=>key(e)!==wanted);back.footways.bridges=back.footways.bridges.filter(e=>key(e.edge)!==wanted);
  ck(same(back,raw),'non-exact diagnostic inverse');
- return {candidate:next,publicEvidence:{district:s.district,edge:g.edge,segment:wanted,counts:g.counts,lot:g.lot.id,bays:originalBays.map(b=>({id:b.id,rect:b.rect,occupied:null,assignedTo:null})),doorPoint:lot.point,strictBayContacts:2,approachMarginContact:8,parkingRightsVerified:false,riverSurvey:riverSurveyShape(proposal.riverSurvey,s),nativeFullConstraintsVerified:false,actualOwnerVerified:false,releaseGateReady:false,mayActivate:false,authorizesWrite:false,sourceOnly:true,inverse:true}};
+ return {candidate:next,publicEvidence:{district:s.district,edge:g.edge,segment:wanted,counts:g.counts,lot:g.lot.id,bays:originalBays.map(b=>({id:b.id,rect:b.rect,occupied:null,assignedTo:null})),doorPoint:lot.point,strictBayContacts:2,approachMarginContact:8,oldMapNegativeComparatorOnly:true,selectedUnder30mPolicy:false,parkingRightsVerified:false,riverSurvey:riverSurveyShape(proposal.riverSurvey,s),nativeFullConstraintsVerified:false,actualOwnerVerified:false,releaseGateReady:false,mayActivate:false,authorizesWrite:false,sourceOnly:true,inverse:true}};
 }
