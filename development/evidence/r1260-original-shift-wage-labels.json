@@ -1,0 +1,108 @@
+{
+  "originalSHA256": "67df89e572712783615a4f8da73b6fb8f3dfc113524ec881fdfaa1046eb03a01",
+  "candidateSHA256": "aa68f19e692b3b86c67f7e5629804b6c59f9b8014b9ffba6a1593b9251d2ef1c",
+  "inverseSHA256": "67df89e572712783615a4f8da73b6fb8f3dfc113524ec881fdfaa1046eb03a01",
+  "edits": [
+    {
+      "start": 229839,
+      "end": 229891,
+      "old": "'往返八站，交通从业者 20 联邦币，其他居民 14 联邦币。消耗 8 点体力，须在驾驶室累计四小时。'",
+      "replacement": "'往返八站，原值乘任务津贴：交通从业者 20 联邦币，其他居民 14 联邦币（非新版岗位工资）。消耗 8 点体力，须在驾驶室累计四小时。'",
+      "originalSHA256": "ae7cbbcf8cd8ec3cf5eabd6866e9c8d0352699b77a7f79a7d7abfe6d715e6bc4",
+      "replacementSHA256": "9f6e651d2c55d5ac2159cac37f0fa27cc48a11b60df8a229357e025423b9b66d"
+    },
+    {
+      "start": 230014,
+      "end": 230032,
+      "old": "'领取值乘津贴 '+q.amount",
+      "replacement": "'领取原值乘津贴'+(Number.isSafeInteger(q.amount)&&q.amount>=0?' '+q.amount+' 联邦币':'（金额待核实）')",
+      "originalSHA256": "6df79bc370d64ac4b3f2a478dc9b48f4e2211763d7df46e4aababa075abac6bf",
+      "replacementSHA256": "9c2c39b2387fb148e96e674599a8bce42b3da0cbd24c4313dc8fcfb3ef340aee"
+    },
+    {
+      "start": 245393,
+      "end": 245411,
+      "old": "'领取勤务津贴 '+a.amount",
+      "replacement": "'领取原勤务津贴'+(Number.isSafeInteger(a.amount)&&a.amount>=0?' '+a.amount+' 联邦币':'（金额待核实）')",
+      "originalSHA256": "11e55157c26bdc71e1f774d42acc70421c819b7a3b7fe18de1dc9b997621add9",
+      "replacementSHA256": "11a9498cbf58b6c77a5a02af4d591ce103577adacc7d479319d62cad972f8c33"
+    },
+    {
+      "start": 245589,
+      "end": 245616,
+      "old": "'报到值勤 · 四小时 '+(14+u.role*2)",
+      "replacement": "'报到值勤 · 四小时原任务津贴 '+(14+u.role*2)+' 联邦币（非新版岗位工资）'",
+      "originalSHA256": "7f7686fe6448276d66e2f38e54d54f1dacb780ae26a80b0b48f847ad040cb1ed",
+      "replacementSHA256": "15a021948001b56abbab3436a8a6d7a264393000fe2b9a85ae60ad049c6c25c2"
+    },
+    {
+      "start": 309111,
+      "end": 309180,
+      "old": "    firmNavigationButton(box,'去单位',me.firm,employer.sites?.[0],true);",
+      "replacement": "    el(box,'small','既有原班次按实际有效工时及本人原托管金额结算；不能视为新版工资报价。');\n    firmNavigationButton(box,'去单位',me.firm,employer.sites?.[0],true);",
+      "originalSHA256": "09afbcce2eccc6dc26ad0a7c2ddb54ccb91395b1f96259d96563e8ba6c0c217e",
+      "replacementSHA256": "fe7adf290507b56e8162947792c8c590ac86f538ee5ad431a57e6ccc23a1c3e0"
+    },
+    {
+      "start": 313728,
+      "end": 313853,
+      "old": "     const payTicket={...careerPayTicket,anchor:box};\n     const payControl=formalCareerPay?button(box,'领薪 '+j.pay,async()=>{",
+      "replacement": "     const payTicket={...careerPayTicket,anchor:box};\n     const originalShiftEscrow=Number.isSafeInteger(work.escrow)&&work.escrow>=0?work.escrow:null;\n     const originalShiftElapsed=Number.isSafeInteger(work.elapsed)&&work.elapsed>=0&&work.elapsed<=shiftMs?work.elapsed:null;\n     const originalShiftProduct=originalShiftEscrow===null||originalShiftElapsed===null?null:originalShiftEscrow*originalShiftElapsed;\n     const recordedShiftEarned=work.done===true&&Number.isSafeInteger(originalShiftProduct)?Math.floor(originalShiftProduct/shiftMs):null;\n     const wageLabel=work.done===true?(originalShiftEscrow===null?'领薪（托管金额待核实）':'领薪 · 本班原托管 '+originalShiftEscrow+' 联邦币（未入账）'):'领薪（完成班次后核实）';\n     const payControl=formalCareerPay?button(box,wageLabel,async()=>{",
+      "originalSHA256": "499fd4be293558f291cda37e7e81af12e57c795bd8d55990ef2c9e389c4a435a",
+      "replacementSHA256": "b30e762360f4a0a656c9966b171aae57329f6d377e23ed42c5d1cb40ccb5827c"
+    },
+    {
+      "start": 314308,
+      "end": 314392,
+      "old": "action(box,'领薪 '+j.pay,'pay',{},!work.done||work.elapsed<shiftMs||ownPayBankMissing)",
+      "replacement": "action(box,wageLabel,'pay',{},!work.done||work.elapsed<shiftMs||ownPayBankMissing)",
+      "originalSHA256": "38fc33d608a66c712cbe0bb54f88a1d537c6e204011a4981a287de8c023e9a6b",
+      "replacementSHA256": "0ae2d9c53cdd6455313280f73cd3cea5bd773ae568013e5447566243c31a4626"
+    },
+    {
+      "start": 314794,
+      "end": 315027,
+      "old": "     const earned=Math.floor(work.elapsed*(work.escrow||0)/shiftMs);\n     careerExitAction(box,work.done?'提前结算 '+earned+' 联邦币':'放弃本班','cancel');\n     if(work.done)careerExitAction(box,'结清工资并离职 · '+earned+' 联邦币','quit',{settle:true});",
+      "replacement": "     const settlementText=recordedShiftEarned===null?'原托管结算金额待核实':'原托管预计结算 '+recordedShiftEarned+' 联邦币（未入账）';\n     careerExitAction(box,work.done?'提前结算 · '+settlementText:'放弃本班','cancel');\n     if(work.done)careerExitAction(box,'结清工资并离职 · '+settlementText,'quit',{settle:true});",
+      "originalSHA256": "b17b364b5be6d46912715fa7fdbd3a417636bc2eb15e790c6de9522a2504b2b9",
+      "replacementSHA256": "e07d94b509b9e7748e95c23f4c3a2c29d943df277a8b22c5cb305c8f3c9f750d"
+    }
+  ],
+  "parentEntryHash": "50367d898220a616a9f016aa5f6bb1bf1af66e414903c12aa1c1d227b23e8724",
+  "parentCity2dHash": "acf96f511108d7930749ecdf7174daaee00ee0c14e60213e3665917e0109e156",
+  "cache": {
+    "start": 23937,
+    "end": 24079,
+    "old": "./city2d-society.js?v=case-clock-1180-retail-1c997a6c3baa-recruitment-stride-market-v1-wage-reference-cd018590464e-compare-stable-67df89e57271",
+    "originalSHA256": "abfa9a573fdef3b5967508633cbd60b831a5a38f2b15726cb2ecd19555e957bf",
+    "candidateLeafSuffix": "aa68f19e692b"
+  },
+  "nodeSyntax": 0,
+  "actualActiveVersion": "8403e42f-dbdc-4eb3-81d8-2af93ff4113c",
+  "originalMainSHA": "d44dccdb13a77e8f47fb080a5bd90cb1a19df4393688ff5ca225027bf1d1ba7b",
+  "originalOwners": {
+    "fiscalTram": "fA at UTF16 2107202, takeLine 20/14, linePay original exact amount",
+    "fiscalAssignment": "vA at UTF16 2125421, original 14+role*2",
+    "earlySettlement": "m7 at UTF16 2025882, floor(original escrow * elapsed/F)"
+  },
+  "actualAggregate": [
+    {
+      "rows": [
+        {
+          "worldVersion": 8422,
+          "existingPeople": 111,
+          "currentWork": 1,
+          "completedPositiveEscrow": 1,
+          "completedUnknownEscrow": 0,
+          "fiscalDuty": 0,
+          "fiscalTram": 0
+        }
+      ],
+      "read": 113,
+      "write": 0
+    }
+  ],
+  "rulesBlob": "57c5f736ad5b0f5f72d0baa2e4d4d08719daf482",
+  "installed": false,
+  "formalWrites": 0
+}
