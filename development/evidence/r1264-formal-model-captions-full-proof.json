@@ -1,0 +1,188 @@
+{
+  "solo": {
+    "sourceOnly": true,
+    "mayDeploy": false,
+    "officialAcceptance": false,
+    "optional": false,
+    "metadata": {
+      "versionId": "67aedc28-0067-4056-81fc-8b9e26a67077",
+      "deploymentId": "165aaefb-0e26-4586-8e22-5fd12cce75d3",
+      "mainModule": "world63-map296-entry.mjs",
+      "percentage": 100,
+      "bindingCount": 91,
+      "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+      "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+      "runtimeDigest": "bb52ec22e802d2ff250fa11e51092091baa6a33199dfe5d83023165830d0bc86",
+      "scriptEtag": "b0f197608f0430ac570cffdd83dd455de6e40a29d38591069ba1a2f460cf4213",
+      "keepOriginalAssets": true
+    },
+    "entry": "14d7117e4d9c28c4a9f099a06901069a79e5691d3eff6be5e3e8c16df1ffe03d",
+    "bytes": 2934272,
+    "roster": "57800668b424e845cef38db8c3c7b730499fa85210347add1854e2303e76d487",
+    "frame": "c1a1308ed6ed0795c95417fb1f4ceb59d27f9afec1436fe785635858bac84acf",
+    "framed": 36931926,
+    "changedSlots": [
+      "/city2d.js"
+    ],
+    "unchangedSlots": 182,
+    "unchangedModules": 71,
+    "assets": [
+      {
+        "name": "city2d.js",
+        "start": 1974750,
+        "end": 2393174,
+        "originalSHA": "2238264fb4dcf09b27de2778c92b4022edaa3f172628b0ace668364ac77ba35b",
+        "candidateSHA": "2a0f0420f4eb3efd32aa0ca218a3863e29609783433bd416a6121431701637da",
+        "packedSHA": "b872dfc83bfa017419fb7042db0a034d5bebbcf0c3646d081d66ed793092c21b"
+      }
+    ],
+    "labelSpans": [
+      [
+        285763,
+        285848,
+        "ea86987e5f750a08deb447f302970e60d94a66938291293024122f23d2726ec9",
+        "e04e23f8436bf176fe11b3a1d15c2bb10c82ddb72a2aef597bf8bd2b53c1b235"
+      ],
+      [
+        286423,
+        286539,
+        "1142a325b57e0dff912475f81bfbe3dad1ae92a5cdb6f7f67c363a43e59fabb7",
+        "7f92e8d3280d40c8fa4476822fba8523b0e37cf77f35fd06e504c9d3ba28134a"
+      ],
+      [
+        286612,
+        286822,
+        "cac337fc373cc91796e1af3c554c86c2252e9c79b631974a8c46496df83fbd71",
+        "435c2aa56795895c8bef6edb6c069e1c12fce07691d0bb107f770792d36353b9"
+      ],
+      [
+        286835,
+        286908,
+        "6b697d416dca0acfe2c3cc8c601fd1ade319e3a6aa28e251f61e44238c72f6ec",
+        "21f79bcc072abdab7a5edd83f74af847718eddd3636474a409709bcce7144261"
+      ]
+    ],
+    "bothOrders": false,
+    "inverse": true
+  },
+  "optional": {
+    "sourceOnly": true,
+    "mayDeploy": false,
+    "officialAcceptance": false,
+    "optional": true,
+    "metadata": {
+      "versionId": "67aedc28-0067-4056-81fc-8b9e26a67077",
+      "deploymentId": "165aaefb-0e26-4586-8e22-5fd12cce75d3",
+      "mainModule": "world63-map296-entry.mjs",
+      "percentage": 100,
+      "bindingCount": 91,
+      "bindingDigest": "27aaab1168fe166bf6ba8d0a821540a4cfc5d4720dbb4a70fb618685cfe12fd9",
+      "settingsDigest": "0c30de5b74705d1029a1e755173e7b1a015cb8eeb07955ceae127d13d4e7497b",
+      "runtimeDigest": "bb52ec22e802d2ff250fa11e51092091baa6a33199dfe5d83023165830d0bc86",
+      "scriptEtag": "b0f197608f0430ac570cffdd83dd455de6e40a29d38591069ba1a2f460cf4213",
+      "keepOriginalAssets": true
+    },
+    "entry": "8623455bd091fc32657787c633216f145230b5d7be2252cc36761fc0fddaa84b",
+    "bytes": 2934932,
+    "roster": "1eeb5edbd6bede7a0ddc5cbdc22adfb890b01f2f8cb5d2be7072a73177422b24",
+    "frame": "40e425a019aa9782863cddb1125d37a87e4cb5b58e7fb9a2dbbd973d786bee3e",
+    "framed": 36932586,
+    "changedSlots": [
+      "/city2d-enterprise.js",
+      "/city2d-rebuild-exterior.js",
+      "/city2d-rebuild-game.js",
+      "/city2d-rebuild-session.js",
+      "/city2d-rebuild-world.js",
+      "/city2d.js"
+    ],
+    "unchangedSlots": 177,
+    "unchangedModules": 71,
+    "assets": [
+      {
+        "name": "city2d.js",
+        "start": 1975334,
+        "end": 2393806,
+        "originalSHA": "a956e715938852be318b5b98d5fe457445be32d0bf95d8798ec68eac4f8edd83",
+        "candidateSHA": "b21b7631c33708398ecf200362aa8f79c81bf1023d95e3d816c8791e8dfbb4f4",
+        "packedSHA": "8e15b4069ff54bdfd6bf41fa5f5e2c01d146b5713839e7e2f4e187f894aa6e1b"
+      }
+    ],
+    "labelSpans": [
+      [
+        285763,
+        285848,
+        "ea86987e5f750a08deb447f302970e60d94a66938291293024122f23d2726ec9",
+        "e04e23f8436bf176fe11b3a1d15c2bb10c82ddb72a2aef597bf8bd2b53c1b235"
+      ],
+      [
+        286423,
+        286539,
+        "1142a325b57e0dff912475f81bfbe3dad1ae92a5cdb6f7f67c363a43e59fabb7",
+        "7f92e8d3280d40c8fa4476822fba8523b0e37cf77f35fd06e504c9d3ba28134a"
+      ],
+      [
+        286612,
+        286822,
+        "cac337fc373cc91796e1af3c554c86c2252e9c79b631974a8c46496df83fbd71",
+        "435c2aa56795895c8bef6edb6c069e1c12fce07691d0bb107f770792d36353b9"
+      ],
+      [
+        286835,
+        286908,
+        "6b697d416dca0acfe2c3cc8c601fd1ade319e3a6aa28e251f61e44238c72f6ec",
+        "21f79bcc072abdab7a5edd83f74af847718eddd3636474a409709bcce7144261"
+      ]
+    ],
+    "combinedSpans": [
+      {
+        "start": 286835,
+        "end": 286908
+      },
+      {
+        "start": 286612,
+        "end": 286822
+      },
+      {
+        "start": 286423,
+        "end": 286539
+      },
+      {
+        "start": 285763,
+        "end": 285848
+      },
+      {
+        "start": 33085,
+        "end": 34742
+      },
+      {
+        "start": 30409,
+        "end": 32058
+      },
+      {
+        "start": 13616,
+        "end": 13741
+      }
+    ],
+    "parentEntry": "71a5aaef5eb4ba9705dd909fb4487082dcb1eecabef5d0adae634f7bbdab1d32",
+    "parentCity": "a956e715938852be318b5b98d5fe457445be32d0bf95d8798ec68eac4f8edd83",
+    "bothOrders": true,
+    "inverse": true
+  },
+  "observedUnchanged": true,
+  "reviewedParents": {
+    "captions": "12e0fee1f5e947eadf697b8648e4fafec2e6adf2",
+    "bridge": "ca383375a77ca7fcede30d9713b64b140d2dbbb4",
+    "wage": "e0383f44ef29d2e01eeff0eb17915a1ffca780a3"
+  },
+  "sourceRuntimeCache": {
+    "runtimeSHA": "bfe1c8b48906de58c6fb66ba8af9b4d4e0bc6a7b6fe08406b57113b202609562",
+    "directModernPath": true,
+    "header": "private, no-store",
+    "workerByteCache": "cache body(key,packed) accepts cached bytes iff cached.packed===packed; otherwise evicts old bytes",
+    "existingBrowser": "normal reload required",
+    "newTopLevelCacheTag": false
+  },
+  "standaloneNodeCLIExecuted": false,
+  "officialCandidateQA": false,
+  "fullDirectOriginalOptionalInverse": true
+}
