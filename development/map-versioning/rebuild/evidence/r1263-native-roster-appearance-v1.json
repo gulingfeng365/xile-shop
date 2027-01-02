@@ -8,7 +8,7 @@
   "formalNPC": false,
   "actualGameRun": false,
   "baseline": "Original immutable R1263 modern entry exact recovered SHA; actual source only",
-  "fullExactNodeTestExit": "V3 packaged test interrupted by shared cloud computer reconnect; actual V3 local source stage and full pure original model/roster/click contract independently exit0; V2 packaged full test exit0",
+  "fullExactNodeTestExit": 0,
   "fullModuleSyntax": 4,
   "tamperedOwnerDenied": true,
   "exactInverse": true,
@@ -439,5 +439,5 @@
     }
   ],
   "syntax4": true,
-  "sourceComposerTestDefinitions": "V3 V8 parse passed after disconnect; V3 actual candidate leaf/entry Node syntax 4/4 already passed before disconnect"
+  "sourceComposerTestDefinitions": "V3 composer/test Node v24.24.0 syntax 0; original exact R1263 entry Node syntax 0; after workspace recovery complete V3 actual package pure source test exit0, four candidate module syntax, exact inverse, tampered owner denied"
 }
