@@ -1,0 +1,373 @@
+{
+  "rawSHA256": "acea50442437cb340da95a85a607004a7940d2c68b490a829fa789d93ce1d039",
+  "rawBytes": 70644,
+  "gzipSHA256": "b4b40cf11688fab0320e94015e741b7045cdcc55ec9bb429f68aaf6dda422c53",
+  "gzipBytes": 26707,
+  "summary": {
+    "scope": "native-indoor-draft-actual-affected-municipal28-child-preflight-only",
+    "lineage": {
+      "baseLedgerSHA": "47939643414beca3e76fda43a7a2ca5c11167f4dbf8f5432f11808f8b266abd0",
+      "incrementLedgerSHA": "a083409a37454e8ca68bd115948d86e15243cf6f28ae67a7dfab9298cc1c58ad",
+      "baseDelta": {
+        "pr": 2544,
+        "sourceMerge": "2bbe563eae9c4a9bfa055f80297dc11d26cf06a7",
+        "sha": "ce94c0ea2c6c715f47333d62fa1e4d1f9ceaa8c58f6b485c2c9570a685a083c2",
+        "lots": 2448
+      },
+      "incrementDelta": {
+        "pr": 2551,
+        "sourceMerge": "8f66498ffe40df6681a8e1480a9b06e45addb0fc",
+        "sha": "9535ca553b6875d7cb54307771092beff0f7f4c5c663cc4ddbde82a765eeed8c",
+        "lots": 9893
+      },
+      "priorOverlay": {
+        "pr": 2530,
+        "head": "751d692adf0cdf179639087a456e60217dc7cf81",
+        "sha": "1a7ec1562be6d7b275ecb7215ec27e4d95a5d401f656593ea65777c373a827d6"
+      },
+      "changedOverlay": {
+        "pr": 2547,
+        "head": "fdb0a353a8c37a84ccc50902ebbcbc08d4446162",
+        "inventoryRef": "1a5dbf94d2959f67378dd8789bc2cec412cb4d6e",
+        "inventoryPath": "development/map-versioning/rebuild/evidence/original-municipal-hospital-restoration-28-v1/national-overlay-inventory.json.gzip.b64",
+        "inventoryGzipSHA": "f533f57c3c16d1815b494cd12cbbf8017443731bf8ee060332bcbeceebc93b94",
+        "sourceMerge": "289bb21eeeb8cd874b401aff770599f58875bb00",
+        "sha": "94fe40a91ad693e5f3e2c3f1eb464f0468817021b0d811097e7b25b7ad6542d4",
+        "changedDistricts": 28
+      }
+    },
+    "sourcePins": {
+      "site/city2d-grid.js": "0e557c0ef0b01c1e2603ff207a95dbedd1dcca157d4fc905ba22f7a7f99e46bb",
+      "site/city2d-rebuild-district.js": "006267b3f879071579fecc55171f2b9b16a64b5b0a07ef5149b7cc95f4c8a942",
+      "site/city2d-rebuild-block.js": "8dff50fb2c198b468118f01e7bc55abb241b9e2f51af06f3f70037d5a0559c98",
+      "development/map-versioning/rebuild/artifact.mjs": "0a297dbbaeefef7ae83933d12893bfb581869ab3e45f076e342727a442a116bf"
+    },
+    "changedDistricts": 28,
+    "unchangedDistricts": 268,
+    "changedChildBytesVerified": 28,
+    "changedReviewBytesVerified": 28,
+    "affectedOriginalLotsChecked": 2435,
+    "priorExactLotsReused": 9906,
+    "affectedCounts": {
+      "exact": 2435,
+      "contextChanged": 0,
+      "reprojectionRequired": 0,
+      "profileChanged": 0,
+      "missing": 0,
+      "invalidFrame": 0
+    },
+    "issues": [],
+    "extra": [],
+    "changed": [
+      {
+        "district": "YD-BC-01-D01",
+        "priorChildDigest": "2e6d47b24d42b3e6529399f4cf9fc30b9ed46af76145edaed4cb81ce5c4d4992",
+        "newChildDigest": "3ad11fcada90cf09f4ddf61f9deb26c80f741217c26fdb0bb8d085ed4d0598f9",
+        "newReviewDigest": "25825dd6ff93b85a4034d1f4ed9578a869f4de5841935938f938e087be77ed8b",
+        "oldIndoorLots": 148,
+        "childEligibleLots": 148,
+        "states": {
+          "exact": 148
+        }
+      },
+      {
+        "district": "YD-BC-03-D01",
+        "priorChildDigest": "064020bdd575667aee135f8f64a5981dd174b62d35f2141d4c99ab583d309e6e",
+        "newChildDigest": "00e2dcb6682e837c26bca39bf9c47007cb69fee21f46d72b39044c5478427023",
+        "newReviewDigest": "915cce1a4c36e89a6c044f10908ef78a5e8ca6f5d66bbb5e13b5c38bf7c2cd49",
+        "oldIndoorLots": 31,
+        "childEligibleLots": 31,
+        "states": {
+          "exact": 31
+        }
+      },
+      {
+        "district": "YD-CG-02-D01",
+        "priorChildDigest": "815892e4072ab2883cbbb59276d4fb738d678d272bfb2b4ef3e8d937a4b98df3",
+        "newChildDigest": "95a693c11fd5ffa78ac4d99fb746e5fa4561079b0bcfe065ba9225f8ca09498e",
+        "newReviewDigest": "f8e867ae924d065d50d0607d090f536af66fe010e9d10d52f2581faef5ac39db",
+        "oldIndoorLots": 140,
+        "childEligibleLots": 140,
+        "states": {
+          "exact": 140
+        }
+      },
+      {
+        "district": "YD-CG-04-D01",
+        "priorChildDigest": "142d946a30cf104ed67e3a8445e53b5d9e0a927c76ff03514d0cbc8fbb7ebc12",
+        "newChildDigest": "436f38d86a8ceecd78b96d627ee853894ef895f90d13430e6edd1bed183febad",
+        "newReviewDigest": "b2a856332cdb01a385aafa22f4e6767209016a01d07b7dcbc4996154e285502a",
+        "oldIndoorLots": 46,
+        "childEligibleLots": 46,
+        "states": {
+          "exact": 46
+        }
+      },
+      {
+        "district": "YD-CG-06-D01",
+        "priorChildDigest": "3c8e1e81f04f84daa3b8e4301ba4502e0442b05937908ae74b56c9cedf84492f",
+        "newChildDigest": "38058f94d949c8f4c8490413611621c8ed52e258223669201d3aa2cfe13d1f0d",
+        "newReviewDigest": "86959a5c9a698a798db9db6ce4b895883d18d719bde12f2082a44e50b7ec2777",
+        "oldIndoorLots": 22,
+        "childEligibleLots": 22,
+        "states": {
+          "exact": 22
+        }
+      },
+      {
+        "district": "YD-FY-01-D01",
+        "priorChildDigest": "11a7ecc07be8654770b4f14306d182adda18669f37cfaefe7fb29dd7d46daca3",
+        "newChildDigest": "169bf2eb42721d6735f09d58289dcef087d19def370ab65c442daa698536ec39",
+        "newReviewDigest": "fa77fd7ce5d9214a6c7b0b5a5852277bb0a2ba648fd0bac98fc807bcc2960f5e",
+        "oldIndoorLots": 215,
+        "childEligibleLots": 215,
+        "states": {
+          "exact": 215
+        }
+      },
+      {
+        "district": "YD-FY-03-D01",
+        "priorChildDigest": "9cd87d1e122a84ff51f802f406b84776aeae17d58396548465db09d393dd949f",
+        "newChildDigest": "93afcc86c16d1d9767021e4d4c9e393855e1d7ea40683be24c7a29e2f4223d31",
+        "newReviewDigest": "8588115f745143e88bb397b805be7f62217c0c8769a7c3d4b9bf74ecde2ed6eb",
+        "oldIndoorLots": 42,
+        "childEligibleLots": 42,
+        "states": {
+          "exact": 42
+        }
+      },
+      {
+        "district": "YD-FY-05-D01",
+        "priorChildDigest": "d2ad23741f1a0fe5bb03ca4423c8efaa7e8b6a6226265d074914a274d339ae72",
+        "newChildDigest": "aac40fa5545beeb6ee37bb59d2cc17ed2d5d16028823e4c462221eec61fbf441",
+        "newReviewDigest": "26cfaea7cd0fa6078d111f71e4248e521c3128ec29a4aaf134aed14221168840",
+        "oldIndoorLots": 31,
+        "childEligibleLots": 31,
+        "states": {
+          "exact": 31
+        }
+      },
+      {
+        "district": "YD-HT-02-D01",
+        "priorChildDigest": "038ea5f13a2257c359c1456bdff100a8c7500f2d174bbafa54c64dfe58b9047c",
+        "newChildDigest": "19f46852cd97d63fb68266b926ca0536ed713a32434bb9470e7a2ce0eff0f4d4",
+        "newReviewDigest": "3234779f0f9dcc5b1564a9f5496940cc737061eb50a2387951c57aa7c19efb19",
+        "oldIndoorLots": 127,
+        "childEligibleLots": 127,
+        "states": {
+          "exact": 127
+        }
+      },
+      {
+        "district": "YD-HT-04-D01",
+        "priorChildDigest": "0f1e252a763d7be0e83952363629a0e53ce51469b3540ab25fb05b68fb4be156",
+        "newChildDigest": "abc537ff79ac3ca12a29473d6d6cd456100ffed3e1146da34cdac35f31092602",
+        "newReviewDigest": "3251fcdc94fcfce66337d621d7518aa2f8ebf5b6895fb9f352abc242bdc7096d",
+        "oldIndoorLots": 45,
+        "childEligibleLots": 45,
+        "states": {
+          "exact": 45
+        }
+      },
+      {
+        "district": "YD-HT-06-D01",
+        "priorChildDigest": "9f0d5b4288ea8a885ec90292500c3507f281884bcfb0dc45cde6da57b8a07f30",
+        "newChildDigest": "bbcfeecf85bc9a75b56a91e239b26196aa93cf344e74b266c9e9d4543e4e0886",
+        "newReviewDigest": "ee379007612a8b092a20e92a5c5f8c7b5ebfb534b3ecec2359f7b2c99ba00c93",
+        "oldIndoorLots": 27,
+        "childEligibleLots": 27,
+        "states": {
+          "exact": 27
+        }
+      },
+      {
+        "district": "YD-JC-01-D01",
+        "priorChildDigest": "0d3011c81e2ba65eae935162b0d2981407c8b73795e2fb07f4d61ab657eebebe",
+        "newChildDigest": "487c3489dd4c9f1212e3398703b5aef789c9472f02db0aacf341500ee3ba82b0",
+        "newReviewDigest": "07cbfd76c76d2cb32cf419b5e2d6b9665bc4b645316eacb4389d8edfedd33f61",
+        "oldIndoorLots": 259,
+        "childEligibleLots": 259,
+        "states": {
+          "exact": 259
+        }
+      },
+      {
+        "district": "YD-JC-03-D01",
+        "priorChildDigest": "40b391fe06e74c5071f3ad9f86d036f9b9ac5173bd5235dc8de2db721ac4d991",
+        "newChildDigest": "d1ff7fc9db407c0ca46c4632253b006f1b7dbfc609892088994796db4d63edc1",
+        "newReviewDigest": "756a54ebff9c45df9e84ad683c8cb3528a9aec3d291403ebd9ed00d1bb26f025",
+        "oldIndoorLots": 89,
+        "childEligibleLots": 89,
+        "states": {
+          "exact": 89
+        }
+      },
+      {
+        "district": "YD-JC-05-D01",
+        "priorChildDigest": "c0711f17e188fbe287a6ce55f1565679fa15353eadb621a863be892e64441925",
+        "newChildDigest": "70e9fa9f8a61a66077ed17b813bd16f67b257df2621b540bc07da6f25aa968af",
+        "newReviewDigest": "a8e9a32fc172889593f91fc2c3418d19976d2ba7e8880c53b3c47126f7fba12b",
+        "oldIndoorLots": 45,
+        "childEligibleLots": 45,
+        "states": {
+          "exact": 45
+        }
+      },
+      {
+        "district": "YD-JH-02-D01",
+        "priorChildDigest": "a5fe64aa52b7cc76e9337f919a8189fb8f9fa473680db65941b993582c19be83",
+        "newChildDigest": "9c2abd79eee9bf57463f082c40da0f5ffbf2f8b29e25a0469bdce33724ba20fe",
+        "newReviewDigest": "16c5f18ed6b943a281faec4f3adec7f26e1f383ff0b53b4bda6b6e4e1569f68f",
+        "oldIndoorLots": 87,
+        "childEligibleLots": 87,
+        "states": {
+          "exact": 87
+        }
+      },
+      {
+        "district": "YD-JH-04-D01",
+        "priorChildDigest": "ed24c1514cb47cc3462876f551ef265ff06255e0dc26abc1657c0f96743e9da8",
+        "newChildDigest": "08c1525db4da44669c978ae3ba630fec55f3d164e89b13aaea196dc6031399c6",
+        "newReviewDigest": "7b6b1cfe32433f9e2433df98664af4015778eabfa429911948116e415298bf6d",
+        "oldIndoorLots": 53,
+        "childEligibleLots": 53,
+        "states": {
+          "exact": 53
+        }
+      },
+      {
+        "district": "YD-QL-01-D01",
+        "priorChildDigest": "09c351fc3809b6f5d8fbc2b3cfb23e31344675df331ee807f141259b27ccd25a",
+        "newChildDigest": "1a2d60eca5707a4ff562846f3247d01d3897f45aef8f880477417da249964035",
+        "newReviewDigest": "1a61a373902228761323ad4d0e84714f494948a97e8107e691b719a83f2ed7d5",
+        "oldIndoorLots": 255,
+        "childEligibleLots": 255,
+        "states": {
+          "exact": 255
+        }
+      },
+      {
+        "district": "YD-QL-03-D01",
+        "priorChildDigest": "4b775853464ba2e6a5a427c86874c19656d26d690182ac94f35606e7bde171b9",
+        "newChildDigest": "96e713335cc3371fe54da4b3be3027222fde7786e542bd069555e967e46d681a",
+        "newReviewDigest": "cfa704573146b41cd3b7fd44086e191e19df1da5ab4afd08afa03bbb4810ecae",
+        "oldIndoorLots": 37,
+        "childEligibleLots": 37,
+        "states": {
+          "exact": 37
+        }
+      },
+      {
+        "district": "YD-SY-02-D01",
+        "priorChildDigest": "07fc9b3a356d19a3b9fa4bfc0cf5ea6ca6c6a6ba3982fa8f1c9a51c5f55fd807",
+        "newChildDigest": "7e8a39941e51b485f41e17a25869d2e4cff0f10af85e3a2187ad69b28b18466e",
+        "newReviewDigest": "b982e2aba3b55af2037df52e22fcbf870884c53bce2bff9c8885b4018c586bf5",
+        "oldIndoorLots": 64,
+        "childEligibleLots": 64,
+        "states": {
+          "exact": 64
+        }
+      },
+      {
+        "district": "YD-SY-04-D01",
+        "priorChildDigest": "5e49c7538bceb2dad6dd0226ea754f97526c74326de2bf1a0973db6baa7e930a",
+        "newChildDigest": "1acdab6d8b36921b75b1ead5841af3f9ef972f371dcea6d25bc10f4a6bfedb6c",
+        "newReviewDigest": "eec29de1c694684f6603ab373130557e77f76b2258487cdfee1398aa7fb88bb4",
+        "oldIndoorLots": 38,
+        "childEligibleLots": 38,
+        "states": {
+          "exact": 38
+        }
+      },
+      {
+        "district": "YD-XL-06-D01",
+        "priorChildDigest": "f08ded4fbbe91dc1601b3c511bb2c335f9a08b030c15b80f8ebd9ee0d34ffd60",
+        "newChildDigest": "3d87822de707e2d02e80f18226fa02e6a20a13c815ff6258b3915effe7e591a0",
+        "newReviewDigest": "43ffd4f3374a18590b8ef32c8ad317aefec2ce8f7ecb07b13f93d61e8d2b131a",
+        "oldIndoorLots": 31,
+        "childEligibleLots": 31,
+        "states": {
+          "exact": 31
+        }
+      },
+      {
+        "district": "YD-XL2-02-D01",
+        "priorChildDigest": "e788dfffcffaf7a8eafa4678a51cbd41faa981bf561661ad1bb49c24f2aa8617",
+        "newChildDigest": "8bc39f7197b952de86c51b511cea6f5d3e20a7a54ba4f14937ebfa1e554ae620",
+        "newReviewDigest": "a2a1fdb93f4cae58cbcb14d2d0334cc507e53435b86ad20b75704146c4c96671",
+        "oldIndoorLots": 66,
+        "childEligibleLots": 66,
+        "states": {
+          "exact": 66
+        }
+      },
+      {
+        "district": "YD-XL2-04-D01",
+        "priorChildDigest": "84fb89823918cb3b12c58eba16112edc2f10cbad0dc8e42b7d25545b968bb099",
+        "newChildDigest": "94862f904b8267993cf84961730dff531bcc6c1905823aa10708e2afad364c9e",
+        "newReviewDigest": "8dc18d544e829a144a172a366ae6ae9f6c6d55fe4cc4341f7efbaf1bef637111",
+        "oldIndoorLots": 43,
+        "childEligibleLots": 43,
+        "states": {
+          "exact": 43
+        }
+      },
+      {
+        "district": "YD-YJ-01-D01",
+        "priorChildDigest": "ab5e09614737168d5ea3e276cc26f7d27df0c0b0bddd5db7de98d58d0c2e1e59",
+        "newChildDigest": "4ccbec503e330b7156cd690fbd748ab4f2820a8494d7b41b96c4ca665968913d",
+        "newReviewDigest": "3fcfd79bb72e71868c163f89095c0fb7e69bd6a9fb003a862dfdc8a45cad671a",
+        "oldIndoorLots": 219,
+        "childEligibleLots": 219,
+        "states": {
+          "exact": 219
+        }
+      },
+      {
+        "district": "YD-YJ-03-D01",
+        "priorChildDigest": "f18d81a2b0e10faefa6aedcbba30cde1b97d1f7c7cc23d11cda6ed941253331e",
+        "newChildDigest": "ce1375f07d814b7d9ec724b63a1a2cc66ba6c43c39c87e1686370fb0179cf18e",
+        "newReviewDigest": "697c9eda9dc48fd0915e6e9024ad5ac7d3a899413f8a303ec98ed3c101316d5c",
+        "oldIndoorLots": 38,
+        "childEligibleLots": 38,
+        "states": {
+          "exact": 38
+        }
+      },
+      {
+        "district": "YD-YJ-05-D01",
+        "priorChildDigest": "25b6e27c5eeda8aa3cc7828b41f7b354541490553f38d3073155be2a511f78df",
+        "newChildDigest": "b59ede72f9e138570c4a1321c59e4ce70bf4afa6d616bb54de55b54555b30fb5",
+        "newReviewDigest": "b9e7c782101384174eedf680033ff48e4448841352652136ed02571c64d10c64",
+        "oldIndoorLots": 26,
+        "childEligibleLots": 26,
+        "states": {
+          "exact": 26
+        }
+      },
+      {
+        "district": "YD-YL-01-D01",
+        "priorChildDigest": "d658918df67d435072efe3629c8b9de01bb427f67fdf2d1c23da4204c22bf4ce",
+        "newChildDigest": "b483c74db1a7be6bba019af3cb6c73046ff3991d114b43350302545217d10d97",
+        "newReviewDigest": "6d05f8ac85633b621377fa341a1f16a5251627c1879ab22c3ff82437b06fc8be",
+        "oldIndoorLots": 172,
+        "childEligibleLots": 172,
+        "states": {
+          "exact": 172
+        }
+      },
+      {
+        "district": "YD-YL-03-D01",
+        "priorChildDigest": "4ddff2c68e9e27368da0e1e17ce64515391efb45a3ffb913e0426acaa829b348",
+        "newChildDigest": "eea27f88e572b67212282c7edc489250c7898f1419db1b1585c47524d0276dea",
+        "newReviewDigest": "18e1ac88d037fd0773b8e5819e36fc433895cd988254caadce2a6cddca98f827",
+        "oldIndoorLots": 39,
+        "childEligibleLots": 39,
+        "states": {
+          "exact": 39
+        }
+      }
+    ],
+    "negativeChecks": 3
+  }
+}
